@@ -28,8 +28,7 @@ const VARIANTS = [0, 2] as const;
 export const SPRIG_DISTANCE_M: Record<Quality, number> = {
   low: 20,
   medium: 30,
-  high: 45,
-  film: 60,
+  high: 60,
 };
 export const SPRIG_MAX_TREES = 160;
 const RESCAN_MOVE_M = 6;

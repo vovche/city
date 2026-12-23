@@ -43,7 +43,6 @@ function barkEntry(name: string, metres: number) {
     low: spec('low'),
     medium: spec('medium'),
     high: spec('high'),
-    film: spec('film'),
     metres,
   };
 }
@@ -218,7 +217,7 @@ test('only willow and poplar trunks watch NB3 bark on every quality and keep pro
     expect(birch.albedoTexture).toBeInstanceOf(RawTexture);
     expect(oak.albedoTexture).toBeInstanceOf(RawTexture);
 
-    for (const tier of ['medium', 'high', 'film'] as const) {
+    for (const tier of ['medium', 'high'] as const) {
       const previousPoplar = poplar.albedoTexture as Texture;
       const previousWillow = willow.albedoTexture as Texture;
       art.setQuality(tier);

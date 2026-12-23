@@ -33,14 +33,13 @@ test('all profiles reach all three LODs with hysteresis on departure', () => {
   for (const [q, mid, far, out] of [
     ['low', 25, 65, 100],
     ['medium', 45, 100, 160],
-    ['high', 65, 155, 245],
-    ['film', 165, 340, 600],
+    ['high', 165, 340, 600],
   ] as const) {
     expect([0, mid, far, out].map(d => selectLod('house', q, d))).toEqual([0, 1, 2, null]);
     expect(selectLod('station', q, out)).toBe(2);
   }
-  expect(selectLod('house', 'high', 52, 0)).toBe(0);
-  expect(selectLod('house', 'high', 52, 1)).toBe(1);
+  expect(selectLod('house', 'high', 130, 0)).toBe(0);
+  expect(selectLod('house', 'high', 130, 1)).toBe(1);
 });
 
 function fixture() {
@@ -154,7 +153,7 @@ test('holds the current building during a quality-driven LOD change and drops a 
   for (const bind of bindings.values()) bind(tex);
   tick();
   expect(parts[0]!.visibility).toBe(0);
-  Object.assign(art, { quality: 'film' });
+  Object.assign(art, { quality: 'high' });
   tick();
   expect(requests).toBe(2);
   expect(parts[0]!.visibility).toBe(0);

@@ -1,7 +1,7 @@
 // The URL is the whole start configuration: the path picks the mode, the query tunes it.
 import type { CameraPose } from '../camera/pose';
 import type { CityTime } from '../render/okh-art/city-time';
-import { type Quality, isQuality } from '../render/quality-levels';
+import { type Quality, parseQuality } from '../render/quality-levels';
 import { DEFAULT_TUNING, parseRadiusOverride, type StreamTuning } from './stream-policy';
 
 export type CityMode = 'drive' | 'fly' | 'build';
@@ -77,7 +77,7 @@ export function parseParams(search: string, pathname = '/'): AppParams {
     mode,
     startInCar: mode === 'drive' && freecam === null && q.get('drive') !== '0',
     freecam,
-    quality: quality !== null && isQuality(quality) ? quality : null,
+    quality: parseQuality(quality),
     frozen: q.get('frozen') === '1',
     touch: q.get('touch') === '1' ? 'on' : q.get('touch') === '0' ? 'off' : 'auto',
     camera: camera === 'first' || camera === 'third' || camera === 'orbit' ? camera : null,

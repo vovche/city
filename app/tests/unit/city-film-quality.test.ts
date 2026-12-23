@@ -11,21 +11,26 @@ import {
   type Quality,
 } from '../../src/render/quality-levels';
 
-test('Film is opt-in for city settings and retains high rendering features', () => {
-  expect(parseParams('?quality=film', '/drive').quality).toBe('film');
-  expect(QUALITIES).toEqual(['low', 'medium', 'high', 'film']);
-  expect(QUALITY_LABELS.film).toBe('Фільм');
-  expect(resolveDefaultQuality('film', true)).toBe('film');
-  expect(QUALITY_SETTINGS.film).toEqual(QUALITY_SETTINGS.high);
-  expect(zpFeatures(true, 'film')).toEqual(zpFeatures(true, 'high'));
+test('the top quality level is High and the old film URL alias maps to it', () => {
+  expect(parseParams('?quality=film', '/drive').quality).toBe('high');
+  expect(parseParams('?quality=high', '/drive').quality).toBe('high');
+  expect(QUALITIES).toEqual(['low', 'medium', 'high']);
+  expect(QUALITY_LABELS.high).toBe('Висока');
+  expect(QUALITY_SETTINGS.high).toEqual({
+    scaling: expect.any(Function),
+    shadows: true,
+    anisotropy: 8,
+  });
+  expect(resolveDefaultQuality('high', true)).toBe('high');
+  expect(zpFeatures(true, 'high').trees).toBe(true);
+  expect(zpFeatures(true, 'medium').trees).toBe(true);
 });
 
-test('switching to Film upgrades intermediate tiles while keeping the outer ring simplified', () => {
+test('High uses the former film radii and upgrades intermediate tiles', () => {
   const params = parseParams('', '/drive');
   const tuning = (q: Quality) => cityStreamTuning(params, q, CITY_VIEW_DISTANCE_M[q]);
-  expect(tuning('high').nearRadius).toBe(1400);
-  const film = tuning('film');
-  expect(film).toMatchObject({
+  const high = tuning('high');
+  expect(high).toMatchObject({
     nearRadius: 2200,
     unloadNear: 2700,
     farRadius: 4200,
@@ -39,19 +44,20 @@ test('switching to Film upgrades intermediate tiles while keeping the outer ring
       ],
       loaded: new Map([['middle', 'far']]),
       position: { x: 0, z: 0 },
-      tuning: film,
+      tuning: high,
     }).load,
   ).toEqual([
     { id: 'middle', variant: 'near' },
     { id: 'outer', variant: 'far' },
   ]);
-  expect(tuning('high').farRadius).toBe(3000);
+  expect(tuning('medium').farRadius).toBe(2400);
+  expect(tuning('medium').nearRadius).toBe(1400);
   expect(tuning('low').nearRadius).toBe(1400);
 });
 
-test('Film respects editor and explicit radii including explicit standard defaults', () => {
-  const tuning = (query: string) => cityStreamTuning(parseParams(query, '/drive'), 'film', 4200);
-  expect(cityStreamTuning(parseParams('', '/build'), 'film', 4200).nearRadius).toBe(450);
+test('High respects editor and explicit radii including explicit standard defaults', () => {
+  const tuning = (query: string) => cityStreamTuning(parseParams(query, '/drive'), 'high', 4200);
+  expect(cityStreamTuning(parseParams('', '/build'), 'high', 4200).nearRadius).toBe(450);
   expect(tuning('?radius=1400,4200,1900,5200')).toEqual(DEFAULT_TUNING);
   expect(tuning('?radius=600,1700,950,2400,1100')).toMatchObject({
     nearRadius: 600,

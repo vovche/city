@@ -50,7 +50,6 @@ export const TREE_ACTIVE_DISTANCE_M: Record<Quality, number> = {
   low: 450,
   medium: 1400,
   high: 2400,
-  film: 2400,
 };
 
 const TREE_PBR_ASSET_ROOT = '/assets/zp-pbr/trees/';

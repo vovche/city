@@ -3,7 +3,7 @@
 import './start-screen.css';
 import type { CityMode } from '../app/params';
 import { loadSettings, saveSettings } from '../audio/settings';
-import { isQuality, QUALITIES, QUALITY_LABELS } from '../render/quality-levels';
+import { isQuality, parseQuality, QUALITIES, QUALITY_LABELS } from '../render/quality-levels';
 import { createArt } from './art';
 
 export const GAME_TITLE = 'Місто-герой';
@@ -21,7 +21,8 @@ const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'KeyW', 'KeyA']);
 /** Link to a mode page; the query (bench flags, `?quality=`…) travels along. */
 export function modeHref(mode: CityMode, search: string, quality: string): string {
   const query = new URLSearchParams(search);
-  if (isQuality(quality)) query.set('quality', quality);
+  const parsedQuality = parseQuality(quality);
+  if (parsedQuality) query.set('quality', parsedQuality);
   else query.delete('quality');
   const text = query.toString();
   return `/${mode}${text ? `?${text}` : ''}`;
@@ -75,7 +76,7 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   gear.append(element('span', 'start__settings-label', 'Налаштування'));
   menu.append(...links, gear);
 
-  let quality = new URLSearchParams(location.search).get('quality') ?? QUALITY_AUTO;
+  let quality = parseQuality(new URLSearchParams(location.search).get('quality')) ?? QUALITY_AUTO;
   const syncLinks = (): void =>
     links.forEach((link, i) => {
       link.href = modeHref(ENTRIES[i]!.mode, location.search, quality);

@@ -16,7 +16,7 @@ type Kind = keyof typeof WEATHER_KEYS;
 const KINDS = Object.keys(WEATHER_KEYS) as Kind[];
 
 /** Equal to the house LOD0 limits of selectLod, so that the patches are gone before the switch. */
-export const WEATHER_FAR_M: Record<Quality, number> = { low: 18, medium: 32, high: 50, film: 125 };
+export const WEATHER_FAR_M: Record<Quality, number> = { low: 18, medium: 32, high: 125 };
 
 // House pilot geometry: outer plinth planes and patch centres along them (metres, building space).
 // The front face keeps left of x = -2.48 and right of x = -0.92 for the steps.

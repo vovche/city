@@ -8,7 +8,12 @@ export interface Spec {
   astc: string;
   webp: string;
 }
-export type ArtEntry = Record<Quality, Spec> & { metres?: number; pivotUV?: [number, number] };
+export type ArtEntry = Record<Quality, Spec> & {
+  /** Legacy top-tier art textures: the current high level uses them when present. */
+  film?: Spec;
+  metres?: number;
+  pivotUV?: [number, number];
+};
 export interface ArtLod {
   url: string;
   triangles: number;
@@ -55,15 +60,21 @@ export function parseCatalog(data: unknown): ArtCatalog {
           entry.pivotUV.length === 2 &&
           entry.pivotUV.every(Number.isFinite),
       );
-    for (const q of QUALITIES) {
-      const spec = entry[q];
+    const checkSpec = (spec: unknown) => {
       record(spec);
       check(dimension(spec.width) && dimension(spec.height));
       check(spec.space === 'srgb' || spec.space === 'linear');
-      artUrl(spec.bc7);
-      artUrl(spec.astc);
-      artUrl(spec.webp);
-    }
+      check(
+        typeof spec.bc7 === 'string' &&
+          typeof spec.astc === 'string' &&
+          typeof spec.webp === 'string',
+      );
+      artUrl(spec.bc7 as string);
+      artUrl(spec.astc as string);
+      artUrl(spec.webp as string);
+    };
+    for (const q of QUALITIES) checkSpec(entry[q]);
+    if (entry.film !== undefined) checkSpec(entry.film);
   }
   for (const obj of [catalog.objects.station, catalog.objects.house]) {
     check(typeof obj?.title === 'string' && Array.isArray(obj.lods) && obj.lods.length);

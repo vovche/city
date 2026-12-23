@@ -49,7 +49,6 @@ const TREE_ACTIVE_DISTANCE_M: Record<Quality, number> = {
   low: 300,
   medium: 700,
   high: 1000,
-  film: 1000,
 };
 const TREE_OPTIONS = {
   sectorM: TREE_SECTOR_M,

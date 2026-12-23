@@ -65,7 +65,7 @@ describe('city view distance (quality <-> fog)', () => {
   test('okhtyrka levels give kilometre fog ends', () => {
     const { scene, camera, other, control, restore, dispose } = build('osm-okhtyrka@0.1');
     try {
-      for (const q of ['low', 'medium', 'high', 'film'] as Quality[]) {
+      for (const q of ['low', 'medium', 'high'] as Quality[]) {
         control.set(q);
         expect(scene.fogEnd).toBe(CITY_VIEW_DISTANCE_M[q]);
         expect(scene.fogEnd).toBeGreaterThan(1000);
@@ -112,7 +112,7 @@ describe('capTuningToViewDistance', () => {
     };
     expect(caps(CITY_VIEW_DISTANCE_M.low)).toEqual([1700, 2700, 1700]);
     expect(caps(CITY_VIEW_DISTANCE_M.medium)).toEqual([2400, 3400, 2400]);
-    expect(caps(CITY_VIEW_DISTANCE_M.high)).toEqual([3000, 4000, 2600]);
+    expect(caps(CITY_VIEW_DISTANCE_M.high)).toEqual([4200, 5200, 2600]);
   });
 
   test('a view distance below the near radius is lifted to near + CAP_SLACK_M, order intact', () => {

@@ -182,7 +182,7 @@ export function editorTuning(base: StreamTuning): StreamTuning {
   };
 }
 
-const FILM_NEAR_M = 2200;
+const HIGH_NEAR_M = 2200;
 const NEAR_HYSTERESIS_M = DEFAULT_TUNING.unloadNear - DEFAULT_TUNING.nearRadius;
 
 /** Recompute from the original URL on each quality switch, including explicit default radii. */
@@ -193,8 +193,8 @@ export function cityStreamTuning(
 ): StreamTuning {
   let base = params.radius;
   if (params.mode === 'build') base = editorTuning(base);
-  else if (quality === 'film' && !params.customRadius) {
-    base = { ...base, nearRadius: FILM_NEAR_M, unloadNear: FILM_NEAR_M + NEAR_HYSTERESIS_M };
+  else if (quality === 'high' && !params.customRadius) {
+    base = { ...base, nearRadius: HIGH_NEAR_M, unloadNear: HIGH_NEAR_M + NEAR_HYSTERESIS_M };
   }
   return capTuningToViewDistance(base, viewDistanceM);
 }

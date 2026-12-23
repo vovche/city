@@ -65,8 +65,8 @@ export function zpFeatures(enabled: boolean, quality: Quality): ZpFeatures {
   };
 }
 
-const GROUND_STRENGTH: Record<Quality, number> = { low: 0, medium: 0.34, high: 0.52, film: 0.52 };
-const WINDOW_ATLAS_MIX: Record<Quality, number> = { low: 0, medium: 0.85, high: 1, film: 1 };
+const GROUND_STRENGTH: Record<Quality, number> = { low: 0, medium: 0.34, high: 0.52 };
+const WINDOW_ATLAS_MIX: Record<Quality, number> = { low: 0, medium: 0.85, high: 1 };
 const PROBE_ENV_INTENSITY = 0.38;
 const CITY_ENV_INTENSITY = { day: 0.52, dusk: 0.3, night: 0.14 };
 /** The street probe refreshes at walking/parked speed; fast driving/flying skips cube captures. */

@@ -22,8 +22,7 @@ export function parseSite(name: string) {
 const RANGES_M = {
   low: [18, 42, 90],
   medium: [32, 72, 140],
-  high: [50, 110, 220],
-  film: [125, 260, 500],
+  high: [125, 260, 500],
 } as const;
 const EXIT_FACTOR = 1.1;
 

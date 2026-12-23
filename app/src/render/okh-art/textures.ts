@@ -201,7 +201,9 @@ function library(scene: Scene, quality: Quality, catalog: ArtCatalog): CityArt {
   }
 
   function select(sub: Subscription) {
-    const spec = sub.entry[quality];
+    // The old film art tier is what the current high level ships; fall back to high if a
+    // newer catalog drops it.
+    const spec = quality === 'high' ? (sub.entry.film ?? sub.entry.high) : sub.entry[quality];
     const codec = codecFor(scene, spec);
     const id = (sub.clamp ? 'clamp:' : 'tile:') + spec[codec];
     if (sub.pending?.id === id) return;

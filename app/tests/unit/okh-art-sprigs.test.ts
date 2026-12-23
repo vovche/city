@@ -27,7 +27,7 @@ function catalog() {
     metres: 0.6,
     pivotUV: [0.5, 0.9],
     ...Object.fromEntries(
-      ['low', 'medium', 'high', 'film'].map(tier => [
+      ['low', 'medium', 'high'].map(tier => [
         tier,
         {
           width: 4,
@@ -127,7 +127,7 @@ test('only near matching species get sprigs, with the tree transform, at every q
     expect(material.albedoTexture!.gammaSpace).toBe(true);
     expect(system.shadowCasters().some(m => m.name.includes('sprigs'))).toBe(false);
 
-    for (const tier of ['medium', 'high', 'film'] as const) {
+    for (const tier of ['medium', 'high'] as const) {
       art.setQuality(tier);
       system.setQuality(tier);
       await flush();
@@ -137,12 +137,12 @@ test('only near matching species get sprigs, with the tree transform, at every q
 
     system.setCameraPos(200, 0);
     expect(instances(scene)).toBe(1);
-    system.setCameraPos(200 + SPRIG_DISTANCE_M.film + 10, 0);
+    system.setCameraPos(200 + SPRIG_DISTANCE_M.high + 10, 0);
     expect(instances(scene)).toBe(0);
     system.dispose();
     expect(sprigs(scene)).toHaveLength(0);
     expect(scene.materials.filter(m => m.name.startsWith('tree_'))).toHaveLength(0);
-    expect(scene.textures.filter(t => /sprigs|-film\.webp|tree_/.test(t.name ?? ''))).toEqual([]);
+    expect(scene.textures.filter(t => /sprigs|-high\.webp|tree_/.test(t.name ?? ''))).toEqual([]);
   } finally {
     scene.dispose();
     engine.dispose();
@@ -175,7 +175,7 @@ test('without city art the trees render as before', () => {
   const scene = new Scene(engine);
   try {
     const system = createCityTreeSystem(scene, manifest([[0, 0, 0, 1, 1, 0]]));
-    system.setQuality('film');
+    system.setQuality('high');
     expect(sprigs(scene)).toHaveLength(0);
     expect(system.warmMeshes().some(m => m.name.includes('sprigs'))).toBe(false);
     system.dispose();

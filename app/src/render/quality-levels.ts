@@ -1,12 +1,18 @@
-export const QUALITIES = ['low', 'medium', 'high', 'film'] as const;
+export const QUALITIES = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITIES)[number];
 
 export function usesHighQuality(quality: Quality): boolean {
-  return quality === 'high' || quality === 'film';
+  return quality === 'high';
 }
 
 export function isQuality(value: string): value is Quality {
   return (QUALITIES as readonly string[]).includes(value);
+}
+
+/** URL compatibility: the former `film` preset is now the top `high` level. */
+export function parseQuality(value: string | null): Quality | null {
+  if (value === 'film') return 'high';
+  return value !== null && isQuality(value) ? value : null;
 }
 
 export interface QualitySettings {
@@ -25,8 +31,7 @@ export interface QualitySettings {
 export const CITY_VIEW_DISTANCE_M: Record<Quality, number> = {
   low: 1600,
   medium: 2400,
-  high: 3000,
-  film: 4200,
+  high: 4200,
 };
 
 /**
@@ -66,12 +71,10 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
     anisotropy: 4,
   },
   high: HIGH_SETTINGS,
-  film: { ...HIGH_SETTINGS },
 };
 
 export const QUALITY_LABELS: Record<Quality, string> = {
   low: 'Низька',
   medium: 'Середня',
   high: 'Висока',
-  film: 'Фільм',
 };

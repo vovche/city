@@ -26,7 +26,7 @@ async function setup() {
   const scene = new Scene(engine);
   engine.getRenderingCanvas = () => ({}) as HTMLCanvasElement;
   const spec = { width: 4, height: 4, space: 'srgb', bc7: 'b', astc: 'a', webp: 'w' };
-  const entry = { low: spec, medium: spec, high: spec, film: spec, metres: 0.46 };
+  const entry = { low: spec, medium: spec, high: spec, metres: 0.46 };
   const keys = [
     'mat-oxidised-chip-seal',
     'mat-cream-roughcast',
@@ -83,7 +83,7 @@ test('classic city pool subscribes once and follows quality changes even when fr
   material.freeze();
   bind();
   expect(binds.at(-1)).toBe(0);
-  for (const q of ['low', 'medium', 'high', 'film'] as const) {
+  for (const q of ['low', 'medium', 'high'] as const) {
     art.setQuality(q);
     const tex = new Texture(null, scene);
     for (const apply of watching.keys()) apply(tex);

@@ -10,8 +10,7 @@ import type { CityArt } from './textures';
 const PROFILE: Record<Quality, { radius: number; keep: number }> = {
   low: { radius: 35, keep: 0.35 },
   medium: { radius: 55, keep: 0.6 },
-  high: { radius: 80, keep: 0.85 },
-  film: { radius: 120, keep: 1 },
+  high: { radius: 120, keep: 1 },
 };
 const BUDGET_MS = 1.5;
 const RESCAN_MS = 250;

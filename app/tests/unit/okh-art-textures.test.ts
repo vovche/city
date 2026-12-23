@@ -16,7 +16,7 @@ function spec(id: string) {
     webp: id + '.webp',
   };
 }
-const entry = { low: spec('low'), medium: spec('mid'), high: spec('high'), film: spec('high') };
+const entry = { low: spec('low'), medium: spec('mid'), high: spec('high'), film: spec('film') };
 const model = {
   title: 'house',
   lods: [
@@ -138,8 +138,8 @@ test('aliases share live textures until last unsubscribe, including across equal
   const seen: Texture[] = [];
   const stop = art.watch('tile', tex => seen.push(tex));
   art.setQuality('high');
-  art.setQuality('film');
-  expect(requests.map(r => r.path)).toEqual(['catalog.json', 'low.webp', 'high.webp'].map(artUrl));
+  art.setQuality('high');
+  expect(requests.map(r => r.path)).toEqual(['catalog.json', 'low.webp', 'film.webp'].map(artUrl));
   requests[2]!.finish(new Response('ok'));
   await flush();
   requests[1]!.finish(new Response('late'));
@@ -166,9 +166,10 @@ test('failed replacement preserves the displayed texture and teardown cancels pe
   requests[2]!.finish(new Response('', { status: 404 }));
   await flush();
   expect(scene.textures).toEqual(seen);
-  art.setQuality('film');
+  art.setQuality('high');
   scene.dispose();
   expect(cityArt(scene)).toBeUndefined();
+  expect(requests[3]!.path).toBe(artUrl('film.webp'));
   expect(requests[3]!.signal?.aborted).toBe(true);
   requests[3]!.finish(new Response('late'));
   await flush();

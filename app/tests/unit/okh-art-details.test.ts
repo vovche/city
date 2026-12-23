@@ -21,7 +21,7 @@ type Rect = [x0: number, z0: number, x1: number, z1: number, y?: number];
 const engines: NullEngine[] = [];
 afterEach(() => engines.splice(0).forEach(e => e.dispose()));
 
-function setup(quality: Quality = 'film') {
+function setup(quality: Quality = 'high') {
   const engine = new NullEngine();
   engines.push(engine);
   const scene = new Scene(engine);
@@ -152,7 +152,7 @@ describe('city ground details', () => {
       t.frame();
       return t.instances();
     };
-    const film = at('film');
+    const film = at('high');
     expect(film.every(i => /grass|plantain/.test(i.key))).toBe(true);
     // Share of empty 10 m blocks around the camera: even scatter leaves almost none.
     const blocks = new Map<string, number>();
@@ -222,16 +222,16 @@ describe('city ground details', () => {
   });
 
   it('uses bounded draw calls with stable subsets on lower qualities', () => {
-    const t = setup('film');
+    const t = setup('high');
     const at = (q: Quality) => {
       t.art.quality = q;
       t.frame();
       return sorted(t.instances());
     };
     t.load('a', [surface(t.scene, 'green_meadow_a', [[-200, -200, 200, 200]])]);
-    const film = at('film');
+    const film = at('high');
     let previous = film;
-    for (const q of ['high', 'medium', 'low'] as const) {
+    for (const q of ['medium', 'low'] as const) {
       const next = at(q);
       expect(next.length).toBeGreaterThan(0);
       expect(next.length).toBeLessThan(previous.length);
