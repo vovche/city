@@ -1,5 +1,6 @@
 // `bun run deploy`: builds the game with the pinned map and ships it to https://city.lyshenko.com.
 //   --dry-run      build, check the release and print the remote steps; nothing leaves this machine
+//   --build-only   build and check the release in app/dist and stop: deploy/fly takes it from there
 //   --rollback     switch the site back to the previous release
 //   --host NAME    ssh alias of the VPS (default kartka)
 //   --skip-checks  skip `bun run check`
@@ -114,7 +115,7 @@ async function verify(version: string): Promise<void> {
 }
 
 if (flag('--help')) {
-  console.log(readFileSync(import.meta.path, 'utf8').split('\n').slice(0, 9).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(readFileSync(import.meta.path, 'utf8').split('\n').slice(0, 10).join('\n').replace(/^\/\/ ?/gm, ''));
 } else if (flag('--rollback')) {
   remote(
     'switch to the previous release',
@@ -125,10 +126,12 @@ test -n "$previous" || { echo 'no older release'; exit 1; }
 ${switchTo('"releases/$previous"')}`,
   );
 } else {
-  const dns = await dnsProblem();
+  const buildOnly = flag('--build-only');
+  const dns = buildOnly ? null : await dnsProblem();
   if (dns && !dryRun) fail(dns);
   const version = build();
   checkDist();
+  if (buildOnly) process.exit(0);
   const target = `${REMOTE}/releases/${version}`;
 
   remote('prepare', `sudo -n install -d ${REMOTE}/releases ${target}.new`);
