@@ -1,4 +1,8 @@
 {
+  "panel_tile_m": [
+    6.0,
+    6.0
+  ],
   "tiles": [
     {
       "name": "brick-red.png",
