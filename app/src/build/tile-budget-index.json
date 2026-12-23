@@ -1,7 +1,7 @@
 {
   "format": "bell-city.tile-budget-index",
   "version": 1,
-  "world": "osm-okhtyrka-d303dedc2b",
+  "world": "osm-okhtyrka-19bde3d952",
   "origin": [-4600, -4600],
   "tileSize": 920,
   "grid": 10,
@@ -15,7 +15,7 @@
   },
   "model": {
     "bytesPerTriangle": 24.9,
-    "buildingTrianglesPerM2": 0.2664,
+    "buildingTrianglesPerM2": 0.2708,
     "roadTrianglesPerM": 0.6946,
     "fenceTrianglesPerM": 0.706,
     "privateHouseAreaM2": 80,
@@ -29,10 +29,10 @@
     "sources": {
       "base": "GLB JSON headers of 100 near city tiles, equal to chunks.json",
       "bytesPerTriangle": "median (bytes − images) / triangles, tiles ≥ 10000 tr",
-      "buildingTrianglesPerM2": "least squares over 100 tiles vs drive.json footprints, R² 0.8",
+      "buildingTrianglesPerM2": "least squares over 100 tiles vs drive.json footprints, R² 0.81",
       "roadTrianglesPerM": "least squares over 100 tiles vs drive.json road length, R² 0.84",
       "fenceTrianglesPerM": "build_data.py constant: 6 tr per 8.5 m span",
-      "private": "buildings ≤ 250 m² (11043); fence triangles per house",
+      "private": "buildings ≤ 250 m² (11045); fence triangles per house",
       "zoneTrianglesPerVertex": "assumed, not calibrated",
       "trees": "instanced from trees.json (OKH_INSTANCED_TREES): no tile cost"
     }
@@ -471,7 +471,7 @@
       "id": "4_6",
       "col": 4,
       "row": 6,
-      "bytes": 1024724,
+      "bytes": 1024728,
       "triangles": 44842,
       "meshes": 181,
       "families": "brf",
@@ -551,31 +551,31 @@
       "id": "5_4",
       "col": 5,
       "row": 4,
-      "bytes": 725940,
-      "triangles": 33283,
-      "meshes": 139,
+      "bytes": 746476,
+      "triangles": 35199,
+      "meshes": 142,
       "families": "brf",
-      "bakedBuildingTrianglesPerM2": 0.19023096
+      "bakedBuildingTrianglesPerM2": 0.20353176
     },
     {
       "id": "5_5",
       "col": 5,
       "row": 5,
-      "bytes": 1672000,
-      "triangles": 93821,
-      "meshes": 199,
+      "bytes": 1724016,
+      "triangles": 100178,
+      "meshes": 200,
       "families": "brf",
-      "bakedBuildingTrianglesPerM2": 0.29658859
+      "bakedBuildingTrianglesPerM2": 0.30408595
     },
     {
       "id": "5_6",
       "col": 5,
       "row": 6,
-      "bytes": 1348404,
-      "triangles": 71902,
-      "meshes": 182,
+      "bytes": 1388912,
+      "triangles": 76462,
+      "meshes": 184,
       "families": "brf",
-      "bakedBuildingTrianglesPerM2": 0.25703111
+      "bakedBuildingTrianglesPerM2": 0.27759604
     },
     {
       "id": "5_7",
