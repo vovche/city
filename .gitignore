@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+/.cache/
+/.claude/
+*.log
+/app/dist/
+/app/tests/output/
+/app/.impeccable/
+# Map data: downloaded by `bun run map:pull`, pinned by map.lock.json
+/app/public/okhtyrka/
+/app/public/okhtyrka.new/
+/app/public/assets/okh-nb3/
+/app/public/assets/okh-nb3.new/
+/.map-work/

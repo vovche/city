@@ -1,0 +1,40 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "children-library",
+  "name": "Дитяча бібліотека",
+  "osm": {
+    "type": "way",
+    "id": 443081839
+  },
+  "placement": {
+    "x": 586.73,
+    "z": 121.57,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 6.5
+  },
+  "budget": {
+    "trianglesMax": 324,
+    "bytesMax": 30000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f4e12533d04a51df6f3f6addc0bbdf35ae7404b9e384ff82984cbcdbe8311a0c",
+    "triangles": 294
+  },
+  "materials": [
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "На Wikimedia Commons немає фото дитячої бібліотеки Охтирки (пошук за «Охтирка дитяча бібліотека / бібліотека Охтирка / Okhtyrka library» 2026-12-02 дає лише стародруки); модель — стриманий порт процедурного рецепта."
+  }
+}

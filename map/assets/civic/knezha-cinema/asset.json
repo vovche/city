@@ -1,0 +1,40 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "knezha-cinema",
+  "name": "Кінотеатр «Кнежа»",
+  "osm": {
+    "type": "way",
+    "id": 398592211
+  },
+  "placement": {
+    "x": 286.1814,
+    "z": 453.8178,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 10.65
+  },
+  "budget": {
+    "trianglesMax": 394,
+    "bytesMax": 36000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d24dec9dc41d66d588d460246f815f9b498261e82e6112fd917ecb9fe32a7da8",
+    "triangles": 358
+  },
+  "materials": [
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Опублікованого фото на Wikimedia Commons немає (пошук «Охтирка Кнежа», «Охтирка кінотеатр», «Okhtyrka kino», 2026-12-02); перелік пам’яток подає «Кнежу» у списку прогалин. Модель лишається стриманою."
+  }
+}

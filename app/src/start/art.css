@@ -1,0 +1,11 @@
+/* Full-screen illustration (art.ts). The colour behind it matches its sky while it loads. */
+.city-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #eba25c;
+  user-select: none;
+}

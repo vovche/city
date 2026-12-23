@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "spaso-preobrazhenska",
+  "name": "Спасо-Преображенська церква",
+  "osm": {
+    "type": "way",
+    "id": 443081834
+  },
+  "placement": {
+    "x": 371.7,
+    "z": 1120.6,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 27.6
+  },
+  "budget": {
+    "trianglesMax": 2370,
+    "bytesMax": 193860
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7e6bf035f400a474e0f30a234b55e885162afdbdbfe48beeb2250e490d156f61",
+    "triangles": 2154
+  },
+  "materials": [
+    "church_gold",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

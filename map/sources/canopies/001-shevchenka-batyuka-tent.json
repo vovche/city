@@ -1,0 +1,63 @@
+{
+ "source": "Operator, 2026-12-10: at the Batyuka / Shevchenka corner, between the intersection (plus a 2 m sidewalk and a 2 m setback) and the Portal building, there is a shared covered area, a tent cafe. No photo: the look (a striped canopy on posts with a small kiosk at the mall wall) is the generator author's reading, not a surveyed building.",
+ "id": "shevchenka-batyuka-tent",
+ "poly": [
+  [
+   740.1,
+   863.2
+  ],
+  [
+   716.1,
+   934.4
+  ],
+  [
+   746.0,
+   924.1
+  ],
+  [
+   792.0,
+   916.6
+  ],
+  [
+   792.0,
+   884.0
+  ],
+  [
+   744.7,
+   872.0
+  ],
+  [
+   744.5,
+   871.3
+  ],
+  [
+   750.4,
+   850.0
+  ],
+  [
+   743.6,
+   850.0
+  ]
+ ],
+ "height": 3.8,
+ "stripe": 2.2,
+ "roof": [
+  "awning_red",
+  "awning_cream"
+ ],
+ "post": {
+  "material": "landmark_trim",
+  "half": 0.09
+ },
+ "kiosk": {
+  "x": 766.0,
+  "z": 879.4,
+  "axis": [
+   0.9686,
+   0.2477
+  ],
+  "length": 10.0,
+  "width": 3.6,
+  "height": 3.0
+ }
+}

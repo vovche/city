@@ -1,0 +1,18 @@
+{
+ "id": "osm:807617148",
+ "source": "osm",
+ "sport": "soccer",
+ "seenAs": "soccer",
+ "surface": "dirt",
+ "parts": [
+  "pitch",
+  "goals"
+ ],
+ "centre": [
+  1270.5,
+  1073.5
+ ],
+ "yaw": 1.6074,
+ "length": 60.2,
+ "width": 45.7
+}

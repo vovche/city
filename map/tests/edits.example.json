@@ -1,0 +1,29 @@
+{
+  "format": "bell-okhtyrka.edits", "version": 2,
+  "base": { "worldHash": "67195eb756bbccc4" },
+  "buildings": [
+    {"id": "osm/184779854", "dx": 3.5, "dz": -2.0, "yaw": 0.25, "length": 1.2, "width": 0.9, "wall": "house_brick_white", "roof": "roof_red"},
+    {"id": "infill/531", "remove": true}
+  ],
+  "added": [
+    {"id": "edit/1", "x": 700.5, "z": 900.2, "yaw": 0.3, "length": 12, "width": 9, "levels": 1, "wall": "house_brick_red", "roof": "roof_slate"}
+  ],
+  "fences": [ {"id": "f/1", "pts": [[701.0, 905.0], [720.0, 905.0]], "type": "fence_wood", "height": 1.3} ],
+  "trees": [
+    {"id": "t/1", "op": "add", "x": 705.0, "z": 910.0, "kind": "birch"},
+    {"id": "t/2", "op": "scatter", "poly": [[700, 900], [760, 900], [760, 950]], "kind": "linden", "perHa": 120},
+    {"id": "t/3", "op": "clear", "poly": [[700, 760], [740, 760], [740, 790], [700, 790]]}
+  ],
+  "roads": [
+    {"id": "r/1", "kind": "residential", "pts": [[748.0, 933.0], [800.0, 960.0], [850.0, 965.0]], "surface": "road_gravel",
+     "name": "Новий провулок", "fences": {"fence_wood": 3, "fence_metal": 1}},
+    {"id": "osm/182494127", "kind": "tertiary", "surface": "road_minor", "fences": {"fence_brick": 1}},
+    {"id": "osm/269388973", "remove": true}
+  ],
+  "zones": [
+    {"id": "z/1", "kind": "none", "poly": [[860, 880], [900, 880], [900, 910], [860, 910]]},
+    {"id": "z/2", "kind": "parking", "poly": [[860, 920], [900, 920], [900, 945], [860, 945]]},
+    {"id": "z/3", "kind": "square", "poly": [[920, 880], [960, 880], [960, 910], [920, 910]]},
+    {"id": "z/4", "kind": "park", "poly": [[920, 920], [970, 920], [970, 950], [920, 950]]}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+ "wayIds": [
+  182494127,
+  269388973,
+  269388975
+ ],
+ "name": "вулиця Дикалова",
+ "surface": "road_gravel",
+ "fences": {
+  "fence_concrete": 3,
+  "fence_metal": 4,
+  "fence_wood": 2,
+  "fence_brick": 2,
+  "fence_mesh": 0
+ },
+ "source": "operator photos 2026-12-03 (start of the street, from Shevchenka): gravel-and-soil road, light gravel with weeds along the verge; left: concrete slabs and rusty profiled steel, right: profiled steel and a wooden picket fence, further on a brick fence with stone inserts on brick posts; almost no chain-link. Aerial z18 7_5: the whole length of the three ways is a light gravel band. Weights are the brief's reading of two photos, not a count."
+}

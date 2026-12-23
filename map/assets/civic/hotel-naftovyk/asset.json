@@ -1,0 +1,43 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hotel-naftovyk",
+  "name": "Готель «Нафтовик»",
+  "osm": {
+    "type": "way",
+    "id": 488774765
+  },
+  "placement": {
+    "x": 138.6,
+    "z": 1366.0,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 18.3
+  },
+  "budget": {
+    "trianglesMax": 3802,
+    "bytesMax": 310000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "544538ae62a0df8185b0514e60760b0c1e2b7577b0bbc3f3632ec6eaa6f3119e",
+    "triangles": 3456
+  },
+  "materials": [
+    "door_wood",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_red",
+    "shop_sign"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

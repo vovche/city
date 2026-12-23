@@ -1,0 +1,74 @@
+{
+ "cx": 1432,
+ "cz": -350,
+ "angleDeg": -43.2,
+ "blocks": [
+  {
+   "name": "stair_tower",
+   "rect": [
+    -45.0,
+    -41.1,
+    13.7,
+    22.5
+   ],
+   "floors": 3
+  },
+  {
+   "name": "entrance_block",
+   "rect": [
+    42.3,
+    49.6,
+    13.7,
+    22.6
+   ],
+   "floors": 2,
+   "street_side": "umax",
+   "note": "porch/ramp project ~3.7 m beyond the +u face"
+  },
+  {
+   "name": "classroom_block",
+   "rect": [
+    -41.1,
+    42.3,
+    9.4,
+    24.5
+   ],
+   "floors": 3
+  },
+  {
+   "name": "link_block",
+   "rect": [
+    -4.0,
+    6.4,
+    -5.6,
+    9.4
+   ],
+   "floors": 2
+  },
+  {
+   "name": "canteen_block",
+   "rect": [
+    -29.3,
+    5.0,
+    -19.6,
+    -5.2
+   ],
+   "floors": 2,
+   "roof": "flat"
+  },
+  {
+   "name": "gym_block",
+   "rect": [
+    5.0,
+    32.1,
+    -19.6,
+    -5.2
+   ],
+   "roof": "pitched_red",
+   "eaves": 7.0
+  }
+ ],
+ "triangles": 46710,
+ "bytes": 3287040,
+ "heightMax": 13.4
+}

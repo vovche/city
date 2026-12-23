@@ -1,0 +1,96 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-5",
+  "name": "Школа №5, вул. Армійська, 107",
+  "osm": {
+    "type": "relation",
+    "id": 14877242
+  },
+  "placement": {
+    "x": -1092.0,
+    "z": 459.0,
+    "yaw": 0.488692,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 12.2,
+    "rowTop": 10.4
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 64348,
+    "bytesMax": 4536964
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "db8675f7cd79efdd8330c33c1f0db0d77200a58cc161a8c6d0801bacdd1e78a0",
+    "triangles": 64348
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "591988568e411da3e68fc9d9adb5182890f57720221779f7fbac8e52ff3b9ad0",
+    "triangles": 84,
+    "bytes": 65236,
+    "trianglesMax": 6000,
+    "bytesMax": 450000
+  },
+  "materials": [
+    "school_ac_white",
+    "school_alu",
+    "school_alu_comp",
+    "school_band",
+    "school_bell_red",
+    "school_blind",
+    "school_brick",
+    "school_cam_white",
+    "school_ceiling",
+    "school_column_white",
+    "school_curtain_beige",
+    "school_curtain_white",
+    "school_door_metal",
+    "school_galv",
+    "school_glass",
+    "school_glass_frost",
+    "school_glassblock",
+    "school_granite",
+    "school_letters",
+    "school_lobby_floor",
+    "school_lobby_wall",
+    "school_m_blue",
+    "school_m_blue_d",
+    "school_m_blue_l",
+    "school_m_green",
+    "school_m_grey",
+    "school_m_orange",
+    "school_m_red",
+    "school_m_white",
+    "school_m_yellow",
+    "school_metal_dark",
+    "school_mortar",
+    "school_plant",
+    "school_plaster",
+    "school_plaster_trim",
+    "school_plinth",
+    "school_pot",
+    "school_pvc",
+    "school_rail",
+    "school_roof",
+    "school_roof_patch",
+    "school_sign_blue",
+    "school_sign_green",
+    "school_sill_white",
+    "school_step",
+    "school_vent_dark",
+    "school_wall_blue",
+    "school_wall_cream",
+    "school_wall_mint",
+    "school_wood_white"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Школа збудована процедурним Blender-скриптом у assets/schools за футпринтом/аерофото; вільних фото саме цієї будівлі в референсах немає.",
+    "notes": "notes.md"
+  }
+}

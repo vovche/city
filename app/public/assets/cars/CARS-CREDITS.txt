@@ -1,0 +1,83 @@
+Okhtyrka licensed car models — public/assets/cars
+================================================
+All models are adapted from originals licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
+The original files were downloaded on 2026-12-18 from the sources below (no files from
+unlicensed reference projects were copied); their URL, license and SHA-256 are recorded in
+work/zp-upgrade/originals/manifest.json.
+
+Common adaptations made for this game:
+- orientation normalised so the nose points at −Z (glTF), +Y up, ground contact at y = 0,
+  centred in X/Z and scaled to real-world length;
+- simplified with Blender Decimate to ~3.8k triangles (buses ~4k) with a single mesh and one
+  material; all original materials baked into one 512×512 WebP texture atlas;
+- all baked registration plates covered/repainted with fictional Sumy-region plates
+  (СУ 0791 АА … СУ 0799 АА); no real plate numbers are kept;
+- bus liveries neutralised (no route numbers or operator branding);
+- normalised GLBs stored in public/assets/cars/ are the only shipped derivatives.
+
+Cars
+----
+VAZ-2107 (vaz2107.glb)
+  "Old Car - VAZ 2107" by Arkady Gribachev (Sketchfab: prephonat)
+  Source: https://sketchfab.com/3d-models/old-car-vaz-2107-91270dab9d1a47c7ba7ffaaf8c8b0beb
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/91270dab9d1a47c7ba7ffaaf8c8b0beb.glb
+  License: CC BY 4.0
+
+VAZ-2101 (vaz2101.glb)
+  "VAZ-2101" by Houdou
+  Source: https://sketchfab.com/3d-models/vaz-2101-31200fbcff0c4f2d80c24f81a786b594
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-115/31200fbcff0c4f2d80c24f81a786b594.glb
+  License: CC BY 4.0
+
+VAZ-2104 (vaz2104.glb)
+  "VAZ-2104 FREE" by sMoKi (Sketchfab: vsevolod_smoki)
+  Source: https://sketchfab.com/3d-models/vaz-2104-free-ba563a31b4754a66a5f0e7f893145922
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/ba563a31b4754a66a5f0e7f893145922.glb
+  License: CC BY 4.0
+
+Lada Samara / VAZ-2109 (samara.glb)
+  "Lada Samara" by Broniev
+  Source: https://sketchfab.com/3d-models/618faa96c84b41ccab437ae32e78e327
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-129/618faa96c84b41ccab437ae32e78e327.glb
+  License: CC BY 4.0
+
+ZAZ Tavria (tavria.glb)
+  "ZAZ Tavria" by 01eksandr (Sketchfab: SOSHA)
+  Source: https://sketchfab.com/3d-models/84616620ca984f908daab7a3aab1bb29
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/84616620ca984f908daab7a3aab1bb29.glb
+  License: CC BY 4.0
+
+Daewoo Nexia / Cielo (nexia.glb)
+  "Daewoo - Nexia/Cielo" by sMoKi (Sketchfab: vsevolod_smoki)
+  Source: https://sketchfab.com/3d-models/90006f59fd594d2b95f1469f651491f1
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-028/90006f59fd594d2b95f1469f651491f1.glb
+  License: CC BY 4.0
+
+Skoda Octavia (octavia.glb)
+  "2000 Skoda Octavia" by tonielpro520
+  Source: https://sketchfab.com/3d-models/2000-skoda-octavia-892e152237fa4e8bbeb6afb20169f0c2
+  Original file (pinned mirror, git blob 6e79720baaad4b465c2f0510d19b1afa10b09a90):
+  https://raw.githubusercontent.com/gcojocaru/sedan-drive/main/models/skoda-octavia.glb
+  License: CC BY 4.0
+
+Buses and minibuses (occasional traffic on main roads, not boardable)
+---------------------------------------------------------------------
+Bus Bogdan (bogdan.glb)
+  "Bus Bogdan" by fubarfanat2 (Sketchfab: slideboom)
+  Source: https://sketchfab.com/3d-models/bus-bogdan-2e2308d8f6674abea0100c61d5ccf7b9
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-139/2e2308d8f6674abea0100c61d5ccf7b9.glb
+  License: CC BY 4.0. Livery repainted neutral; plate replaced with fictional СУ 0798 АА.
+
+GAZelle minibus (gazelle.glb)
+  "Провинциальная маршрутка | Такси | Газель" by yakub (Sketchfab: vyimer2008)
+  Source: https://sketchfab.com/3d-models/a89fcdd05e79470caf0c8b39dcf58fce
+  Original file: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-084/a89fcdd05e79470caf0c8b39dcf58fce.glb
+  License: CC BY 4.0. Diorama ground mesh removed, livery neutralised; plate replaced with
+  fictional СУ 0799 АА.
+
+Reference distribution notes
+----------------------------
+Sketchfab license pages for all nine models report "Creative Commons Attribution"
+(CC BY 4.0) as read from the public Sketchfab API on 2026-12-18; the Objaverse copies
+are the CC BY 4.0 3D-model release of the same Sketchfab uploads.

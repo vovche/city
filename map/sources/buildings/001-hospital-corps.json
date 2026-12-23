@@ -1,0 +1,29 @@
+{
+ "source": "operator 2026-12-02: a two-storey white-brick hospital corps (stomatology/dermatology/outpatient rooms) at 50.310925, 34.888767, absent from OSM; footprint re-read from aerial z18 (0.38 m/px) on 2026-12-03 under tree crowns: roof x 113-128, z 40-59 (15x19 m), north edge uncertain +-2 m; 2026-12-03: two buildings north of Shevchenka street at the Batyuka junction, seen from the Yaroslavsky lane exit (operator photo, Google Street View 2020), footprints read from aerial z18, accuracy ~2 m; a three-storey old office block at the Portal mall corner (operator photo, 2019), footprint approximate - to be re-read from aerial",
+ "id": -100001,
+ "tags": {
+  "building": "hospital",
+  "building:levels": "2",
+  "addr:street": "Петропавлівська вулиця",
+  "addr:housenumber": "15",
+  "name": "Поліклініка ЦРЛ"
+ },
+ "geometry": [
+  {
+   "lon": 34.8884818,
+   "lat": 50.3111769
+  },
+  {
+   "lon": 34.8886928,
+   "lat": 50.3111769
+  },
+  {
+   "lon": 34.8886928,
+   "lat": 50.311005
+  },
+  {
+   "lon": 34.8884818,
+   "lat": 50.311005
+  }
+ ]
+}

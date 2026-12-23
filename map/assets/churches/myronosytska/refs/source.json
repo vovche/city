@@ -1,0 +1,20 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Holy Myrrhbearers church, Okhtyrka 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AHoly_Myrrhbearers_church%2C_Okhtyrka_01.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Holy_Myrrhbearers_church%2C_Okhtyrka_01.jpg/1280px-Holy_Myrrhbearers_church%2C_Okhtyrka_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original": {
+        "width": 3820,
+        "height": 2592
+      },
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-02",
+      "note": "reference only; not packaged into the game",
+      "sha256": "dea03cff67e038d913f9a700776acf382c075889d959d4dcbd9801266f8f60de"
+    }
+  ]
+}

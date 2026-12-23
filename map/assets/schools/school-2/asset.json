@@ -1,0 +1,88 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-2",
+  "name": "Школа №2, пров. Сумський, 35",
+  "osm": {
+    "type": "way",
+    "id": 446586599
+  },
+  "placement": {
+    "x": 1432.0,
+    "z": -350.0,
+    "yaw": -0.753982,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 12.2,
+    "rowTop": 7.9
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 46710,
+    "bytesMax": 3287040
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "49b435c6cde3694ea17bea4e30442f74fcf6705d64b1bfe6051e542d45d3a03c",
+    "triangles": 46710
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "9042502b31962799b2a8bdb06fe6eaaebed84450e350ae51afea4453efbdf7ed",
+    "triangles": 76,
+    "bytes": 62084,
+    "trianglesMax": 6000,
+    "bytesMax": 450000
+  },
+  "materials": [
+    "school_ac_white",
+    "school_alu",
+    "school_alu_comp",
+    "school_band",
+    "school_bell_red",
+    "school_blind",
+    "school_brick",
+    "school_cam_white",
+    "school_ceiling",
+    "school_column_white",
+    "school_curtain_beige",
+    "school_curtain_white",
+    "school_door_metal",
+    "school_galv",
+    "school_glass",
+    "school_glass_frost",
+    "school_glassblock",
+    "school_granite",
+    "school_letters",
+    "school_lobby_floor",
+    "school_lobby_wall",
+    "school_metal_dark",
+    "school_mortar",
+    "school_plant",
+    "school_plaster",
+    "school_plaster_trim",
+    "school_plinth",
+    "school_pot",
+    "school_pvc",
+    "school_rail",
+    "school_roof",
+    "school_roof_patch",
+    "school_roof_red",
+    "school_sign_blue",
+    "school_sign_green",
+    "school_sill_white",
+    "school_step",
+    "school_vent_dark",
+    "school_wall_blue",
+    "school_wall_cream",
+    "school_wall_mint",
+    "school_wood_white"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Школа збудована процедурним Blender-скриптом у assets/schools за футпринтом/аерофото; вільних фото саме цієї будівлі в референсах немає.",
+    "notes": "notes.md"
+  }
+}

@@ -1,0 +1,145 @@
+.bell-edit__mast,
+.bell-edit__mast h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bell-edit__mast {
+  justify-content: space-between;
+  margin: 0 0 10px;
+}
+.bell-edit__mast > span {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.015em;
+}
+.bell-edit__mast svg {
+  width: 21px;
+  color: var(--mint);
+}
+.bell-edit__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.bell-edit__row button {
+  font-size: 12px;
+  flex: auto;
+  padding: 6px;
+  gap: 5px;
+}
+.bell-edit__row svg {
+  width: 16px;
+  height: 16px;
+}
+.bell-edit__row :is([data-file='save'], .bell-edit__primary) {
+  background: var(--mint);
+  color: #0b312d;
+}
+.bell-edit__disclosures {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+}
+.bell-edit .bell-edit__locate {
+  padding: 3px 7px;
+  min-height: 25px;
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bell-edit details {
+  font-size: 12px;
+}
+.bell-edit details[open] {
+  width: 100%;
+}
+.bell-edit__help p {
+  white-space: pre-line;
+  line-height: 1.7;
+}
+.bell-edit__issues--warn summary,
+.bell-edit__notice {
+  color: var(--accent);
+}
+.bell-edit__problem,
+.bell-edit__conflict {
+  color: #ffa898;
+}
+.bell-edit__issue-list {
+  display: grid;
+  gap: 4px;
+  max-height: 26dvh;
+  overflow: auto;
+}
+.bell-edit__issue-list button {
+  display: grid;
+  gap: 1px;
+  justify-content: start;
+  text-align: left;
+}
+.bell-edit__issue-list small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.bell-editor--review .bell-edit {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  box-shadow: 0 0 0 120vmax #0d24286e;
+  padding: 20px;
+  z-index: 70;
+}
+.bell-editor--review .bell-edit > :not(.bell-edit__review) {
+  display: none;
+}
+.bell-edit__review strong {
+  font-size: 17px;
+}
+.bell-edit__review ul {
+  padding-left: 20px;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+.bell-edit__review li {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.bell-edit__review p {
+  color: var(--muted);
+  margin: 14px 0;
+}
+.bell-edit__review .bell-edit__row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bell-edit__password {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.bell-edit__password input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 9px;
+  font: inherit;
+  color: var(--paper);
+  background: #172d32;
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+}
+.bell-edit__review p.bell-edit__password-error {
+  margin: 6px 0 0;
+  color: #ffa898;
+}
+@media (max-width: 900px), (max-height: 560px) {
+  .bell-edit__mast {
+    display: none;
+  }
+}

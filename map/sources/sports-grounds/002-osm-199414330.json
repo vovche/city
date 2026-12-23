@@ -1,0 +1,19 @@
+{
+ "id": "osm:199414330",
+ "source": "osm",
+ "sport": null,
+ "seenAs": "multi",
+ "surface": "grass",
+ "parts": [
+  "pitch",
+  "goals",
+  "fence"
+ ],
+ "centre": [
+  -483.6,
+  630.2
+ ],
+ "yaw": -2.8179,
+ "length": 147.3,
+ "width": 71.6
+}

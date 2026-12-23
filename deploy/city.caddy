@@ -1,0 +1,51 @@
+# city.lyshenko.com: static game, no backend. Source: deploy/city.caddy in github.com/vovche/city;
+# installed by `bun run deploy`, do not edit on the server.
+city.lyshenko.com {
+	import security_headers
+	# Not in search engines until the owner says otherwise.
+	import noindex
+	encode zstd gzip
+	root * /srv/city/current
+
+	# Vite and the art library put a hash into the file name; the catalog names them, so it is always checked.
+	@assets {
+		path /assets/*
+		not path /assets/okh-nb3/catalog.json
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# The client asks for map files with ?v=<map version>. The minimap has a fixed ?v, so it is checked.
+	@map_versioned {
+		path /okhtyrka/*
+		not path /okhtyrka/minimap.jpg
+		query v=*
+	}
+	header @map_versioned Cache-Control "public, max-age=31536000, immutable"
+
+	@map_unversioned {
+		path /okhtyrka/* /assets/okh-nb3/catalog.json
+		not {
+			path /okhtyrka/*
+			not path /okhtyrka/minimap.jpg
+			query v=*
+		}
+	}
+	header @map_unversioned Cache-Control "no-cache"
+
+	header /release.json Cache-Control "no-store"
+
+	# One page: start screen at /, the modes at their own addresses.
+	@page path / /index.html /drive /drive/ /fly /fly/ /build /build/
+	handle @page {
+		header Cache-Control "no-cache"
+		rewrite * /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+	handle {
+		file_server {
+			precompressed br gzip
+		}
+	}
+}

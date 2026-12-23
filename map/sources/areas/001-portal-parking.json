@@ -1,0 +1,44 @@
+{
+ "source": "Operator, 2026-12-04: between the river and the Portal mall there is a laid-out parking lot. Outline corrected 2026-12-10: the operator's aerial view and OSM disagree here by ~15 m for the mall (the road agrees within 3-4 m), so the lot is taken relative to the mall's OSM outline (way 180934747, where the game model stands), not off the photo: a 15 m strip along the mall's north-east facade (770.7,778.3)-(840.8,797.6), with a 2 m margin at the west and 4 m at the east end.",
+ "id": -200001,
+ "tags": {
+  "landuse": "industrial",
+  "name": "Парковка біля ТЦ «Портал» (з боку річки)"
+ },
+ "geometry": [
+  {
+   "lon": 34.897708,
+   "lat": 50.304509
+  },
+  {
+   "lon": 34.898776,
+   "lat": 50.30432
+  },
+  {
+   "lon": 34.898829,
+   "lat": 50.304447
+  },
+  {
+   "lon": 34.897763,
+   "lat": 50.304636
+  }
+ ],
+ "outlineWorld": [
+  [
+   768.9,
+   777.3
+  ],
+  [
+   844.8,
+   798.2
+  ],
+  [
+   848.6,
+   784.2
+  ],
+  [
+   772.8,
+   763.3
+  ]
+ ]
+}

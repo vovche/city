@@ -1,0 +1,20 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:59-102-0045 Церква Різдва Христового.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3A59-102-0045_%D0%A6%D0%B5%D1%80%D0%BA%D0%B2%D0%B0_%D0%A0%D1%96%D0%B7%D0%B4%D0%B2%D0%B0_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/59-102-0045_%D0%A6%D0%B5%D1%80%D0%BA%D0%B2%D0%B0_%D0%A0%D1%96%D0%B7%D0%B4%D0%B2%D0%B0_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE.jpg/1280px-59-102-0045_%D0%A6%D0%B5%D1%80%D0%BA%D0%B2%D0%B0_%D0%A0%D1%96%D0%B7%D0%B4%D0%B2%D0%B0_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original": {
+        "width": 3456,
+        "height": 4608
+      },
+      "author": "Константинъ Буркут",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-02",
+      "note": "reference only; not packaged into the game",
+      "sha256": "5ee04ee7bcf9c41e0884d9b4e02f661a39aba7c0d750c5ffc9975aec41ec6732"
+    }
+  ]
+}

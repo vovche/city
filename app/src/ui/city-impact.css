@@ -1,0 +1,73 @@
+/* Sits above the touch pad and lets every pointer through: settings stay reachable. */
+.bell-impact {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+.bell-impact[hidden] {
+  display: none;
+}
+/* A short notice above the action, below the top HUD and clear of the touch pad. */
+.bell-impact[data-kind='car'] {
+  align-items: flex-start;
+  padding-top: calc(64px + env(safe-area-inset-top, 0px));
+}
+.bell-impact[data-kind='car'] .bell-impact__banner {
+  padding: 8px 18px;
+}
+.bell-impact[data-kind='car'] .bell-impact__title {
+  font-size: clamp(18px, 4vw, 22px);
+}
+.bell-impact[data-kind='car'] .bell-impact__detail {
+  margin-top: 2px;
+  font-size: 14px;
+}
+/* Portrait touch: the speedometer and diagnostics own the upper left corner. */
+@media (orientation: portrait) {
+  body.bell--touch .bell-impact[data-kind='car'] {
+    padding-top: calc(136px + env(safe-area-inset-top, 0px));
+  }
+}
+.bell-impact[data-kind='train'] {
+  background: rgba(10, 16, 30, 0.55);
+}
+/* The world behind is being replaced: nothing of it may show through. */
+.bell-impact[data-kind='train'][data-loading] {
+  background: #0a101e;
+}
+.bell-impact__banner {
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
+  padding: 14px 28px;
+  border-radius: 14px;
+  color: #1c2a22;
+  background: rgba(255, 255, 255, 0.92);
+}
+.bell-impact__title {
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 700;
+}
+.bell-impact__detail {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.bell-impact[data-kind='train'] .bell-impact__banner {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 0;
+  border-block: 4px solid #ffd166;
+  color: #fff;
+  background: rgba(24, 37, 61, 0.92);
+}
+.bell-impact[data-kind='train'] .bell-impact__title {
+  color: #ffd166;
+  font-size: clamp(44px, 13vw, 96px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}

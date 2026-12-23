@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "museum",
+  "name": "Охтирський краєзнавчий музей",
+  "osm": {
+    "type": "way",
+    "id": 495860515
+  },
+  "placement": {
+    "x": 421.8,
+    "z": 763.4,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 10.8
+  },
+  "budget": {
+    "trianglesMax": 1381,
+    "bytesMax": 115920
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e888a4a9158a236e7bd200d8c19976645986acf69c500eb2fa4bf9f16fb3d0f5",
+    "triangles": 1256
+  },
+  "materials": [
+    "door_wood",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_metal"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

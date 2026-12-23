@@ -1,0 +1,20 @@
+{
+ "source": "Assumption, 2026-12-10: bay markings are not visible on the aerial (z18). One row of cars perpendicular to the mall's north-east facade, noses 0.8 m from the wall, 8 m clear at each end, is a plausible reading, not a surveyed layout. `centres` is the line of car centres (3.3 m off the mall facade, OSM way 180934747), `facing` the car axis.",
+ "id": "portal-river-row",
+ "centres": [
+  [
+   779.3,
+   777.2
+  ],
+  [
+   834.0,
+   792.3
+  ]
+ ],
+ "facing": [
+  0.2654,
+  -0.9641
+ ],
+ "spacing": 2.8,
+ "occupancy": 55
+}

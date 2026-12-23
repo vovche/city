@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "naftovyk-stand",
+  "name": "Стадіон «Нафтовик» — головна трибуна",
+  "osm": {
+    "type": "way",
+    "id": 185421698
+  },
+  "placement": {
+    "x": 152.6,
+    "z": 1425.9,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 12.9
+  },
+  "budget": {
+    "trianglesMax": 2000,
+    "bytesMax": 200000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6c50a5de44ccf5f418294c4d7e3689e8367f7ec472680bdb82a89cc8cf0eb2b8",
+    "triangles": 1866
+  },
+  "materials": [
+    "car_blue",
+    "car_light",
+    "landmark_glass",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_metal"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Опублікованого вільного фото трибуни немає; єдиний фотореференс — знімок оператора з поля (2026-12-03), що не є вільною ліцензією і в репозиторій не кладеться. Модель — за текстовим описом оператора в опис задачі та внутрішній операторський аероогляд (не публікується)."
+  }
+}

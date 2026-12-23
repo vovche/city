@@ -1,0 +1,15 @@
+{
+ "wayIds": [
+  182494128
+ ],
+ "name": "вулиця Дикалова (тупик)",
+ "surface": "road_gravel",
+ "fences": {
+  "fence_wood": 4,
+  "fence_brick": 3,
+  "fence_metal": 1,
+  "fence_concrete": 0,
+  "fence_mesh": 0
+ },
+ "source": "Operator photos 2026-12-03 at the Dykalova fork, looking right and left along the branch; operator's correction: the branch is not провулок Рєпіна but the same Dykalova with a small dead end (OSM names way 182494128 провулок Рєпіна). Gravel-and-soil road, grass to the edge of the carriageway. Left: long vertical-board fence painted brown-red with peeled paint, round metal-capped posts; red brick house under an old grey slate roof in dense trees. Right: weathered grey board fence, old wooden house with plank siding, weeds. Weights are a reading of the photos, not a count."
+}

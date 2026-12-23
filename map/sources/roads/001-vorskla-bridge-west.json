@@ -1,0 +1,26 @@
+{
+ "id": "vorskla-bridge-west",
+ "osmId": -1,
+ "source": "traced from aerial z18 (0.38 m/px) on 2026-12-01",
+ "kind": "secondary",
+ "material": "road_minor",
+ "name": "Київська вулиця",
+ "points": [
+  [
+   -3212,
+   -553
+  ],
+  [
+   -3600,
+   -545
+  ],
+  [
+   -4000,
+   -530
+  ],
+  [
+   -4390,
+   -515
+  ]
+ ]
+}

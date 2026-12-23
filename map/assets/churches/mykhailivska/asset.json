@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "mykhailivska",
+  "name": "Церква Архангела Михаїла",
+  "osm": {
+    "type": "way",
+    "id": 809597847
+  },
+  "placement": {
+    "x": 1599.2,
+    "z": -2701.4,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 40.0
+  },
+  "budget": {
+    "trianglesMax": 2808,
+    "bytesMax": 229680
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "317b9dc2c0c28bd2be0783fa75689cd74f8725a88c15811ac62899a8f8d3fd8b",
+    "triangles": 2552
+  },
+  "materials": [
+    "church_gold",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

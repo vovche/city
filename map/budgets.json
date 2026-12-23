@@ -1,0 +1,113 @@
+{
+  "format": "city.budgets",
+  "version": 1,
+  "reference": {
+    "machine": "desktop Linux dev box (integrator), no phone measurements yet",
+    "date": "2026-12-01",
+    "package": "osm-okhtyrka-2adf5b0560",
+    "source": "~/.cache/okhtyrka/citykit-package/chunks.json + tile-report.json",
+    "measured": {
+      "tiles": 100,
+      "tileNearBytesMax": 4484824,
+      "tileNearBytesMedian": 966910,
+      "tileNearTrianglesMax": 165350,
+      "farMedianBytes": 375946,
+      "spawnTileBytes": 4484824,
+      "totalBytes": 119203828,
+      "totalTriangles": 3356976,
+      "nearSetBytesAt924m": 9725732,
+      "nearSetBytesAt1400m": 22990232,
+      "tileNearBytesFloorAfterLevers": 3339560,
+      "tileNearTrianglesFloorAfterLevers": 151492,
+      "nearSetTrianglesAt924m": 312827,
+      "nearSetTrianglesAt1400m": 786087
+    },
+    "notes": "nearSetBytes sums near tiles whose centre lies within nearRadiusM of world.json spawn (x,z; spawn tile centre when absent); quality maps to app/src/render/quality-levels.ts"
+  },
+  "tiers": {
+    "low": {
+      "estimated": true,
+      "quality": "low",
+      "nearRadiusM": 924,
+      "tileNearBytesMax": 2550000,
+      "tileNearTrianglesMax": 102000,
+      "farMedianBytesMax": 400000,
+      "spawnTileBytesMax": 2550000,
+      "nearSetBytesMax": 8000000,
+      "totalBytesMax": 130000000,
+      "totalTrianglesMax": 3700000,
+      "nearSetTrianglesMax": 320000,
+      "target": {
+        "tileNearBytesMax": 2550000,
+        "tileNearTrianglesMax": 102000,
+        "spawnTileBytesMax": 2550000,
+        "nearSetBytesMax": 8000000,
+        "nearSetTrianglesMax": 320000,
+        "achieved": "2026-12-01 (WT-73): max tile 2 427 300 B / 97 666 tr., near set 5 719 964 B / 213 451 tr.",
+        "note": "Achieved by the content pass; the guard now equals the target, so any content growth trips the gate. Device fps is still unmeasured."
+      }
+    },
+    "medium": {
+      "estimated": true,
+      "quality": "medium",
+      "nearRadiusM": 1400,
+      "tileNearBytesMax": 5000000,
+      "tileNearTrianglesMax": 180000,
+      "farMedianBytesMax": 450000,
+      "spawnTileBytesMax": 5000000,
+      "nearSetBytesMax": 21000000,
+      "totalBytesMax": 130000000,
+      "totalTrianglesMax": 3700000,
+      "nearSetTrianglesMax": 850000
+    },
+    "high": {
+      "estimated": false,
+      "quality": "high",
+      "nearRadiusM": 1400,
+      "tileNearBytesMax": 8000000,
+      "tileNearTrianglesMax": 300000,
+      "farMedianBytesMax": 600000,
+      "spawnTileBytesMax": 8000000,
+      "nearSetBytesMax": 48000000,
+      "totalBytesMax": 200000000,
+      "totalTrianglesMax": 6000000,
+      "nearSetTrianglesMax": 1500000
+    }
+  },
+  "taskTiers": {
+    "L0": {
+      "cpuMinutesMax": 1,
+      "gpu": false,
+      "approval": "none",
+      "tools": "backlog.py, orient.py, query --json, check, diff, kits.json, unit tests"
+    },
+    "L1": {
+      "cpuMinutesMax": 10,
+      "gpu": false,
+      "approval": "none",
+      "tools": "data.json audit queries, massing.py, preview_tile.py, tile_world --check, budgets.py"
+    },
+    "L2": {
+      "cpuMinutesMax": 15,
+      "gpu": false,
+      "approval": "none",
+      "tools": "one tile/AOI GLB + graybox or massing frame"
+    },
+    "L3": {
+      "cpuMinutesMax": 30,
+      "gpu": false,
+      "approval": "written reason in brief",
+      "tools": "full package cycle"
+    },
+    "L4": {
+      "cpuMinutesMax": 60,
+      "gpu": true,
+      "approval": "integrator + fixed budget",
+      "tools": "Blender bake/render/shots"
+    }
+  },
+  "model": {
+    "bytesPerTriangle": 16,
+    "note": "Measured on the staging package: meshopt geometry costs ~16 B per triangle; a tile is geometry plus embedded textures (embedded textures ~0.7 MB). Tile caps are a growth guard; the weak-device criterion is the near set at the tier radius."
+  }
+}

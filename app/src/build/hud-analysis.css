@@ -1,0 +1,43 @@
+.bell-analysis {
+  border-bottom: 1px solid var(--line);
+  padding: 3px 0 8px;
+  margin-bottom: 6px;
+}
+.bell-analysis__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bell-analysis__buttons button,
+.bell-analysis__details .bell-analysis__locate {
+  flex: 1;
+  padding: 6px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.bell-analysis__buttons button[aria-pressed='true'] {
+  color: #103b34;
+  background: var(--mint);
+}
+.bell-analysis__details {
+  margin: 10px 0 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.bell-analysis__locate {
+  margin-top: 6px;
+  width: 100%;
+  color: var(--accent);
+}
+.bell-analysis__hint {
+  color: var(--muted);
+  margin: 7px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .bell-analysis__buttons button {
+    min-height: 36px;
+  }
+}

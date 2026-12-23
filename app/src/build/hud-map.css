@@ -1,0 +1,246 @@
+/* Navigation and the shared visibility controller. */
+.bell-sideview {
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bell-sideview__head {
+  display: flex;
+  flex-flow: column;
+  gap: 5px;
+}
+.bell-edit__altitude {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bell-edit__modes,
+.bell-edit__bookmarks {
+  display: flex;
+  gap: 3px;
+}
+.bell-edit .bell-edit__mode,
+.bell-edit .bell-edit__bookmark {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 3px;
+  padding: 4px 3px;
+  min-height: 29px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+.bell-edit .bell-edit__mode[aria-pressed='true'] {
+  color: #0d302f;
+  background: var(--mint);
+}
+.bell-edit__mode-short {
+  display: none;
+}
+.bell-edit .bell-edit__viewnote {
+  font-size: 11px;
+  line-height: 1.2;
+  margin: 1px 0 3px;
+  color: var(--muted);
+}
+.bell-edit .bell-edit__bookmark {
+  background: #1d363b;
+  border: 1px solid var(--line);
+  padding: 3px 2px;
+}
+.bell-edit__key {
+  font-size: 9px;
+  color: var(--mint);
+}
+.bell-viewpanel {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.bell-viewpanel .bell-viewpanel__title {
+  width: 100%;
+  background: transparent;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 26px;
+  color: var(--mint);
+}
+.bell-viewpanel__title:after {
+  content: '−';
+  font-size: 16px;
+  line-height: 1;
+}
+.bell-viewpanel--closed .bell-viewpanel__title:after {
+  content: '+';
+}
+.bell-viewpanel--closed > :not(.bell-viewpanel__title) {
+  display: none;
+}
+.bell-viewpanel__layers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+}
+.bell-viewpanel__layer,
+.bell-viewpanel__check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  cursor: pointer;
+}
+.bell-viewpanel__layer input,
+.bell-viewpanel__check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: none;
+}
+.bell-viewpanel__layer span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bell-viewpanel__slice,
+.bell-viewpanel__hidden {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.bell-viewpanel__sliderow,
+.bell-viewpanel__hidden {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.bell-viewpanel__value {
+  color: var(--mint);
+}
+.bell-viewpanel__range {
+  width: 100%;
+  margin: 0;
+  height: 16px;
+}
+.bell-viewpanel .bell-viewpanel__show {
+  font-size: 11px;
+  min-height: 22px;
+  padding: 1px 6px;
+}
+.bell-minimap {
+  position: fixed;
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px));
+  left: var(--left);
+  width: var(--map-size);
+  height: var(--map-size);
+  display: block;
+  z-index: 59;
+  box-sizing: border-box;
+  cursor: crosshair;
+  touch-action: none;
+  border: 3px solid var(--panel);
+  border-radius: 13px;
+  box-shadow: 0 4px 14px #0c212d52;
+  background: #162d2e;
+}
+.bell-edit__maplabel {
+  position: fixed;
+  left: calc(var(--left) + 5px);
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px) + 6px);
+  z-index: 59;
+  font:
+    11px/1.3 system-ui,
+    sans-serif;
+  color: var(--paper);
+  background: #102426cc;
+  padding: 3px 6px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+@media (max-width: 980px) {
+  .bell-minimap {
+    bottom: var(--foot);
+  }
+  .bell-edit__maplabel {
+    bottom: calc(var(--foot) + 6px);
+  }
+  .bell-edit {
+    max-height: calc(100dvh - var(--head) - var(--foot) - var(--map-size) - 10px);
+  }
+}
+@media (max-width: 900px), (max-height: 700px) {
+  .bell-sideview {
+    padding-top: 8px;
+    gap: 4px;
+  }
+  .bell-sideview__head {
+    flex-flow: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .bell-edit__modes {
+    flex: auto;
+  }
+  .bell-edit__mode-full,
+  .bell-edit__viewnote,
+  .bell-edit__key {
+    display: none;
+  }
+  .bell-edit__mode-short {
+    display: inline;
+  }
+  .bell-edit__altitude {
+    font-size: 11px;
+  }
+  .bell-edit__maplabel {
+    display: none;
+  }
+  .bell-viewpanel__layers {
+    font-size: 11px;
+  }
+}
+@media (max-width: 640px) {
+  .bell-edit {
+    max-height: calc(42dvh - var(--head));
+  }
+  .bell-minimap {
+    left: auto;
+    right: var(--right);
+    top: var(--head);
+    width: min(22vw, 95px);
+    height: min(22vw, 95px);
+  }
+  .bell-edit:not(.bell-editor--review .bell-edit) {
+    width: min(272px, calc(76vw - 12px));
+  }
+  .bell-edit__row button {
+    padding: 4px;
+    min-width: 29px;
+  }
+  .bell-edit__row button[data-file='open'] svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .bell-edit__row button span {
+    display: none;
+  }
+  .bell-edit__row button[data-file='open'] svg {
+    display: block;
+  }
+}
+@media (max-height: 520px) {
+  .bell-minimap,
+  .bell-edit__maplabel {
+    display: none;
+  }
+  .bell-edit {
+    max-height: calc(100dvh - var(--foot) - var(--head));
+  }
+}

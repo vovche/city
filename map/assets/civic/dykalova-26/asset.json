@@ -1,0 +1,44 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dykalova-26",
+  "name": "Приватний будинок, Дикалова 26",
+  "osm": {
+    "type": "way",
+    "id": -100005
+  },
+  "placement": {
+    "x": 1851.0,
+    "z": 765.0,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 7.3
+  },
+  "budget": {
+    "trianglesMax": 2000,
+    "bytesMax": 200000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2f0be809c7eb3878e162efe8287c7867105464da79ae41f1e4a249edf144e5d8",
+    "triangles": 424
+  },
+  "materials": [
+    "chimney_brick",
+    "door_wood",
+    "fence_blue",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_metal"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Вільного фото будинку немає; єдиний референс — фото оператора з Google Street View (2021), яке не є вільною ліцензією і в репозиторій не кладеться. Контур прочитано з аерофото z18 навколо точки Google Maps 50°18'16.5\"N 34°54'45.8\"E (приблизно, ±2 м)."
+  }
+}

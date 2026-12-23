@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "portal-mall",
+  "name": "Торгівельний центр «Портал»",
+  "osm": {
+    "type": "way",
+    "id": 180934747
+  },
+  "placement": {
+    "x": 792.6,
+    "z": 839.5,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 12.3
+  },
+  "budget": {
+    "trianglesMax": 600,
+    "bytesMax": 60000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8f4cf728a29f904901ccf330be5324b821f50e9e31be3da623802c6bc4b6977f",
+    "triangles": 482
+  },
+  "materials": [
+    "awning_blue",
+    "awning_cream",
+    "awning_green",
+    "awning_red",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "roof_metal",
+    "roof_red",
+    "shop_sign"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Опублікованого вільного фото торгового центру немає; референси — два фото оператора (2026-12-03 і 2019, Google Street View), які не є вільною ліцензією і в репозиторій не кладуться, і внутрішній операторський аероогляд. Модель — за текстовим описом оператора в брифі WT-104."
+  }
+}

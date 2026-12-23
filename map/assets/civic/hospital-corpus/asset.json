@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospital-corpus",
+  "name": "Поліклініка ЦРЛ (корпус)",
+  "osm": {
+    "type": "way",
+    "id": -100001
+  },
+  "placement": {
+    "x": 120.5,
+    "z": 49.5,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 10.7
+  },
+  "budget": {
+    "trianglesMax": 2000,
+    "bytesMax": 200000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3288b72752433cd93783c1a5abc455fa2439ef1841d491078e6b9db9566f8f1f",
+    "triangles": 584
+  },
+  "materials": [
+    "door_wood",
+    "landmark_glass",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Опублікованого вільного фото корпусу немає; єдиний референс — фото замовника з Google Street View (2019), які не є вільною ліцензією і в репозиторій не кладуться. Модель — стримана, за текстовим описом замовника."
+  }
+}

@@ -1,0 +1,1007 @@
+{
+  "format": "bell-city.tile-budget-index",
+  "version": 1,
+  "world": "osm-okhtyrka-d303dedc2b",
+  "origin": [-4600, -4600],
+  "tileSize": 920,
+  "grid": 10,
+  "limits": {
+    "tier": "low",
+    "bytes": 2550000,
+    "triangles": 102000,
+    "meshes": null,
+    "estimated": true,
+    "budgetsVersion": 1
+  },
+  "model": {
+    "bytesPerTriangle": 24.9,
+    "buildingTrianglesPerM2": 0.2664,
+    "roadTrianglesPerM": 0.6946,
+    "fenceTrianglesPerM": 0.706,
+    "privateHouseAreaM2": 80,
+    "privateFenceTrianglesPerPlot": 20.8,
+    "zoneTrianglesPerVertex": 2,
+    "familyMeshes": {
+      "building": 46,
+      "road": 5,
+      "fence": 3
+    },
+    "sources": {
+      "base": "GLB JSON headers of 100 near city tiles, equal to chunks.json",
+      "bytesPerTriangle": "median (bytes − images) / triangles, tiles ≥ 10000 tr",
+      "buildingTrianglesPerM2": "least squares over 100 tiles vs drive.json footprints, R² 0.8",
+      "roadTrianglesPerM": "least squares over 100 tiles vs drive.json road length, R² 0.84",
+      "fenceTrianglesPerM": "build_data.py constant: 6 tr per 8.5 m span",
+      "private": "buildings ≤ 250 m² (11043); fence triangles per house",
+      "zoneTrianglesPerVertex": "assumed, not calibrated",
+      "trees": "instanced from trees.json (OKH_INSTANCED_TREES): no tile cost"
+    }
+  },
+  "tiles": [
+    {
+      "id": "0_0",
+      "col": 0,
+      "row": 0,
+      "bytes": 58980,
+      "triangles": 1591,
+      "meshes": 5,
+      "families": ""
+    },
+    {
+      "id": "0_1",
+      "col": 0,
+      "row": 1,
+      "bytes": 57500,
+      "triangles": 1568,
+      "meshes": 4,
+      "families": ""
+    },
+    {
+      "id": "0_2",
+      "col": 0,
+      "row": 2,
+      "bytes": 57140,
+      "triangles": 1568,
+      "meshes": 4,
+      "families": ""
+    },
+    {
+      "id": "0_3",
+      "col": 0,
+      "row": 3,
+      "bytes": 57592,
+      "triangles": 1568,
+      "meshes": 4,
+      "families": ""
+    },
+    {
+      "id": "0_4",
+      "col": 0,
+      "row": 4,
+      "bytes": 82812,
+      "triangles": 2318,
+      "meshes": 11,
+      "families": "r"
+    },
+    {
+      "id": "0_5",
+      "col": 0,
+      "row": 5,
+      "bytes": 105108,
+      "triangles": 2754,
+      "meshes": 13,
+      "families": ""
+    },
+    {
+      "id": "0_6",
+      "col": 0,
+      "row": 6,
+      "bytes": 106364,
+      "triangles": 3039,
+      "meshes": 11,
+      "families": ""
+    },
+    {
+      "id": "0_7",
+      "col": 0,
+      "row": 7,
+      "bytes": 110508,
+      "triangles": 3249,
+      "meshes": 10,
+      "families": ""
+    },
+    {
+      "id": "0_8",
+      "col": 0,
+      "row": 8,
+      "bytes": 89052,
+      "triangles": 3130,
+      "meshes": 10,
+      "families": "r"
+    },
+    {
+      "id": "0_9",
+      "col": 0,
+      "row": 9,
+      "bytes": 86372,
+      "triangles": 2862,
+      "meshes": 9,
+      "families": "r"
+    },
+    {
+      "id": "1_0",
+      "col": 1,
+      "row": 0,
+      "bytes": 167096,
+      "triangles": 5301,
+      "meshes": 14,
+      "families": "r"
+    },
+    {
+      "id": "1_1",
+      "col": 1,
+      "row": 1,
+      "bytes": 376776,
+      "triangles": 12550,
+      "meshes": 58,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.66235848
+    },
+    {
+      "id": "1_2",
+      "col": 1,
+      "row": 2,
+      "bytes": 114288,
+      "triangles": 3123,
+      "meshes": 15,
+      "families": "r"
+    },
+    {
+      "id": "1_3",
+      "col": 1,
+      "row": 3,
+      "bytes": 106696,
+      "triangles": 3006,
+      "meshes": 12,
+      "families": "r"
+    },
+    {
+      "id": "1_4",
+      "col": 1,
+      "row": 4,
+      "bytes": 202372,
+      "triangles": 6565,
+      "meshes": 34,
+      "families": "r"
+    },
+    {
+      "id": "1_5",
+      "col": 1,
+      "row": 5,
+      "bytes": 133204,
+      "triangles": 3802,
+      "meshes": 15,
+      "families": "r"
+    },
+    {
+      "id": "1_6",
+      "col": 1,
+      "row": 6,
+      "bytes": 62416,
+      "triangles": 1880,
+      "meshes": 5,
+      "families": "r"
+    },
+    {
+      "id": "1_7",
+      "col": 1,
+      "row": 7,
+      "bytes": 84952,
+      "triangles": 2034,
+      "meshes": 16,
+      "families": "r"
+    },
+    {
+      "id": "1_8",
+      "col": 1,
+      "row": 8,
+      "bytes": 113916,
+      "triangles": 3752,
+      "meshes": 16,
+      "families": "r"
+    },
+    {
+      "id": "1_9",
+      "col": 1,
+      "row": 9,
+      "bytes": 71908,
+      "triangles": 1849,
+      "meshes": 10,
+      "families": "r"
+    },
+    {
+      "id": "2_0",
+      "col": 2,
+      "row": 0,
+      "bytes": 170896,
+      "triangles": 5152,
+      "meshes": 36,
+      "families": "brf"
+    },
+    {
+      "id": "2_1",
+      "col": 2,
+      "row": 1,
+      "bytes": 81892,
+      "triangles": 2150,
+      "meshes": 12,
+      "families": "r"
+    },
+    {
+      "id": "2_2",
+      "col": 2,
+      "row": 2,
+      "bytes": 91528,
+      "triangles": 2739,
+      "meshes": 10,
+      "families": "r"
+    },
+    {
+      "id": "2_3",
+      "col": 2,
+      "row": 3,
+      "bytes": 71676,
+      "triangles": 2063,
+      "meshes": 6,
+      "families": "r"
+    },
+    {
+      "id": "2_4",
+      "col": 2,
+      "row": 4,
+      "bytes": 162092,
+      "triangles": 4658,
+      "meshes": 32,
+      "families": "r"
+    },
+    {
+      "id": "2_5",
+      "col": 2,
+      "row": 5,
+      "bytes": 282456,
+      "triangles": 8161,
+      "meshes": 60,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14269007
+    },
+    {
+      "id": "2_6",
+      "col": 2,
+      "row": 6,
+      "bytes": 61780,
+      "triangles": 1723,
+      "meshes": 5,
+      "families": "r"
+    },
+    {
+      "id": "2_7",
+      "col": 2,
+      "row": 7,
+      "bytes": 162640,
+      "triangles": 4390,
+      "meshes": 38,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.31878639
+    },
+    {
+      "id": "2_8",
+      "col": 2,
+      "row": 8,
+      "bytes": 84056,
+      "triangles": 2496,
+      "meshes": 17,
+      "families": "r"
+    },
+    {
+      "id": "2_9",
+      "col": 2,
+      "row": 9,
+      "bytes": 149464,
+      "triangles": 4613,
+      "meshes": 33,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.073922634
+    },
+    {
+      "id": "3_0",
+      "col": 3,
+      "row": 0,
+      "bytes": 151812,
+      "triangles": 4662,
+      "meshes": 29,
+      "families": "brf"
+    },
+    {
+      "id": "3_1",
+      "col": 3,
+      "row": 1,
+      "bytes": 76292,
+      "triangles": 2287,
+      "meshes": 6,
+      "families": "r"
+    },
+    {
+      "id": "3_2",
+      "col": 3,
+      "row": 2,
+      "bytes": 96620,
+      "triangles": 2912,
+      "meshes": 12,
+      "families": "r"
+    },
+    {
+      "id": "3_3",
+      "col": 3,
+      "row": 3,
+      "bytes": 113456,
+      "triangles": 2389,
+      "meshes": 28,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.29171693
+    },
+    {
+      "id": "3_4",
+      "col": 3,
+      "row": 4,
+      "bytes": 392120,
+      "triangles": 12702,
+      "meshes": 87,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.13287892
+    },
+    {
+      "id": "3_5",
+      "col": 3,
+      "row": 5,
+      "bytes": 1350804,
+      "triangles": 65019,
+      "meshes": 206,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.53425244
+    },
+    {
+      "id": "3_6",
+      "col": 3,
+      "row": 6,
+      "bytes": 1049304,
+      "triangles": 68410,
+      "meshes": 109,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.22630319
+    },
+    {
+      "id": "3_7",
+      "col": 3,
+      "row": 7,
+      "bytes": 627376,
+      "triangles": 25973,
+      "meshes": 114,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14909166
+    },
+    {
+      "id": "3_8",
+      "col": 3,
+      "row": 8,
+      "bytes": 607008,
+      "triangles": 20264,
+      "meshes": 141,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.19502737
+    },
+    {
+      "id": "3_9",
+      "col": 3,
+      "row": 9,
+      "bytes": 311632,
+      "triangles": 10354,
+      "meshes": 74,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.146082
+    },
+    {
+      "id": "4_0",
+      "col": 4,
+      "row": 0,
+      "bytes": 86256,
+      "triangles": 2603,
+      "meshes": 7,
+      "families": "r"
+    },
+    {
+      "id": "4_1",
+      "col": 4,
+      "row": 1,
+      "bytes": 76004,
+      "triangles": 2272,
+      "meshes": 5,
+      "families": "r"
+    },
+    {
+      "id": "4_2",
+      "col": 4,
+      "row": 2,
+      "bytes": 221524,
+      "triangles": 5728,
+      "meshes": 70,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.043638201
+    },
+    {
+      "id": "4_3",
+      "col": 4,
+      "row": 3,
+      "bytes": 622540,
+      "triangles": 25007,
+      "meshes": 148,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.17147381
+    },
+    {
+      "id": "4_4",
+      "col": 4,
+      "row": 4,
+      "bytes": 482988,
+      "triangles": 19070,
+      "meshes": 106,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14325134
+    },
+    {
+      "id": "4_5",
+      "col": 4,
+      "row": 5,
+      "bytes": 1465196,
+      "triangles": 74991,
+      "meshes": 223,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.39003149
+    },
+    {
+      "id": "4_6",
+      "col": 4,
+      "row": 6,
+      "bytes": 1024724,
+      "triangles": 44842,
+      "meshes": 181,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.24407912
+    },
+    {
+      "id": "4_7",
+      "col": 4,
+      "row": 7,
+      "bytes": 1102268,
+      "triangles": 44297,
+      "meshes": 244,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.28137151
+    },
+    {
+      "id": "4_8",
+      "col": 4,
+      "row": 8,
+      "bytes": 672508,
+      "triangles": 24232,
+      "meshes": 157,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.22905838
+    },
+    {
+      "id": "4_9",
+      "col": 4,
+      "row": 9,
+      "bytes": 674652,
+      "triangles": 25021,
+      "meshes": 169,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.39384181
+    },
+    {
+      "id": "5_0",
+      "col": 5,
+      "row": 0,
+      "bytes": 399200,
+      "triangles": 16081,
+      "meshes": 77,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 6.9530523
+    },
+    {
+      "id": "5_1",
+      "col": 5,
+      "row": 1,
+      "bytes": 317848,
+      "triangles": 9696,
+      "meshes": 78,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14004136
+    },
+    {
+      "id": "5_2",
+      "col": 5,
+      "row": 2,
+      "bytes": 566524,
+      "triangles": 21867,
+      "meshes": 135,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.16015977
+    },
+    {
+      "id": "5_3",
+      "col": 5,
+      "row": 3,
+      "bytes": 511636,
+      "triangles": 22269,
+      "meshes": 94,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.1456879
+    },
+    {
+      "id": "5_4",
+      "col": 5,
+      "row": 4,
+      "bytes": 725940,
+      "triangles": 33283,
+      "meshes": 139,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.19023096
+    },
+    {
+      "id": "5_5",
+      "col": 5,
+      "row": 5,
+      "bytes": 1672000,
+      "triangles": 93821,
+      "meshes": 199,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.29658859
+    },
+    {
+      "id": "5_6",
+      "col": 5,
+      "row": 6,
+      "bytes": 1348404,
+      "triangles": 71902,
+      "meshes": 182,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.25703111
+    },
+    {
+      "id": "5_7",
+      "col": 5,
+      "row": 7,
+      "bytes": 496176,
+      "triangles": 17959,
+      "meshes": 118,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.28415714
+    },
+    {
+      "id": "5_8",
+      "col": 5,
+      "row": 8,
+      "bytes": 322052,
+      "triangles": 11338,
+      "meshes": 63,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.2116172
+    },
+    {
+      "id": "5_9",
+      "col": 5,
+      "row": 9,
+      "bytes": 231988,
+      "triangles": 6274,
+      "meshes": 68,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.23874491
+    },
+    {
+      "id": "6_0",
+      "col": 6,
+      "row": 0,
+      "bytes": 87020,
+      "triangles": 2364,
+      "meshes": 11,
+      "families": "r"
+    },
+    {
+      "id": "6_1",
+      "col": 6,
+      "row": 1,
+      "bytes": 338560,
+      "triangles": 9249,
+      "meshes": 96,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.21063185
+    },
+    {
+      "id": "6_2",
+      "col": 6,
+      "row": 2,
+      "bytes": 665728,
+      "triangles": 29242,
+      "meshes": 113,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.16998095
+    },
+    {
+      "id": "6_3",
+      "col": 6,
+      "row": 3,
+      "bytes": 210788,
+      "triangles": 9401,
+      "meshes": 31,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.10549114
+    },
+    {
+      "id": "6_4",
+      "col": 6,
+      "row": 4,
+      "bytes": 732148,
+      "triangles": 34195,
+      "meshes": 132,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.16542626
+    },
+    {
+      "id": "6_5",
+      "col": 6,
+      "row": 5,
+      "bytes": 1199516,
+      "triangles": 51204,
+      "meshes": 229,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.24841587
+    },
+    {
+      "id": "6_6",
+      "col": 6,
+      "row": 6,
+      "bytes": 1198808,
+      "triangles": 58006,
+      "meshes": 162,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.44816436
+    },
+    {
+      "id": "6_7",
+      "col": 6,
+      "row": 7,
+      "bytes": 678500,
+      "triangles": 27695,
+      "meshes": 122,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.43233319
+    },
+    {
+      "id": "6_8",
+      "col": 6,
+      "row": 8,
+      "bytes": 535156,
+      "triangles": 18610,
+      "meshes": 120,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.13539437
+    },
+    {
+      "id": "6_9",
+      "col": 6,
+      "row": 9,
+      "bytes": 222040,
+      "triangles": 5957,
+      "meshes": 59,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.20803348
+    },
+    {
+      "id": "7_0",
+      "col": 7,
+      "row": 0,
+      "bytes": 357256,
+      "triangles": 10861,
+      "meshes": 86,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.3645223
+    },
+    {
+      "id": "7_1",
+      "col": 7,
+      "row": 1,
+      "bytes": 514824,
+      "triangles": 18407,
+      "meshes": 99,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.26884558
+    },
+    {
+      "id": "7_2",
+      "col": 7,
+      "row": 2,
+      "bytes": 251044,
+      "triangles": 9234,
+      "meshes": 44,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.10992882
+    },
+    {
+      "id": "7_3",
+      "col": 7,
+      "row": 3,
+      "bytes": 1034360,
+      "triangles": 74629,
+      "meshes": 92,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.12813936
+    },
+    {
+      "id": "7_4",
+      "col": 7,
+      "row": 4,
+      "bytes": 875332,
+      "triangles": 42904,
+      "meshes": 175,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.1659453
+    },
+    {
+      "id": "7_5",
+      "col": 7,
+      "row": 5,
+      "bytes": 782196,
+      "triangles": 29783,
+      "meshes": 160,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.15009462
+    },
+    {
+      "id": "7_6",
+      "col": 7,
+      "row": 6,
+      "bytes": 1663060,
+      "triangles": 97251,
+      "meshes": 178,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.43450519
+    },
+    {
+      "id": "7_7",
+      "col": 7,
+      "row": 7,
+      "bytes": 126380,
+      "triangles": 2616,
+      "meshes": 39,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14543006
+    },
+    {
+      "id": "7_8",
+      "col": 7,
+      "row": 8,
+      "bytes": 139652,
+      "triangles": 2539,
+      "meshes": 46,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.19779641
+    },
+    {
+      "id": "7_9",
+      "col": 7,
+      "row": 9,
+      "bytes": 169704,
+      "triangles": 4087,
+      "meshes": 50,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.19336662
+    },
+    {
+      "id": "8_0",
+      "col": 8,
+      "row": 0,
+      "bytes": 412572,
+      "triangles": 15640,
+      "meshes": 81,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.26683751
+    },
+    {
+      "id": "8_1",
+      "col": 8,
+      "row": 1,
+      "bytes": 185196,
+      "triangles": 4706,
+      "meshes": 49,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.23964217
+    },
+    {
+      "id": "8_2",
+      "col": 8,
+      "row": 2,
+      "bytes": 279324,
+      "triangles": 10484,
+      "meshes": 48,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.11895628
+    },
+    {
+      "id": "8_3",
+      "col": 8,
+      "row": 3,
+      "bytes": 230088,
+      "triangles": 6104,
+      "meshes": 59,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.0792257
+    },
+    {
+      "id": "8_4",
+      "col": 8,
+      "row": 4,
+      "bytes": 490424,
+      "triangles": 20814,
+      "meshes": 89,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.20663855
+    },
+    {
+      "id": "8_5",
+      "col": 8,
+      "row": 5,
+      "bytes": 575208,
+      "triangles": 18860,
+      "meshes": 140,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14401945
+    },
+    {
+      "id": "8_6",
+      "col": 8,
+      "row": 6,
+      "bytes": 223132,
+      "triangles": 6855,
+      "meshes": 55,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.05329432
+    },
+    {
+      "id": "8_7",
+      "col": 8,
+      "row": 7,
+      "bytes": 198536,
+      "triangles": 4569,
+      "meshes": 58,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.11750615
+    },
+    {
+      "id": "8_8",
+      "col": 8,
+      "row": 8,
+      "bytes": 68072,
+      "triangles": 1732,
+      "meshes": 8,
+      "families": "r"
+    },
+    {
+      "id": "8_9",
+      "col": 8,
+      "row": 9,
+      "bytes": 379648,
+      "triangles": 13371,
+      "meshes": 90,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.84865951
+    },
+    {
+      "id": "9_0",
+      "col": 9,
+      "row": 0,
+      "bytes": 438868,
+      "triangles": 15679,
+      "meshes": 109,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.15866212
+    },
+    {
+      "id": "9_1",
+      "col": 9,
+      "row": 1,
+      "bytes": 279552,
+      "triangles": 10920,
+      "meshes": 64,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.16933798
+    },
+    {
+      "id": "9_2",
+      "col": 9,
+      "row": 2,
+      "bytes": 240300,
+      "triangles": 13650,
+      "meshes": 42,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.11102296
+    },
+    {
+      "id": "9_3",
+      "col": 9,
+      "row": 3,
+      "bytes": 162236,
+      "triangles": 6150,
+      "meshes": 36,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.10122812
+    },
+    {
+      "id": "9_4",
+      "col": 9,
+      "row": 4,
+      "bytes": 196980,
+      "triangles": 13415,
+      "meshes": 39,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.063392625
+    },
+    {
+      "id": "9_5",
+      "col": 9,
+      "row": 5,
+      "bytes": 377000,
+      "triangles": 14275,
+      "meshes": 92,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.22737161
+    },
+    {
+      "id": "9_6",
+      "col": 9,
+      "row": 6,
+      "bytes": 261096,
+      "triangles": 11051,
+      "meshes": 50,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.14880785
+    },
+    {
+      "id": "9_7",
+      "col": 9,
+      "row": 7,
+      "bytes": 148668,
+      "triangles": 4256,
+      "meshes": 35,
+      "families": "rf"
+    },
+    {
+      "id": "9_8",
+      "col": 9,
+      "row": 8,
+      "bytes": 142648,
+      "triangles": 5222,
+      "meshes": 30,
+      "families": "rf"
+    },
+    {
+      "id": "9_9",
+      "col": 9,
+      "row": 9,
+      "bytes": 281760,
+      "triangles": 11529,
+      "meshes": 54,
+      "families": "brf",
+      "bakedBuildingTrianglesPerM2": 0.89310194
+    }
+  ]
+}

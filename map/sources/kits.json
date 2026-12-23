@@ -1,0 +1,1084 @@
+{
+  "schema_version": 1,
+  "recipe_version": "okhtyrka-kits-2",
+  "schema": "Items are grouped by selection slot. IDs are stable category.slug keys. Materials are existing build_glb fallback keys. params holds category-specific procedural inputs; _m denotes metres. Each item reserves a unique zero-based atlas cell and uses the LOD mapping for its category.",
+  "atlas": {
+    "size_px": 2048,
+    "grid": 8,
+    "gutter_px": 8,
+    "origin": "top-left",
+    "order": "row-major"
+  },
+  "selection": {
+    "algorithm": "sha256-json-utf8-first8-be-modulo",
+    "inputs": [
+      "recipe_version",
+      "building_id",
+      "slot"
+    ],
+    "rules": [
+      "Filter by confirmed building type and compatible footprint, use, dimensions and adjoining parts before selecting.",
+      "Use l-gable only for an L-shaped footprint. For panel apartments and utility shells prefer flat unless evidence supports another roof.",
+      "Use the window referenced by the skin after checking bay clearance. Match gate to fence and omit optional parts where there is no suitable anchor.",
+      "Sort eligible IDs lexicographically, serialize the three string inputs as a compact JSON array without ASCII escaping, and use the first eight SHA-256 bytes (unsigned big endian) modulo pool size. An empty pool yields no selection.",
+      "Pass a stable owner ID for freestanding props and append a stable anchor suffix to slot for repeated placements. Change recipe_version if rules or candidate pools change."
+    ]
+  },
+  "lod": {
+    "shell": {
+      "LOD0": "footprint extrusion with foundation",
+      "LOD1": "simplified extrusion",
+      "LOD2": "mass silhouette"
+    },
+    "roof": {
+      "LOD0": "slopes with edge details",
+      "LOD1": "slopes only",
+      "LOD2": "roof silhouette"
+    },
+    "facade": {
+      "LOD0": "wall tile with modeled trim",
+      "LOD1": "wall tile with flat openings",
+      "LOD2": "base color"
+    },
+    "window": {
+      "LOD0": "frame and glazing geometry",
+      "LOD1": "atlas quad",
+      "LOD2": "omit"
+    },
+    "door": {
+      "LOD0": "recess and leaf geometry",
+      "LOD1": "atlas quad",
+      "LOD2": "omit"
+    },
+    "porch": {
+      "LOD0": "full steps or canopy",
+      "LOD1": "single silhouette mesh",
+      "LOD2": "omit"
+    },
+    "chimney": {
+      "LOD0": "stack and cap",
+      "LOD1": "single extrusion",
+      "LOD2": "omit"
+    },
+    "fence": {
+      "LOD0": "posts and patterned panels",
+      "LOD1": "panel quads",
+      "LOD2": "omit"
+    },
+    "gate": {
+      "LOD0": "leaves and posts",
+      "LOD1": "panel quad",
+      "LOD2": "omit"
+    },
+    "tree": {
+      "LOD0": "trunk and multiple crown primitives",
+      "LOD1": "trunk and single crown",
+      "LOD2": "single crown"
+    },
+    "pole": {
+      "LOD0": "shaft and attachments",
+      "LOD1": "shaft and main attachment only",
+      "LOD2": "omit"
+    },
+    "shelter": {
+      "LOD0": "frame and panels",
+      "LOD1": "single shell",
+      "LOD2": "omit"
+    },
+    "bin": {
+      "LOD0": "rim or lid and body",
+      "LOD1": "single primitive",
+      "LOD2": "omit"
+    },
+    "car": {
+      "LOD0": "body cabin and wheels",
+      "LOD1": "body and cabin silhouette",
+      "LOD2": "omit"
+    }
+  },
+  "items": {
+    "shell": [
+      {
+        "id": "shell.cottage",
+        "materials": [
+          "building_house"
+        ],
+        "params": {
+          "footprint": "rectangle",
+          "levels": [
+            1,
+            1
+          ]
+        },
+        "atlas_slot": 0,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shell.wing-house",
+        "materials": [
+          "building_house"
+        ],
+        "params": {
+          "footprint": "l-shaped",
+          "levels": [
+            1,
+            2
+          ]
+        },
+        "atlas_slot": 1,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shell.townhouse",
+        "materials": [
+          "building_residential"
+        ],
+        "params": {
+          "footprint": "rectangle",
+          "levels": [
+            2,
+            3
+          ]
+        },
+        "atlas_slot": 2,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shell.apartment",
+        "materials": [
+          "building_apartments"
+        ],
+        "params": {
+          "footprint": "osm-polygon",
+          "levels": [
+            3,
+            12
+          ]
+        },
+        "atlas_slot": 3,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shell.shop",
+        "materials": [
+          "building_commercial"
+        ],
+        "params": {
+          "footprint": "osm-polygon",
+          "levels": [
+            1,
+            2
+          ]
+        },
+        "atlas_slot": 4,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shell.utility",
+        "materials": [
+          "building_garage"
+        ],
+        "params": {
+          "footprint": "osm-polygon",
+          "levels": [
+            1,
+            1
+          ]
+        },
+        "atlas_slot": 5,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "roof": [
+      {
+        "id": "roof.flat",
+        "materials": [
+          "roof_flat"
+        ],
+        "params": {
+          "form": "parapet",
+          "rise_m": 0,
+          "overhang_m": 0.05
+        },
+        "atlas_slot": 6,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "roof.gable",
+        "materials": [
+          "roof_slate"
+        ],
+        "params": {
+          "form": "two slopes",
+          "rise_m": 1.8,
+          "overhang_m": 0.35
+        },
+        "atlas_slot": 7,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "roof.hip",
+        "materials": [
+          "roof_gray"
+        ],
+        "params": {
+          "form": "four slopes",
+          "rise_m": 1.6,
+          "overhang_m": 0.35
+        },
+        "atlas_slot": 8,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "roof.shed",
+        "materials": [
+          "roof_brown"
+        ],
+        "params": {
+          "form": "single slope",
+          "rise_m": 0.75,
+          "overhang_m": 0.2
+        },
+        "atlas_slot": 9,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "roof.l-gable",
+        "materials": [
+          "roof_slate"
+        ],
+        "params": {
+          "form": "perpendicular ridges with valley",
+          "rise_m": 1.8,
+          "overhang_m": 0.35
+        },
+        "atlas_slot": 10,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "facade": [
+      {
+        "id": "facade.red-brick",
+        "materials": [
+          "house_brick_red"
+        ],
+        "params": {
+          "palette": [
+            "#A65C45",
+            "#DFD4C0"
+          ],
+          "pattern": "staggered brick courses; three openings",
+          "window": "window.double"
+        },
+        "atlas_slot": 11,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.pale-brick",
+        "materials": [
+          "house_brick_white"
+        ],
+        "params": {
+          "palette": [
+            "#D6C7A8",
+            "#F1EBE0"
+          ],
+          "pattern": "pale stretcher courses; paired openings",
+          "window": "window.double"
+        },
+        "atlas_slot": 12,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.cream-render",
+        "materials": [
+          "house_brick_white"
+        ],
+        "params": {
+          "palette": [
+            "#D5B88C",
+            "#F0E6D5"
+          ],
+          "pattern": "smooth render; three evenly spaced openings",
+          "window": "window.single"
+        },
+        "atlas_slot": 13,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.painted-boards",
+        "materials": [
+          "building_residential"
+        ],
+        "params": {
+          "palette": [
+            "#789182",
+            "#E1DAC8"
+          ],
+          "pattern": "vertical painted boards; paired openings",
+          "window": "window.double"
+        },
+        "atlas_slot": 14,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.ornate-render",
+        "materials": [
+          "station_concrete"
+        ],
+        "params": {
+          "palette": [
+            "#C6AE8E",
+            "#F2E8D8"
+          ],
+          "pattern": "pilaster bays; repeated tall arched heads",
+          "window": "window.arched"
+        },
+        "atlas_slot": 15,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.panel-grid",
+        "materials": [
+          "building_apartments"
+        ],
+        "params": {
+          "palette": [
+            "#A8A6A0",
+            "#E2DED4"
+          ],
+          "pattern": "panel joints aligned with repeated storey bays",
+          "window": "window.triplet"
+        },
+        "atlas_slot": 16,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.shopfront",
+        "materials": [
+          "building_commercial"
+        ],
+        "params": {
+          "palette": [
+            "#B7A087",
+            "#625747"
+          ],
+          "pattern": "wide ground-floor bays under a continuous lintel",
+          "window": "window.display"
+        },
+        "atlas_slot": 17,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.utility-block",
+        "materials": [
+          "building_garage"
+        ],
+        "params": {
+          "palette": [
+            "#8E8D86",
+            "#CDC7B8"
+          ],
+          "pattern": "block courses; high sparse openings",
+          "window": "window.transom"
+        },
+        "atlas_slot": 18,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.grey-panel",
+        "materials": [
+          "building_apartments"
+        ],
+        "params": {
+          "palette": [
+            "#9B9E9E",
+            "#D7D4CB"
+          ],
+          "pattern": "grey concrete panels with thin horizontal seams",
+          "window": "window.double"
+        },
+        "atlas_slot": 56,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.ochre-render",
+        "materials": [
+          "station_concrete"
+        ],
+        "params": {
+          "palette": [
+            "#C58F4A",
+            "#EADCC3"
+          ],
+          "pattern": "rusticated ochre render; smooth upper storeys",
+          "window": "window.triplet"
+        },
+        "atlas_slot": 57,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.white-lime",
+        "materials": [
+          "house_brick_white"
+        ],
+        "params": {
+          "palette": [
+            "#E9E4D6",
+            "#55705A"
+          ],
+          "pattern": "white lime plaster; green framed windows",
+          "window": "window.double"
+        },
+        "atlas_slot": 58,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "facade.dark-brick",
+        "materials": [
+          "house_brick_red"
+        ],
+        "params": {
+          "palette": [
+            "#6B3A33",
+            "#D6C8B0"
+          ],
+          "pattern": "dark red brick coursing with pale lintels",
+          "window": "window.arched"
+        },
+        "atlas_slot": 59,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "window": [
+      {
+        "id": "window.single",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 0.85,
+          "height_m": 1.2,
+          "panes": 1,
+          "head": "square"
+        },
+        "atlas_slot": 19,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.double",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 1.1,
+          "height_m": 1.3,
+          "panes": 2,
+          "head": "square"
+        },
+        "atlas_slot": 20,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.triplet",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 1.65,
+          "height_m": 1.35,
+          "panes": 3,
+          "head": "square"
+        },
+        "atlas_slot": 21,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.arched",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 1.1,
+          "height_m": 1.8,
+          "panes": 2,
+          "head": "segmental"
+        },
+        "atlas_slot": 22,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.display",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 2.2,
+          "height_m": 1.9,
+          "panes": 2,
+          "head": "square"
+        },
+        "atlas_slot": 23,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.transom",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 0.8,
+          "height_m": 0.45,
+          "panes": 1,
+          "head": "square"
+        },
+        "atlas_slot": 24,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.tall-sash",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 1.1,
+          "height_m": 1.9,
+          "panes": 2,
+          "rows": 2,
+          "head": "square"
+        },
+        "atlas_slot": 60,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "window.small-utility",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 0.8,
+          "height_m": 1.1,
+          "panes": 2,
+          "rows": 3,
+          "head": "square"
+        },
+        "atlas_slot": 61,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "door": [
+      {
+        "id": "door.board",
+        "materials": [
+          "door_wood"
+        ],
+        "params": {
+          "width_m": 0.95,
+          "height_m": 2.05,
+          "form": "vertical boards"
+        },
+        "atlas_slot": 25,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "door.panel",
+        "materials": [
+          "door_wood"
+        ],
+        "params": {
+          "width_m": 1,
+          "height_m": 2.1,
+          "form": "recessed panels"
+        },
+        "atlas_slot": 26,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "door.glazed",
+        "materials": [
+          "window_frame",
+          "window_glass"
+        ],
+        "params": {
+          "width_m": 1.1,
+          "height_m": 2.2,
+          "form": "glazed upper leaf"
+        },
+        "atlas_slot": 27,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "door.double-steel",
+        "materials": [
+          "gate_metal"
+        ],
+        "params": {
+          "width_m": 1.8,
+          "height_m": 2.2,
+          "form": "two flush leaves"
+        },
+        "atlas_slot": 28,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "porch": [
+      {
+        "id": "porch.step",
+        "materials": [
+          "foundation"
+        ],
+        "params": {
+          "depth_m": 0.45,
+          "posts": 0,
+          "form": "single step"
+        },
+        "atlas_slot": 29,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "porch.canopy",
+        "materials": [
+          "roof_slate_dark",
+          "foundation"
+        ],
+        "params": {
+          "depth_m": 1.2,
+          "posts": 2,
+          "form": "shed canopy on step"
+        },
+        "atlas_slot": 30,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "porch.stoop",
+        "materials": [
+          "foundation",
+          "fence_metal"
+        ],
+        "params": {
+          "depth_m": 1.4,
+          "posts": 0,
+          "form": "three steps and rail"
+        },
+        "atlas_slot": 31,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "chimney": [
+      {
+        "id": "chimney.brick",
+        "materials": [
+          "chimney_brick"
+        ],
+        "params": {
+          "width_m": 0.55,
+          "height_m": 0.9,
+          "form": "capped stack"
+        },
+        "atlas_slot": 32,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "chimney.flue",
+        "materials": [
+          "roof_gray"
+        ],
+        "params": {
+          "width_m": 0.24,
+          "height_m": 0.65,
+          "form": "round pipe"
+        },
+        "atlas_slot": 33,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "fence": [
+      {
+        "id": "fence.wood",
+        "materials": [
+          "fence_wood"
+        ],
+        "params": {
+          "height_m": 1.35,
+          "bay_m": 2.4,
+          "form": "vertical slats"
+        },
+        "atlas_slot": 34,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "fence.metal",
+        "materials": [
+          "fence_metal"
+        ],
+        "params": {
+          "height_m": 1.7,
+          "bay_m": 2.6,
+          "form": "corrugated panels"
+        },
+        "atlas_slot": 35,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "fence.mesh",
+        "materials": [
+          "fence_mesh"
+        ],
+        "params": {
+          "height_m": 1.4,
+          "bay_m": 2.5,
+          "form": "wire grid"
+        },
+        "atlas_slot": 36,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "fence.brick",
+        "materials": [
+          "fence_brick"
+        ],
+        "params": {
+          "height_m": 1.65,
+          "bay_m": 2.6,
+          "form": "masonry piers and infill"
+        },
+        "atlas_slot": 37,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "fence.concrete",
+        "materials": [
+          "fence_concrete"
+        ],
+        "params": {
+          "height_m": 1.8,
+          "bay_m": 2.6,
+          "form": "precast panels"
+        },
+        "atlas_slot": 38,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "gate": [
+      {
+        "id": "gate.timber-pair",
+        "materials": [
+          "gate_wood"
+        ],
+        "params": {
+          "width_m": 3.2,
+          "leaves": 2,
+          "fences": [
+            "fence.wood"
+          ]
+        },
+        "atlas_slot": 39,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "gate.steel-pair",
+        "materials": [
+          "gate_metal"
+        ],
+        "params": {
+          "width_m": 3.4,
+          "leaves": 2,
+          "fences": [
+            "fence.metal",
+            "fence.brick",
+            "fence.concrete"
+          ]
+        },
+        "atlas_slot": 40,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "gate.mesh-wicket",
+        "materials": [
+          "fence_mesh"
+        ],
+        "params": {
+          "width_m": 1.05,
+          "leaves": 1,
+          "fences": [
+            "fence.mesh"
+          ]
+        },
+        "atlas_slot": 41,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "tree": [
+      {
+        "id": "tree.conifer",
+        "materials": [
+          "tree_trunk",
+          "tree_canopy_a",
+          "tree_canopy_b"
+        ],
+        "params": {
+          "legacy_kind": 0,
+          "crown": "three cones"
+        },
+        "atlas_slot": 42,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "tree.broadleaf",
+        "materials": [
+          "tree_trunk",
+          "tree_canopy_a",
+          "tree_canopy_b"
+        ],
+        "params": {
+          "legacy_kind": 1,
+          "crown": "three spreading octahedra"
+        },
+        "atlas_slot": 43,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "tree.columnar",
+        "materials": [
+          "tree_trunk",
+          "tree_canopy_c"
+        ],
+        "params": {
+          "legacy_kind": 2,
+          "crown": "two upright octahedra"
+        },
+        "atlas_slot": 44,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "tree.birch",
+        "materials": [
+          "tree_birch",
+          "tree_canopy_d"
+        ],
+        "params": {
+          "legacy_kind": 3,
+          "crown": "two offset octahedra"
+        },
+        "atlas_slot": 45,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "tree.orchard",
+        "materials": [
+          "tree_trunk",
+          "tree_canopy_e",
+          "tree_canopy_a"
+        ],
+        "params": {
+          "legacy_kind": 4,
+          "crown": "two low octahedra"
+        },
+        "atlas_slot": 46,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "pole": [
+      {
+        "id": "pole.lamp",
+        "materials": [
+          "lamp_pole",
+          "lamp_head"
+        ],
+        "params": {
+          "height_m": 6,
+          "form": "cantilever lamp"
+        },
+        "atlas_slot": 47,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "pole.utility",
+        "materials": [
+          "sign_pole"
+        ],
+        "params": {
+          "height_m": 7,
+          "form": "pole with crossarm"
+        },
+        "atlas_slot": 48,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "shelter": [
+      {
+        "id": "shelter.glazed",
+        "materials": [
+          "bus_shelter",
+          "bus_glass"
+        ],
+        "params": {
+          "width_m": 3,
+          "depth_m": 1.4,
+          "form": "glazed back and sides"
+        },
+        "atlas_slot": 49,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "shelter.solid",
+        "materials": [
+          "bus_shelter"
+        ],
+        "params": {
+          "width_m": 3.2,
+          "depth_m": 1.5,
+          "form": "solid back and flat roof"
+        },
+        "atlas_slot": 50,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "bin": [
+      {
+        "id": "bin.round",
+        "materials": [
+          "fence_metal"
+        ],
+        "params": {
+          "height_m": 0.85,
+          "form": "cylinder"
+        },
+        "atlas_slot": 51,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "bin.wheelie",
+        "materials": [
+          "gate_metal"
+        ],
+        "params": {
+          "height_m": 1.05,
+          "form": "lidded box"
+        },
+        "atlas_slot": 52,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ],
+    "car": [
+      {
+        "id": "car.sedan",
+        "materials": [
+          "roof_gray",
+          "window_glass",
+          "bump_black"
+        ],
+        "params": {
+          "length_m": 4.5,
+          "width_m": 1.78,
+          "height_m": 1.45,
+          "form": "three-box"
+        },
+        "atlas_slot": 53,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "car.hatch",
+        "materials": [
+          "roof_red",
+          "window_glass",
+          "bump_black"
+        ],
+        "params": {
+          "length_m": 3.9,
+          "width_m": 1.72,
+          "height_m": 1.48,
+          "form": "short rear overhang"
+        },
+        "atlas_slot": 54,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      },
+      {
+        "id": "car.van",
+        "materials": [
+          "house_brick_white",
+          "window_glass",
+          "bump_black"
+        ],
+        "params": {
+          "length_m": 4.9,
+          "width_m": 1.93,
+          "height_m": 2.08,
+          "form": "tall cargo enclosure"
+        },
+        "atlas_slot": 55,
+        "provenance": "project-authored procedural recipe",
+        "license": "project terms; no third-party asset incorporated"
+      }
+    ]
+  }
+}

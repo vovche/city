@@ -1,0 +1,96 @@
+// The city under the player: drive.json, collision, water, parked cars and the tile registration
+// that keeps them in step with streaming.
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { createCarFleet } from '../drive/car-fleet';
+import { createCityCollision } from '../drive/city-collision';
+import { loadDriveSurface, type DriveSurface } from '../drive/drive';
+import { createCityWalker, type CityWalker } from '../drive/onfoot';
+import { createParkedCars } from '../drive/parked-cars';
+import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
+import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
+import { createGroundProbe } from '../render/pedestrian-ground';
+import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
+import type { Session } from './session';
+
+/** Tile id whose published centre is nearest to (x, z): regular city grid Voronoi cell. */
+function tileIdFor(s: Session, x: number, z: number): string {
+  let best = '';
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const { id, centre } of s.worldSource?.chunks ?? []) {
+    const distance = Math.hypot(centre[0] - x, centre[1] - z);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/** Collision, water, the walker and the parked cars; safe to call again, it only fills gaps. */
+export async function ensureCityGround(
+  s: Session,
+): Promise<{ surface: DriveSurface; walker: CityWalker }> {
+  const surface = (s.surface ??= await loadDriveSurface(s.cityRoot + '/drive.json'));
+  const collision = (s.collision ??= createCityCollision(surface, s.nearProbe));
+  const water = (s.water ??= createWaterField());
+  s.fleet ??= createCarFleet(s.scene, { library: () => s.carLibrary });
+  s.parkedMask ??= createParkedMask({
+    tileIdFor: (x, z) => tileIdFor(s, x, z),
+    meshesOf: id => s.world?.chunkMeshes.get(id),
+    baseHeight: (x, z) => s.collision?.heightAt(x, z) ?? 0,
+  });
+  const walker = (s.walker ??= createCityWalker(
+    collision,
+    water,
+    createGroundProbe(s.scene).surfaceYAt,
+  ));
+  attachParkedCars(s);
+  registerLoadedTiles(s);
+  return { surface, walker };
+}
+
+export function registerLoadedTiles(s: Session): void {
+  for (const [id, meshes] of s.world?.chunkMeshes ?? []) registerTile(s, id, meshes);
+}
+
+function registerTile(s: Session, id: string, meshes: readonly AbstractMesh[]): void {
+  // Licensed parked cars own the footprints; the baked generator boxes never show.
+  hideBakedParkedCars(meshes);
+  s.parkedCars?.applyTile(meshes);
+  s.parkedCars?.refreshBounds(s.surfaceIndex.addTile(id, meshes));
+  if (!s.water) return;
+  s.water.addTile(id, waterTrianglesFromMeshes(meshes));
+  s.parkedMask?.applyTile(id);
+}
+
+/** Needs both the car models and drive.json; whichever arrives last calls it. */
+export function attachParkedCars(s: Session): void {
+  if (s.parkedCars || !s.collision || !s.surface || !s.carLibrary) return;
+  s.parkedCars = createParkedCars(s.scene, s.surface, s.carLibrary, {
+    baseHeight: (x, z) => s.collision?.heightAt(x, z) ?? 0,
+    surface: s.surfaceIndex,
+    onProblem: message => console.warn(message),
+  });
+  for (const [, meshes] of s.world?.chunkMeshes ?? []) s.parkedCars.applyTile(meshes);
+}
+
+const libraries = new WeakMap<Session, Promise<CarLibrary>>();
+
+/** One download of the car models per session. */
+export function loadCars(s: Session): Promise<CarLibrary> {
+  let loading = libraries.get(s);
+  if (!loading) {
+    loading = loadCarLibrary(s.scene, { onProblem: message => console.warn(message) }).then(
+      library => {
+        s.carLibrary = library;
+        attachParkedCars(s);
+        return library;
+      },
+    );
+    loading.catch(error => {
+      console.warn(`cars: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    libraries.set(s, loading);
+  }
+  return loading;
+}

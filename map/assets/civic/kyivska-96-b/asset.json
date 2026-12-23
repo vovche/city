@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kyivska-96-b",
+  "name": "Київська 96, корпус Б",
+  "osm": {
+    "type": "way",
+    "id": 185421629
+  },
+  "placement": {
+    "x": -826.4153,
+    "z": 145.2787,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 16.92
+  },
+  "budget": {
+    "trianglesMax": 1338,
+    "bytesMax": 121000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4f15324e18f41660dded54ea713d04b886912d2135a6ba33c78736b617b6e2b9",
+    "triangles": 1216
+  },
+  "materials": [
+    "door_wood",
+    "landmark_clock",
+    "landmark_glass",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Опублікованого фото на Wikimedia Commons немає (пошук «Охтирка Київська 96», «Okhtyrka hospital», 2026-12-02); перелік пам’яток подає корпуси Київської 96 у списку прогалин. Модель лишається стриманою."
+  }
+}

@@ -1,0 +1,66 @@
+"""Hand-made map sources: one file per item in map/sources/<kind>/, read in file name order.
+
+A file holds one object, or {"entries": [...]} for a list that was measured in one go. New items need
+no number: `<slug>.json` sorts after the numbered ones, so parallel changes add files and never touch
+the same line. An OSM-like item without an explicit id gets a stable negative one from its file name.
+
+    python3 map/generator/sources.py      check every file
+"""
+import json
+import sys
+import zlib
+from pathlib import Path
+
+MAP = Path(__file__).resolve().parents[1]
+SOURCES = MAP / 'sources'
+MEASURED = MAP / 'measured'
+KITS = SOURCES / 'kits.json'
+
+REQUIRED = {
+    'roads': ('kind', 'points'),
+    'buildings': ('tags', 'geometry'),
+    'areas': ('tags', 'geometry'),
+    'parking': ('id',),
+    'canopies': ('id', 'poly'),
+    'streets': ('wayIds',),
+    'no-infill': ('id', 'poly', 'reason'),
+    'sports-grounds': ('id', 'parts'),
+    'road-exceptions': ('x', 'z', 'radius', 'reason'),
+}
+# Field with the OSM-like id, per kind. Session edits and private houses refer to these ids.
+WAY_ID = {'roads': 'osmId', 'buildings': 'id', 'areas': 'id'}
+# Generated ids stay below every other synthetic range (see the EDIT_*_WAY_ID0 constants).
+GENERATED_ID0 = 10_000_000
+
+
+def entries(kind, root=SOURCES):
+    """Items of one kind; raises ValueError naming the file when something is wrong."""
+    out, seen = [], {}
+    for path in sorted((Path(root) / kind).glob('*.json')):
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+        except ValueError as error:
+            raise ValueError(f'{kind}/{path.name}: {error}') from None
+        for item in data['entries'] if 'entries' in data else [data]:
+            missing = [field for field in REQUIRED[kind] if field not in item]
+            if kind == 'road-exceptions' and ('wasListed' in item or 'origin' in item):
+                missing = []   # the measured baseline names its origin instead of a reason
+            if missing:
+                raise ValueError(f'{kind}/{path.name}: missing {", ".join(missing)}')
+            field = WAY_ID.get(kind)
+            if field:
+                item.setdefault(field, -(GENERATED_ID0 + zlib.crc32(f'{kind}/{path.stem}'.encode())))
+            key = item.get(field or 'id')
+            if key is not None and key in seen:
+                raise ValueError(f'{kind}/{path.name}: id {key} is already used by {seen[key]}')
+            seen[key] = path.name
+            out.append(item)
+    return out
+
+
+if __name__ == '__main__':
+    try:
+        for name in REQUIRED:
+            print(f'{name}: {len(entries(name))}')
+    except ValueError as error:
+        sys.exit(f'map sources: {error}')

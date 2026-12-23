@@ -1,0 +1,80 @@
+{
+  "refs_dir": "/home/why/src/bell/work/gemini/генерована охтирка/референси багатоповерхівок",
+  "tiles": [
+    {
+      "name": "brick-red.png",
+      "sheet": "Gemini_Generated_Image_54qlo954qlo954ql.jpeg",
+      "crop_box": [
+        868,
+        341,
+        903,
+        358
+      ],
+      "crop_metres": [
+        1.2,
+        0.6
+      ],
+      "source_px": [
+        35,
+        17
+      ],
+      "mean": 0.4981,
+      "contrast_std": 14.09,
+      "seam_ratio": [
+        0.0,
+        0.0
+      ],
+      "gate_errors": []
+    },
+    {
+      "name": "brick-white.png",
+      "sheet": "Gemini_Generated_Image_54qlo954qlo954ql(3).jpeg",
+      "crop_box": [
+        600,
+        1060,
+        644,
+        1082
+      ],
+      "crop_metres": [
+        1.2,
+        0.6
+      ],
+      "source_px": [
+        44,
+        22
+      ],
+      "mean": 0.7381,
+      "contrast_std": 27.66,
+      "seam_ratio": [
+        0.0,
+        0.0
+      ],
+      "gate_errors": []
+    },
+    {
+      "name": "panel-gray.png",
+      "sheet": "Gemini_Generated_Image_54qlo954qlo954ql(1).jpeg",
+      "crop_box": [
+        712,
+        1025,
+        814,
+        1127
+      ],
+      "crop_metres": [
+        3.0,
+        3.0
+      ],
+      "source_px": [
+        102,
+        102
+      ],
+      "mean": 0.648,
+      "contrast_std": 13.34,
+      "seam_ratio": [
+        0.0,
+        0.0
+      ],
+      "gate_errors": []
+    }
+  ]
+}

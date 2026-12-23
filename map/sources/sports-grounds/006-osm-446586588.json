@@ -1,0 +1,19 @@
+{
+ "id": "osm:446586588",
+ "source": "osm",
+ "sport": null,
+ "seenAs": "multi",
+ "surface": "dirt",
+ "parts": [
+  "pitch",
+  "track",
+  "goals"
+ ],
+ "centre": [
+  1396.3,
+  -448.1
+ ],
+ "yaw": -2.2599,
+ "length": 102.5,
+ "width": 33.6
+}

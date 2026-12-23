@@ -1,0 +1,47 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "crl-hospital",
+  "name": "Охтирська центральна районна лікарня",
+  "osm": {
+    "type": "way",
+    "id": 443081848
+  },
+  "placement": {
+    "x": 96.2824,
+    "z": -61.4587,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 19.3
+  },
+  "budget": {
+    "trianglesMax": 3788,
+    "bytesMax": 341000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0bc502c7693d6fdc8b1b3ddfb0e6135399f0cc1fbff0ca48cb8f12a0d466ace9",
+    "triangles": 3653
+  },
+  "materials": [
+    "door_wood",
+    "fence_concrete",
+    "fence_metal",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "path",
+    "roof_gray"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

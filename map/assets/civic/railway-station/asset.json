@@ -1,0 +1,43 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "railway-station",
+  "name": "Вокзал Охтирка",
+  "osm": {
+    "type": "way",
+    "id": 1458716005
+  },
+  "placement": {
+    "x": 2097.3,
+    "z": -632.7,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 8.1
+  },
+  "budget": {
+    "trianglesMax": 894,
+    "bytesMax": 78000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "55876200a799a6018a542a01067b2481776ad2026d6412746adee552e9a73161",
+    "triangles": 812
+  },
+  "materials": [
+    "door_wood",
+    "landmark_glass",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "plate_blue",
+    "roof_brown",
+    "school_turquoise"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

@@ -1,0 +1,165 @@
+/* Editor numbers and category shortcuts. */
+.bell-build-stats,
+.bell-build-bar,
+.bell-build-sub {
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  max-width: calc(100vw - var(--left) - var(--right));
+  white-space: nowrap;
+}
+.bell-build-stats {
+  top: calc(9px + env(safe-area-inset-top, 0px));
+  padding: 8px 4px;
+  font-weight: 550;
+  font-size: 13px;
+  border-radius: 12px;
+  line-height: 1.4;
+}
+.bell-build-stat {
+  padding: 0 14px;
+}
+.bell-build-stat + .bell-build-stat {
+  border-left: 1px solid var(--line);
+}
+.bell-build-stat[data-stat='save'] {
+  color: var(--mint);
+}
+.bell-build-stat[data-stat='save'].bell-build-stat--dirty {
+  color: var(--accent);
+}
+.bell-build-bar,
+.bell-build-sub {
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px));
+  padding: 5px;
+  gap: 4px;
+}
+.bell-build-bar {
+  height: 64px;
+}
+.bell-build-sub {
+  bottom: calc(var(--foot) - 4px);
+}
+.bell-build-bar .bell-build-cat,
+.bell-build-sub .bell-build-tool {
+  background: transparent;
+  position: relative;
+}
+.bell-build-bar .bell-build-cat {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 88px;
+  height: 52px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.bell-build-cat svg {
+  width: 22px;
+  height: 22px;
+  color: var(--mint);
+}
+.bell-build-cat kbd {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  color: #afc5c4;
+  font:
+    10px/1.2 system-ui,
+    sans-serif;
+}
+.bell-build-bar .bell-build-cat[aria-pressed='true'],
+.bell-build-sub .bell-build-tool[aria-pressed='true'] {
+  background: var(--accent);
+  color: #2e2410;
+}
+.bell-build-cat[aria-pressed='true'] :is(svg, kbd) {
+  color: inherit;
+}
+@media (max-width: 1050px) {
+  .bell-build-stats {
+    left: var(--left);
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .bell-build-bar {
+    gap: 1px;
+  }
+  .bell-build-bar .bell-build-cat {
+    min-width: 76px;
+    padding: 5px;
+  }
+  .bell-build-stats {
+    font-size: 12px;
+  }
+  .bell-build-stat {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 715px) {
+  .bell-build-stat[data-stat='buildings'],
+  .bell-build-stat[data-stat='roads'] {
+    display: none;
+  }
+  .bell-build-bar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: calc(100vw - var(--left) - var(--right));
+    max-width: 495px;
+    padding: 4px;
+  }
+  .bell-build-bar .bell-build-cat {
+    min-width: 0;
+    padding: 3px 0;
+    font-size: clamp(9px, 2.65vw, 11px);
+  }
+  .bell-build-cat kbd {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  .bell-build-stat[data-stat='changes'] {
+    display: none;
+  }
+  .bell-build-stat[data-stat='save'] {
+    border-left: 0;
+  }
+  .bell-build-stats {
+    font-size: 11px;
+  }
+  .bell-editor .bell-hud-top {
+    gap: 2px;
+  }
+}
+@media (max-width: 360px) {
+  .bell-editor .bell-hud-top > button {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .bell-build-bar .bell-build-cat {
+    font-size: 8.5px;
+  }
+}
+@media (max-height: 520px) {
+  .bell-build-bar {
+    height: 46px;
+  }
+  .bell-editor {
+    --foot: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  .bell-build-bar .bell-build-cat {
+    display: flex;
+    height: 36px;
+    min-width: 0;
+  }
+  .bell-build-bar .bell-build-cat svg,
+  .bell-build-cat kbd {
+    display: none;
+  }
+}

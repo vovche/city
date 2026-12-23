@@ -1,0 +1,14 @@
+{
+ "osmWay": 362766748,
+ "address": "вулиця Шевченка, 22",
+ "originWorld": [
+  1290,
+  925
+ ],
+ "angleDeg": 0,
+ "frame": "glTF x = world x - 1290, glTF z = world z - 925, y up, ground 0",
+ "triangles": 42712,
+ "materials": 27,
+ "bytes": 2993172,
+ "heightMax": 15.15
+}

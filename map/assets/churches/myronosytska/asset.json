@@ -1,0 +1,40 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "myronosytska",
+  "name": "Мироносицька церква",
+  "osm": {
+    "type": "way",
+    "id": 958856647
+  },
+  "placement": {
+    "x": 2280.0,
+    "z": 1656.9,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 14.2
+  },
+  "budget": {
+    "trianglesMax": 583,
+    "bytesMax": 49000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2e3e1b249d7e9f29d95632029289cb055c9579f0ac1b0006838e98196e0e693b",
+    "triangles": 530
+  },
+  "materials": [
+    "church_gold",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "train_roof"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

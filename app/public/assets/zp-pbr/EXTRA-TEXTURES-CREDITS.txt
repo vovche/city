@@ -1,0 +1,48 @@
+Additional ground and wall textures — Streets GL, MIT License
+Copyright (c) 2020-2023 StrandedKitty
+License: https://github.com/StrandedKitty/streets-gl/blob/2412c8ea85ea221356f0fe103e7a412743224120/LICENSE
+Source tree: https://github.com/StrandedKitty/streets-gl/tree/2412c8ea85ea221356f0fe103e7a412743224120/src/resources/textures
+
+Downloaded as original PNGs from the pinned commit on 2026-12-18 and converted to
+512x512 WebP (diffuse, OpenGL normal, mask) for this game. The MIT notice is
+included below (also in STREETS-GL-LICENSE.txt on the client branch).
+
+Ground surfaces (src/resources/textures/surfaces):
+- pavement_diffuse.png / pavement_normal.png / pavement_mask.png -> ground/pavement_{diff,nor,mask}.webp
+- herringbone_diffuse.png / herringbone_normal.png / herringbone_mask.png -> ground/herringbone_{diff,nor,mask}.webp
+- gravel_diffuse.png / gravel_normal.png / gravel_mask.png -> ground/gravel_{diff,nor,mask}.webp
+- dirt_road_diffuse.png / dirt_road_normal.png / dirt_road_mask.png -> ground/dirt_road_{diff,nor,mask}.webp
+
+Wall facades (src/resources/textures/buildings/facades):
+- brick_wall_diffuse.png / brick_wall_normal.png / brick_wall_mask.png -> walls/brick_wall_{diff,nor,mask}.webp
+- plaster_wall_diffuse.png / plaster_wall_normal.png / plaster_wall_mask.png -> walls/plaster_wall_{diff,nor,mask}.webp
+
+Already present from Poly Haven (CC0 1.0, see POLY-HAVEN-CREDITS.txt): asphalt
+(worn_asphalt), paving (cracked_concrete), grass (leafy_grass), dirt (park_dirt),
+sand (sand_01), walls grey_plaster_02 and red_plaster_weathered, bark_willow.
+Not duplicated here: grass_diffuse.png (covered by grass) and the Streets GL
+asphalt maps (covered by worn_asphalt). The derived masonry normal/roughness
+WebPs in the reference project are generated from brick_wall_diffuse and are
+not copied; regenerate them locally if needed.
+
+MIT License
+
+Copyright (c) 2020-2023 StrandedKitty
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

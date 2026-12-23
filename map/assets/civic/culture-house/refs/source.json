@@ -1,0 +1,55 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:District House of Culture(front view).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:District_House_of_Culture(front_view).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/District_House_of_Culture%28front_view%29.JPG/1280px-District_House_of_Culture%28front_view%29.JPG",
+      "original": {
+        "width": 4608,
+        "height": 3456
+      },
+      "author": "Winout96",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "date": "2015-05-10",
+      "fetched": "2026-12-02",
+      "sha256": "6e204cc58907473cf53bea98c506e48de13536c2e2f498bae6e5dd577997ae83",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "02.jpg",
+      "title": "File:District House of Culture(left).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:District_House_of_Culture(left).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/District_House_of_Culture%28left%29.JPG/1280px-District_House_of_Culture%28left%29.JPG",
+      "original": {
+        "width": 4608,
+        "height": 3456
+      },
+      "author": "Winout96",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "date": "2015-05-10",
+      "fetched": "2026-12-02",
+      "sha256": "4df382316e757e92c6ff7504a14ad336c9d4f5050adc584b8c74b8d5a57f6e67",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "03.jpg",
+      "title": "File:District House of Culture(right).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:District_House_of_Culture(right).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/District_House_of_Culture%28right%29.JPG/1280px-District_House_of_Culture%28right%29.JPG",
+      "original": {
+        "width": 4608,
+        "height": 3456
+      },
+      "author": "Winout96",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "date": "2015-05-10",
+      "fetched": "2026-12-02",
+      "sha256": "996460af02c2b8e968556b06436f229f15518ad2d13754143009f138979af6db",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+// Pure catalogue and placement rules for the licensed Okhtyrka car models in
+// public/assets/cars. No Babylon or DOM imports: manifest parsing, traffic/bus assignment,
+// parked-car model choice and fleet choices are unit-testable without a scene.
+import { CAR_KINDS, type CarKind } from './car-model';
+
+export type CarRole = 'car' | 'bus';
+
+/** One optimised GLB from public/assets/cars/manifest.json. */
+export interface CarModelSpec {
+  id: string;
+  name: string;
+  file: string;
+  kind: CarKind;
+  role: CarRole;
+  /** Normalised model bounds: nose at −z, ground at y = 0, centred in x/z, m. */
+  length: number;
+  width: number;
+  height: number;
+  triangles: number;
+  bytes: number;
+  sha256: string;
+  credits: string;
+}
+
+export const CAR_MANIFEST_URL = '/assets/cars/manifest.json';
+/** Per-model ceilings from the asset brief: ~1 MB download and up to 12k triangles (v3). */
+export const CAR_MODEL_BYTE_BUDGET = 1_100_000;
+export const CAR_MODEL_TRIANGLE_BUDGET = 12_000;
+/** Parked cars farther than this from the camera are left out of the instance batch, m. */
+export const PARKED_CULL_RADIUS_M = 250;
+/** Main road kinds that occasionally carry a Bogdan bus or GAZelle minibus. */
+export const MAIN_ROAD_KINDS: ReadonlySet<string> = new Set([
+  'trunk',
+  'primary',
+  'secondary',
+  'tertiary',
+  'trunk_link',
+  'primary_link',
+  'secondary_link',
+  'tertiary_link',
+]);
+/** Number of main-road traffic cars promoted to buses. */
+export const BUS_TRAFFIC_SLOTS = 2;
+
+const FLEET_PREFERENCE: Record<CarKind, readonly string[]> = {
+  sedan: ['vaz2107', 'vaz2101', 'nexia', 'octavia'],
+  hatchback: ['samara', 'tavria'],
+  van: ['gazelle'],
+};
+
+/** Deterministic 32-bit mix so model choices never vary between clients. */
+export function hashIndex(value: number): number {
+  let x = (value | 0) + 0x9e3779b9;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function nonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function positiveNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/** Strict parser for the car manifest; null means unusable, malformed rows are skipped. */
+export function parseCarManifest(value: unknown): CarModelSpec[] | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = (value as { models?: unknown }).models;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const models: CarModelSpec[] = [];
+  const ids = new Set<string>();
+  for (const row of raw) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const { id, name, file, kind, role, length, width, height, triangles, bytes, sha256, credits } =
+      r;
+    if (
+      !nonEmptyString(id) ||
+      !nonEmptyString(name) ||
+      !nonEmptyString(file) ||
+      file.includes('/') ||
+      !CAR_KINDS.includes(kind as CarKind) ||
+      (role !== 'car' && role !== 'bus') ||
+      !positiveNumber(length) ||
+      !positiveNumber(width) ||
+      !positiveNumber(height) ||
+      !positiveNumber(triangles) ||
+      !positiveNumber(bytes) ||
+      !nonEmptyString(sha256) ||
+      !/^[0-9a-f]{64}$/.test(sha256) ||
+      !nonEmptyString(credits) ||
+      ids.has(id)
+    )
+      continue;
+    ids.add(id);
+    models.push({
+      id,
+      name,
+      file,
+      kind: kind as CarKind,
+      role,
+      length,
+      width,
+      height,
+      triangles,
+      bytes,
+      sha256,
+      credits,
+    });
+  }
+  return models.length > 0 ? models : null;
+}
+
+export function findCarSpec(specs: readonly CarModelSpec[], id: string): CarModelSpec | null {
+  return specs.find(spec => spec.id === id) ?? null;
+}
+
+export function mainRoad(kind: string): boolean {
+  return MAIN_ROAD_KINDS.has(kind);
+}
+
+/**
+ * Picks one model per traffic car: ordinary cars hash over every `role: 'car'` model; up to
+ * BUS_TRAFFIC_SLOTS cars on main roads become the bus models (Bogdan first, then GAZelle).
+ * Falls back to whatever role is present when a manifest subset failed to load.
+ */
+export function assignTrafficModels(
+  roadKinds: readonly string[],
+  specs: readonly CarModelSpec[],
+  inCity?: readonly boolean[],
+): string[] {
+  const ordinary = specs.filter(spec => spec.role === 'car');
+  const pool = ordinary.length > 0 ? ordinary : specs;
+  const buses = specs.filter(spec => spec.role === 'bus');
+  const models = roadKinds.map((_, index) => pool[hashIndex(index) % pool.length]!.id);
+  if (buses.length === 0) return models;
+  const mainIndices = roadKinds
+    .map((kind, index) => ({ kind, index }))
+    .filter(entry => mainRoad(entry.kind) && (inCity?.[entry.index] ?? true))
+    .map(entry => entry.index)
+    .sort((a, b) => hashIndex(a) - hashIndex(b));
+  for (let slot = 0; slot < Math.min(BUS_TRAFFIC_SLOTS, mainIndices.length); slot++) {
+    const bus = buses[slot % buses.length]!;
+    models[mainIndices[slot]!] = bus.id;
+  }
+  return models;
+}
+
+/**
+ * Chooses the model for a parked car row from its footprint `[cx,cz,tx,tz,length,width]`.
+ * The three closest car models are sorted deterministically; a van-sized row occasionally gets
+ * the GAZelle minibus. Returns null when the catalogue has no models at all.
+ */
+export function carModelForParked(
+  specs: readonly CarModelSpec[],
+  index: number,
+  length: number,
+  width: number,
+): CarModelSpec | null {
+  if (specs.length === 0) return null;
+  const gazelle = findCarSpec(specs, 'gazelle');
+  if (gazelle && length >= 4.7 && width >= 1.85 && hashIndex(index * 7 + 3) % 3 === 0)
+    return gazelle;
+  const cars = specs.filter(spec => spec.role === 'car');
+  const pool = cars.length > 0 ? cars : specs;
+  const ranked = [...pool].sort((a, b) => {
+    const score = (spec: CarModelSpec): number =>
+      Math.abs(spec.length - length) * 2.2 + Math.abs(spec.width - width);
+    return score(a) - score(b) || a.id.localeCompare(b.id);
+  });
+  const top = ranked.slice(0, Math.min(3, ranked.length));
+  return top[hashIndex(index) % top.length]!;
+}
+
+/** Non-uniform fit of a model onto the row footprint while keeping the height sane. */
+export function parkedScale(
+  spec: CarModelSpec,
+  length: number,
+  width: number,
+): { x: number; y: number; z: number } {
+  const z = length / spec.length;
+  const x = width / spec.width;
+  const y = Math.min(1.25, Math.max(0.8, (x + z) / 2));
+  return { x, y, z };
+}
+
+/** Drivable fleet model for a body kind and paint slot (hero car stays separate). */
+export function carModelForFleet(
+  specs: readonly CarModelSpec[],
+  kind: CarKind,
+  paint: number,
+): CarModelSpec | null {
+  if (specs.length === 0) return null;
+  const preferred = FLEET_PREFERENCE[kind]
+    .map(id => findCarSpec(specs, id))
+    .filter((spec): spec is CarModelSpec => spec !== null);
+  if (preferred.length > 0) {
+    const slot = ((paint % preferred.length) + preferred.length) % preferred.length;
+    return preferred[slot]!;
+  }
+  const sameKind = specs.filter(spec => spec.kind === kind);
+  const pool = sameKind.length > 0 ? sameKind : specs;
+  const slot = ((paint % pool.length) + pool.length) % pool.length;
+  return pool[slot]!;
+}

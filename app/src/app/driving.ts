@@ -1,0 +1,245 @@
+// The drivable car: getting in and out, one driving step, and the hint that a car can be entered.
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { boxFromPose, carHalfExtents } from '../drive/city-collision';
+import { ENTER_DISTANCE_M, nearestEnterCandidate, type EnterCandidate } from '../drive/city-enter';
+import { createDriveMode, type DriveMode } from '../drive/drive';
+import type { ImpactPose } from '../drive/impact-geometry';
+import { findExitPlacement } from '../drive/onfoot';
+import { fallbackParkedPaint } from '../drive/parked-mask';
+import { carModelForFleet } from '../traffic/car-catalog';
+import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { ensureCityGround } from './city-ground';
+import type { DrivenCar, Session } from './session';
+
+/** Paint index of the red sedan the drive page starts in. */
+const START_PAINT = 3;
+
+export function syncDrivenVisual(s: Session): void {
+  if (!s.driveActive || !s.drive || !s.drivenCar || !s.fleet) return;
+  const pose = s.drive.pose();
+  s.fleet.setPose(s.drivenCar.mesh, pose.x, pose.y, pose.z, pose.yaw);
+}
+
+export function drivenPose(car: DriveMode): ImpactPose {
+  const { x, y, z, yaw } = car.pose();
+  return { x, y, z, yaw };
+}
+
+/** Real model dimensions of the driven car, the generic kind box without a licensed model. */
+export function drivenSize(s: Session): { length: number; width: number; height: number } {
+  const spec = s.carLibrary?.specs.find(known => known.id === s.drivenCar?.model);
+  const { length, width, height } = spec ?? CAR_DIMENSIONS[s.drivenCar?.kind ?? 'sedan'];
+  return { length, width, height };
+}
+
+/** One driving step; only this motion is swept for impacts, placements never are. */
+export function stepDrivenCar(
+  s: Session,
+  car: DriveMode,
+  dt: number,
+  throttle: number,
+  steer: number,
+  boost: boolean,
+): void {
+  if (s.impacts.kind()) return;
+  const before = drivenPose(car);
+  car.update(dt, throttle, steer, boost);
+  if (s.driveActive) s.impacts.recordDrive(before, drivenPose(car), drivenSize(s), dt);
+}
+
+export interface Driving {
+  /** G / «Сісти» / «Вийти»: enters the car nearby or leaves the driven one. */
+  toggle(): void;
+  /** Puts the player into a new car where the walker stands. */
+  start(): Promise<void>;
+  /** Refreshes which car can be entered and its on-screen hint. Call once per frame. */
+  update(): void;
+}
+
+export function createDriving(s: Session, openMap: () => void): Driving {
+  let busy = false;
+  const hint = document.createElement('div');
+  hint.id = 'bell-foot-hint';
+  hint.className = 'bell-chip bell-chip--bottom-center';
+  hint.textContent = 'G — сісти';
+  hint.style.display = 'none';
+  document.body.append(hint);
+  s.onDispose(() => hint.remove());
+
+  const setCandidate = (candidate: EnterCandidate | null): void => {
+    s.enterCandidate = candidate;
+    hint.style.display = candidate ? '' : 'none';
+    s.touchControls.setCanEnter(candidate !== null);
+  };
+
+  const ensureDrive = async (): Promise<DriveMode> => {
+    if (s.drive) return s.drive;
+    const { surface } = await ensureCityGround(s);
+    const car = createDriveMode(
+      s.scene,
+      surface,
+      s.collision ?? undefined,
+      { onOpenMap: openMap },
+      s.surfaceIndex,
+    );
+    // Crossings may have loaded first; otherwise they attach themselves when they arrive.
+    car.setObstacles(s.crossings?.obstacles ?? null);
+    car.setNearProbe(s.nearProbe);
+    s.drive = car;
+    return car;
+  };
+
+  /** Everything that changes when the player sits down behind the wheel. */
+  const board = (car: DriveMode, driven: DrivenCar, x: number, z: number, yaw: number): void => {
+    s.drivenCar = driven;
+    car.place(x, z, yaw);
+    car.setActive(true);
+    s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
+    s.driveActive = true;
+    s.walk = true;
+    s.scene.activeCamera = s.playerCamera.camera;
+    s.playerCamera.setBodyVisible(false);
+    s.touchControls.setDriving(true);
+    s.hud.setSpeed(0);
+    s.pitch = s.input.getLook().pitch;
+    s.input.setLook(yaw, s.pitch);
+    setCandidate(null);
+  };
+
+  /** Takes the candidate car out of its owner; null when it is gone or has no model. */
+  const claim = (
+    candidate: EnterCandidate,
+  ): (DrivenCar & { x: number; z: number; yaw: number }) | null => {
+    const { fleet, collision, parkedMask } = s;
+    if (!fleet || !collision || !parkedMask) return null;
+    if (candidate.source === 'runtime') {
+      const car = fleet.remove(candidate.id);
+      if (!car) return null;
+      collision.removeRuntime(candidate.id);
+      const { kind, paint, model, mesh, x, z, yaw } = car;
+      return { kind, paint, ...(model ? { model } : {}), mesh, source: 'runtime', x, z, yaw };
+    }
+    let kind: CarKind;
+    let paint: number;
+    let model: string | undefined;
+    let place: { x: number; z: number; yaw: number };
+    if (candidate.source === 'parked') {
+      const info = candidate.info;
+      kind = info.kind;
+      paint = fallbackParkedPaint(info.x, info.z);
+      model =
+        s.parkedCars?.modelOf(candidate.index)?.id ??
+        carModelForFleet(s.carLibrary?.specs ?? [], kind, paint)?.id;
+      if (!model) return null;
+      collision.takeParked(candidate.index);
+      if (s.parkedCars) s.parkedCars.markTaken(candidate.index);
+      else paint = parkedMask.hide(candidate.index, info).paint ?? paint;
+      place = info;
+    } else {
+      const peek = s.traffic?.snapshot().find(car => car.index === candidate.index);
+      if (!peek?.model) return null;
+      const info = s.traffic?.take(candidate.index);
+      if (!info) return null;
+      kind = info.kind;
+      paint = info.paint;
+      model = info.model || undefined;
+      place = info;
+    }
+    const mesh: Mesh = fleet.createMesh(kind, paint, model);
+    return {
+      kind,
+      paint,
+      ...(model ? { model } : {}),
+      mesh,
+      source: candidate.source,
+      x: place.x,
+      z: place.z,
+      yaw: place.yaw,
+    };
+  };
+
+  const boardOnce = async (action: () => Promise<void>): Promise<void> => {
+    if (busy || s.driveActive) return;
+    busy = true;
+    try {
+      await action();
+    } catch (error) {
+      s.problem(`Машинка: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      busy = false;
+    }
+  };
+
+  const enter = (candidate: EnterCandidate): Promise<void> =>
+    boardOnce(async () => {
+      const claimed = claim(candidate);
+      if (!claimed) return;
+      const { x, z, yaw, ...driven } = claimed;
+      board(await ensureDrive(), driven, x, z, yaw);
+    });
+
+  const start = (): Promise<void> =>
+    boardOnce(async () => {
+      const car = await ensureDrive();
+      const at = s.walker!.get();
+      const mesh = s.fleet!.createMesh('sedan', START_PAINT);
+      board(car, { kind: 'sedan', paint: START_PAINT, mesh, source: 'free' }, at.x, at.z, at.yaw);
+    });
+
+  /** Checks exit placement, parks the driven car where it stopped and puts the hero on foot. */
+  const leave = (): void => {
+    const { drive, fleet, collision, walker, drivenCar } = s;
+    if (!drive || !fleet || !collision || !walker || !drivenCar) return;
+    const { x, y, z, yaw } = drive.pose();
+    const { halfLength, halfWidth } = carHalfExtents(drivenCar.kind);
+    const placement = findExitPlacement(collision, s.water, { x, z, yaw, halfLength, halfWidth });
+    if (!placement) return;
+    s.driveActive = false;
+    const { kind, paint, model, mesh } = drivenCar;
+    const parked = fleet.park({ kind, paint, ...(model ? { model } : {}), mesh, x, y, z, yaw });
+    // The car stays parked where it stopped and blocks walking and driving.
+    collision.addRuntime(parked.id, boxFromPose(x, z, yaw, halfLength, halfWidth));
+    s.drivenCar = null;
+    drive.setActive(false);
+    walker.place(placement.x, placement.z, placement.yaw);
+    s.snapToWalker();
+    s.playerCamera.setBodyVisible(true);
+    s.touchControls.setDriving(false);
+    s.hud.setSpeed(null);
+    s.pitch = s.input.getLook().pitch;
+    s.input.setLook(placement.yaw, s.pitch);
+    s.playerCamera.update(s.previous!, s.current!, 1, s.pitch, placement.yaw);
+    update();
+  };
+
+  const update = (): void => {
+    const { collision, fleet } = s;
+    if (s.impacts.kind() || !s.onFoot() || !collision || !fleet) {
+      setCandidate(null);
+      return;
+    }
+    const { x, z } = s.walker!.get();
+    setCandidate(
+      nearestEnterCandidate({
+        collision,
+        fleet,
+        traffic: s.traffic,
+        x,
+        z,
+        maxDist: ENTER_DISTANCE_M,
+      }),
+    );
+  };
+
+  return {
+    toggle() {
+      if (s.impacts.kind()) return;
+      if (s.driveActive) leave();
+      else if (s.onFoot() && s.enterCandidate) void enter(s.enterCandidate);
+      // The start car failed to load: G tries again.
+      else if (!s.drive && s.walker && s.params.startInCar) void start();
+    },
+    start,
+    update,
+  };
+}

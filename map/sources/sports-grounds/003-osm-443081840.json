@@ -1,0 +1,17 @@
+{
+ "id": "osm:443081840",
+ "source": "osm",
+ "sport": "basketball",
+ "seenAs": "basketball",
+ "surface": "hard",
+ "parts": [
+  "court"
+ ],
+ "centre": [
+  622.1,
+  236.9
+ ],
+ "yaw": -3.1012,
+ "length": 37.8,
+ "width": 19.0
+}

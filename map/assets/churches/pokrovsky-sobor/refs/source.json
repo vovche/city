@@ -1,0 +1,36 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:59-102-0043 Покровський собор.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:59-102-0043_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/59-102-0043_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg/1280px-59-102-0043_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original": {
+        "width": 4656,
+        "height": 3673
+      },
+      "author": "Андрій Ямщинський",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-01",
+      "sha256": "1df786cebdfaadc23bc22b9e312d581d4bc1b4fa32af7d5997733491aeea238f",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "02.jpg",
+      "title": "File:Охтирка P1490921 Покровський собор.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490921_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490921_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg/1280px-%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490921_%D0%9F%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original": {
+        "width": 3893,
+        "height": 2600
+      },
+      "author": "Posterrr",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-01",
+      "sha256": "54fa92518b3a3f05b2d72c14ad03bbac53daefac815062d5113e0bfe85f137d3",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "city",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "check": "bun scripts/check.ts",
+    "test:browser": "bun run --cwd app test:browser",
+    "build": "bun run --cwd app build",
+    "preview": "bun run --cwd app preview",
+    "deploy": "bun deploy/deploy.ts",
+    "map:check": "bun scripts/check.ts map",
+    "map:edit": "python3 -B map/generator/edits.py add",
+    "map:build": "map/build.sh",
+    "map:pull": "bun scripts/map.ts pull",
+    "map:publish": "bun scripts/map.ts publish",
+    "map:status": "bun scripts/map.ts status"
+  }
+}

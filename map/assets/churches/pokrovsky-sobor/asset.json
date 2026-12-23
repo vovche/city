@@ -1,0 +1,40 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "pokrovsky-sobor",
+  "name": "Покровський кафедральний собор",
+  "osm": {
+    "type": "way",
+    "id": 185421592
+  },
+  "placement": {
+    "x": 236.5,
+    "z": 1309.8,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 38.5
+  },
+  "budget": {
+    "trianglesMax": 12000,
+    "bytesMax": 900000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "45d97da9d6b48a039995c022836101b3b74a0627544f08267f2e192a286f1d21",
+    "triangles": 1880
+  },
+  "materials": [
+    "church_gold",
+    "church_roof",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

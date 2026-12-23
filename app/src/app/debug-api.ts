@@ -1,0 +1,195 @@
+// `window.__bell`: the only supported way for tests, tools and agents to inspect and drive the game.
+import { type BellDebug, collectStats, teleportYaw } from '../debug/bell-debug';
+import { createWorldDebug, inspectActiveCamera } from '../debug/world-debug';
+import { TICK_DT, type PlayerState } from '../game/state';
+import type { ShaderGuard } from '../render/shader-guard';
+import { stepDrivenCar } from './driving';
+import type { Frame } from './frame';
+import type { Session } from './session';
+
+const NOWHERE: PlayerState = {
+  x: 0,
+  y: 0,
+  z: 0,
+  yaw: 0,
+  pitch: 0,
+  vy: 0,
+  grounded: false,
+  buttons: 0,
+  lastSeq: 0,
+};
+
+function cityState(s: Session): ReturnType<NonNullable<BellDebug['city']>> {
+  const walker = s.walker?.get();
+  const { enterCandidate: candidate, drivenCar: driven, pedestrians } = s;
+  return {
+    mode: s.driveActive ? 'driving' : s.onFoot() ? 'onfoot' : 'other',
+    impact: s.impacts.kind(),
+    candidate: candidate && {
+      source: candidate.source,
+      dist: candidate.dist,
+      x: candidate.x,
+      z: candidate.z,
+      kind: candidate.kind,
+      ...(candidate.source === 'runtime' ? { id: candidate.id } : { index: candidate.index }),
+    },
+    driven: driven && {
+      kind: driven.kind,
+      paint: driven.paint,
+      source: driven.source,
+      ...(driven.model ? { model: driven.model } : {}),
+    },
+    parked: (s.fleet?.list() ?? []).map(({ id, kind, paint, x, z, yaw }) => ({
+      id,
+      kind,
+      paint,
+      x,
+      z,
+      yaw,
+    })),
+    hiddenParked: s.parkedMask?.count() ?? 0,
+    hiddenParkedTriangles: s.parkedMask?.collapsedTriangles() ?? 0,
+    waterTriangles: s.water?.triangleCount() ?? 0,
+    trafficCars: s.traffic?.count() ?? null,
+    traffic: (s.traffic?.snapshot() ?? []).map(
+      ({ index, x, y, z, yaw, kind, paint, model, active }) => ({
+        index,
+        x,
+        y,
+        z,
+        yaw,
+        kind,
+        paint,
+        ...(model ? { model } : {}),
+        active,
+      }),
+    ),
+    parkedCars: s.parkedCars && {
+      total: s.parkedCars.count(),
+      visible: s.parkedCars.visibleCount(),
+    },
+    walker: walker
+      ? { x: walker.x, y: walker.y, z: walker.z, yaw: walker.yaw, grounded: walker.grounded }
+      : null,
+    waterSurfaceAt: (x, z) => s.water?.surfaceAt(x, z) ?? null,
+    heightAt: (x, z) => s.collision?.heightAt(x, z) ?? 0,
+    pedestrians: pedestrians && {
+      ...pedestrians.snapshot(),
+      force: count => pedestrians.force(count),
+    },
+  };
+}
+
+export interface DebugApiOptions {
+  frame: Frame;
+  ready: Promise<void>;
+  worldComplete: Promise<void>;
+  shaderGuard: ShaderGuard;
+}
+
+export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug {
+  const { scene, engine } = s;
+  const { frame, shaderGuard } = options;
+  const debug: BellDebug = {
+    ready: options.ready,
+    worldComplete: options.worldComplete,
+    version: {
+      get worldHash() {
+        return s.worldSource?.hash ?? null;
+      },
+    },
+    stats: () => collectStats(engine, scene, s.streamer?.stats()),
+    heroes: () => s.heroes?.states() ?? [],
+    world: createWorldDebug(scene, () => s.world),
+    camera: {
+      get: () => (s.walk ? s.playerCamera.get() : s.free.get()),
+      inspect: () => inspectActiveCamera(engine, scene),
+      set: pose => {
+        s.walk = false;
+        scene.activeCamera = s.free.camera;
+        s.free.set(pose);
+      },
+    },
+    quality: {
+      get: () => s.quality.get(),
+      set: quality => {
+        s.quality.set(quality);
+        s.settings.update();
+      },
+    },
+    renderOnce: () => frame.renderOnce(),
+    measureFrames: frames => frame.measureFrames(frames),
+    errors: s.errors,
+    layers: {
+      ...s.layerControls,
+      unclassified: () => s.layers?.unclassified() ?? [],
+      stats: () => s.layers?.stats() ?? null,
+      compiledEffects: () =>
+        Object.keys((engine as unknown as { _compiledEffects?: object })._compiledEffects ?? {})
+          .length,
+    },
+    city: () => cityState(s),
+    player: {
+      get: () => s.walker?.get() ?? { ...NOWHERE },
+      teleport: (x, y, z, yawArg) => {
+        if (!s.walker) return;
+        const yaw = teleportYaw(yawArg, s.current?.yaw);
+        s.walk = true;
+        scene.activeCamera = s.playerCamera.camera;
+        s.walker.teleport(x, y, z, yaw);
+        s.snapToWalker();
+        s.input.setLook(yaw, s.pitch);
+      },
+    },
+    input: {
+      push: async (partial, ticks) => {
+        if (!s.walker) throw new Error('Гра ще не готова');
+        s.walk = true;
+        scene.activeCamera = s.playerCamera.camera;
+        for (let i = 0; i < ticks && s.onFoot(); i++) {
+          s.previous = s.current ?? s.walker.get();
+          s.current = s.walker.step(
+            {
+              forward: 0,
+              strafe: 0,
+              yaw: s.previous.yaw,
+              buttons: 0,
+              ...(s.impacts.kind() ? {} : partial),
+              seq: ++s.sequence,
+            },
+            TICK_DT,
+          );
+        }
+        await frame.renderOnce();
+      },
+    },
+    get drive() {
+      const car = s.drive;
+      if (!car) return undefined;
+      return {
+        pose: () => car.pose(),
+        place: (x: number, z: number, yaw: number) => car.place(x, z, yaw),
+        update: (dt: number, throttle: number, steer: number, boost: boolean) =>
+          stepDrivenCar(s, car, dt, throttle, steer, boost),
+      };
+    },
+    get crossings() {
+      return s.crossings?.debug;
+    },
+    get build() {
+      return s.editor?.api;
+    },
+    audio: s.audio.debug(),
+    shaderErrors: () => shaderGuard.getErrors(),
+    zp: () => s.zp.state(),
+    zpScene: scene,
+  };
+  window.__bell = debug;
+  // The Inspector and Spector bridges exist only in Vite dev mode.
+  if (import.meta.env.DEV) {
+    void import('../debug/dev-bootstrap').then(({ installDevTools }) => {
+      s.onDispose(installDevTools(debug, scene, s.canvas).dispose);
+    });
+  }
+  return debug;
+}

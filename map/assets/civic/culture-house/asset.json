@@ -1,0 +1,47 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "culture-house",
+  "name": "Районний будинок культури",
+  "osm": {
+    "type": "way",
+    "id": 446587998
+  },
+  "placement": {
+    "x": 480.73,
+    "z": 723.53,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 14.9
+  },
+  "budget": {
+    "trianglesMax": 4500,
+    "bytesMax": 400000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9170bf4162f34753aabce71292b42f0fb18c3d2f96271f2f984f9a34acaf9b8b",
+    "triangles": 3909
+  },
+  "materials": [
+    "balcony_rail",
+    "chimney_brick",
+    "door_wood",
+    "landmark_glass",
+    "landmark_roof_dark",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "plate_blue",
+    "roof_brown",
+    "roof_gray",
+    "roof_red"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

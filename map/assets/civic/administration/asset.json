@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "administration",
+  "name": "Районна адміністрація (колишня земська управа)",
+  "osm": {
+    "type": "way",
+    "id": 398592609
+  },
+  "placement": {
+    "x": 426.6,
+    "z": 304.9,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 8.1
+  },
+  "budget": {
+    "trianglesMax": 1183,
+    "bytesMax": 99360
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3a91798a381c385de000544db1409a4526c33c6d8dc9ec2c6f31abc2f17da81d",
+    "triangles": 1106
+  },
+  "materials": [
+    "landmark_clock",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_brown"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

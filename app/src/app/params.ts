@@ -1,0 +1,98 @@
+// The URL is the whole start configuration: the path picks the mode, the query tunes it.
+import type { CameraPose } from '../camera/pose';
+import type { CityTime } from '../render/okh-art/city-time';
+import { type Quality, isQuality } from '../render/quality-levels';
+import { DEFAULT_TUNING, parseRadiusOverride, type StreamTuning } from './stream-policy';
+
+export type CityMode = 'drive' | 'fly' | 'build';
+
+/** Mode pages, all served by index.html; `/` is the start screen. */
+export const MODE_ROUTE_PATHS = ['/drive', '/fly', '/build'] as const;
+
+/** The start screen lives at the bare address only. */
+export function isStartPage(pathname: string): boolean {
+  return pathname === '/' || pathname === '/index.html';
+}
+
+/** Mode of a page path such as `/fly` or `/build/`; everything unknown drives. */
+export function parseModePath(pathname: string): CityMode {
+  switch (pathname.replace(/\/+$/, '').toLowerCase()) {
+    case '/fly':
+      return 'fly';
+    case '/build':
+      return 'build';
+    default:
+      return 'drive';
+  }
+}
+
+export interface AppParams {
+  mode: CityMode;
+  /** `?drive=0` on the drive page: start on foot (G still enters a car) */
+  startInCar: boolean;
+  /** `?freecam=x,y,z,yaw,pitch`: start with the free camera at this pose */
+  freecam: CameraPose | null;
+  quality: Quality | null;
+  /** `?frozen=1`: no render loop, frames come from `__bell.renderOnce()` */
+  frozen: boolean;
+  /** touch controls: auto by coarse pointer, or forced on/off */
+  touch: 'auto' | 'on' | 'off';
+  /** initial player camera mode, null = first person */
+  camera: 'first' | 'third' | 'orbit' | null;
+  /** `?time=day|dusk|night` */
+  time: CityTime;
+  /** Opt in to flat static city packets. Other models always go through glTF. */
+  binaryTiles: boolean;
+  /** Request binary packets from the URL-loading worker outside the city editor. */
+  workerBinaryTiles: boolean;
+  /** minimal HUD: null = auto (phone/coarse default true, desktop default false) */
+  minimal: boolean | null;
+  /** streaming radii from `?radius=near,far,unloadNear,unloadFar[,ahead]` */
+  radius: StreamTuning;
+  customRadius: boolean;
+  /** debug overlays from `?debug=colliders[,...]`; empty when absent */
+  debug: ReadonlySet<string>;
+  /** `?zp=0`: disable the ZP rendering upgrade (post-process, probe, ground, trees). */
+  zp: boolean;
+}
+
+/** `x,y,z,yaw,pitch` (metres, radians) or null when malformed. */
+export function parseCam(text: string | null): CameraPose | null {
+  if (!text) return null;
+  const parts = text.split(',').map(p => Number(p.trim()));
+  if (parts.length !== 5 || parts.some(n => !Number.isFinite(n))) return null;
+  const [x, y, z, yaw, pitch] = parts as [number, number, number, number, number];
+  return { x, y, z, yaw, pitch };
+}
+
+export function parseParams(search: string, pathname = '/'): AppParams {
+  const q = new URLSearchParams(search);
+  const mode = parseModePath(pathname);
+  const freecam = parseCam(q.get('freecam'));
+  const quality = q.get('quality');
+  const radius = parseRadiusOverride(q.get('radius'));
+  const time = q.get('time');
+  const camera = q.get('camera');
+  return {
+    mode,
+    startInCar: mode === 'drive' && freecam === null && q.get('drive') !== '0',
+    freecam,
+    quality: quality !== null && isQuality(quality) ? quality : null,
+    frozen: q.get('frozen') === '1',
+    touch: q.get('touch') === '1' ? 'on' : q.get('touch') === '0' ? 'off' : 'auto',
+    camera: camera === 'first' || camera === 'third' || camera === 'orbit' ? camera : null,
+    time: time === 'dusk' || time === 'night' ? time : 'day',
+    binaryTiles: q.get('tiles') === 'binary',
+    workerBinaryTiles: mode !== 'build' && q.get('tiles') === 'worker-binary',
+    minimal: q.get('minimal') === '1' ? true : q.get('minimal') === '0' ? false : null,
+    radius: radius ?? { ...DEFAULT_TUNING },
+    customRadius: radius !== null,
+    debug: new Set(
+      (q.get('debug') ?? '')
+        .split(',')
+        .map(flag => flag.trim())
+        .filter(Boolean),
+    ),
+    zp: q.get('zp') !== '0',
+  };
+}

@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-3",
+  "name": "Ліцей №3, вул. Шевченка, 22",
+  "osm": {
+    "type": "way",
+    "id": 362766748
+  },
+  "placement": {
+    "x": 1290.0,
+    "z": 925.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 11.55,
+    "rowTop": 9.7
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 42712,
+    "bytesMax": 2993172
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "cd154c7ace54c8be427e74161555d47720b730e444b175b8e5423ca150015d96",
+    "triangles": 42712
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "bc5f711648dc6d8346a253bf101d6671706d13be28450f28cf5e5033a97f670c",
+    "triangles": 140,
+    "bytes": 79368,
+    "trianglesMax": 6000,
+    "bytesMax": 450000
+  },
+  "materials": [
+    "lyceum_band_w",
+    "lyceum_brick_w",
+    "lyceum_canopy_white",
+    "lyceum_curtain_beige",
+    "lyceum_dome",
+    "lyceum_door_brown",
+    "lyceum_flashing_w",
+    "lyceum_galv",
+    "lyceum_glass",
+    "lyceum_green_paint",
+    "lyceum_lambrequin",
+    "lyceum_louvre",
+    "lyceum_meander",
+    "lyceum_metal_dark",
+    "lyceum_plant",
+    "lyceum_pot",
+    "lyceum_pvc",
+    "lyceum_rail",
+    "lyceum_rail_green",
+    "lyceum_roof",
+    "lyceum_roof_patch",
+    "lyceum_sill_white",
+    "lyceum_step",
+    "lyceum_tulle",
+    "lyceum_wall_blue",
+    "lyceum_wall_cream",
+    "lyceum_wall_mint"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Школа збудована процедурним Blender-скриптом у assets/schools за футпринтом/аерофото; вільних фото саме цієї будівлі в референсах немає.",
+    "notes": "notes.md"
+  }
+}

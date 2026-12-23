@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "peremohy-11",
+  "name": "Панельна 9-поверхівка, вулиця Перемоги 11",
+  "osm": {
+    "type": "way",
+    "id": 184779883
+  },
+  "placement": {
+    "x": 875.758,
+    "z": 177.825,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 27.7
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 117600,
+    "bytesMax": 8233348
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c984b1004dd4b0e342b3fb3e555b9185f7ddeb1fa3ed416070e430843c5b0d4a",
+    "triangles": 117600
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "1819442416b2b5b299aa05fe39b9518172252224506bde802029b8d2d87761ca",
+    "triangles": 3540,
+    "bytes": 371100,
+    "trianglesMax": 6000,
+    "bytesMax": 450000
+  },
+  "materials": [
+    "ac_white",
+    "balcony_panel",
+    "brick",
+    "concrete",
+    "curtain_beige",
+    "curtain_brown",
+    "curtain_white",
+    "door_metal",
+    "flashing",
+    "gas_yellow",
+    "glass",
+    "grille",
+    "interior",
+    "metal_dark",
+    "metal_rust",
+    "patch",
+    "plinth",
+    "pvc",
+    "roof",
+    "seam",
+    "siding_beige",
+    "siding_white",
+    "step_concrete",
+    "vent_dark",
+    "wood_old"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Вільних натурних фото саме цієї серійної панельної 9-поверхівки немає; модель — процедурний hero-ассет типової 1-464 за референсом work/models/panel9 (радянські висотки лишаються типовою забудовою, рішення оператора про пробну інтеграцію 2026-12-16).",
+    "notes": "notes.md"
+  }
+}

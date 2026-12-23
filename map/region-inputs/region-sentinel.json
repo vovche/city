@@ -1,0 +1,30 @@
+{
+ "source": "Copernicus Sentinel-2 L2A true-colour imagery (TCI)",
+ "provider": "Copernicus / ESA, Sentinel-2 L2A COGs on AWS Open Data (Element 84 Earth Search STAC)",
+ "attribution": "Contains modified Copernicus Sentinel data 2025, processed by ESA",
+ "license": "Copernicus Sentinel Data Terms and Conditions; free and open, attribution required",
+ "licenseUrl": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+ "stacItem": "S2B_36UXA_20250609_1_L2A",
+ "datetime": "2025-06-09T08:46:18.499000Z",
+ "platform": "sentinel-2b",
+ "processingBaseline": "05.11",
+ "cloudCoverScene": 4.3e-05,
+ "clearShareWindow": 1.0,
+ "origin": {
+  "lat": 50.3115386,
+  "lon": 34.8868923
+ },
+ "halfM": 15640.0,
+ "tileMetres": 1840.0,
+ "grid": 17,
+ "mosaicPx": 8192,
+ "tilePx": 512,
+ "assets": {
+  "visual": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/U/XA/2025/6/S2B_36UXA_20250609_1_L2A/TCI.tif",
+  "scl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/U/XA/2025/6/S2B_36UXA_20250609_1_L2A/SCL.tif"
+ },
+ "dateRange": [
+  "2025-06-01",
+  "2025-09-30"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "post-office",
+  "name": "УкрПошта (Центральний поштамт)",
+  "osm": {
+    "type": "way",
+    "id": 189512027
+  },
+  "placement": {
+    "x": 583.25,
+    "z": 413.21,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 13.5
+  },
+  "budget": {
+    "trianglesMax": 2046,
+    "bytesMax": 185000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6ce3892ba9bf2ac06395230806f598c7e15f41babdd7cac07571690755ec7818",
+    "triangles": 1860
+  },
+  "materials": [
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_roof_dark",
+    "landmark_stone",
+    "landmark_trim",
+    "shop_sign"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "На Wikimedia Commons немає фото головпоштамту Охтирки (пошук за «УкрПошта/поштамт/Okhtyrka post office» 2026-12-02 дає лише ТЕЦ); модель — стриманий порт процедурного рецепта."
+  }
+}

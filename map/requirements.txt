@@ -1,0 +1,7 @@
+# Python 3.12. The output depends on these versions: change them only together with a rebuilt map.
+mapbox_earcut==2.1.0
+numpy==2.5.5
+pillow==13.0.0
+rasterio==1.5.2
+requests==2.34.2
+shapely==2.2.0

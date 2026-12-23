@@ -1,0 +1,15 @@
+{
+ "id": "osm:443085197",
+ "source": "osm",
+ "sport": "volleyball",
+ "seenAs": "volleyball",
+ "surface": null,
+ "parts": null,
+ "centre": [
+  558.4,
+  239.6
+ ],
+ "yaw": -2.6692,
+ "length": 20.8,
+ "width": 10.1
+}

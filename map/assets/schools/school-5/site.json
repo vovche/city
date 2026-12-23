@@ -1,0 +1,60 @@
+{
+ "cx": -1092,
+ "cz": 459,
+ "angleDeg": 28,
+ "blocks": [
+  {
+   "name": "entrance_block",
+   "rect": [
+    2,
+    18,
+    -24.5,
+    -16.5
+   ],
+   "floors": 2,
+   "street_side": "vmin",
+   "note": "porch/ramp project ~3.7 m beyond the -v face"
+  },
+  {
+   "name": "gym_block",
+   "rect": [
+    -43,
+    -20,
+    -22,
+    5
+   ],
+   "roof": "flat"
+  },
+  {
+   "name": "canteen_block",
+   "rect": [
+    34,
+    48,
+    -25,
+    -4.5
+   ],
+   "floors": 2,
+   "roof": "flat"
+  },
+  {
+   "name": "ring_block",
+   "rect": [
+    -20,
+    34,
+    -16.5,
+    33
+   ],
+   "floors": 3,
+   "courtyard": [
+    -3.5,
+    20,
+    -6.5,
+    16.5
+   ],
+   "mosaic_on": "vmax"
+  }
+ ],
+ "triangles": 64348,
+ "bytes": 4536964,
+ "heightMax": 12.2
+}

@@ -1,0 +1,20 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Saint George church, Okhtyrka 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ASaint_George_church%2C_Okhtyrka_01.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Saint_George_church%2C_Okhtyrka_01.jpg/1280px-Saint_George_church%2C_Okhtyrka_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original": {
+        "width": 3336,
+        "height": 2306
+      },
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-02",
+      "note": "reference only; not packaged into the game",
+      "sha256": "8d2c1d9d305527d76cf6bad4fa6ade856f7061bf9c445b26deac369e7e603689"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+Poly Haven textures — CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+All textures downloaded from the official Poly Haven API (1k, resized to 512x512 WebP):
+- worn_asphalt: https://polyhaven.com/a/worn_asphalt
+- cracked_concrete: https://polyhaven.com/a/cracked_concrete
+- leafy_grass: https://polyhaven.com/a/leafy_grass
+- park_dirt: https://polyhaven.com/a/park_dirt
+- sand_01: https://polyhaven.com/a/sand_01
+- bark_willow: https://polyhaven.com/a/bark_willow
+- red_plaster_weathered: https://polyhaven.com/a/red_plaster_weathered
+- grey_plaster_02: https://polyhaven.com/a/grey_plaster_02

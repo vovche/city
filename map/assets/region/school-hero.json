@@ -1,0 +1,31 @@
+{
+ "format": "bell-okhtyrka.school-hero",
+ "version": 1,
+ "source": "map/assets/region/heroes/school-vysoke.glb",
+ "hero": {
+  "id": "school-vysoke",
+  "position": [
+   10285.498,
+   39.42,
+   2920.398
+  ],
+  "yaw": 0.0,
+  "full": {
+   "url": "heroes/school-vysoke.glb",
+   "sha256": "0f1178d42ef468543275f54b787e6b3a3293afd90cb89ac2c41906ecfdd8ed46",
+   "bytes": 3842520,
+   "triangles": 212128
+  },
+  "lod": {
+   "sha256": "ad000a26d1af7294edba8319ed10a116a3f6dc9f525f3f0c4c3f23ddd34a9eae",
+   "bytes": 16384,
+   "triangles": 30
+  },
+  "switch": {
+   "preloadM": 250,
+   "showFullM": 120,
+   "hideFullM": 140,
+   "unloadM": 400
+  }
+ }
+}

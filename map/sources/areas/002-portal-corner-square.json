@@ -1,0 +1,76 @@
+{
+ "source": "Operator, 2026-12-10: the corner of Batyuka and Shevchenka by the Portal mall. The outline is computed from OSM: the pavement of both streets plus a 2 m sidewalk and a 2 m setback (Batyuka 7 m + 4 m, Shevchenka 11 m + 4 m from the centreline), the mall outline with a 0.6 m gap; the east and north ends are the edge of this block.",
+ "id": -200002,
+ "tags": {
+  "landuse": "commercial",
+  "name": "Кут Батюка / Шевченка біля ТЦ «Портал»"
+ },
+ "geometry": [
+  {
+   "lon": 34.897655,
+   "lat": 50.304575
+  },
+  {
+   "lon": 34.897649,
+   "lat": 50.304557
+  },
+  {
+   "lon": 34.897303,
+   "lat": 50.303732
+  },
+  {
+   "lon": 34.896965,
+   "lat": 50.303088
+  },
+  {
+   "lon": 34.897386,
+   "lat": 50.303181
+  },
+  {
+   "lon": 34.898497,
+   "lat": 50.303298
+  },
+  {
+   "lon": 34.898849,
+   "lat": 50.303321
+  },
+  {
+   "lon": 34.898849,
+   "lat": 50.304575
+  }
+ ],
+ "outlineWorld": [
+  [
+   765.1,
+   770.0
+  ],
+  [
+   764.7,
+   772.0
+  ],
+  [
+   740.1,
+   863.2
+  ],
+  [
+   716.1,
+   934.4
+  ],
+  [
+   746.0,
+   924.1
+  ],
+  [
+   825.0,
+   911.2
+  ],
+  [
+   850.0,
+   908.6
+  ],
+  [
+   850.0,
+   770.0
+  ]
+ ]
+}

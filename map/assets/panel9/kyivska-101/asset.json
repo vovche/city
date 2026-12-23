@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kyivska-101",
+  "name": "Панельна 9-поверхівка, Київська вулиця 101",
+  "osm": {
+    "type": "way",
+    "id": 185421660
+  },
+  "placement": {
+    "x": -864.5333,
+    "z": 217.5981,
+    "yaw": 3.141592653589793,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 27.7
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 117192,
+    "bytesMax": 8205168
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1e6bd1638bfbc418301ebd68c73bda375f9b4c4d4b53ba78c2b15b21c91c4d72",
+    "triangles": 117192
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "5b85442e79d0a44e2200250611a13ace8bac69409d01dec6c6139563b425aa33",
+    "triangles": 3540,
+    "bytes": 366248,
+    "trianglesMax": 6000,
+    "bytesMax": 450000
+  },
+  "materials": [
+    "ac_white",
+    "balcony_panel",
+    "brick",
+    "concrete",
+    "curtain_beige",
+    "curtain_brown",
+    "curtain_white",
+    "door_metal",
+    "flashing",
+    "gas_yellow",
+    "glass",
+    "grille",
+    "interior",
+    "metal_dark",
+    "metal_rust",
+    "patch",
+    "plinth",
+    "pvc",
+    "roof",
+    "seam",
+    "siding_beige",
+    "siding_white",
+    "step_concrete",
+    "vent_dark",
+    "wood_old"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Вільних натурних фото саме цієї серійної панельної 9-поверхівки немає; модель — процедурний hero-ассет типової 1-464 за референсом work/models/panel9 (радянські висотки лишаються типовою забудовою, рішення оператора про пробну інтеграцію 2026-12-16).",
+    "notes": "notes.md"
+  }
+}

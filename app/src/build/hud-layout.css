@@ -1,0 +1,338 @@
+/* The tools share one dock on the left and a property inspector on the right. */
+.bell-editor {
+  --paper: #f3f6f3;
+  --muted: #b9cbc9;
+  --mint: #9ce4cc;
+  --accent: #ffc367;
+  --panel: rgba(17, 37, 41, 0.96);
+  --line: rgba(209, 238, 231, 0.16);
+  --control: #29464b;
+  --inset: 12px;
+  --map-size: clamp(128px, 23dvh, 206px);
+  --head: calc(56px + env(safe-area-inset-top, 0px));
+  --foot: calc(88px + env(safe-area-inset-bottom, 0px));
+  --left: calc(var(--inset) + env(safe-area-inset-left, 0px));
+  --right: calc(var(--inset) + env(safe-area-inset-right, 0px));
+}
+.bell-editor .bell-touch-root {
+  display: none !important;
+}
+.bell-editor .bell-place,
+.bell-editor .bell-speed,
+.bell-editor .bell-speed__alt {
+  display: none;
+}
+.bell-editor #scene {
+  touch-action: none;
+}
+.bell-editor--plan #scene,
+.bell-editor:has(.bell-nature:not([hidden])) #scene {
+  cursor: crosshair;
+}
+.bell-edit,
+.bell-props,
+.bell-build-bar,
+.bell-build-sub,
+.bell-build-stats {
+  position: fixed;
+  z-index: 60;
+  font:
+    13px/1.42 system-ui,
+    sans-serif;
+  color: var(--paper);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow:
+    0 4px 16px #08192133,
+    0 1px 3px #0b191c2e;
+  backdrop-filter: blur(12px);
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+.bell-editor :is(.bell-edit, .bell-props, .bell-build-bar, .bell-build-sub) * {
+  box-sizing: border-box;
+}
+.bell-editor :is(.bell-edit, .bell-props, .bell-build-bar, .bell-build-sub) [hidden],
+.bell-editor .bell-props[hidden],
+.bell-editor .bell-build-sub[hidden] {
+  display: none;
+}
+.bell-edit button,
+.bell-props button,
+.bell-build-bar button,
+.bell-build-sub button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  font-weight: 550;
+  background: var(--control);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 9px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.bell-editor
+  :is(.bell-edit, .bell-props, .bell-build-bar, .bell-build-sub)
+  button:hover:not(:disabled) {
+  background: #3b5d61;
+  color: white;
+}
+.bell-editor :is(.bell-edit, .bell-props, .bell-build-bar, .bell-build-sub) button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bell-editor :is(.bell-edit, .bell-props, .bell-build-bar, .bell-build-sub) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.bell-editor :is(.bell-edit, .bell-props) :is(input, select) {
+  font: inherit;
+  accent-color: var(--mint);
+}
+.bell-edit,
+.bell-props {
+  top: var(--head);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #42706e transparent;
+}
+.bell-edit {
+  left: var(--left);
+  padding: 12px;
+  width: 290px;
+  max-height: calc(
+    100dvh - var(--head) - var(--map-size) - 22px - env(safe-area-inset-bottom, 0px)
+  );
+}
+.bell-props {
+  right: var(--right);
+  padding: 15px;
+  width: 292px;
+  max-height: calc(100dvh - var(--head) - var(--foot) - 42px);
+}
+.bell-edit h1,
+.bell-props h1 {
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0;
+  font-weight: 650;
+}
+.bell-edit p,
+.bell-props p {
+  margin: 6px 0;
+}
+.bell-edit summary,
+.bell-props summary {
+  cursor: pointer;
+  user-select: none;
+  color: var(--muted);
+  font-weight: 550;
+  padding: 5px 0;
+}
+.bell-edit summary:hover,
+.bell-props summary:hover {
+  color: var(--paper);
+}
+.bell-props h2 {
+  font-size: 13px;
+  margin: 10px 0 4px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.bell-edit__selected {
+  color: #a2dbef;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bell-props__box {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bell-swatch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bell-swatch button {
+  width: 30px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 5px;
+  border: 2px solid transparent;
+}
+.bell-swatch button[aria-pressed='true'] {
+  border-color: white;
+}
+.bell-swatch button:hover {
+  filter: brightness(1.3);
+}
+.bell-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+.bell-slider input {
+  grid-column: 1/3;
+  width: 100%;
+}
+.bell-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.bell-pad button {
+  padding: 4px;
+}
+.bell-props :is(select, input:not([type='range'])) {
+  min-width: 0;
+  color: var(--paper);
+  background: #172d32;
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+  padding: 6px;
+}
+.bell-hint,
+.bell-edit-label {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  color: white;
+  background: #11292fe8;
+  padding: 6px 12px;
+  border-radius: 8px;
+  max-width: calc(100vw - 24px);
+}
+.bell-edit-label {
+  /* Keep map annotations under the controls even when a label reaches the dock. */
+  z-index: 59;
+  transform: translate(-50%, -140%);
+  white-space: nowrap;
+}
+.bell-hint {
+  bottom: calc(var(--foot) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+@media (max-width: 900px), (max-height: 560px) {
+  .bell-editor {
+    --inset: 8px;
+    --map-size: 102px;
+    --head: calc(54px + env(safe-area-inset-top, 0px));
+  }
+  .bell-edit {
+    width: 268px;
+    padding: 9px;
+  }
+  .bell-props {
+    padding: 10px;
+    width: 264px;
+  }
+}
+@media (max-width: 640px) {
+  .bell-edit {
+    max-height: calc(44dvh - var(--head));
+  }
+  .bell-props {
+    top: auto;
+    bottom: var(--foot);
+    width: min(300px, calc(100vw - var(--left) - var(--right)));
+    max-height: calc(51dvh - 24px);
+  }
+  .bell-editor:not(.bell-editor--plan) .bell-props {
+    bottom: calc(var(--foot) + 42px);
+    max-height: calc(51dvh - 70px);
+  }
+  .bell-hint {
+    bottom: 52dvh;
+    font-size: 11px;
+    width: max-content;
+  }
+}
+@media (max-height: 520px) {
+  .bell-edit,
+  .bell-props {
+    max-height: calc(100dvh - var(--head) - var(--foot));
+    width: min(242px, 36vw);
+    font-size: 11px;
+  }
+  .bell-edit__row button span {
+    display: none;
+  }
+}
+.bell-projects__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 6px;
+  font-size: 12px;
+  color: var(--mint);
+}
+.bell-projects__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.bell-projects__list button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  padding: 5px 4px;
+  font-size: 11px;
+  text-align: left;
+  line-height: 1.1;
+  gap: 3px;
+}
+.bell-projects__list button[data-project='shop'] {
+  grid-column: 1/-1;
+}
+.bell-projects__list button[aria-pressed='true'] {
+  color: var(--paper);
+  background: #26534e;
+  border-color: var(--mint);
+}
+.bell-projects__list svg {
+  width: 32px;
+  grid-row: 1/3;
+}
+.bell-projects__list small {
+  color: var(--muted);
+  font-size: 10px;
+}
+@media (max-height: 520px) {
+  .bell-projects__list {
+    grid-template-columns: 1fr;
+  }
+}
+.bell-props button.bell-projects__more {
+  display: none;
+}
+@media (max-width: 700px) and (min-height: 521px) {
+  .bell-props .bell-projects__more:not([hidden]) {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+  }
+  .bell-projects__more::before {
+    content: '▸ ';
+  }
+  .bell-projects__more[aria-expanded='true']::before {
+    content: '▾ ';
+  }
+  .bell-projects--compact:has(.bell-projects__more:not([hidden])):not([hidden]) ~ .bell-props__box,
+  .bell-props:has(.bell-projects:not([hidden]) .bell-projects__more:not([hidden]))
+    .bell-edit__selected {
+    display: none;
+  }
+}

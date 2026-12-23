@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "rizdva",
+  "name": "Церква Різдва Христового",
+  "osm": {
+    "type": "way",
+    "id": 199422465
+  },
+  "placement": {
+    "x": 263.9,
+    "z": 1347.4,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 20.0
+  },
+  "budget": {
+    "trianglesMax": 958,
+    "bytesMax": 78300
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1ed4ebb42f73a6f78786cfee78776235baf4bd77763fe8894dd6fcf307c19718",
+    "triangles": 870
+  },
+  "materials": [
+    "awning_green",
+    "church_gold",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_stone",
+    "landmark_trim",
+    "train_roof"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

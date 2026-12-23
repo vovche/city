@@ -1,0 +1,17 @@
+Canopy height data
+==================
+
+Tree heights in trees.json use canopy height estimates derived from the
+Meta and World Resources Institute High Resolution Canopy Height Map v2
+(Global CHM v2, Tolan et al. 2024), licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0).
+
+  Dataset: https://registry.opendata.aws/dataforgood-fb-forests/
+  License: https://creativecommons.org/licenses/by/4.0/
+  Source tile: forests/v1/alsgedi_global_v6_float/chm/120312201.tif
+  Source snapshot: 2018-10-06 in this extent.
+
+Changes made: the Okhtyrka window was cropped from the source COG, kept in
+EPSG:3857 as a cached GeoTIFF, and resampled to the game's local 2 m grid.
+Canopy heights are used as tree heights where canopy is present; elsewhere
+the generator's own height rule is kept.

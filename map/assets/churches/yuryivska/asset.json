@@ -1,0 +1,41 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "yuryivska",
+  "name": "Юр'ївська церква",
+  "osm": {
+    "type": "way",
+    "id": 199414336
+  },
+  "placement": {
+    "x": -220.0,
+    "z": 505.3,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 27.5
+  },
+  "budget": {
+    "trianglesMax": 1254,
+    "bytesMax": 102600
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "031e99155fa7a0be4fefb9737f4cafdb15a7a490c6aa70475aef5e63141e94fd",
+    "triangles": 1140
+  },
+  "materials": [
+    "church_gold",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "train_roof"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

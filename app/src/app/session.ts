@@ -1,0 +1,199 @@
+// The one mutable state of a running game, shared by the small modules in this folder.
+// Nothing here has behaviour beyond trivial queries: look for that in the module named after it.
+import type { Engine } from '@babylonjs/core/Engines/engine';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { Scene } from '@babylonjs/core/scene';
+import type { AudioEngine } from '../audio/engine';
+import type { BuildMode } from '../build/editor-types';
+import type { createFreeCamera } from '../camera/free-camera';
+import type { createPlayerCamera } from '../camera/player-camera';
+import type { CarFleet } from '../drive/car-fleet';
+import type { CityCollision, NearProbe } from '../drive/city-collision';
+import type { EnterCandidate } from '../drive/city-enter';
+import type { CrossingDynamics } from '../drive/crossing-dynamics';
+import type { DriveMode, DriveSurface } from '../drive/drive';
+import type { CityWalker } from '../drive/onfoot';
+import type { ParkedCars } from '../drive/parked-cars';
+import type { ParkedMask } from '../drive/parked-mask';
+import type { StreetLocator } from '../drive/street-locator';
+import { createSurfaceIndex } from '../drive/surface-index';
+import type { WaterField } from '../drive/water-field';
+import type { PlayerState } from '../game/state';
+import type { createPlayerInput } from '../input/player-input';
+import type { CityPedestrians } from '../render/city-pedestrians';
+import type { HeroLodManager } from '../render/hero-lod';
+import type { LayerController, LayerState } from '../render/layers';
+import type { Lighting } from '../render/lighting';
+import type { QualityControl } from '../render/quality';
+import type { LoadedWorld, WorldSource } from '../render/world';
+import type { CarLibrary } from '../traffic/car-library';
+import type { CarKind } from '../traffic/car-model';
+import type { CityTraffic } from '../traffic/traffic';
+import type { Diagnostics } from '../ui/diagnostics';
+import type { Hud } from '../ui/hud';
+import type { Settings } from '../ui/settings';
+import type { TouchControls } from '../ui/touch-controls';
+import type { CityImpacts } from './city-impacts';
+import type { CityStreamer } from './city-streamer';
+import type { AppParams } from './params';
+import type { ZpLook } from './zp-look';
+
+export const CITY_ROOT = '/okhtyrka';
+
+/** A panel or text field that owns the keyboard while it is open or focused. */
+export type KeyboardOwner =
+  'appearance' | 'settings' | 'map' | 'map-input' | 'coordinates-input' | 'radio-input';
+
+export interface DrivenCar {
+  kind: CarKind;
+  paint: number;
+  model?: string;
+  mesh: Mesh;
+  source: 'free' | 'runtime' | 'parked' | 'traffic';
+}
+
+export interface LayerControls {
+  get(): LayerState;
+  set(id: keyof LayerState, on: boolean): void;
+}
+
+/** City floors cover kilometres: only the heightfield casts, never the merged tile meshes. */
+export const cityShadowCasters = (): readonly never[] => [];
+
+export class Session {
+  // Created before the first frame (app.ts), in this order.
+  scene!: Scene;
+  engine!: Engine;
+  lighting!: Lighting;
+  free!: ReturnType<typeof createFreeCamera>;
+  playerCamera!: ReturnType<typeof createPlayerCamera>;
+  input!: ReturnType<typeof createPlayerInput>;
+  impacts!: CityImpacts;
+  touchControls!: TouchControls;
+  hud!: Hud;
+  /** Top-right button row of the HUD. */
+  hudTop!: HTMLElement;
+  settings!: Settings;
+  quality!: QualityControl;
+  audio!: AudioEngine;
+  layerControls!: LayerControls;
+  zp!: ZpLook;
+
+  diagnostics: Diagnostics | null = null;
+  layers: LayerController | null = null;
+
+  // Player
+  /** True on foot or in a car; false for the free camera and the map editor. */
+  walk = true;
+  driveActive = false;
+  previous: PlayerState | null = null;
+  current: PlayerState | null = null;
+  pitch = 0;
+  sequence = 0;
+  /** Held on-screen fly buttons, read by the free camera every frame. */
+  readonly flyTouch = { up: false, down: false, boost: false };
+  /** Last rendered frame, ms: the city streamer defers imports when it is over its budget. */
+  lastFrameMs = 0;
+
+  // City
+  world: LoadedWorld | null = null;
+  worldSource: WorldSource | null = null;
+  cityRoot = CITY_ROOT;
+  surface: DriveSurface | null = null;
+  collision: CityCollision | null = null;
+  water: WaterField | null = null;
+  walker: CityWalker | null = null;
+  streetLocator: StreetLocator | null = null;
+  /** Rendered ground/road/track surfaces of the loaded tiles, shared by parked and traffic cars. */
+  readonly surfaceIndex = createSurfaceIndex();
+  streamer: CityStreamer | null = null;
+  /** Lazy full hero models swapped against tile LODs; null when the package has no heroes. */
+  heroes: HeroLodManager | null = null;
+  /** Which city tiles are drawn in full detail; gates parked-car and speed-bump colliders. */
+  nearProbe: NearProbe | null = null;
+  /** Streams the respawn area instead of the knocked-out player's surroundings. */
+  respawnFocus: { x: number; z: number } | null = null;
+
+  // Cars, trains and people
+  drive: DriveMode | null = null;
+  drivenCar: DrivenCar | null = null;
+  fleet: CarFleet | null = null;
+  /** Licensed car models (public/assets/cars) shared by traffic, parked cars and the fleet. */
+  carLibrary: CarLibrary | null = null;
+  parkedCars: ParkedCars | null = null;
+  parkedMask: ParkedMask | null = null;
+  enterCandidate: EnterCandidate | null = null;
+  traffic: CityTraffic | null = null;
+  pedestrians: CityPedestrians | null = null;
+  crossings: CrossingDynamics | null = null;
+  /** Bumped when the crossings are replaced, so a late load of the old ones is dropped. */
+  crossingGeneration = 0;
+
+  /** The map editor: owns the camera and the keyboard once it has loaded. */
+  editor: BuildMode | null = null;
+
+  readonly errors: string[] = [];
+  private readonly keyboardOwners = new Set<KeyboardOwner>();
+  private readonly disposers: (() => void)[] = [];
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly params: AppParams,
+  ) {}
+
+  readonly problem = (message: string): void => {
+    this.errors.push(message);
+    console.error(message);
+  };
+
+  /** On foot: the city walker owns movement and the camera follows the avatar. */
+  onFoot(): boolean {
+    return this.walker !== null && this.walk && !this.driveActive && this.editor === null;
+  }
+
+  /** The live walker for traffic and impacts; null in a car, in the air and in the editor. */
+  walkerOnRoad(): PlayerState | null {
+    return this.onFoot() ? this.walker!.get() : null;
+  }
+
+  /** Places the walker's state without gliding there from the old position. */
+  snapToWalker(): void {
+    if (this.walker) this.previous = this.current = this.walker.get();
+  }
+
+  /** Loads the surroundings of a jump at once instead of at the next streaming tick. */
+  refreshStreaming(): void {
+    this.streamer?.update(performance.now());
+    this.heroes?.update();
+  }
+
+  /** `owner` starts or stops owning the keyboard; the game input is blocked while anyone does. */
+  setKeyboardOwner(owner: KeyboardOwner, owns: boolean): void {
+    if (owns) this.keyboardOwners.add(owner);
+    else this.keyboardOwners.delete(owner);
+    this.syncInputBlocked();
+  }
+
+  /** True when a panel owns the keyboard, `except` one. */
+  keyboardOwned(except?: KeyboardOwner): boolean {
+    for (const owner of this.keyboardOwners) if (owner !== except) return true;
+    return false;
+  }
+
+  owns(owner: KeyboardOwner): boolean {
+    return this.keyboardOwners.has(owner);
+  }
+
+  syncInputBlocked(): void {
+    this.input.setBlocked(this.keyboardOwned(), this.impacts.kind() !== null);
+  }
+
+  /** Runs `dispose` when the page goes away, in registration order. */
+  onDispose(dispose: () => void): void {
+    this.disposers.push(dispose);
+  }
+
+  dispose(): void {
+    for (const dispose of this.disposers.splice(0)) dispose();
+  }
+}

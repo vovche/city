@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "vvedenska",
+  "name": "Введенська церква-дзвіниця",
+  "osm": {
+    "type": "way",
+    "id": 492121738
+  },
+  "placement": {
+    "x": 174.9,
+    "z": 1295.4,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 36.2
+  },
+  "budget": {
+    "trianglesMax": 1067,
+    "bytesMax": 87300
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b1a98252ab04c04f6a5f9419471cb8886108cab89ab021a445aedcc23cc363f5",
+    "triangles": 970
+  },
+  "materials": [
+    "awning_green",
+    "church_gold",
+    "church_wall",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_stone",
+    "landmark_trim"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}
