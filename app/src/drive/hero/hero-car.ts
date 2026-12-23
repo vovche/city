@@ -9,6 +9,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { CAR_PAINTS, carVertexData, type CarKind } from '../../traffic/car-model';
+import type { DriveMotion } from '../drive';
 import { HeroBuilder } from './hero-builder';
 import { buildShell } from './hero-body';
 import { addHeroDetails } from './hero-details';
@@ -28,6 +29,12 @@ const SHADOW_ALPHA = 0.62;
 const SHADOW_RINGS = 6;
 /** Beyond this camera distance a left-parked hero car swaps to the low-poly traffic body. */
 const LOD_DISTANCE_M = 70;
+
+/** Front wheels of the driven car, rad, + = left: with the steering, in a drift along the travel. */
+export function frontWheelAngle({ steer, slide, slipAngle }: DriveMotion): number {
+  const angle = -steer * MAX_STEER_RAD * (1 - slide) - slipAngle * slide;
+  return Math.min(Math.max(angle, -MAX_STEER_RAD), MAX_STEER_RAD);
+}
 
 export interface HeroGeometry {
   body: HeroBuilder;
@@ -150,7 +157,7 @@ interface HeroRig {
 export interface HeroCars {
   create(kind: CarKind, paint: number): Mesh;
   /** Places a hero car (y = ground contact) and rolls/steers its wheels by the move. */
-  setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number): void;
+  setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number, wheels?: number): void;
   dispose(): void;
 }
 
@@ -233,7 +240,7 @@ export function createHeroCars(scene: Scene): HeroCars {
       rigs.set(body, rig);
       return body;
     },
-    setPose(mesh, x, y, z, yaw) {
+    setPose(mesh, x, y, z, yaw, wheels) {
       mesh.position.set(x, y, z);
       mesh.rotation.y = yaw;
       const rig = rigs.get(mesh);
@@ -244,7 +251,8 @@ export function createHeroCars(scene: Scene): HeroCars {
       const travel = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
       if (rig.posed && Math.hypot(dx, dz) < TELEPORT_M) {
         rig.roll -= travel / rig.radius;
-        if (Math.abs(travel) > MIN_STEER_TRAVEL_M) {
+        if (wheels !== undefined) rig.steer = wheels;
+        else if (Math.abs(travel) > MIN_STEER_TRAVEL_M) {
           let dyaw = yaw - rig.yaw;
           dyaw -= Math.round(dyaw / (2 * Math.PI)) * 2 * Math.PI;
           const target = Math.atan((dyaw / travel) * rig.wheelbase);

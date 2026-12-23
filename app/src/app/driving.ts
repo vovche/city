@@ -2,7 +2,9 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { boxFromPose, carHalfExtents } from '../drive/city-collision';
 import { ENTER_DISTANCE_M, nearestEnterCandidate, type EnterCandidate } from '../drive/city-enter';
-import { createDriveMode, type DriveMode } from '../drive/drive';
+import { createDriftEffects } from '../drive/drift-effects';
+import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/drive';
+import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
 import { findExitPlacement } from '../drive/onfoot';
 import { fallbackParkedPaint } from '../drive/parked-mask';
@@ -15,10 +17,24 @@ import { START_CAR_KEY, type DrivenCar, type Session } from './session';
 /** Paint index of the red sedan the drive page starts in. */
 const START_PAINT = 3;
 
+/** Smoke puffs alive at once: every one covers a good part of a small screen. */
+const PUFFS = { low: 10, medium: 24, high: 32 } as const;
+
+/** Moves the drawn car to its pose. */
 export function syncDrivenVisual(s: Session): void {
   if (!s.driveActive || !s.drive || !s.drivenCar || !s.fleet) return;
   const pose = s.drive.pose();
-  s.fleet.setPose(s.drivenCar.mesh, pose.x, pose.y, pose.z, pose.yaw);
+  const motion = s.drive.motion();
+  s.fleet.setPose(s.drivenCar.mesh, pose.x, pose.y, pose.z, pose.yaw, frontWheelAngle(motion));
+}
+
+const STANDING: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
+
+/** Every frame, also on foot and knocked out: smoke in the air fades whatever the player does. */
+export function updateDriftEffects(s: Session, dt: number): void {
+  if (!s.drive) return;
+  const rolling = s.driveActive && !s.impacts.kind();
+  s.drift?.update(dt, s.drive.pose(), rolling ? s.drive.motion() : STANDING);
 }
 
 export function drivenPose(car: DriveMode): ImpactPose {
@@ -41,10 +57,11 @@ export function stepDrivenCar(
   throttle: number,
   steer: number,
   boost: boolean,
+  handbrake = false,
 ): void {
   if (s.impacts.kind()) return;
   const before = drivenPose(car);
-  car.update(dt, throttle, steer, boost);
+  car.update(dt, throttle, steer, boost, handbrake);
   if (s.driveActive) s.impacts.recordDrive(before, drivenPose(car), drivenSize(s), dt);
 }
 
@@ -95,6 +112,12 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     car.setObstacles(s.crossings?.obstacles ?? null);
     car.setNearProbe(s.nearProbe);
     s.drive = car;
+    s.drift = createDriftEffects(s.scene, {
+      audio: s.audio,
+      roadAt: (x, z) => s.surfaceIndex.heightAt(x, z),
+      puffs: PUFFS[s.quality.get()],
+    });
+    s.onDispose(() => s.drift?.dispose());
     return car;
   };
 

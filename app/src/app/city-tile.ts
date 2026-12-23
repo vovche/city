@@ -12,8 +12,10 @@ import { usesHighQuality, type Quality } from '../render/quality-levels';
 import { runBudgeted, TileBudget } from '../render/tile-budget';
 import { warmupMaterialsIncremental } from '../render/warmup';
 import type { LoadedWorld } from '../render/world';
+import { disposeBakedCar, takeBakedCars } from './baked-cars';
 import type { CityStreamerOptions } from './city-streamer';
 import { stageCitySurfaces } from './city-surfaces';
+import { forgetTile, rememberTile } from './tile-registry';
 
 const MAX_READINESS_ATTEMPTS = 60;
 
@@ -70,6 +72,7 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
       rollback(old, replacement) {
         // World can fail before publish. Only repair services touched by this handoff.
         if (!drive) return;
+        if (old) forgetTile(old);
         const { waterField, parkedCars, parkedMask } = drive;
         const errors: unknown[] = [];
         function repair<T>(action: () => T): T | undefined {
@@ -118,6 +121,7 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
           },
           budget,
         );
+        await runBudgeted(takeBakedCars(tile, intended), disposeBakedCar, budget);
         await mergeOutdoorBatchesIncremental(scene, tile, budget, intended);
         const meshes = tile.staticMeshes;
         const drawable: AbstractMesh[] = [];
@@ -185,6 +189,7 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
             lighting.setShadows(true, owned, services.shadowCasters(owned));
           undoChunk = services.onChunkMeshes(owned, id);
           parkedMask?.applyTile(id);
+          rememberTile(owned, { ground: surfaceIndex, water: staged.field, mask: parkedMask });
         };
       },
     });

@@ -5,6 +5,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { loadDriveData } from '../drive/drive-data';
 import { extractLegacyTrees, hideLegacyTrees } from '../render/legacy-trees';
 import type { Lighting } from '../render/lighting';
 import type { Quality } from '../render/quality-levels';
@@ -17,18 +18,27 @@ import {
 } from '../render/volumetric-trees';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import { planYardTrees, type YardTreeInput } from '../render/yard-trees';
+import { takeEarlyJson } from './city-downloads';
 
 /** Mapped trees within this half-size around the origin keep yard trees at a distance, m. */
 const YARD_EXISTING_HALF_M = 5000;
 
+/** A staged map is a local build that may be replaced: it reads its own copy of the file. */
+async function readDriveData(root: string, staged: boolean): Promise<unknown> {
+  const url = root + '/drive.json';
+  if (!staged) return loadDriveData(url);
+  const response = await fetch(url);
+  return response.ok ? response.json() : null;
+}
+
 async function loadYardTrees(
   root: string,
   existing: TreesManifest['trees'],
+  staged: boolean,
 ): Promise<TreesManifest['trees']> {
   try {
-    const response = await fetch(root + '/drive.json');
-    if (!response.ok) return [];
-    const drive = (await response.json()) as Partial<YardTreeInput>;
+    const drive = (await readDriveData(root, staged)) as Partial<YardTreeInput> | null;
+    if (!drive) return [];
     if (!drive.terrain || !Array.isArray(drive.buildings) || !Array.isArray(drive.roads)) return [];
     return planYardTrees({
       terrain: drive.terrain,
@@ -55,6 +65,27 @@ const TREE_OPTIONS = {
   activeDistanceM: TREE_ACTIVE_DISTANCE_M,
   lazy: true,
 };
+
+function isTreesManifest(value: unknown): value is TreesManifest {
+  const raw = value as Partial<TreesManifest> | null;
+  return (
+    raw?.format === 'bell-trees' &&
+    raw.version === 1 &&
+    Array.isArray(raw.species) &&
+    Array.isArray(raw.trees)
+  );
+}
+
+/** The trees of the boot download when it is there and usable; otherwise asks for the file. */
+async function loadTreeSystem(scene: Scene, url: string): Promise<CityTreeSystem | null> {
+  const early = await takeEarlyJson(url);
+  if (!isTreesManifest(early)) return loadCityTrees(scene, url, TREE_OPTIONS);
+  try {
+    return createCityTreeSystem(scene, early, TREE_OPTIONS);
+  } catch {
+    return null;
+  }
+}
 
 export interface ZpTreeManager {
   loadInitial(
@@ -145,13 +176,13 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
     async loadInitial(world, source, staged = false): Promise<void> {
       if (disposed) return;
       const root = source?.cityRoot ?? '/okhtyrka';
-      const manifest = await loadCityTrees(scene, root + '/trees.json', TREE_OPTIONS);
+      const manifest = await loadTreeSystem(scene, root + '/trees.json');
       if (staged && !manifest) throw Error('Не вдалося завантажити дерева нової карти.');
       if (manifest) {
         treeSystem = manifest;
         mode = 'manifest';
         const h = YARD_EXISTING_HALF_M;
-        const yard = await loadYardTrees(root, manifest.rowsInBox(-h, -h, h, h));
+        const yard = await loadYardTrees(root, manifest.rowsInBox(-h, -h, h, h), staged);
         if (yard.length > 0) manifest.addTrees(yard);
         treeCount = manifest.treeCount();
         if (!staged) hideLegacyTrees(world.staticMeshes);

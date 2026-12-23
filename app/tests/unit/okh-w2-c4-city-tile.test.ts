@@ -125,9 +125,8 @@ test('city services switch with ready owners, even when the replacement lacks gr
         parkedCars: {
           applyTile(meshes) {
             events.push(
-              meshes.some(m => m.name.endsWith('parked-parts') && !m.isEnabled() && !m.isVisible)
-                ? 'hidden'
-                : 'cars',
+              // Baked cars leave the tile before it is merged and published.
+              meshes.some(m => /car_red|parked-parts/.test(m.name)) ? 'baked cars' : 'cars',
             );
             return 0;
           },
@@ -236,7 +235,10 @@ test('city services switch with ready owners, even when the replacement lacks gr
     expect(waterField.surfaceAt(0, 0)).toBeNull();
     expect(far.every(m => m.isDisposed() && !registered.has(m))).toBe(true);
     expect([...registered]).toEqual(world.chunkMeshes.get('a')!);
-    expect(events.slice(4)).toEqual(['hidden', 'bounds', 'zp', 'mask']);
+    expect(events.slice(4)).toEqual(['cars', 'bounds', 'zp', 'mask']);
+    const car = incoming.find(m => m.name.endsWith('/car_red'))!;
+    expect(car.isDisposed()).toBe(true);
+    expect(scene.materials).not.toContain(car.material!);
     await rejectSwap('far', 'remove');
     expect(near(0, 0)).toBe(true);
     expect(surfaceIndex.heightAt(0, 0)).toBeNull();

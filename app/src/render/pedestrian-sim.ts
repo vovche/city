@@ -18,16 +18,20 @@ import {
   targetPedestrianCount,
   type GroundWalkability,
   type PedestrianSurface,
+  type SidewalkCandidate,
   type SidewalkPath,
 } from './pedestrian-network';
 import { advanceKnockdown, detectKnockdown, type Knockdown } from './pedestrian-impact';
 import {
   buildForcedSidewalkPool,
   pickSidewalkSpawn,
+  spawnCandidates,
   type SpawnPlacement,
 } from './pedestrian-spawn';
 
 const REFRESH_INTERVAL_S = 0.6;
+/** Seeds spent by a refresh that finds no place, which keeps later crowds the same. */
+const SEEDS_PER_FAILURE = 3;
 const RECYCLE_MOVE_M = 24;
 const DESPAWN_RADIUS_M = 120;
 const BEHIND_RECYCLE_DIST_M = 46;
@@ -205,7 +209,12 @@ export function createPedestrianSim(
     return ped;
   };
 
-  const spawnPed = (seed: number, forcedPed: boolean): boolean => {
+  /** `candidates` are ignored for forced pedestrians. */
+  const spawnPed = (
+    seed: number,
+    forcedPed: boolean,
+    candidates: readonly SidewalkCandidate[],
+  ): boolean => {
     const rng = mulberry32(seed * 2654435761);
     const existing = [...peds.values()];
     let placement: SpawnPlacement;
@@ -233,6 +242,7 @@ export function createPedestrianSim(
         viewer.yaw,
         rng,
         isWalkableGround,
+        candidates,
       );
       if (!chosen) return false;
       placement = chosen;
@@ -296,10 +306,16 @@ export function createPedestrianSim(
       if (!farthest) break;
       peds.delete(farthest.id);
     }
-    let failures = 0;
-    while (peds.size < target && failures < 3) {
-      if (spawnPed(nextSeed++, forced !== null)) failures = 0;
-      else failures++;
+    if (peds.size >= target) return;
+    const candidates = forced === null ? spawnCandidates(network, px, pz) : [];
+    while (peds.size < target) {
+      if (spawnPed(nextSeed, forced !== null, candidates)) {
+        nextSeed++;
+        continue;
+      }
+      // A refusal holds for every seed: nobody moves and no ground changes within a refresh.
+      nextSeed += SEEDS_PER_FAILURE;
+      break;
     }
   };
 
@@ -426,7 +442,7 @@ export function createPedestrianSim(
       const movedFromAnchor =
         !Number.isFinite(anchorX) ||
         Math.hypot(viewerX - anchorX, viewerZ - anchorZ) >= RECYCLE_MOVE_M;
-      if (refreshTimer <= 0 || peds.size === 0 || movedFromAnchor) {
+      if (refreshTimer <= 0 || movedFromAnchor) {
         refreshTimer = REFRESH_INTERVAL_S;
         refresh(viewerX, viewerZ, viewerYaw);
       }

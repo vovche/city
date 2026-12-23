@@ -3,7 +3,8 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { createCarFleet } from '../drive/car-fleet';
 import { createCityCollision } from '../drive/city-collision';
-import { loadDriveSurface, type DriveSurface } from '../drive/drive';
+import { parseDriveSurface, type DriveSurface } from '../drive/drive';
+import { loadDriveData } from '../drive/drive-data';
 import { createCityWalker, type CityWalker } from '../drive/onfoot';
 import { createParkedCars } from '../drive/parked-cars';
 import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
@@ -11,6 +12,7 @@ import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
 import type { Session } from './session';
+import { isTileRegistered, rememberTile } from './tile-registry';
 
 /** Tile id whose published centre is nearest to (x, z): regular city grid Voronoi cell. */
 function tileIdFor(s: Session, x: number, z: number): string {
@@ -30,7 +32,9 @@ function tileIdFor(s: Session, x: number, z: number): string {
 export async function ensureCityGround(
   s: Session,
 ): Promise<{ surface: DriveSurface; walker: CityWalker }> {
-  const surface = (s.surface ??= await loadDriveSurface(s.cityRoot + '/drive.json'));
+  const surface = (s.surface ??= parseDriveSurface(
+    await loadDriveData(s.cityRoot + '/drive.json'),
+  ));
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe));
   const water = (s.water ??= createWaterField());
   s.fleet ??= createCarFleet(s.scene, { library: () => s.carLibrary });
@@ -49,11 +53,14 @@ export async function ensureCityGround(
   return { surface, walker };
 }
 
+/** Tiles that streaming or an earlier call has registered in the same services are skipped. */
 export function registerLoadedTiles(s: Session): void {
   for (const [id, meshes] of s.world?.chunkMeshes ?? []) registerTile(s, id, meshes);
 }
 
 function registerTile(s: Session, id: string, meshes: readonly AbstractMesh[]): void {
+  const services = { ground: s.surfaceIndex, water: s.water, mask: s.parkedMask };
+  if (isTileRegistered(meshes, services)) return;
   // Licensed parked cars own the footprints; the baked generator boxes never show.
   hideBakedParkedCars(meshes);
   s.parkedCars?.applyTile(meshes);
@@ -61,6 +68,9 @@ function registerTile(s: Session, id: string, meshes: readonly AbstractMesh[]): 
   if (!s.water) return;
   s.water.addTile(id, waterTrianglesFromMeshes(meshes));
   s.parkedMask?.applyTile(id);
+  // Without parked cars the optional call above skipped its argument, the ground index, as well:
+  // such a tile is not finished and comes again with the next call.
+  if (s.parkedCars) rememberTile(meshes, services);
 }
 
 /** Needs both the car models and drive.json; whichever arrives last calls it. */

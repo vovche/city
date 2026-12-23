@@ -96,8 +96,8 @@ for (const name of ['ground_grass', 'school_turquoise', 'house_brick_red', 'pane
   });
 }
 
-for (const name of ['sign_face', 'river_atlas', 'panel_gray_tex_b']) {
-  test(`static ${name} on a prop, river or baked hero gets scene lights without pooling`, () => {
+for (const name of ['river_atlas', 'panel_gray_tex_b']) {
+  test(`static ${name} on a river or baked hero gets scene lights without pooling`, () => {
     const { scene, baseline, tile, addLight, dispose } = fixture();
     try {
       for (let i = 0; i <= baseline; i++) addLight();
@@ -115,6 +115,23 @@ for (const name of ['sign_face', 'river_atlas', 'panel_gray_tex_b']) {
     }
   });
 }
+
+test('props, rails and parts of the art models share one material across tiles', () => {
+  const { tile, dispose } = fixture();
+  try {
+    for (const name of ['sign_face', 'pole_wood', 'rail_sleeper'])
+      expect(tile(name).convert()).toBe(tile(name).convert());
+    const plain = tile('house_brick_red').convert();
+    const part = tile('house_brick_red');
+    part.mesh.name = 'static/okhtyrka/nb3/house/3';
+    expect(part.convert()).toBe(plain);
+    const foreign = tile('house_brick_red');
+    foreign.mesh.name = 'static/asset/house_brick_red';
+    expect(foreign.convert()).not.toBe(plain);
+  } finally {
+    dispose();
+  }
+});
 
 test('one live owner vetoes the entire source in either mesh order', () => {
   const { scene, baseline, tile, addLight, dispose } = fixture();

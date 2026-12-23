@@ -249,6 +249,9 @@ function fillColors(
   }
 }
 
+/** Most vertices 16-bit indices can address: index 65535 is the primitive restart of WebGL 2. */
+const MAX_SHORT_VERTICES = 65_535;
+
 interface BatchOutputs {
   batches: Mesh[];
   materials: StandardMaterial[];
@@ -265,7 +268,10 @@ function buildBatch(scene: Scene, group: Group, outputs: BatchOutputs): void {
   const uvs = group.hasUv ? new Float32Array(totalVertices * 2) : null;
   const uvs2 = group.hasUv2 ? new Float32Array(totalVertices * 2) : null;
   const colors = new Float32Array(totalVertices * 4);
-  const indices = new Uint32Array(totalIndices);
+  const indices =
+    totalVertices <= MAX_SHORT_VERTICES
+      ? new Uint16Array(totalIndices)
+      : new Uint32Array(totalIndices);
   let vertexOffset = 0;
   let indexOffset = 0;
   const parkedParts: { part: string; start: number; count: number }[] = [];

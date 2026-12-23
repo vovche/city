@@ -37,6 +37,15 @@ export interface OccupiedPoint {
   z: number;
 }
 
+/** Sidewalk points around the viewer where an unforced pedestrian may appear. */
+export function spawnCandidates(
+  network: SidewalkNetwork,
+  px: number,
+  pz: number,
+): readonly SidewalkCandidate[] {
+  return sidewalkCandidates(network, px, pz, SPAWN_MIN_R_M, SPAWN_MAX_R_M);
+}
+
 function chooseSidewalkCandidate(
   collision: CityCollision,
   network: SidewalkNetwork,
@@ -45,10 +54,9 @@ function chooseSidewalkCandidate(
   pz: number,
   yaw: number,
   rng: () => number,
-  isWalkableGround?: GroundWalkability,
+  isWalkableGround: GroundWalkability | undefined,
+  candidates: readonly SidewalkCandidate[],
 ): { cand: SidewalkCandidate; dir: 1 | -1; path: SidewalkPath } | null {
-  if (network.paths.length === 0) return null;
-  const candidates = sidewalkCandidates(network, px, pz, SPAWN_MIN_R_M, SPAWN_MAX_R_M);
   if (candidates.length === 0) return null;
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
@@ -94,7 +102,11 @@ function chooseSidewalkCandidate(
   return null;
 }
 
-/** Picks a clear valid sidewalk lane point around the viewer (front-biased). */
+/**
+ * Picks a clear valid sidewalk lane point around the viewer (front-biased). `rng` only orders the
+ * choice: when every candidate is refused, another `rng` is refused as well. `candidates` are the
+ * `spawnCandidates` of (px, pz), for callers that place several people at once.
+ */
 export function pickSidewalkSpawn(
   collision: CityCollision,
   network: SidewalkNetwork,
@@ -104,6 +116,7 @@ export function pickSidewalkSpawn(
   yaw: number,
   rng: () => number,
   isWalkableGround?: GroundWalkability,
+  candidates: readonly SidewalkCandidate[] = spawnCandidates(network, px, pz),
 ): SpawnPlacement | null {
   const chosen = chooseSidewalkCandidate(
     collision,
@@ -114,6 +127,7 @@ export function pickSidewalkSpawn(
     yaw,
     rng,
     isWalkableGround,
+    candidates,
   );
   if (!chosen) return null;
   return {

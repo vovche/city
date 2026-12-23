@@ -79,6 +79,21 @@ describe('input during an impact', () => {
     input.dispose();
   });
 
+  test('Space is the handbrake in a car and no jump until it is pressed again on foot', () => {
+    let driving = true;
+    const input = createPlayerInput(dom.canvas, () => undefined, { getVehicle: () => driving });
+    dom.key('keydown', 'Space');
+    expect(input.sampleInput(1).buttons).toBe(BUTTON.HANDBRAKE);
+    driving = false;
+    expect(input.sampleInput(2).buttons).toBe(0);
+    expect(input.sampleInput(3).buttons).toBe(0);
+    dom.key('keyup', 'Space');
+    input.sampleInput(4);
+    dom.key('keydown', 'Space');
+    expect(input.sampleInput(5).buttons).toBe(BUTTON.JUMP);
+    input.dispose();
+  });
+
   test('clears held states and ignores every action while stunned', () => {
     const input = create();
     dom.lock();

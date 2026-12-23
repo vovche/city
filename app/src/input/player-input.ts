@@ -40,6 +40,8 @@ export interface InputSource {
   pressJump(): void;
   /** On-screen sprint/nitro hold; Shift keeps working beside it. Ignored while input is blocked. */
   setSprinting(held: boolean): void;
+  /** On-screen drift hold in a car; Space keeps working beside it. Ignored while input is blocked. */
+  setHandbrake(held: boolean): void;
   /** Re-evaluate touch handling at runtime (on-screen toggle). */
   setTouch(mode: TouchMode): void;
   /**
@@ -104,6 +106,9 @@ export function createPlayerInput(
   let touchLookDy = 0;
   let lastPointerType = 'mouse';
   let sprintHeld = false;
+  let handbrakeHeld = false;
+  /** Space went down in a car: until it is released it is no jump, even after getting out. */
+  let spaceFromCar = false;
   let touchEnabled = options.touch !== 'off';
   let blocked = false;
   let panelBlocked = false;
@@ -121,6 +126,7 @@ export function createPlayerInput(
     options.onTouchStick?.(null);
     touchJump = false;
     sprintHeld = false;
+    handbrakeHeld = false;
     rightPointer = null;
     leftPointer = null;
     previous = null;
@@ -285,10 +291,14 @@ export function createPlayerInput(
   return {
     sampleInput(seq) {
       const k = keyboardInput(keys, seq, yaw, pitch);
+      const space = keys.has('Space');
+      const driving = options.getVehicle?.() ?? false;
+      spaceFromCar = space && (driving || spaceFromCar);
+      if (spaceFromCar) k.buttons &= ~BUTTON.JUMP;
       const [sx, sy] = clampStick(stickX, stickY);
       const forward = clamp(k.forward + sy, -1, 1);
       const strafe = clamp(k.strafe + sx, -1, 1);
-      if (!options.getVehicle?.() && options.getCameraMode?.() === 'orbit') {
+      if (!driving && options.getCameraMode?.() === 'orbit') {
         // Pedestrian orbit: walk along the camera look, turn the body to the input direction.
         const magnitude = Math.min(1, Math.hypot(strafe, forward));
         k.forward = magnitude;
@@ -304,6 +314,8 @@ export function createPlayerInput(
       touchJump = false;
       // The on-screen hold adds to Shift: a driver gets nitro, a walker gets sprint.
       if (sprintHeld) k.buttons |= BUTTON.SPRINT;
+      // Space jumps on foot and pulls the handbrake in a car.
+      if (handbrakeHeld || (driving && space)) k.buttons |= BUTTON.HANDBRAKE;
       if (blocked) {
         k.forward = 0;
         k.strafe = 0;
@@ -329,6 +341,10 @@ export function createPlayerInput(
       if (held && blocked) return;
       sprintHeld = held;
     },
+    setHandbrake(held) {
+      if (held && blocked) return;
+      handbrakeHeld = held;
+    },
     setTouch(mode) {
       touchEnabled = mode !== 'off';
       if (!touchEnabled) {
@@ -340,8 +356,9 @@ export function createPlayerInput(
         previous = null;
         touchLookDx = 0;
         touchLookDy = 0;
-        // Hidden controls cannot be held: drop the on-screen sprint with them.
+        // Hidden controls cannot be held: drop the on-screen sprint and drift with them.
         sprintHeld = false;
+        handbrakeHeld = false;
         options.onTouchStick?.(null);
       }
     },

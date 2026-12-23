@@ -133,6 +133,8 @@ export function boxDistance(box: GroundBox, x: number, z: number): number {
 }
 
 const CELL = 80;
+/** Two signed 26-bit bucket numbers fit exactly in a double. */
+const BUCKET_KEY_STRIDE = 2 ** 26;
 const MIN_PARKED_CAR_LENGTH = 2;
 const MIN_PARKED_CAR_WIDTH = 1;
 
@@ -249,8 +251,8 @@ export function createCityCollision(
   };
   let nearProbe: NearProbe | null = initialProbe;
   const colliders: IndexedCollider[] = [];
-  const buckets = new Map<string, number[]>();
-  const key = (ix: number, iz: number): string => `${ix},${iz}`;
+  const buckets = new Map<number, number[]>();
+  const key = (ix: number, iz: number): number => ix * BUCKET_KEY_STRIDE + iz;
   const addBoundsToBuckets = (
     index: number,
     minXWorld: number,
@@ -393,25 +395,23 @@ export function createCityCollision(
     return deck !== null && deck > ground ? deck : ground;
   };
 
-  const nearby = (x: number, z: number): number[] => {
-    const result: number[] = [];
+  /** Indices of `colliders` around a point; one that spans buckets comes up once per bucket. */
+  const nearby = (x: number, z: number, result: number[]): number[] => {
+    result.length = 0;
     const ix = Math.floor(x / CELL);
     const iz = Math.floor(z / CELL);
     for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
         const bucket = buckets.get(key(ix + dx, iz + dz));
-        if (bucket) result.push(...bucket);
+        if (bucket) for (const index of bucket) result.push(index);
       }
     }
     return result;
   };
 
-  const resolveBox = (
-    x: number,
-    z: number,
-    radius: number,
-    b: GroundBox,
-  ): { x: number; z: number; hit: boolean } => {
+  const pushed = { x: 0, z: 0 };
+  /** Writes the pushed-out centre to `pushed`; false when the circle does not touch the box. */
+  const resolveBox = (x: number, z: number, radius: number, b: GroundBox): boolean => {
     const dx = x - b.cx;
     const dz = z - b.cz;
     const lu = dx * b.ux + dz * b.uz;
@@ -423,30 +423,29 @@ export function createCityCollision(
     const ex = x - px;
     const ez = z - pz;
     const distance = Math.hypot(ex, ez);
-    if (distance >= radius) return { x, z, hit: false };
+    if (distance >= radius) return false;
     if (distance > 1e-5) {
-      return { x: px + (ex / distance) * radius, z: pz + (ez / distance) * radius, hit: true };
+      pushed.x = px + (ex / distance) * radius;
+      pushed.z = pz + (ez / distance) * radius;
+      return true;
     }
     // The centre is inside: leave through the nearest face.
     const pu = b.hu - Math.abs(lu);
     const pv = b.hv - Math.abs(lv);
     if (pu < pv) {
       const side = lu >= 0 ? 1 : -1;
-      return {
-        x: b.cx + b.ux * side * (b.hu + radius) + b.vx * lv,
-        z: b.cz + b.uz * side * (b.hu + radius) + b.vz * lv,
-        hit: true,
-      };
+      pushed.x = b.cx + b.ux * side * (b.hu + radius) + b.vx * lv;
+      pushed.z = b.cz + b.uz * side * (b.hu + radius) + b.vz * lv;
+      return true;
     }
     const side = lv >= 0 ? 1 : -1;
-    return {
-      x: b.cx + b.ux * lu + b.vx * side * (b.hv + radius),
-      z: b.cz + b.uz * lu + b.vz * side * (b.hv + radius),
-      hit: true,
-    };
+    pushed.x = b.cx + b.ux * lu + b.vx * side * (b.hv + radius);
+    pushed.z = b.cz + b.uz * lu + b.vz * side * (b.hv + radius);
+    return true;
   };
 
-  const pushed = { x: 0, z: 0 };
+  /** Reused by every query; a query never runs inside another one. */
+  const around: number[] = [];
   const collideCircle = (
     startX: number,
     startZ: number,
@@ -458,7 +457,8 @@ export function createCityCollision(
     let hitAny = false;
     for (let pass = 0; pass < 2; pass++) {
       let hit = false;
-      for (const index of nearby(x, z)) {
+      // The list stays the one around the start of the pass, though pushes move the circle.
+      for (const index of nearby(x, z, around)) {
         const entry = colliders[index]!;
         if (entry.kind === 'quad') {
           if (resolveQuad(entry.quad, x, z, radius, pushed)) {
@@ -468,22 +468,21 @@ export function createCityCollision(
           }
           continue;
         }
+        // The probe walks over all tiles, so only a car that is touched asks it.
+        if (!resolveBox(x, z, radius, entry)) continue;
         if (entry.parked) {
           if (taken.has(entry.carIndex)) continue;
           if (entry.gated && nearProbe && !nearProbe(entry.cx, entry.cz)) continue;
         }
-        const result = resolveBox(x, z, radius, entry);
-        if (!result.hit) continue;
-        x = result.x;
-        z = result.z;
+        x = pushed.x;
+        z = pushed.z;
         hit = true;
       }
       for (const [id, box] of runtimeBoxes) {
         if (id === skipRuntimeId) continue;
-        const result = resolveBox(x, z, radius, box);
-        if (!result.hit) continue;
-        x = result.x;
-        z = result.z;
+        if (!resolveBox(x, z, radius, box)) continue;
+        x = pushed.x;
+        z = pushed.z;
         hit = true;
       }
       if (!hit) break;

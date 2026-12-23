@@ -46,6 +46,8 @@ export interface TouchControlOptions {
   onView(): void;
   getCameraMode?(): CameraMode;
   onSprint?(down: boolean): void;
+  /** Held «Дрифт» button, only in a car. */
+  onDrift?(down: boolean): void;
   /** «Сісти» / «Вийти» in the slot next to the jump button. */
   onVehicle?(): void;
   /** Fly mode held buttons: world vertical and the touch speed boost (like Shift). */
@@ -143,6 +145,20 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     buttons.append(sprint);
   }
 
+  // Held handbrake: steering with it down starts a drift. Beside the door button, in the slot the
+  // door leaves when the player sits down.
+  let driftButton: HTMLButtonElement | null = null;
+  let driftHold: HoldBinding | null = null;
+  if (options.onDrift) {
+    const drift = button('Дрифт', () => undefined);
+    drift.onclick = null;
+    drift.style.gridArea = 'side';
+    drift.setAttribute('aria-pressed', 'false');
+    driftHold = trackHold(drift, options.onDrift, down => paintHoldButton(drift, down));
+    driftButton = drift;
+    buttons.append(drift);
+  }
+
   // Fly cluster (touch-fly-cluster.ts): held up/down/boost under the right thumb.
   let flying = false;
   const flyCluster = createTouchFlyCluster({
@@ -162,6 +178,10 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
       vehicle.style.gridArea = driving ? 'main' : 'side';
       vehicle.textContent = driving ? 'Вийти' : 'Сісти';
       vehicle.title = driving ? 'Вийти з машини (G)' : 'Сісти в машину (G)';
+    }
+    if (driftButton) {
+      showButton(driftButton, driving);
+      if (!driving) driftHold?.end();
     }
     if (sprintButton) sprintButton.textContent = driving ? 'Нітро' : 'Нітро / Біг';
   };

@@ -13,6 +13,7 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import type { Scene } from '@babylonjs/core/scene';
 import type { GroundPbrLayer, GroundPbrTextures } from './city-ground-pbr';
 import { materialGroundFamily } from './ground-plugin';
+import { compiledWith } from './fast-draws';
 
 export const ZP_GROUND_PLUGIN_NAME = 'BellZpGround';
 export const ZP_GROUND_DEFINE = 'BELL_ZP_GROUND';
@@ -141,7 +142,14 @@ export class ZpGroundPlugin extends MaterialPluginBase {
     };
   }
 
-  private bindGround(ubo: UniformBuffer, scene: Scene): void {
+  /** Frozen materials skip the normal bind, so everything goes here. */
+  override hardBindForSubMesh(
+    ubo: UniformBuffer,
+    scene: Scene,
+    _engine: AbstractEngine,
+    subMesh: SubMesh,
+  ): void {
+    if (!compiledWith(subMesh, ZP_GROUND_DEFINE)) return;
     const layer = zpGroundLayer(this._material);
     if (!layer) return;
     const state = groundStates.get(scene);
@@ -158,19 +166,6 @@ export class ZpGroundPlugin extends MaterialPluginBase {
       diff ? 1 : 0,
       ZP_GROUND_CHROMA[layer],
     );
-  }
-
-  override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
-    this.bindGround(ubo, scene);
-  }
-
-  override hardBindForSubMesh(
-    ubo: UniformBuffer,
-    scene: Scene,
-    _engine: AbstractEngine,
-    _subMesh: SubMesh,
-  ): void {
-    this.bindGround(ubo, scene);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {

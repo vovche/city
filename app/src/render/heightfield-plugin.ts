@@ -15,6 +15,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { attachHeightfield, getHeightfieldState, loadCityHeightfield } from './city-heightfield';
 import type { CityHeightfield } from './city-heightfield';
+import { compiledWith } from './fast-draws';
 
 export const HEIGHTFIELD_PLUGIN_NAME = 'BellHeightfield';
 export const HEIGHTFIELD_DEFINE = 'BELL_HEIGHTFIELD';
@@ -115,18 +116,14 @@ export class HeightfieldPlugin extends MaterialPluginBase {
     };
   }
 
-  override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
-    const state = getHeightfieldState(scene);
-    if (state) ubo.setTexture('bellHfTex', state.texture as BaseTexture);
-  }
-
   /** Frozen materials are shared by many meshes and skip the normal bind: map and sun go here. */
   override hardBindForSubMesh(
     ubo: UniformBuffer,
     scene: Scene,
     _engine: AbstractEngine,
-    _subMesh: SubMesh,
+    subMesh: SubMesh,
   ): void {
+    if (!compiledWith(subMesh, HEIGHTFIELD_DEFINE)) return;
     const state = getHeightfieldState(scene);
     if (!state) return;
     const { meta } = state;

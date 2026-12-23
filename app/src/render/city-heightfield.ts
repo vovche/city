@@ -132,11 +132,25 @@ async function decodeRgba(blob: Blob, size: number): Promise<Uint8Array | null> 
   return new Uint8Array(context.getImageData(0, 0, size, size).data.buffer);
 }
 
+/** Maps started before the scene was ready for them, one use each. */
+const started = new Map<string, Promise<CityHeightfield | null>>();
+
+/** Downloads and decodes ahead; the next `loadCityHeightfield` of the same URL gets the result. */
+export function preloadCityHeightfield(jsonUrl: string): void {
+  if (!started.has(jsonUrl)) started.set(jsonUrl, readHeightfield(jsonUrl));
+}
+
 /**
  * Loads `<base>/heightfield.json` and its PNG. Resolves null when the package ships no map (or it
  * is malformed): the look then stays off and nothing else changes.
  */
-export async function loadCityHeightfield(jsonUrl: string): Promise<CityHeightfield | null> {
+export function loadCityHeightfield(jsonUrl: string): Promise<CityHeightfield | null> {
+  const early = started.get(jsonUrl);
+  started.delete(jsonUrl);
+  return early ?? readHeightfield(jsonUrl);
+}
+
+async function readHeightfield(jsonUrl: string): Promise<CityHeightfield | null> {
   try {
     const response = await fetch(jsonUrl);
     if (!response.ok) return null;

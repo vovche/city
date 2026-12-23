@@ -11,8 +11,8 @@ import { PEOPLE_VARIANTS, type PeopleVariant } from './avatars/people-variants';
 import { createGroundProbe } from './pedestrian-ground';
 import { createPedestrianSim, type PedestrianSim, type SimPed } from './pedestrian-sim';
 import type { PedestrianSurface } from './pedestrian-network';
+import { createCrowdPool } from './crowd-pool';
 import {
-  createCrowdVisual,
   createNearVisual,
   pedestrianHeight,
   placePedestrian,
@@ -83,6 +83,7 @@ export function createCityPedestrians(
     groundProbe.isWalkable,
     groundProbe.surfaceYAt,
   );
+  const crowd = createCrowdPool(scene);
   const entries = new Map<number, Entry>();
   const viewer = { x: 0, z: 0, yaw: 0 };
   let timeS = 0;
@@ -137,7 +138,7 @@ export function createCityPedestrians(
         ) {
           return;
         }
-        const visual = createCrowdVisual(scene, container, variantOf(entry), `ped-${entry.id}`);
+        const visual = crowd.take(container, variantOf(entry), `ped-${entry.id}`);
         const old = entry.visual;
         entry.visual = visual;
         poseEntry(entry, ped);
@@ -284,6 +285,7 @@ export function createCityPedestrians(
       if (disposed) return;
       disposed = true;
       clearEntries();
+      crowd.dispose();
       sim.dispose();
     },
   };

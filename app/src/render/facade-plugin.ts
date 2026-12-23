@@ -11,6 +11,7 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Scene } from '@babylonjs/core/scene';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
+import { compiledWith, registerPerMeshPlugin, type PerMeshPlugin } from './fast-draws';
 import { NHA_DEFINE, isWindowNight, registerWindowPlugin } from './window-plugin';
 
 export const FACADE_PLUGIN_NAME = 'BellFacade';
@@ -57,10 +58,11 @@ export function facadeKind(material: Material): number {
   return 0;
 }
 
-export class FacadePlugin extends MaterialPluginBase {
+export class FacadePlugin extends MaterialPluginBase implements PerMeshPlugin {
   constructor(material: Material) {
     super(material, FACADE_PLUGIN_NAME, 215, { [FACADE_DEFINE]: false });
     this.registerForExtraEvents = true; // hardBindForSubMesh
+    registerPerMeshPlugin(material, this);
     this._enable(true);
   }
 
@@ -89,6 +91,15 @@ export class FacadePlugin extends MaterialPluginBase {
     _engine: AbstractEngine,
     subMesh: SubMesh,
   ): void {
+    // The other shaders do not read it; writing it would upload the uniforms for nothing.
+    if (this.readsMesh(subMesh)) this.bindMesh(ubo, scene, subMesh);
+  }
+
+  readsMesh(subMesh: SubMesh): boolean {
+    return compiledWith(subMesh, FACADE_DEFINE);
+  }
+
+  bindMesh(ubo: UniformBuffer, scene: Scene, subMesh: SubMesh): void {
     const base = subMesh.getMesh().getBoundingInfo().boundingBox.minimumWorld.y;
     ubo.updateFloat4(
       'bellFacade',

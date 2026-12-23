@@ -3,9 +3,11 @@
 // (walkable sidewalk/path vs carriageway asphalt) and read visible surface height.
 import { Ray } from '@babylonjs/core/Culling/ray';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { Scene } from '@babylonjs/core/scene';
+import { createGroundPickIndex } from './ground-pick-index';
 
 export type GroundClass = 'walkable' | 'blocked' | 'other';
 type GroundKind = 'walkable' | 'blocked' | 'bare' | 'excluded' | 'none';
@@ -50,6 +52,8 @@ const RAY_LENGTH_M = 2400;
 const RAY_START_Y_M = 1200;
 const CELL_M = 0.5;
 const CACHE_LIMIT = 8192;
+/** Two signed 26-bit cell numbers fit exactly in a double. */
+const CELL_KEY_STRIDE = 2 ** 26;
 
 export interface GroundProbe {
   /** True when the top visible ground at (x, z) is a sidewalk/footway/path. */
@@ -63,6 +67,11 @@ interface CellSample {
   y: number | null;
 }
 
+/** Ground a height may be read from: grass and water only hide what lies below them. */
+function isNatural(sample: CellSample): boolean {
+  return sample.y !== null && sample.kind !== 'excluded' && sample.kind !== 'none';
+}
+
 let sharedProbeScene: WeakMap<Scene, GroundProbe> | null = null;
 
 /**
@@ -74,15 +83,13 @@ export function createGroundProbe(scene: Scene): GroundProbe {
   const shared = sharedProbeScene.get(scene);
   if (shared) return shared;
   const ray = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), RAY_LENGTH_M);
-  const cache = new Map<string, CellSample>();
+  const cache = new Map<number, CellSample>();
+  /** Keys of `cache` in a ring, oldest at `oldest` once it is full. */
+  const cachedKeys = new Float64Array(CACHE_LIMIT);
+  let oldest = 0;
   const materialKinds = new WeakMap<Material, GroundKind>();
-  const predicate = (mesh: {
-    isEnabled?: () => boolean;
-    isVisible?: boolean;
-    material: Material | Material[] | null;
-  }): boolean => {
-    if (mesh.isEnabled && !mesh.isEnabled()) return false;
-    if (mesh.isVisible === false) return false;
+  const predicate = (mesh: AbstractMesh): boolean => {
+    if (!mesh.isEnabled() || !mesh.isVisible) return false;
     const material = materialOf(mesh);
     if (!material) return false;
     let kind = materialKinds.get(material);
@@ -92,8 +99,9 @@ export function createGroundProbe(scene: Scene): GroundProbe {
     }
     return kind !== 'none';
   };
+  const index = createGroundPickIndex(scene, predicate);
   const cellAt = (ix: number, iz: number): CellSample => {
-    const key = `${ix},${iz}`;
+    const key = ix * CELL_KEY_STRIDE + iz;
     const cached = cache.get(key);
     if (cached) return cached;
     const x = ix * CELL_M;
@@ -101,7 +109,7 @@ export function createGroundProbe(scene: Scene): GroundProbe {
     ray.origin.set(x, RAY_START_Y_M, z);
     ray.direction.set(0, -1, 0);
     ray.length = RAY_LENGTH_M;
-    const hit = scene.pickWithRay(ray, predicate);
+    const hit = index.pick(ray);
     let sample: CellSample = { kind: 'none', y: null };
     if (hit?.hit && hit.pickedMesh && hit.pickedPoint) {
       const material = materialOf(hit.pickedMesh);
@@ -111,7 +119,10 @@ export function createGroundProbe(scene: Scene): GroundProbe {
         : 'none';
       sample = { kind, y: hit.pickedPoint.y };
     }
-    if (cache.size >= CACHE_LIMIT) cache.clear();
+    // One old cell leaves for each new one: dropping them all at once made every walker pick again.
+    if (cache.size >= CACHE_LIMIT) cache.delete(cachedKeys[oldest]!);
+    cachedKeys[oldest] = key;
+    oldest = (oldest + 1) % CACHE_LIMIT;
     cache.set(key, sample);
     return sample;
   };
@@ -135,32 +146,24 @@ export function createGroundProbe(scene: Scene): GroundProbe {
     const b = cellAt(ix + 1, iz);
     const c = cellAt(ix, iz + 1);
     const d = cellAt(ix + 1, iz + 1);
-    const natural = (s: CellSample): boolean =>
-      s.y !== null && s.kind !== 'excluded' && s.kind !== 'none';
-    if (natural(a) && natural(b) && natural(c) && natural(d)) {
+    if (isNatural(a) && isNatural(b) && isNatural(c) && isNatural(d)) {
       const y0 = a.y! + (b.y! - a.y!) * fx;
       const y1 = c.y! + (d.y! - c.y!) * fx;
       return y0 + (y1 - y0) * fz;
     }
-    const samples = [a, b, c, d];
-    let pick: CellSample | null = null;
+    // Otherwise the nearest corner that has ground.
+    let y: number | null = null;
     let bestDist = Infinity;
-    const corners: [number, number][] = [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ];
-    for (let i = 0; i < 4; i++) {
-      const s = samples[i]!;
-      if (!natural(s)) continue;
-      const dist = Math.hypot(corners[i]![0]! - fx, corners[i]![1]! - fz);
+    for (let corner = 0; corner < 4; corner++) {
+      const sample = corner === 0 ? a : corner === 1 ? b : corner === 2 ? c : d;
+      if (!isNatural(sample)) continue;
+      const dist = Math.hypot((corner & 1) - fx, (corner >> 1) - fz);
       if (dist < bestDist) {
         bestDist = dist;
-        pick = s;
+        y = sample.y;
       }
     }
-    return pick ? pick.y : null;
+    return y;
   };
   const probe: GroundProbe = { isWalkable, surfaceYAt };
   sharedProbeScene.set(scene, probe);

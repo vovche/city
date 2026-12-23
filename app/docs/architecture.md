@@ -19,8 +19,25 @@
 them inside a time budget per frame. A far tile is replaced by the near one only when that is ready.
 Driving fast postpones detail; it comes back after braking.
 
+## Drawing
+
+Most of a frame is Babylon preparing draws, not the GPU. Two modules shorten that without changing a pixel;
+`__bell.fastDraws.enabled` and `__bell.staticTiles.enabled` switch them off for comparison:
+
+- `render/static-tiles.ts` tests the tiles' frozen meshes against the view as one flat array of boxes. Only
+  the other meshes go through Babylon's own walk. Off while the editor is open.
+- `render/fast-draws.ts` draws a run of meshes with one material: the first takes the normal path, the
+  rest bind only their vertices and matrix. A material plugin with per-mesh uniforms must register itself
+  (`registerPerMeshPlugin`), or every follower shows the values of the first mesh.
+- `render/classic-surfaces.ts` shares equal materials between tiles, which is what makes the runs long.
+
 ## People and vehicles
 
+- `drive/vehicle-dynamics.ts` is the car: pure physics with speed along and across the body. The handbrake
+  in a turn breaks the rear grip (`slide` 0…1) and the car drifts; gas and steering into the turn hold the
+  drift without it, anything else brings the grip back. `drive/chase-camera.ts` looks where the car travels,
+  `drive/drift-effects.ts` draws marks and smoke and makes the squeal.
+- `render/crowd-pool.ts` keeps the figures of pedestrians who left for the next ones with the same look.
 - `traffic/traffic-walker.ts` stops cars about 1.5 m before a player on foot.
 - `drive/impact-geometry.ts` checks contact by the relative motion inside a frame, so a teleporting
   vehicle never hits anybody. `app/city-impacts.ts` decides the consequence: a car knocks the player down
@@ -31,7 +48,8 @@ Driving fast postpones detail; it comes back after braking.
 
 `V` cycles first person, third person and orbit. In orbit the view turns freely and movement on foot follows
 the camera; in a car the steering axes never depend on it. Touch: the left zone moves, the right one looks;
-touches closer than 24 px to the screen edge are left to the system. Phones start with low quality.
+the «Дрифт» button in a car is the handbrake (Space on a keyboard); touches closer than 24 px to the
+screen edge are left to the system. Phones start with low quality.
 
 ## HUD and Escape
 

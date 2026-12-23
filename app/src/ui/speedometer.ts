@@ -63,21 +63,30 @@ export function createSpeedometer(initialVisible = true): Speedometer {
 
   let visible = initialVisible;
   let current: number | null = null;
+  // The app calls every frame; the DOM is written only when what it shows changes.
+  let shown = false;
   let lastValue = -1;
+  let lastOffset = '';
 
   const render = (): void => {
     const show = visible && current !== null;
-    root.hidden = !show;
+    if (show !== shown) {
+      shown = show;
+      root.hidden = !show;
+    }
     if (!show || current === null) return;
     const kmh = Math.max(0, Math.min(MAX_KMH, current));
     const rounded = Math.round(kmh);
     if (rounded !== lastValue) {
       lastValue = rounded;
       valueText.textContent = String(rounded);
+      root.setAttribute('aria-label', `Швидкість ${rounded} кілометрів за годину`);
     }
-    const offset = 100 - (kmh / MAX_KMH) * 100;
-    progress.setAttribute('stroke-dashoffset', offset.toFixed(1));
-    root.setAttribute('aria-label', `Швидкість ${rounded} кілометрів за годину`);
+    const offset = (100 - (kmh / MAX_KMH) * 100).toFixed(1);
+    if (offset !== lastOffset) {
+      lastOffset = offset;
+      progress.setAttribute('stroke-dashoffset', offset);
+    }
   };
 
   return {

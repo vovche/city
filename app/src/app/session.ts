@@ -12,6 +12,7 @@ import type { CityCollision, NearProbe } from '../drive/city-collision';
 import type { EnterCandidate } from '../drive/city-enter';
 import type { CrossingDynamics } from '../drive/crossing-dynamics';
 import type { DriveMode, DriveSurface } from '../drive/drive';
+import type { DriftEffects } from '../drive/drift-effects';
 import type { CityWalker } from '../drive/onfoot';
 import type { ParkedCars } from '../drive/parked-cars';
 import type { ParkedMask } from '../drive/parked-mask';
@@ -122,6 +123,8 @@ export class Session {
   // Cars, trains and people
   drive: DriveMode | null = null;
   drivenCar: DrivenCar | null = null;
+  /** Tyre marks, smoke and squeal of the driven car. */
+  drift: DriftEffects | null = null;
   fleet: CarFleet | null = null;
   /** Licensed car models (public/assets/cars) shared by traffic, parked cars and the fleet. */
   carLibrary: CarLibrary | null = null;

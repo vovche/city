@@ -4,9 +4,10 @@ import { shapeFlyStick } from '../camera/fly-touch';
 import { createTickLoop } from '../game/loop';
 import { BUTTON, TICK_DT } from '../game/state';
 import { createOutdoorCulling } from '../render/outdoor-culling';
+import { installStaticTiles } from '../render/static-tiles';
 import { flyKeyboardHintVisible, hasFinePointer } from '../ui/hud';
 import type { PedestrianTraffic } from './city-impacts';
-import { stepDrivenCar, syncDrivenVisual, type Driving } from './driving';
+import { stepDrivenCar, syncDrivenVisual, updateDriftEffects, type Driving } from './driving';
 import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
 import type { Session } from './session';
@@ -31,6 +32,7 @@ export interface Frame {
 export function createFrame(s: Session, driving: Driving, panels: Panels): Frame {
   const { scene, engine } = s;
   const culling = createOutdoorCulling(scene, () => s.world);
+  installStaticTiles(scene, () => (s.editor ? null : s.world));
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     if (!s.onFoot() || !s.walker) return;
@@ -52,11 +54,13 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.touchControls.setFlyMode(flying);
     // A hidden pad does not imply a keyboard (touch=off on a coarse phone): the key line is due
     // only with a fine pointer; the pad's own fly buttons cover touch.
+    const touchPadVisible = s.touchControls.visible;
     s.hud.setFlyControlsHint(
       flyKeyboardHintVisible({
         flyActive: flying,
-        touchPadVisible: s.touchControls.visible,
-        finePointer: hasFinePointer(),
+        touchPadVisible,
+        // A media query every frame is asked only when the answer counts.
+        finePointer: flying && !touchPadVisible && hasFinePointer(),
       }),
     );
     const look = s.input.takeTouchLookDelta();
@@ -75,7 +79,8 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     if (s.driveActive && s.drive) {
       const sample = s.input.sampleInput(++s.sequence);
       const boost = (sample.buttons & BUTTON.SPRINT) !== 0;
-      stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost);
+      const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
+      stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake);
       s.drive.applyCamera(s.playerCamera.camera, dt);
       syncDrivenVisual(s);
     } else if (s.walk && s.previous && s.current) {
@@ -103,7 +108,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
 
   const speedKmh = (): number | null => {
     if (s.driveActive && s.drive)
-      return s.impacts.kind() ? 0 : Math.abs(s.drive.pose().speed) * MPS_TO_KMH;
+      return s.impacts.kind() ? 0 : s.drive.motion().travel * MPS_TO_KMH;
     return s.walk ? null : s.free.getSpeed() * MPS_TO_KMH;
   };
 
@@ -118,6 +123,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.refreshStreaming();
     syncFlyControls();
     movePlayer(dt, alpha);
+    updateDriftEffects(s, dt);
     s.crossings?.update(dt);
     const eye = scene.activeCamera?.globalPosition;
     if (eye) {

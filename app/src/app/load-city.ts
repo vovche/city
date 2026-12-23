@@ -1,6 +1,11 @@
 // Loads the map behind the loading screen, starts the chosen mode, then streams the rest.
 import type { BuildMode } from '../build/editor-types';
-import { applyClassicLook, CITY_GRADE, isCityGraded } from '../render/classic-look';
+import {
+  applyClassicLook,
+  CITY_GRADE,
+  isCityGraded,
+  setCityGradeAllowed,
+} from '../render/classic-look';
 import { setupCityHeightfield } from '../render/heightfield-plugin';
 import { createHorizon, readHorizon } from '../render/horizon';
 import { attachLayers, type LayerState } from '../render/layers';
@@ -12,11 +17,13 @@ import { mergeOutdoorBatches } from '../render/outdoor-batches';
 import { warmupMaterials } from '../render/warmup';
 import { loadWorld } from '../render/world';
 import type { Overlay } from '../ui/overlay';
+import { disposeBakedCar, takeBakedCars } from './baked-cars';
+import { startCityDownloads } from './city-downloads';
 import { ensureCityGround } from './city-ground';
 import { loadCrossings, optional, startPedestrians, startTraffic } from './city-life';
 import type { Driving } from './driving';
 import type { Panels } from './panels';
-import type { Session } from './session';
+import { CITY_ROOT, type Session } from './session';
 import { startStreaming } from './streaming';
 import { resolveWorldSource } from './world-source';
 
@@ -81,10 +88,14 @@ function lightCity(s: Session, horizonData: unknown): void {
 export async function loadCity(s: Session, options: LoadCityOptions): Promise<void> {
   const { scene, params } = s;
   const { overlay } = options;
+  const downloads = { trees: params.zp };
+  // Only a development server can answer with another package than the published one.
+  if (!import.meta.env?.DEV) startCityDownloads(CITY_ROOT, downloads);
   const resolved = await resolveWorldSource();
   const { source } = resolved;
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
+  startCityDownloads(s.cityRoot, downloads);
   // City art loads beside the world; quality may change before the catalog answers.
   const artLoading = installCityArt(scene, s.quality.get()).then(art => {
     art?.setQuality(s.quality.get());
@@ -112,8 +123,12 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   // Surfaces must know the catalog before the first classic or batch conversion.
   const art = await artLoading;
   s.zp.prepare();
+  // Known before the first conversion: surfaces prepared for the grade and then stripped of it
+  // would keep a second shader variant for good.
+  setCityGradeAllowed(scene, s.quality.get() !== 'low');
   applyClassicLook(scene, world);
   await s.zp.onWorldLoaded(world, source);
+  takeBakedCars(world).forEach(disposeBakedCar);
   const { merged, batches, kept } = mergeOutdoorBatches(scene, world);
   console.info(`outdoor: merged ${merged} meshes into ${batches} batches, kept ${kept}`);
   // Batching replaced some meshes of the spawn tile: register everything the world holds now,

@@ -2,7 +2,9 @@
 import { type BellDebug, collectStats, teleportYaw } from '../debug/bell-debug';
 import { createWorldDebug, inspectActiveCamera } from '../debug/world-debug';
 import { TICK_DT, type PlayerState } from '../game/state';
+import { fastDraws } from '../render/fast-draws';
 import type { ShaderGuard } from '../render/shader-guard';
+import { staticTiles } from '../render/static-tiles';
 import { stepDrivenCar } from './driving';
 import type { Frame } from './frame';
 import type { Session } from './session';
@@ -169,8 +171,14 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       return {
         pose: () => car.pose(),
         place: (x: number, z: number, yaw: number) => car.place(x, z, yaw),
-        update: (dt: number, throttle: number, steer: number, boost: boolean) =>
-          stepDrivenCar(s, car, dt, throttle, steer, boost),
+        motion: () => ({ ...car.motion() }),
+        update: (
+          dt: number,
+          throttle: number,
+          steer: number,
+          boost: boolean,
+          handbrake?: boolean,
+        ) => stepDrivenCar(s, car, dt, throttle, steer, boost, handbrake),
       };
     },
     get crossings() {
@@ -181,6 +189,8 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
     },
     audio: s.audio.debug(),
     shaderErrors: () => shaderGuard.getErrors(),
+    fastDraws,
+    staticTiles,
     zp: () => s.zp.state(),
     zpScene: scene,
   };

@@ -1,6 +1,7 @@
 // Shader compile error guard: records each material's first meaningful compile error, logs it once,
 // and on the first failure disables the Bell MaterialPlugins on that material so it retries as a
 // plain StandardMaterial/PBRMaterial. One fallback per material; a plain failure stops the retry.
+import { forgetPerMeshPlugin } from './fast-draws';
 import { CITY_SURFACE_PLUGIN } from './okh-art/names';
 import { Material } from '@babylonjs/core/Materials/material';
 import type { Effect } from '@babylonjs/core/Materials/effect';
@@ -111,6 +112,7 @@ export function disableBellPlugins(material: Material): boolean {
     disabled = true;
   }
   if (!disabled) return false;
+  forgetPerMeshPlugin(material);
   if ((manager._plugins?.length ?? 0) === 0) material.pluginManager = undefined;
   // Rebuild the UBO layout without the removed plugins' uniforms on the next compile.
   (material as MaterialInternals)._createUniformBuffer?.();
@@ -135,6 +137,7 @@ interface GuardState {
   effects: WeakSet<Effect>;
   observer: Observer<Material> | null;
   renderObserver: Observer<Scene> | null;
+  removeObserver: Observer<Material> | null;
   disposed: boolean;
 }
 
@@ -235,6 +238,7 @@ export function installShaderGuard(scene: Scene): ShaderGuard {
     effects: new WeakSet(),
     observer: null,
     renderObserver: null,
+    removeObserver: null,
     disposed: false,
   };
   const hook = (material: Material, newly?: Material[]): void => {
@@ -270,9 +274,18 @@ export function installShaderGuard(scene: Scene): ShaderGuard {
     recoverFailed(added);
   });
   // Sweep before each render so a material created synchronously before compile is still hooked.
+  // New materials join at the end of the list, but a removal puts the last one into the hole.
+  let swept = scene.materials.length;
+  state.removeObserver = scene.onMaterialRemovedObservable.add(() => {
+    swept = 0;
+  });
   state.renderObserver = scene.onBeforeRenderObservable.add(() => {
+    const { materials } = scene;
+    if (swept === materials.length) return;
     const added: Material[] = [];
-    for (const material of scene.materials) hook(material, added);
+    for (let i = swept < materials.length ? swept : 0; i < materials.length; i++)
+      hook(materials[i]!, added);
+    swept = materials.length;
     recoverFailed(added);
   });
   const guard: ShaderGuard = {
@@ -284,6 +297,8 @@ export function installShaderGuard(scene: Scene): ShaderGuard {
       state.observer = null;
       state.renderObserver?.remove();
       state.renderObserver = null;
+      state.removeObserver?.remove();
+      state.removeObserver = null;
       activeGuards.delete(scene);
       if (latestState === state) latestState = null;
     },

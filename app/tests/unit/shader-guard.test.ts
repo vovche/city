@@ -82,6 +82,35 @@ describe('shader guard recording', () => {
   });
 });
 
+describe('shader guard sweep before a render', () => {
+  const hooked = (material: StandardMaterial): boolean => material.onError !== null;
+
+  test('hooks a material that a removal moved into the middle of the list', () => {
+    UnregisterAllMaterialPlugins();
+    const scene = new Scene(new NullEngine());
+    const [a, b, c] = ['a', 'b', 'c'].map(name => new StandardMaterial(name, scene));
+    const guard = installShaderGuard(scene);
+    const before = [a!.onError, b!.onError, c!.onError];
+    const d = new StandardMaterial('d', scene);
+    a!.dispose();
+    // Same length and same last material as when the guard was installed.
+    expect(scene.materials).toEqual([d, b!, c!]);
+    expect(hooked(d)).toBe(false);
+    scene.onBeforeRenderObservable.notifyObservers(scene);
+    expect(hooked(d)).toBe(true);
+    // Nobody is wrapped twice.
+    expect([b!.onError, c!.onError]).toEqual(before.slice(1));
+    const e = new StandardMaterial('e', scene);
+    scene.onBeforeRenderObservable.notifyObservers(scene);
+    expect(hooked(e)).toBe(true);
+    guard.dispose();
+    const late = new StandardMaterial('late', scene);
+    scene.onBeforeRenderObservable.notifyObservers(scene);
+    expect(hooked(late)).toBe(false);
+    scene.dispose();
+  });
+});
+
 describe('shader guard fallback', () => {
   test('first failure disables Bell plugins and marks fallback; a plain failure stops the loop', () => {
     UnregisterAllMaterialPlugins();
