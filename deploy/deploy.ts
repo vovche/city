@@ -1,5 +1,6 @@
 // `bun run deploy`: builds the game with the pinned map and ships it to https://city.lyshenko.com.
 //   --dry-run      build, check the release and print the remote steps; nothing leaves this machine
+//   --build-only   build and check the release in app/dist and stop: deploy/fly takes it from there
 //   --rollback     switch the site back to the previous release
 //   --host NAME    ssh alias of the VPS (default kartka)
 //   --skip-checks  skip `bun run check`
@@ -130,10 +131,12 @@ test -n "$previous" || { echo 'no older release'; exit 1; }
 ${switchTo('"releases/$previous"')}`,
   );
 } else {
-  const dns = await dnsProblem();
+  const buildOnly = flag('--build-only');
+  const dns = buildOnly ? null : await dnsProblem();
   if (dns && !dryRun) fail(dns);
   const version = build();
   checkDist();
+  if (buildOnly) process.exit(0);
   const target = `${REMOTE}/releases/${version}`;
 
   remote('prepare', `${SUDO}install -d ${ci ? '' : `-o ${DEPLOY_USER} -g ${DEPLOY_USER} `}${REMOTE}/releases ${target}.new`);

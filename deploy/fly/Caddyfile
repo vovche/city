@@ -1,0 +1,22 @@
+# Caddy inside the Fly.io machine. The site itself is deploy/city.caddy, the same file as on the VPS;
+# this one only defines the snippets that the VPS keeps in its own configuration.
+{
+	admin off
+	# Fly terminates HTTPS in front of the machine.
+	auto_https off
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+(noindex) {
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+import city.caddy

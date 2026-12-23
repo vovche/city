@@ -8,7 +8,7 @@ server. Live address: https://city.lyshenko.com. Children play it: friendly cont
 | `app/`     | the game and the map editor (Vite, TypeScript); rules in [app/AGENTS.md](app/AGENTS.md) |
 | `map/`     | what the map is made of and the generator; [map/AGENTS.md](map/AGENTS.md)               |
 | `scripts/` | `dev`, `check`, map download and upload                                                 |
-| `deploy/`  | release script and the Caddy site of the VPS                                            |
+| `deploy/`  | release script and the Caddy site of the VPS; `deploy/fly/`: the copy on Fly.io         |
 
 The built map (about 0.9 GB with the art library) is not in git: `map.lock.json` pins it, GitHub Releases hold it. Everything needed to rebuild it from source is in `map/inputs/` and `map/region-inputs/`.
 
@@ -52,4 +52,6 @@ gh release create vX.Y.Z   # same, from GitHub Actions (.github/workflows/deploy
 - Text for players is Ukrainian; code, comments and commits are English.
 - A visible change needs a screenshot that you looked at.
 - `map:publish`, `sources:publish` and `deploy` publish to the outside: only on the owner's word.
+- A push to `main` puts the game on Fly.io (`.github/workflows/deploy-fly.yml`, setup in its header) once the
+  repository variable `FLY_APP` exists. The VPS stays manual.
 - Files stay under about 300 lines with one responsibility. History lives in git, not in documents.

@@ -1,0 +1,8 @@
+# Only what the image serves; source maps stay out of it, as on the VPS.
+*
+!app/dist
+!deploy/city.caddy
+!deploy/fly/Caddyfile
+app/dist/**/*.map
+app/dist/**/*.map.br
+app/dist/**/*.map.gz
