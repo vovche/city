@@ -36,6 +36,18 @@ function loadRealOkhtyrka(): { world: Record<string, unknown>; heroes: HeroEntry
 }
 
 describe('city places & projection', () => {
+  test('lists sights and the bus station with their own subtitles', () => {
+    const places = extractCityPlaces({
+      places: [
+        { id: 443081838, name: 'Планетарій', x: 533.5, z: 130.9, kind: 'sight' },
+        { id: 200155713, name: 'Автостанція', x: 845.7, z: 1195.2, kind: 'bus' },
+      ],
+    });
+    const subtitle = (name: string) => places.find(p => p.name === name)?.subtitle;
+    expect(subtitle('Планетарій')).toBe('Цікаве місце · Охтирка');
+    expect(subtitle('Автостанція')).toBe('Автобуси · Охтирка');
+  });
+
   test('extracts curated landmarks and all 63 villages from real Okhtyrka world.json', () => {
     const { world, heroes } = loadRealOkhtyrka();
     const places = extractCityPlaces(world, heroes);

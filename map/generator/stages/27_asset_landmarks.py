@@ -24,7 +24,9 @@ LANDMARK_BUILDERS = {_osm_id: build_asset(_record) for _osm_id, _record in ASSET
 # administration showed only its roof line). The central assets listed here model a deep stone
 # socle below y = 0; they are lifted onto the highest ground under their model footprint and the
 # socle reaches the low side. Every other asset keeps the minimum-terrain base.
-LANDMARK_LIFT_IDS = ('administration', 'culture-house')
+LANDMARK_LIFT_IDS = ('administration', 'culture-house', 'bus-station', 'college', 'corner-house', 'district-school',
+                     'gymnasium', 'kindergarten-kalynka', 'lyceum-1', 'merchant-house-green', 'merchant-house-grey',
+                     'officers-assembly', 'planetarium', 'power-house', 'trade-row')
 LANDMARK_SOCLE_MIN = 1.0      # m of socle a listed model must carry below y = 0
 LANDMARK_LIFT_EMBED = 0.25    # m the lifted base stays below the highest ground
 LANDMARK_SOCLE_CLEAR = 0.3    # m the socle bottom stays below the lowest ground

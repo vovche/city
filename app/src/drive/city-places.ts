@@ -17,6 +17,8 @@ export type CityPlaceKind =
   | 'admin'
   | 'hotel'
   | 'post'
+  | 'bus'
+  | 'sight'
   | 'hero'
   | 'village';
 
@@ -120,6 +122,8 @@ const LANDMARK_KINDS = new Set<string>([
   'hotel',
   'post',
   'school',
+  'bus',
+  'sight',
 ]);
 
 const DEFAULT_SPAWN = { x: 573.9, z: 356.9, yaw: -0.312 };
@@ -229,6 +233,8 @@ function landmarkOrderForKind(kind: CityPlaceKind): number {
     case 'admin':
     case 'hotel':
     case 'post':
+    case 'bus':
+    case 'sight':
       return 7;
     case 'hero':
       return 8;
@@ -259,6 +265,10 @@ function subtitleForLandmark(kind: CityPlaceKind, distanceM: number): string {
       return 'Готель · Охтирка';
     case 'post':
       return 'Пошта · Охтирка';
+    case 'bus':
+      return 'Автобуси · Охтирка';
+    case 'sight':
+      return 'Цікаве місце · Охтирка';
     case 'school':
       return distanceM > CITY_CORE_RADIUS_M ? 'Школа · район' : 'Школа · Охтирка';
     default:

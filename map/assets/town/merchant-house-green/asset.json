@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "merchant-house-green",
+  "name": "Торговельний будинок (зелений)",
+  "osm": {
+    "type": "way",
+    "id": 626864285
+  },
+  "placement": {
+    "x": 523.02,
+    "z": 1026.58,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 12.3
+  },
+  "budget": {
+    "trianglesMax": 1250,
+    "bytesMax": 115000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a095df1e262cee23647369eec335a1a233e06c765bcdb87ce7e28a85dd5426f1",
+    "triangles": 1130
+  },
+  "materials": [
+    "awning_blue",
+    "awning_cream",
+    "awning_green",
+    "awning_red",
+    "door_wood",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "lyceum_wall_mint",
+    "metal_trim",
+    "roof_gray",
+    "school_turquoise",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

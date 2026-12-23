@@ -1,0 +1,44 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "planetarium",
+  "name": "Планетарій",
+  "osm": {
+    "type": "way",
+    "id": 443081838
+  },
+  "placement": {
+    "x": 533.53,
+    "z": 130.85,
+    "yaw": -0.759648,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 15.4
+  },
+  "budget": {
+    "trianglesMax": 910,
+    "bytesMax": 84000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "71e2539cb4f7b3c3e60f79fd9a61201cba6468a05e0b3e2bbcec4b3ff39bb2a9",
+    "triangles": 826
+  },
+  "materials": [
+    "awning_blue",
+    "house_trim_blue",
+    "landmark_glass",
+    "landmark_stone",
+    "metal_trim",
+    "roof_metal",
+    "shop_sign",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

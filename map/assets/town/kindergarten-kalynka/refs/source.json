@@ -1,0 +1,16 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Kindergarten \"Kalynka\" (1).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Kindergarten_%22Kalynka%22_(1).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Kindergarten_%22Kalynka%22_%281%29.JPG/960px-Kindergarten_%22Kalynka%22_%281%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Winout96",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "274180a690490d55beb51eaf9dda65be9c0e2d3492687f025bced72df9d9d660",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

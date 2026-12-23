@@ -1,0 +1,38 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "pumpjack",
+  "name": "Нафтова качалка",
+  "osm": {
+    "type": "way",
+    "id": -100010
+  },
+  "placement": {
+    "x": 107.0,
+    "z": 1403.0,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 5.7
+  },
+  "budget": {
+    "trianglesMax": 1420,
+    "bytesMax": 122000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7badff8c8b64981b8c563924541b2b170093da480843e1d47b83388f5a989d60",
+    "triangles": 1286
+  },
+  "materials": [
+    "balcony_rail",
+    "gas_pipe",
+    "landmark_stone"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

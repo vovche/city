@@ -1,0 +1,46 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "merchant-house-grey",
+  "name": "Міський будинок (сірий, три поверхи)",
+  "osm": {
+    "type": "way",
+    "id": 398590493
+  },
+  "placement": {
+    "x": 564.07,
+    "z": 1026.57,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 17.6
+  },
+  "budget": {
+    "trianglesMax": 1160,
+    "bytesMax": 106000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a05761a458195a50a17eb73e9eeb2ac2e03657c941d34c9a09e8e98028e13cbc",
+    "triangles": 1049
+  },
+  "materials": [
+    "balcony_rail",
+    "balcony_slab",
+    "chimney_brick",
+    "door_wood",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

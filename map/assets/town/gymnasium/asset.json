@@ -1,0 +1,44 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "gymnasium",
+  "name": "Гімназія",
+  "osm": {
+    "type": "way",
+    "id": 398592909
+  },
+  "placement": {
+    "x": 559.17,
+    "z": 174.82,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 16.0
+  },
+  "budget": {
+    "trianglesMax": 1080,
+    "bytesMax": 98000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5c5939973d7df6c40a7961b3019ae56ef96570c63fe213ff77bb4635e9493499",
+    "triangles": 975
+  },
+  "materials": [
+    "awning_blue",
+    "brick_white_tex",
+    "chimney_brick",
+    "door_wood",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

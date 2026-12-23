@@ -1,0 +1,28 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Building of officers' assembly, Okhtyrka 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Building_of_officers%27_assembly,_Okhtyrka_01.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Building_of_officers%27_assembly%2C_Okhtyrka_01.jpg/960px-Building_of_officers%27_assembly%2C_Okhtyrka_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "6376861e71e95be64247078b16ba9c5335629c63620c697a3a23a532afa7b733",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "02.jpg",
+      "title": "File:Okhtyrka Ofitsers'ke Zibrannya 01 Poshtoviy prov.6 (YDS 5774).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Okhtyrka_Ofitsers%27ke_Zibrannya_01_Poshtoviy_prov.6_(YDS_5774).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Okhtyrka_Ofitsers%27ke_Zibrannya_01_Poshtoviy_prov.6_%28YDS_5774%29.JPG/960px-Okhtyrka_Ofitsers%27ke_Zibrannya_01_Poshtoviy_prov.6_%28YDS_5774%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Nataliya Shestakova",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "b750d8f3362095db0cdec00af07cb5c97e968751df87716e2c860e525fcc7b2b",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}
