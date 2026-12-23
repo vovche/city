@@ -107,6 +107,8 @@ export function createPlayerInput(
   let lastPointerType = 'mouse';
   let sprintHeld = false;
   let handbrakeHeld = false;
+  /** Space went down in a car: until it is released it is no jump, even after getting out. */
+  let spaceFromCar = false;
   let touchEnabled = options.touch !== 'off';
   let blocked = false;
   let panelBlocked = false;
@@ -289,10 +291,14 @@ export function createPlayerInput(
   return {
     sampleInput(seq) {
       const k = keyboardInput(keys, seq, yaw, pitch);
+      const space = keys.has('Space');
+      const driving = options.getVehicle?.() ?? false;
+      spaceFromCar = space && (driving || spaceFromCar);
+      if (spaceFromCar) k.buttons &= ~BUTTON.JUMP;
       const [sx, sy] = clampStick(stickX, stickY);
       const forward = clamp(k.forward + sy, -1, 1);
       const strafe = clamp(k.strafe + sx, -1, 1);
-      if (!options.getVehicle?.() && options.getCameraMode?.() === 'orbit') {
+      if (!driving && options.getCameraMode?.() === 'orbit') {
         // Pedestrian orbit: walk along the camera look, turn the body to the input direction.
         const magnitude = Math.min(1, Math.hypot(strafe, forward));
         k.forward = magnitude;
@@ -309,8 +315,7 @@ export function createPlayerInput(
       // The on-screen hold adds to Shift: a driver gets nitro, a walker gets sprint.
       if (sprintHeld) k.buttons |= BUTTON.SPRINT;
       // Space jumps on foot and pulls the handbrake in a car.
-      if (handbrakeHeld || (options.getVehicle?.() && keys.has('Space')))
-        k.buttons |= BUTTON.HANDBRAKE;
+      if (handbrakeHeld || (driving && space)) k.buttons |= BUTTON.HANDBRAKE;
       if (blocked) {
         k.forward = 0;
         k.strafe = 0;

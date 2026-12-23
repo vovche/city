@@ -27,6 +27,8 @@ export interface VehicleState {
   steer: number;
   /** 0 = the tyres hold, 1 = full drift */
   slide: number;
+  /** seconds the last wall contact still counts */
+  pressed: number;
 }
 
 /** City speeds: 120 km/h cruising, 250 km/h with Shift. */
@@ -88,6 +90,9 @@ const HANDBRAKE_ENGINE = 0.35;
 
 /** Speed kept away from a wall on contact, share of the speed into it. */
 const WALL_BOUNCE = 0.12;
+/** With gas a car pressed to a wall steers as if it rolled this fast: the nose comes free, m/s. */
+const PRESSED_TURN_MPS = 1.8;
+const PRESSED_FOR_S = 0.1;
 /** Speed lost while scraping along a wall, 1/s. */
 const WALL_SCRAPE_PER_S = 1.2;
 
@@ -102,11 +107,12 @@ export const createVehicleState = (yaw = 0): VehicleState => ({
   yawRate: 0,
   steer: 0,
   slide: 0,
+  pressed: 0,
 });
 
 /** Stands still where it is: placed, blocked or knocked out. */
 export function stopVehicle(s: VehicleState): void {
-  s.speed = s.slip = s.yawRate = s.steer = s.slide = 0;
+  s.speed = s.slip = s.yawRate = s.steer = s.slide = s.pressed = 0;
 }
 
 /** Real travel speed whatever way the nose points, m/s. */
@@ -126,7 +132,8 @@ function stepEngine(s: VehicleState, input: VehicleInput, dt: number): void {
   const { throttle, boost, handbrake } = input;
   const top = boost ? MAX_BOOST_MPS : MAX_FORWARD_MPS;
   if (throttle > 0) {
-    if (s.speed < 0) s.speed = Math.min(0, s.speed + BRAKE_MPS2 * dt);
+    // Must cross zero: stopping exactly there lets the last sideways motion hold the car back.
+    if (s.speed < 0) s.speed += BRAKE_MPS2 * dt;
     else {
       // Past the top speed (nitro released) the same formula slows the car down smoothly.
       const engine = handbrake ? HANDBRAKE_ENGINE : 1;
@@ -167,9 +174,12 @@ export function stepVehicle(s: VehicleState, input: VehicleInput, dt: number): v
   s.steer = approach(s.steer, input.steer, (centring ? STEER_BACK_PER_S : STEER_IN_PER_S) * dt);
   stepSlide(s, input, dt);
 
-  const along = Math.abs(s.speed);
+  const pressed = s.pressed > 0 && input.throttle > 0 && !input.handbrake;
+  s.pressed = Math.max(0, s.pressed - dt);
+  const along = Math.max(Math.abs(s.speed), pressed ? PRESSED_TURN_MPS : 0);
+  const forwards = pressed ? 1 : Math.sign(s.speed);
   const held = Math.min(TURN_RATE * Math.min(1, along / TURN_FULL_MPS), TURN_GRIP_MPS2 / along);
-  const holdRate = along > 0 ? -s.steer * Math.sign(s.speed) * held : 0;
+  const holdRate = along > 0 ? -s.steer * forwards * held : 0;
   const wide = clamp(SLIDE_FULL_MPS / Math.max(travelSpeed(s), 1), SLIDE_WIDEST, 1);
   const slideRate = -(s.steer * SLIDE_TURN_RATE + slipAngle(s) * SLIDE_ALIGN_PER_S) * wide;
   const wanted = holdRate + (slideRate - holdRate) * s.slide;
@@ -210,6 +220,7 @@ export function hitWall(s: VehicleState, nx: number, nz: number, dt: number): vo
   let vz = -cos * s.speed - sin * s.slip;
   const into = vx * nx + vz * nz;
   if (into >= 0) return;
+  s.pressed = PRESSED_FOR_S;
   vx -= nx * into * (1 + WALL_BOUNCE);
   vz -= nz * into * (1 + WALL_BOUNCE);
   const kept = Math.exp(-WALL_SCRAPE_PER_S * dt);

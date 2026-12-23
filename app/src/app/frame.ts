@@ -7,7 +7,7 @@ import { createOutdoorCulling } from '../render/outdoor-culling';
 import { installStaticTiles } from '../render/static-tiles';
 import { flyKeyboardHintVisible, hasFinePointer } from '../ui/hud';
 import type { PedestrianTraffic } from './city-impacts';
-import { stepDrivenCar, syncDrivenVisual, type Driving } from './driving';
+import { stepDrivenCar, syncDrivenVisual, updateDriftEffects, type Driving } from './driving';
 import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
 import type { Session } from './session';
@@ -82,7 +82,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
       stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake);
       s.drive.applyCamera(s.playerCamera.camera, dt);
-      syncDrivenVisual(s, dt);
+      syncDrivenVisual(s);
     } else if (s.walk && s.previous && s.current) {
       const look = s.input.getLook();
       s.pitch = look.pitch;
@@ -123,6 +123,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.refreshStreaming();
     syncFlyControls();
     movePlayer(dt, alpha);
+    updateDriftEffects(s, dt);
     s.crossings?.update(dt);
     const eye = scene.activeCamera?.globalPosition;
     if (eye) {

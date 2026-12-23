@@ -22,7 +22,8 @@ export function createCrowdPool(scene: Scene): CrowdPool {
 
   return {
     take(container, variant, name) {
-      const at = idle.findLastIndex(entry => entry.container === container);
+      let at = idle.length - 1;
+      while (at >= 0 && idle[at]!.container !== container) at--;
       const visual =
         at >= 0
           ? idle.splice(at, 1)[0]!.visual

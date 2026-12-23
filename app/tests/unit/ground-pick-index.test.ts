@@ -64,7 +64,7 @@ function setup(seed = 1, origin = 0) {
     const data = new VertexData();
     data.positions = positions;
     data.indices = indices;
-    data.applyToMesh(mesh);
+    data.applyToMesh(mesh, true);
     mesh.material = material;
     mesh.position.set(
       origin + between(-HALF_AREA_M, HALF_AREA_M),
@@ -228,7 +228,9 @@ describe('ground pick index', () => {
 
   test('follows changes of a frozen mesh that nobody signals', async () => {
     const world = setup(5);
-    const meshes = tangledWorld(world).filter(mesh => mesh.isWorldMatrixFrozen);
+    const meshes = tangledWorld(world).filter(
+      mesh => mesh.isWorldMatrixFrozen && world.accepts(mesh),
+    );
     world.compare();
     const scaled = (mesh: Mesh, by: number) =>
       mesh.getVerticesData('position')!.map(value => value * by);
@@ -247,7 +249,7 @@ describe('ground pick index', () => {
       mesh => (mesh.thinInstanceCount = 0),
     ];
     for (const change of changes) {
-      for (let i = 0; i < 6; i++) change(meshes[Math.floor(world.random() * meshes.length)]!);
+      for (let i = 0; i < 12; i++) change(meshes[Math.floor(world.random() * meshes.length)]!);
       await world.lookAtAll();
       world.compare();
       await world.lookAtAll();
@@ -255,18 +257,32 @@ describe('ground pick index', () => {
     }
   });
 
+  test('finds a frozen mesh at its assigned position before anything else moves it there', async () => {
+    const world = setup(6);
+    const slab = CreateBox('slab', { size: 4 }, world.scene);
+    slab.material = world.materials[1]!;
+    world.freeze(slab);
+    await world.lookAtAll();
+    // A ray through the old place would make Babylon move the slab.
+    world.ray.origin.set(-50, 1200, -50);
+    slab.position = new Vector3(30, 0, 30);
+    await world.lookAtAll();
+    world.ray.origin.set(30, 1200, 30);
+    expect(world.index.pick(world.ray)?.pickedMesh).toBe(slab);
+  });
+
   test('lines are hit beyond their bounds', () => {
     const world = setup(9);
     const line = CreateLines(
       'line',
-      { points: [new Vector3(-20, 1, 0), new Vector3(20, 1, 0)] },
+      { points: [new Vector3(-20, 1, 1), new Vector3(20, 1, 1)] },
       world.scene,
     );
     line.intersectionThreshold = 2;
     line.material!.name = 'sidewalk';
     line.freezeWorldMatrix();
     line.doNotSyncBoundingInfo = true;
-    expect(world.compare()).toBeGreaterThan(10);
+    expect(world.compare()).toBeGreaterThan(30);
   });
 });
 

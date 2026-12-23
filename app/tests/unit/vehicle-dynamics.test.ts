@@ -183,3 +183,44 @@ describe('walls', () => {
     expect(state.speed).toBe(10);
   });
 });
+
+describe('the gas always gets the car going', () => {
+  const GO = 3;
+
+  test('after reversing with the wheel turned the other way', () => {
+    for (const steer of [1, -1])
+      for (const seconds of [0.3, 0.7, 1.5]) {
+        const run = drive(start(), seconds, { throttle: -1, steer });
+        drive(run, 1, { throttle: 1, steer: -steer });
+        expect(run.state.speed).toBeGreaterThan(GO);
+      }
+  });
+
+  test('after a handbrake stop in a turn, whatever the wheel does next', () => {
+    for (const steer of [1, 0, -1])
+      for (let tenths = 5; tenths < 40; tenths++) {
+        const run = drive(start(15), tenths / 10, { steer: 1, handbrake: true });
+        drive(run, 1.5, { throttle: 1, steer });
+        expect(run.state.speed).toBeGreaterThan(GO);
+      }
+  });
+
+  test('against a wall: gas and steering turn the nose away', () => {
+    for (const offDeg of [0, 3, 10])
+      for (const steer of [1, -1]) {
+        const s = createVehicleState((offDeg * Math.PI) / 180);
+        const input = { throttle: 1, steer, boost: false, handbrake: false };
+        for (let i = 0; i < 8 * 120 && s.speed < GO; i++) {
+          stepVehicle(s, input, 1 / 120);
+          // A wall right ahead: its normal looks back at the car, +z.
+          hitWall(s, 0, 1, 1 / 120);
+        }
+        expect(s.speed).toBeGreaterThan(GO);
+      }
+  });
+
+  test('a car that is not pressed against anything does not turn on the spot', () => {
+    const run = drive(start(), 1, { steer: 1 });
+    expect(run.state.yaw).toBe(0);
+  });
+});

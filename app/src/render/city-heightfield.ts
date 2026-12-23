@@ -135,7 +135,7 @@ async function decodeRgba(blob: Blob, size: number): Promise<Uint8Array | null> 
 /** Maps started before the scene was ready for them, one use each. */
 const started = new Map<string, Promise<CityHeightfield | null>>();
 
-/** Starts the download only; the next `loadCityHeightfield` of the same URL gets its result. */
+/** Downloads and decodes ahead; the next `loadCityHeightfield` of the same URL gets the result. */
 export function preloadCityHeightfield(jsonUrl: string): void {
   if (!started.has(jsonUrl)) started.set(jsonUrl, readHeightfield(jsonUrl));
 }

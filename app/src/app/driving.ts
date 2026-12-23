@@ -3,7 +3,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { boxFromPose, carHalfExtents } from '../drive/city-collision';
 import { ENTER_DISTANCE_M, nearestEnterCandidate, type EnterCandidate } from '../drive/city-enter';
 import { createDriftEffects } from '../drive/drift-effects';
-import { createDriveMode, type DriveMode } from '../drive/drive';
+import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/drive';
 import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
 import { findExitPlacement } from '../drive/onfoot';
@@ -20,13 +20,21 @@ const START_PAINT = 3;
 /** Smoke puffs alive at once: every one covers a good part of a small screen. */
 const PUFFS = { low: 10, medium: 24, high: 32 } as const;
 
-/** Moves the drawn car to its pose; `dt` seconds of driving feed the tyre effects. */
-export function syncDrivenVisual(s: Session, dt = 0): void {
+/** Moves the drawn car to its pose. */
+export function syncDrivenVisual(s: Session): void {
   if (!s.driveActive || !s.drive || !s.drivenCar || !s.fleet) return;
   const pose = s.drive.pose();
   const motion = s.drive.motion();
   s.fleet.setPose(s.drivenCar.mesh, pose.x, pose.y, pose.z, pose.yaw, frontWheelAngle(motion));
-  s.drift?.update(dt, pose, motion);
+}
+
+const STANDING: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
+
+/** Every frame, also on foot and knocked out: smoke in the air fades whatever the player does. */
+export function updateDriftEffects(s: Session, dt: number): void {
+  if (!s.drive) return;
+  const rolling = s.driveActive && !s.impacts.kind();
+  s.drift?.update(dt, s.drive.pose(), rolling ? s.drive.motion() : STANDING);
 }
 
 export function drivenPose(car: DriveMode): ImpactPose {
