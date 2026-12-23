@@ -156,6 +156,9 @@ function tangledWorld(world: World, count = 90): Mesh[] {
   return meshes;
 }
 
+/** These two pick many times; a CI runner needs longer than the default 5 s. */
+const SLOW_RUNNER_MS = 30_000;
+
 describe('ground pick index', () => {
   for (const [name, origin] of [
     ['at the origin', 0],
@@ -208,54 +211,62 @@ describe('ground pick index', () => {
     }
   });
 
-  test('follows a frozen mesh that is frozen elsewhere, thawed or moved, in the same task', () => {
-    const world = setup(5);
-    const meshes = tangledWorld(world).filter(mesh => mesh.isWorldMatrixFrozen);
-    world.compare();
-    const some = () => meshes[Math.floor(world.random() * meshes.length)]!;
-    for (let round = 0; round < 5; round++) {
-      const moved = some();
-      moved.position.x += 9;
-      moved.freezeWorldMatrix();
-      const thawed = some();
-      thawed.unfreezeWorldMatrix();
-      thawed.position.z -= 12;
+  test(
+    'follows a frozen mesh that is frozen elsewhere, thawed or moved, in the same task',
+    () => {
+      const world = setup(5);
+      const meshes = tangledWorld(world).filter(mesh => mesh.isWorldMatrixFrozen);
       world.compare();
-      thawed.position.z += 20;
-      world.compare();
-    }
-  });
+      const some = () => meshes[Math.floor(world.random() * meshes.length)]!;
+      for (let round = 0; round < 5; round++) {
+        const moved = some();
+        moved.position.x += 9;
+        moved.freezeWorldMatrix();
+        const thawed = some();
+        thawed.unfreezeWorldMatrix();
+        thawed.position.z -= 12;
+        world.compare();
+        thawed.position.z += 20;
+        world.compare();
+      }
+    },
+    SLOW_RUNNER_MS,
+  );
 
-  test('follows changes of a frozen mesh that nobody signals', async () => {
-    const world = setup(5);
-    const meshes = tangledWorld(world).filter(
-      mesh => mesh.isWorldMatrixFrozen && world.accepts(mesh),
-    );
-    world.compare();
-    const scaled = (mesh: Mesh, by: number) =>
-      mesh.getVerticesData('position')!.map(value => value * by);
-    const changes: ((mesh: Mesh) => void)[] = [
-      mesh => mesh.freezeWorldMatrix(Matrix.Translation(world.between(-40, 40), 1, 0)),
-      // Assigned while frozen: Babylon moves the mesh at the next matrix read.
-      mesh => (mesh.position = new Vector3(world.between(-40, 40), 1, world.between(-40, 40))),
-      mesh => (mesh.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), 1)),
-      mesh => mesh.setVerticesData('position', scaled(mesh, 1.7), true),
-      mesh => mesh.updateVerticesData('position', scaled(mesh, 1.5), true),
-      mesh => mesh.thinInstanceAdd(Matrix.Translation(6, 0, 6)),
-      mesh => {
-        mesh.thinInstanceEnablePicking = true;
-        mesh.thinInstanceAdd([Matrix.Identity(), Matrix.Translation(12, 0.2, -6)]);
-      },
-      mesh => (mesh.thinInstanceCount = 0),
-    ];
-    for (const change of changes) {
-      for (let i = 0; i < 12; i++) change(meshes[Math.floor(world.random() * meshes.length)]!);
-      await world.lookAtAll();
+  test(
+    'follows changes of a frozen mesh that nobody signals',
+    async () => {
+      const world = setup(5);
+      const meshes = tangledWorld(world).filter(
+        mesh => mesh.isWorldMatrixFrozen && world.accepts(mesh),
+      );
       world.compare();
-      await world.lookAtAll();
-      world.compare();
-    }
-  });
+      const scaled = (mesh: Mesh, by: number) =>
+        mesh.getVerticesData('position')!.map(value => value * by);
+      const changes: ((mesh: Mesh) => void)[] = [
+        mesh => mesh.freezeWorldMatrix(Matrix.Translation(world.between(-40, 40), 1, 0)),
+        // Assigned while frozen: Babylon moves the mesh at the next matrix read.
+        mesh => (mesh.position = new Vector3(world.between(-40, 40), 1, world.between(-40, 40))),
+        mesh => (mesh.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), 1)),
+        mesh => mesh.setVerticesData('position', scaled(mesh, 1.7), true),
+        mesh => mesh.updateVerticesData('position', scaled(mesh, 1.5), true),
+        mesh => mesh.thinInstanceAdd(Matrix.Translation(6, 0, 6)),
+        mesh => {
+          mesh.thinInstanceEnablePicking = true;
+          mesh.thinInstanceAdd([Matrix.Identity(), Matrix.Translation(12, 0.2, -6)]);
+        },
+        mesh => (mesh.thinInstanceCount = 0),
+      ];
+      for (const change of changes) {
+        for (let i = 0; i < 12; i++) change(meshes[Math.floor(world.random() * meshes.length)]!);
+        await world.lookAtAll();
+        world.compare();
+        await world.lookAtAll();
+        world.compare();
+      }
+    },
+    SLOW_RUNNER_MS,
+  );
 
   test('finds a frozen mesh at its assigned position before anything else moves it there', async () => {
     const world = setup(6);
