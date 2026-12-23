@@ -16,5 +16,11 @@
     "archive": "okhtyrka-nb3-originals-c0cae0b584b2.tar",
     "sha256": "c0cae0b584b248439bf9e31a2a76dc3b4ea01cb0d4c1e907a8d64f38b53b6e9e",
     "bytes": 608174080
+  },
+  "nb3-models": {
+    "release": "sources-20261223154238",
+    "archive": "okhtyrka-nb3-models-72d61255966a.tar",
+    "sha256": "72d61255966aa891339aed18ba844482d8320f29a299cbabcfc6f1b126d0fdb4",
+    "bytes": 7014400
   }
 }

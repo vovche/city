@@ -1,6 +1,6 @@
 // Sources of the generated art (map/art-sources.md). Nobody needs them to play, develop or build
 // the map: only to change the NB3 art library or to cut the photo wall tiles again.
-//   bun scripts/sources.ts pull [gemini|nb3-library|nb3-originals]   download into .sources/
+//   bun scripts/sources.ts pull [gemini|nb3-library|nb3-originals|nb3-models]   download into .sources/
 //   bun scripts/sources.ts publish    upload changed archives, rewrite sources.lock.json
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -33,6 +33,7 @@ function parts(): Record<string, string[]> {
     gemini: files(join(DIR, 'gemini')).map(file => relative(DIR, file)),
     'nb3-library': library.map(name => `nb3/${name}`),
     'nb3-originals': originals.map(name => `nb3/${name}`),
+    'nb3-models': files(join(NB3, 'models')).map(file => relative(DIR, file)).sort(),
   };
 }
 

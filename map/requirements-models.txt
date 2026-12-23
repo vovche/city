@@ -1,0 +1,5 @@
+# Light-map baking of map/generator/nb3_models, on top of requirements.txt and requirements-art.txt.
+# The light maps depend on these versions.
+embreex==4.4.0.post1
+scipy==1.18.1
+xatlas==0.0.11
