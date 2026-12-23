@@ -42,6 +42,7 @@ bun run map:publish    # upload the local map, rewrite map.lock.json; then commi
 bun run map:status     # does the local map match map.lock.json?
 bun run sources:pull   # originals of the generated art (1.9 GB), only to change it: map/art-sources.md
 bun run deploy         # ship to the VPS; ONLY when the owner asks. --dry-run, --rollback
+gh release create vX.Y.Z   # same, from GitHub Actions (.github/workflows/deploy.yml); ONLY when the owner asks
 ```
 
 ## Rules

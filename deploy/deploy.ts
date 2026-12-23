@@ -4,6 +4,7 @@
 //   --host NAME    ssh alias of the VPS (default kartka)
 //   --skip-checks  skip `bun run check`
 //   --skip-build   with --dry-run: use the existing app/dist
+//   --ci           log in as the upload-only user: no sudo, the Caddy site is compared, not installed
 // On the VPS: /srv/city/releases/<version> and the symlink /srv/city/current. Unchanged files are hard
 // links to the previous release, so a release costs only what changed.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,10 @@ const DIST = join(ROOT, 'app/dist');
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
 const dryRun = flag('--dry-run');
+// The upload-only user owns the releases, so a release made by hand must belong to it too.
+const DEPLOY_USER = 'citydeploy';
+const ci = flag('--ci');
+const SUDO = ci ? '' : 'sudo -n ';
 const host = args.includes('--host') ? args[args.indexOf('--host') + 1]! : 'kartka';
 
 function fail(message: string): never {
@@ -91,8 +96,8 @@ function checkDist(): void {
 }
 
 const switchTo = (target: string) => `
-sudo -n ln -sfn ${target} ${REMOTE}/current.new
-sudo -n mv -T ${REMOTE}/current.new ${REMOTE}/current
+${SUDO}ln -sfn ${target} ${REMOTE}/current.new
+${SUDO}mv -T ${REMOTE}/current.new ${REMOTE}/current
 readlink ${REMOTE}/current`;
 
 async function verify(version: string): Promise<void> {
@@ -114,7 +119,7 @@ async function verify(version: string): Promise<void> {
 }
 
 if (flag('--help')) {
-  console.log(readFileSync(import.meta.path, 'utf8').split('\n').slice(0, 9).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(readFileSync(import.meta.path, 'utf8').split('\n').slice(0, 10).join('\n').replace(/^\/\/ ?/gm, ''));
 } else if (flag('--rollback')) {
   remote(
     'switch to the previous release',
@@ -131,23 +136,30 @@ ${switchTo('"releases/$previous"')}`,
   checkDist();
   const target = `${REMOTE}/releases/${version}`;
 
-  remote('prepare', `sudo -n install -d ${REMOTE}/releases ${target}.new`);
+  remote('prepare', `${SUDO}install -d ${ci ? '' : `-o ${DEPLOY_USER} -g ${DEPLOY_USER} `}${REMOTE}/releases ${target}.new`);
   const rsync = [
-    'rsync', '-ac', '--delete', '--info=stats1', '--exclude=*.map', '--exclude=*.map.br', '--exclude=*.map.gz',
-    '--chown=root:root', '--chmod=D755,F644', '--rsync-path=sudo -n rsync', `--link-dest=${REMOTE}/current/`,
+    // No times: a fresh build in CI has new ones, and unchanged files must still hard-link.
+    'rsync', '-ac', '--no-times', '--delete', '--info=stats1', '--exclude=*.map', '--exclude=*.map.br', '--exclude=*.map.gz',
+    '--chmod=D755,F644', ...(ci ? [] : [`--chown=${DEPLOY_USER}:${DEPLOY_USER}`, '--rsync-path=sudo -n rsync']), `--link-dest=${REMOTE}/current/`,
     '-e', 'ssh -o BatchMode=yes', `${DIST}/`, `${host}:${target}.new/`,
   ];
   console.log('\n▸ upload');
   if (dryRun) console.log(`    ${rsync.join(' ')}`);
   else run(rsync);
 
-  remote('switch', `sudo -n mv -T ${target}.new ${target}\n${switchTo(`releases/${version}`)}`);
+  remote('switch', `${SUDO}mv -T ${target}.new ${target}\n${switchTo(`releases/${version}`)}`);
 
   // The site file changes rarely; a broken one is put back before Caddy ever reloads it.
   const caddy = readFileSync(join(import.meta.dir, 'city.caddy')).toString('base64');
-  remote(
-    'site config',
-    `
+  if (ci)
+    remote(
+      'site config',
+      `echo ${caddy} | base64 -d | cmp -s - ${CADDY_SITE} || echo '::warning::deploy/city.caddy differs from the server: run bun run deploy by hand'`,
+    );
+  else
+    remote(
+      'site config',
+      `
 new=$(mktemp); echo ${dryRun ? '<deploy/city.caddy in base64>' : caddy} | base64 -d > "$new"
 if sudo -n cmp -s "$new" ${CADDY_SITE}; then echo unchanged; rm "$new"; exit 0; fi
 old=$(mktemp); had=0
@@ -164,7 +176,7 @@ sudo -n systemctl reload caddy`,
     `
 now=$(basename "$(readlink ${REMOTE}/current)")
 ls ${REMOTE}/releases | grep -E '^[0-9]{14}(\\.new)?$' | sort | head -n -${KEEP_RELEASES} | grep -vx "$now" |
-  while read -r old; do sudo -n rm -rf "${REMOTE}/releases/$old"; done || true`,
+  while read -r old; do ${SUDO}rm -rf "${REMOTE}/releases/$old"; done || true`,
   );
   if (dryRun) {
     if (dns) console.log(`\nwarning: ${dns}`);

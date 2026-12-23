@@ -1,0 +1,46 @@
+# Publishing a release tagged v* puts that commit on https://city.lyshenko.com.
+# The map-* and sources-* releases are data and deploy nothing.
+name: deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: https://city.lyshenko.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache@v6
+        with:
+          path: .cache/map
+          key: map-${{ hashFiles('map.lock.json') }}
+      - run: bun install --frozen-lockfile
+        working-directory: app
+      - run: bun run map:pull
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.CITY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CITY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/city)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host city\n  HostName 169.58.239.244\n  User citydeploy\n  IdentityFile ~/.ssh/city\n  IdentitiesOnly yes\n' > ~/.ssh/config
+      - run: bun run deploy --ci --host city
