@@ -12,3 +12,5 @@ __pycache__/
 /app/public/assets/okh-nb3/
 /app/public/assets/okh-nb3.new/
 /.map-work/
+# Sources of the generated art: `bun run sources:pull`, pinned by sources.lock.json
+/.sources/

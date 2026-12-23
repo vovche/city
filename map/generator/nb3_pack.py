@@ -19,6 +19,7 @@ else:
 
 PROFILES = {"low": 128, "medium": 256, "high": 512, "film": 1024}
 CODECS = ("bc7", "astc")
+used = set()  # every input file, for --list
 
 
 def require(condition, message):
@@ -30,6 +31,7 @@ def read(root, name, record=None):
     path = (root/name).resolve(strict=True)
     require(not Path(name).is_absolute() and ".." not in Path(name).parts
             and path.is_relative_to(root) and path.is_file(), f"unsafe input {name}")
+    used.add(path)
     data = path.read_bytes()
     if record is not None:
         require(sha256(data).hexdigest() == record["sha256"], f"bad checksum {name}")
@@ -218,5 +220,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--list", type=Path, help="write the names of the source files it read")
     args = parser.parse_args()
     print(f"{pack(args.source, args.out)} textures")
+    if args.list:
+        source = args.source.resolve()
+        args.list.write_text("".join(sorted(f"{path.relative_to(source).as_posix()}\n"
+                                            for path in used if path.is_relative_to(source))))

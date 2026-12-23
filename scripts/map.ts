@@ -2,12 +2,10 @@
 //   bun scripts/map.ts pull      download and unpack whatever differs from map.lock.json
 //   bun scripts/map.ts publish   pack the local map, upload changed parts, rewrite map.lock.json
 //   bun scripts/map.ts status    say whether the local map matches map.lock.json
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { download, files, REPO, ROOT, run, sha } from './releases';
 
-const ROOT = resolve(import.meta.dir, '..');
-const REPO = 'vovche/city';
 const LOCK = join(ROOT, 'map.lock.json');
 const CACHE = join(ROOT, '.cache/map');
 // Separate parts: tiles change often, the NB3 art library rarely, so each is uploaded on its own.
@@ -18,14 +16,6 @@ const PARTS: Record<string, string> = {
 
 type Lock = Record<string, { release: string; archive: string; sha256: string; content: string }>;
 
-const sha = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex');
-
-function files(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(e =>
-    e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
-  );
-}
-
 /** One hash over every path and file body: independent of timestamps and tar metadata. */
 function contentHash(dir: string): string | null {
   if (!existsSync(dir)) return null;
@@ -33,11 +23,6 @@ function contentHash(dir: string): string | null {
     .map(f => `${relative(dir, f)}\0${sha(readFileSync(f))}`)
     .sort();
   return sha(list.join('\n'));
-}
-
-function run(cmd: string[], cwd = ROOT): void {
-  const r = Bun.spawnSync(cmd, { cwd, stdout: 'inherit', stderr: 'inherit' });
-  if (r.exitCode !== 0) throw new Error(`failed (${r.exitCode}): ${cmd.join(' ')}`);
 }
 
 const readLock = (): Lock => (existsSync(LOCK) ? JSON.parse(readFileSync(LOCK, 'utf8')) : {});
@@ -61,14 +46,7 @@ async function pull(): Promise<void> {
         `${PARTS[name]} differs from map.lock.json (local changes?). Publish it, or: bun run map:pull --force`,
       );
     }
-    const archive = join(CACHE, entry.archive);
-    if (!existsSync(archive) || sha(readFileSync(archive)) !== entry.sha256) {
-      const url = `https://github.com/${REPO}/releases/download/${entry.release}/${entry.archive}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`${entry.archive}: HTTP ${response.status} from ${url}`);
-      await Bun.write(archive, response);
-    }
-    if (sha(readFileSync(archive)) !== entry.sha256) throw new Error(`${entry.archive}: bad checksum`);
+    const archive = await download(CACHE, entry);
     const staging = `${dir}.new`;
     rmSync(staging, { recursive: true, force: true });
     mkdirSync(staging, { recursive: true });

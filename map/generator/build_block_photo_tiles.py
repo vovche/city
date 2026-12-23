@@ -32,7 +32,6 @@ Feed the directory to build_brick_textures.py --photo-dir DIR.
 """
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -45,6 +44,7 @@ import build_brick_textures as bbt  # noqa: E402  (reuse its seam/contrast gates
 
 SIZE = 512
 QUADRANT = SIZE // 2
+REFS_DIR = HERE.parents[1] / '.sources/gemini/blocks'  # bun run sources:pull gemini
 SHEET_SIZE = (2720, 1530)  # every Gemini reference sheet; crop boxes are placed against it
 REF_FILES = {
     'brick': 'Gemini_Generated_Image_54qlo954qlo954ql.jpeg',
@@ -62,15 +62,6 @@ CROPS = {
 }
 TARGET_MEAN = {spec['name']: spec['mean'] for spec in bbt.SPECS}
 MIN_STD = 10.0
-
-
-def refs_dir(given):
-    if given:
-        return Path(given)
-    env = os.environ.get('OKHTYRKA_BLOCK_REFS')
-    if env:
-        return Path(env)
-    raise SystemExit('pass --refs or set OKHTYRKA_BLOCK_REFS (see map/AGENTS.md, inputs outside git)')
 
 
 def mirror_tile(quadrant):
@@ -118,19 +109,20 @@ def build_tile(sheet, box, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', required=True, help='tile output directory (created if missing)')
-    parser.add_argument('--refs-dir', help='Gemini reference sheets directory (default: work/gemini/...)')
+    parser.add_argument('--refs-dir', type=Path, default=REFS_DIR,
+                        help='Gemini reference sheets (default: .sources/gemini/blocks)')
     parser.add_argument('--guides-out', help='also write filled photo_cells guide PNGs here')
     parser.add_argument('--sections-out', help='also write block section guides + opening masks here')
     args = parser.parse_args()
 
-    refs = refs_dir(args.refs_dir)
+    refs = args.refs_dir
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sheets = {}
     for key, filename in REF_FILES.items():
         path = refs / filename
         if not path.exists():
-            raise SystemExit(f'reference sheet missing: {path}')
+            raise SystemExit(f'reference sheet missing: {path}; run: bun run sources:pull gemini')
         sheet = Image.open(path).convert('RGB')
         if sheet.size != SHEET_SIZE:
             raise SystemExit(
@@ -138,7 +130,7 @@ def main():
                 f'expected {SHEET_SIZE[0]}x{SHEET_SIZE[1]} (crop boxes are placed against it)')
         sheets[key] = sheet
 
-    manifest = {'refs_dir': str(refs), 'panel_tile_m': [6.0, 6.0], 'tiles': []}
+    manifest = {'panel_tile_m': [6.0, 6.0], 'tiles': []}
     tiles = {}
     for name, (key, box, metres) in CROPS.items():
         tile, crop = build_tile(sheets[key], box, name)

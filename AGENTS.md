@@ -19,6 +19,7 @@ The built map (about 0.9 GB with the art library) is not in git: `map.lock.json`
 | Move, delete, add houses, roads, trees, fences, zones  | draw in `/build`, save, `bun run map:edit <file> <name>`          | `bun run check`; the result shows after `map:build`          |
 | Missing road, building, parking, street rule, sports   | one JSON file in `map/sources/<kind>/`                            | same                                                         |
 | Landmark model                                         | `map/assets/<group>/<id>/` ([assets.md](map/assets.md), [CONTRIBUTING.md](CONTRIBUTING.md)) | `python3 map/generator/assets.py --check`                    |
+| NB3 materials and models, photo wall tiles            | [map/art-sources.md](map/art-sources.md)                          | repack and compare with `map.lock.json`                      |
 | How houses, roads, trees are generated                 | `map/generator/stages/NN_*.py`                                    | `bun run map:check`, then `map:build` and look               |
 | Driving, walking, traffic, streaming                   | `app/src/drive`, `game`, `traffic`, `app`                         | `bun run check`, then `/drive`                               |
 | Look: materials, light, sky, LOD                       | `app/src/render`                                                  | `check` + a screenshot (`bun run --cwd app shots`), look     |
@@ -39,14 +40,15 @@ bun run build && bun run preview   # production build on http://localhost:41061/
 bun run map:build      # rebuild the map from map/ + map/inputs/ + map/region-inputs/ (needs uv and Blender 5.3)
 bun run map:publish    # upload the local map, rewrite map.lock.json; then commit it
 bun run map:status     # does the local map match map.lock.json?
+bun run sources:pull   # originals of the generated art (1.9 GB), only to change it: map/art-sources.md
 bun run deploy         # ship to the VPS; ONLY when the owner asks. --dry-run, --rollback
 ```
 
 ## Rules
 
-- Heavy jobs (map build, browser tests, Blender) one at a time on this machine:
-  `flock /home/why/src/bell/work/heavy.lock <command>`.
+- Heavy jobs (map build, browser tests, Blender, texture encoding) run one at a time per machine: agree on
+  one lock file and wrap them in `flock <lock file> <command>`.
 - Text for players is Ukrainian; code, comments and commits are English.
 - A visible change needs a screenshot that you looked at.
-- `map:publish` and `deploy` publish to the outside: only on the owner's word.
+- `map:publish`, `sources:publish` and `deploy` publish to the outside: only on the owner's word.
 - Files stay under about 300 lines with one responsibility. History lives in git, not in documents.

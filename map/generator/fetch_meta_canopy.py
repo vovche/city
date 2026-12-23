@@ -5,7 +5,7 @@ The global dataset is published as Cloud-Optimised GeoTIFFs on AWS Open Data
 (CC BY 4.0, Tolan et al. 2024). Okhtyrka sits in tile 120312201.tif. This
 script reads the bounding window (lat 50.268..50.352, lon 34.832..34.962) once,
 caches the small EPSG:3857 GeoTIFF crop and local-grid NPZ in
-``/home/why/src/bell/work/okhtyrka/meta-canopy/``, and resamples it onto the same
+``~/.cache/okhtyrka/meta-canopy/`` (``OKHTYRKA_CANOPY_DIR``), and resamples it onto the same
 local grid as build_data.py (projection, sampling and tree-height helpers live in
 ``canopy.py`` and are re-exported here). Later runs reuse the cache without network.
 

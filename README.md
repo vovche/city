@@ -12,6 +12,9 @@ Blender 5.3; усі вхідні дані для неї вже в `map/inputs/` 
 моделей будівель — у [CONTRIBUTING.md](CONTRIBUTING.md), загальні правила розробки — в
 [AGENTS.md](AGENTS.md).
 
+Оригінали згенерованих текстур і моделей (1,9 ГБ) потрібні лише тим, хто їх змінює:
+`bun run sources:pull`, далі за [map/art-sources.md](map/art-sources.md).
+
 Дані карти: © учасники OpenStreetMap (ODbL), Microsoft Building Footprints, Meta/WRI Canopy Height.
 Текстура околиць: Contains modified Copernicus Sentinel data 2025, processed by ESA.
 

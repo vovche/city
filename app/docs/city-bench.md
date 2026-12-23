@@ -44,7 +44,7 @@ bun run bench:city -- --headless-gpu --settle 3 --seconds 3
 параметрів `--build-dist` і `--dist`.
 
 ```bash
-bun run bench:city -- --sumska --headless-gpu --json ../work/okh-p1/okh-p1.json
+bun run bench:city -- --sumska --headless-gpu --json /tmp/bench/okh-p1.json
 ```
 
 Команда збирає інструментований клієнт в окремий тимчасовий каталог і виконує два заїзди
@@ -54,11 +54,11 @@ bun run bench:city -- --sumska --headless-gpu --json ../work/okh-p1/okh-p1.json
 ```bash
 # Зібрати й заміряти поточну версію, зберігши збірку для повторів
 bun run bench:city -- --sumska --headless-gpu \
-  --build-dist ../work/okh-p1/okh-baseline-dist --json ../work/okh-p1/okh-baseline-1.json
+  --build-dist /tmp/bench/okh-baseline-dist --json /tmp/bench/okh-baseline-1.json
 
 # Повторити замір тієї самої збірки
 bun run bench:city -- --sumska --headless-gpu \
-  --dist ../work/okh-p1/okh-baseline-dist --json ../work/okh-p1/okh-baseline-2.json
+  --dist /tmp/bench/okh-baseline-dist --json /tmp/bench/okh-baseline-2.json
 ```
 
 `--build-dist` приймає свіжий каталог. `--dist` потребує `city-trace.json` від інструментованої

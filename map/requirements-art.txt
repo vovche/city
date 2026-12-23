@@ -1,0 +1,8 @@
+# Texture encoders of map/generator/nb3_encode.py, on top of requirements.txt. Nothing else needs them.
+# The KTX files depend on these versions and on KTX-Software 4.4.2.
+archspec==0.2.9
+astc-encoder-py==0.1.12
+ispc-texcomp==1.0.1
+opencv-python-headless==5.1.0.95
+pypng==0.20220715.0
+texture2ddecoder==1.0.6

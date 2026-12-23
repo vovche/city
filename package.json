@@ -14,6 +14,8 @@
     "map:build": "map/build.sh",
     "map:pull": "bun scripts/map.ts pull",
     "map:publish": "bun scripts/map.ts publish",
-    "map:status": "bun scripts/map.ts status"
+    "map:status": "bun scripts/map.ts status",
+    "sources:pull": "bun scripts/sources.ts pull",
+    "sources:publish": "bun scripts/sources.ts publish"
   }
 }

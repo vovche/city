@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "release": "sources-20261223151827",
+    "archive": "okhtyrka-gemini-05cd7fb395d7.tar",
+    "sha256": "05cd7fb395d78a346e4c9214b2d5a220927484ace1a7ff726b8117c25d2f721f",
+    "bytes": 79032320
+  },
+  "nb3-library": {
+    "release": "sources-20261223151827",
+    "archive": "okhtyrka-nb3-library-981170c43266.tar",
+    "sha256": "981170c43266fef7b5d778142295608f85a7d35ae4ad14007c9beca9c113739a",
+    "bytes": 1251932160
+  },
+  "nb3-originals": {
+    "release": "sources-20261223151827",
+    "archive": "okhtyrka-nb3-originals-c0cae0b584b2.tar",
+    "sha256": "c0cae0b584b248439bf9e31a2a76dc3b4ea01cb0d4c1e907a8d64f38b53b6e9e",
+    "bytes": 608174080
+  }
+}

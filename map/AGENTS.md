@@ -7,6 +7,7 @@
 | `assets/`      | landmark models with their build scripts ([assets.md](assets.md))                      |
 | `measured/`    | results of measuring tools; regenerate, never edit by hand                             |
 | `refs/`        | pictures the texture steps read, and photos of typical houses                          |
+| `art-sources.md` | originals of the generated art: download, change, repack                             |
 | `generator/`   | code. `build_data.py` runs `stages/01…33` in one namespace                             |
 | `tests/`       | generator tests                                                                        |
 | `budgets.json` | size limits of tiles                                                                   |
@@ -40,9 +41,9 @@ merge like code; one person rebuilds and publishes for all of them.
 ## Rebuild and publish
 
 ```bash
-flock /home/why/src/bell/work/heavy.lock bun run map:build   # replaces app/public/okhtyrka when all checks pass
-bun run dev                                                  # look at the changed places
-bun run map:publish                                          # owner's word only
+bun run map:build     # a heavy job: one at a time per machine; replaces app/public/okhtyrka when all checks pass
+bun run dev           # look at the changed places
+bun run map:publish   # owner's word only
 git add map.lock.json app/src/build/tile-budget-index.json && git commit
 ```
 
@@ -62,7 +63,7 @@ build directory defaults to `<repo>/.map-work` (ignored by git) and logs live un
 | `osm.json` | central ±4.6 km OSM extract | `generator/fetch_osm.py`; a new download changes the map |
 | `dem/` | terrain elevation tiles | Mapzen terrarium z15; missing tiles are fetched by the terrain step |
 | `okhtyrka-chm-v2.npz` | central tree heights and canopy cover (CC BY 4.0) | `generator/fetch_meta_canopy.py` |
-| `photo-tiles/` | wall texture source tiles | `generator/build_block_photo_tiles.py` from the owner's Gemini sheets |
+| `photo-tiles/` | wall texture source tiles | `generator/build_block_photo_tiles.py` from the owner's Gemini sheets ([art-sources.md](art-sources.md)) |
 | `microsoft-footprints-license.txt` | licence shipped with the map | Microsoft GlobalMLBuildingFootprints |
 
 | `map/region-inputs/` | What it is | Where it comes from |
