@@ -2,6 +2,19 @@
 
 Охтирка у браузері: їздити й гуляти, літати, перебудовувати місто в редакторі.
 
+## Де грати
+
+| Сторінка          | На сайті                                                             | Локально (`bun run dev`)       |
+| ----------------- | -------------------------------------------------------------------- | ------------------------------ |
+| Стартовий екран   | [city.lyshenko.com](https://city.lyshenko.com/)                      | <http://localhost:41060/>      |
+| Їздити й гуляти   | [city.lyshenko.com/drive](https://city.lyshenko.com/drive)           | <http://localhost:41060/drive> |
+| Літати            | [city.lyshenko.com/fly](https://city.lyshenko.com/fly)               | <http://localhost:41060/fly>   |
+| Редактор міста    | [city.lyshenko.com/build](https://city.lyshenko.com/build)           | <http://localhost:41060/build> |
+
+Продакшн-збірка локально: `bun run build && bun run preview`, далі <http://localhost:41061/>.
+
+## Розробка
+
 ```bash
 bun run dev          # http://localhost:41060/ — перший запуск завантажить карту (~0,9 ГБ)
 bun run map:build    # повністю перезібрати карту з даних, що лежать у репозиторії
