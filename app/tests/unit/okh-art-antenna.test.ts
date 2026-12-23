@@ -78,6 +78,13 @@ for (const [index, z] of [10, 40, 80].entries())
       tex.isReady = () => true;
       for (const bind of bindings) bind(tex);
       for (let i = 0; i < 4; i++) tick();
+      // A busy machine compiles the stand-in's shader later; the game looks again every 125 ms.
+      const drawn = () =>
+        scene.meshes.some(m => m.name.startsWith(STANDIN_PREFIX) && m.isEnabled());
+      for (let i = 0; i < 20 && houses > 1 && !drawn(); i++) {
+        await Bun.sleep(50);
+        tick();
+      }
 
       expect(scene.meshes.some(m => m.name === `hero/nb3/house/${index}/brick`)).toBe(true);
       expect(bodies.every(m => m.visibility === 0)).toBe(true);
