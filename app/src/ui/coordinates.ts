@@ -99,10 +99,14 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
   });
 
   let copyValue = '';
+  /** What the panel shows, so that a standing player causes no DOM writes; null before the first. */
+  let shown: string | null = null;
 
   const refresh = (): boolean => {
     const pose = options.getPose();
     if (!pose) {
+      if (shown === '') return false;
+      shown = '';
       current.textContent = '—';
       link.removeAttribute('href');
       copyValue = '';
@@ -112,9 +116,12 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
     const { lat, lon } = localToLatLon(pose.x, pose.z);
     const label = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
     const url = googleMapsUrl(lat, lon);
+    const value = `${label}\n${url}`;
+    if (value === shown) return true;
+    shown = value;
     current.textContent = label;
     link.href = url;
-    copyValue = `${lat.toFixed(6)}, ${lon.toFixed(6)}\n${url}`;
+    copyValue = value;
     copyText.value = copyValue;
     return true;
   };

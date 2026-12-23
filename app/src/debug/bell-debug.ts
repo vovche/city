@@ -4,6 +4,7 @@ import type { CameraPose } from '../camera/pose';
 import type { AudioDebug } from '../audio/engine';
 import type { Quality } from '../render/quality-levels';
 import type { PlayerInput, PlayerState } from '../game/state';
+import type { DriveMotion } from '../drive/drive';
 import type { CrossingDebug } from '../drive/crossing-dynamics';
 import type { HeroState } from '../render/hero-lod';
 import type { ShaderErrorEntry } from '../render/shader-guard';
@@ -73,6 +74,9 @@ export interface BellDebug {
   errors: string[];
   /** Shader compile errors caught by the guard; materials fall back instead of vanishing. */
   shaderErrors(): readonly ShaderErrorEntry[];
+  /** Fast draw path (render/fast-draws.ts): switch it off to compare pictures and timings. */
+  staticTiles: { enabled: boolean };
+  fastDraws: { enabled: boolean; normal: number; followers: number };
   /** State of the ZP look (`?zp=0` turns it off). */
   zp(): ReturnType<ZpLook['state']>;
   /** The live scene, for material tuning in headless runs. */
@@ -106,7 +110,9 @@ export interface BellDebug {
     pose(): { x: number; y: number; z: number; yaw: number; speed: number };
     place(x: number, z: number, yaw: number): void;
     /** One simulation step without the render loop (deterministic probes). */
-    update(dt: number, throttle: number, steer: number, boost: boolean): void;
+    update(dt: number, throttle: number, steer: number, boost: boolean, handbrake?: boolean): void;
+    /** Tyres: travel speed, angle between nose and travel, drift share, front wheels. */
+    motion(): DriveMotion;
   };
   /** Okhtyrka on-foot/vehicle session state . */
   city?: () => {

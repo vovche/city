@@ -5,7 +5,8 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import {
   mergeOutdoorBatches,
@@ -211,6 +212,47 @@ describe('outdoor material batching', () => {
       expect(waterB.isDisposed()).toBe(false);
       expect(world.outdoorMeshes).toContain(waterA);
       expect(world.outdoorMeshes).toContain(waterB);
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  test('uses 16-bit indices up to 65,535 vertices and 32-bit ones above', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    try {
+      const material = new StandardMaterial('wall', scene);
+      /** Triangles without shared corners: as many indices as vertices. */
+      const soup = (name: string, vertices: number): Mesh => {
+        const mesh = new Mesh(`static/yard/c0_0/${name}`, scene);
+        const data = new VertexData();
+        data.positions = Float32Array.from({ length: vertices * 3 }, (_, i) => (i * 7) % 100);
+        data.normals = new Float32Array(vertices * 3).fill(1);
+        data.indices = Uint32Array.from({ length: vertices }, (_, i) => i);
+        data.applyToMesh(mesh);
+        mesh.material = material;
+        return mesh;
+      };
+      const merge = (first: number, second: number) => {
+        const meshes = [soup('first', first), soup('second', second)];
+        const world: BatchableWorld = {
+          staticMeshes: meshes,
+          outdoorMeshes: meshes,
+          outdoorRevision: 0,
+        };
+        expect(mergeOutdoorBatches(scene, world).batches).toBe(1);
+        const indices = world.outdoorMeshes[0]!.getIndices()!;
+        // Every triangle still points at its own corners.
+        expect(indices.length).toBe(first + second);
+        expect(Array.from(indices).every((value, i) => value === i)).toBe(true);
+        return indices;
+      };
+      // Index 65,535 is the primitive restart of WebGL 2, so it must never appear in 16 bits.
+      const short = merge(32_766, 32_769);
+      expect(short).toBeInstanceOf(Uint16Array);
+      expect(short.at(-1)).toBe(65_534);
+      expect(merge(32_769, 32_769)).toBeInstanceOf(Uint32Array);
     } finally {
       scene.dispose();
       engine.dispose();

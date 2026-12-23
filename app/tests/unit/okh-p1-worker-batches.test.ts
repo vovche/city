@@ -72,7 +72,9 @@ test('worker group matches the hidden classic merge, including rounded SNORM, ti
     expect(mesh.getVerticesData('position')).toEqual(b.positions);
     expect(mesh.getVerticesData('normal')).toEqual(b.normals);
     expect(mesh.getVerticesData('color')).toEqual(b.colors);
-    expect(mesh.getIndices()).toEqual(b.indices);
+    // The merge packs a small batch into 16 bits; the plan always counts in 32.
+    expect(mesh.getIndices()).toBeInstanceOf(Uint16Array);
+    expect([...mesh.getIndices()!]).toEqual([...b.indices]);
   } finally {
     scene.dispose();
     engine.dispose();

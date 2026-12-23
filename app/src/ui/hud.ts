@@ -86,6 +86,7 @@ export function createHud(options: HudOptions): Hud {
   // Free-fly keys on desktop, shown only while the free camera owns the view.
   const flyHintLine = element('div', 'bell-chip bell-fly-hint', FLY_KEYBOARD_HINT);
   flyHintLine.hidden = true;
+  let flyHintShown = false;
   flyHintLine.setAttribute('role', 'status');
   mountHud(speed.element, 'bottom-right', { touch: 'left' });
   mountHud(flyHintLine, 'bottom');
@@ -137,6 +138,8 @@ export function createHud(options: HudOptions): Hud {
       speed.setAltitude(metres);
     },
     setFlyControlsHint(show) {
+      if (show === flyHintShown) return;
+      flyHintShown = show;
       flyHintLine.hidden = !show;
     },
     dispose() {

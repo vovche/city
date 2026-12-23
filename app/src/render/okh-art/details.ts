@@ -104,7 +104,10 @@ export function createCityDetails(
     // Memory follows the camera.
     for (const tile of tiles.values()) if (tile.index && !inWindow(tile)) tile.index = undefined;
 
-    // 2. Sample missing patches, nearest first.
+    // 2. Sample missing patches, nearest first. Squares no tile covers stay unsampled until one
+    // arrives there; they are most of the window at a map edge, so they are left out of the sort.
+    const indexed: TileIndex[] = [];
+    for (const tile of tiles.values()) if (tile.index) indexed.push(tile.index);
     const wanted: [distance: number, px: number, pz: number][] = [];
     const n = Math.ceil(reach / PATCH_M);
     const cx = Math.floor(x / PATCH_M),
@@ -113,18 +116,15 @@ export function createCityDetails(
       for (let pz = cz - n; pz <= cz + n; pz++) {
         const d = Math.hypot((px + 0.5) * PATCH_M - x, (pz + 0.5) * PATCH_M - z);
         const key = patchKey(px, pz);
-        if (d <= reach && !patches.has(key)) wanted.push([d, px, pz]);
+        if (d <= reach && !patches.has(key) && indexed.some(t => t.buckets.has(key)))
+          wanted.push([d, px, pz]);
       }
     if (wanted.length) {
       wanted.sort((a, b) => a[0] - b[0]);
-      const indexed = [...tiles.values()].flatMap(t => (t.index ? [t.index] : []));
       for (const [, px, pz] of wanted) {
-        const key = patchKey(px, pz);
-        // Uncovered squares stay unsampled until a tile arrives there.
-        if (!indexed.some(t => t.buckets.has(key))) continue;
         const items = samplePatch(indexed, px, pz);
         if (items.length) dirty = true;
-        patches.set(key, { px, pz, items });
+        patches.set(patchKey(px, pz), { px, pz, items });
         if (performance.now() >= deadline) break;
       }
     }

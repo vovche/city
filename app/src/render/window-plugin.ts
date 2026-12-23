@@ -23,6 +23,7 @@ import {
   windowUpdateDiffuse,
   type WindowShaderOptions,
 } from './window-shader';
+import { compiledWith } from './fast-draws';
 
 export const WINDOW_PLUGIN_NAME = 'BellWindow';
 export const WINDOW_DEFINE = 'BELL_WINDOW_LOOK';
@@ -173,8 +174,9 @@ export class WindowPlugin extends MaterialPluginBase {
     ubo: UniformBuffer,
     scene: Scene,
     _engine: AbstractEngine,
-    _subMesh: SubMesh,
+    subMesh: SubMesh,
   ): void {
+    if (!compiledWith(subMesh, WINDOW_DEFINE)) return;
     const relief = readyRelief(this._material);
     if (relief) ubo.setTexture('bellNha', relief);
     const atlas = roomAtlasByScene.get(scene);

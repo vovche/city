@@ -95,6 +95,7 @@ export function installControls(
     onJump: () => s.input.pressJump(),
     onView: toggleCamera,
     onSprint: down => s.input.setSprinting(down),
+    onDrift: down => s.input.setHandbrake(down),
     onVehicle: () => driving.toggle(),
     onFlyUp: down => (s.flyTouch.up = down),
     onFlyDown: down => (s.flyTouch.down = down),

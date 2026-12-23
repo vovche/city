@@ -3,6 +3,7 @@ import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstr
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Scene } from '@babylonjs/core/scene';
 import './babylon-side-effects';
+import { installFastDraws } from './fast-draws';
 
 /** Classic background and fog colour. */
 export const SKY_HEX = '#dfe6e0';
@@ -21,6 +22,7 @@ export function wantsAntialias(): boolean {
 
 /** Scene setup on a ready engine (WebGL2 by default, WebGPU when asked: gpu-backend.ts). */
 export function createRenderContext(engine: Engine): RenderContext {
+  installFastDraws();
   const scene = new Scene(engine);
   const instrumentation = new SceneInstrumentation(scene);
   scene.onDisposeObservable.addOnce(() => instrumentation.dispose());

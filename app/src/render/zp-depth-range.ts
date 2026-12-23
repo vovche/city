@@ -38,17 +38,14 @@ export function selectDepthMeshes<T extends RangeMesh>(
   for (let i = 0; i < length; i++) {
     const mesh = list[i];
     if (!mesh) continue;
-    if (isWaterSurface(mesh)) {
-      out.push(mesh);
-      continue;
-    }
     const sphere = mesh.getBoundingInfo().boundingSphere;
     const c = sphere.centerWorld;
     const reach = rangeM + sphere.radiusWorld;
     const dx = c.x - eye.x;
     const dy = c.y - eye.y;
     const dz = c.z - eye.z;
-    if (dx * dx + dy * dy + dz * dz <= reach * reach) out.push(mesh);
+    // The sphere is at hand, the name is two objects away: it is read for the far meshes only.
+    if (dx * dx + dy * dy + dz * dz <= reach * reach || isWaterSurface(mesh)) out.push(mesh);
   }
   return out;
 }

@@ -1,9 +1,11 @@
 import { bindCitySurface, addSleeperAxes } from './okh-art/surface-plugin';
 import { cityArt } from './okh-art/textures';
+import { SITE_PREFIX } from './okh-art/names';
 import { Material } from '@babylonjs/core/Materials/material';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { isWaterMaterialName, waterMaterialFor } from './water-plugin';
 import { classifyMaterial } from './layer-families';
@@ -78,6 +80,19 @@ function keyOf(m: PBRMaterial): string {
   ]);
 }
 
+/** Same material in every tile: one instance, so that its meshes are drawn in one run. */
+const SHARED_LAYERS: ReadonlySet<string | null> = new Set([
+  'buildings',
+  'fences',
+  'roads',
+  'ground',
+  'props',
+  'rail',
+]);
+const STATIC_PREFIX = 'static/okhtyrka/';
+/** Parts of the art models are as static as the rest of their tile and use its materials. */
+const isSitePart = (mesh: AbstractMesh): boolean => mesh.name.startsWith(SITE_PREFIX);
+
 const surfaces = new WeakMap<Scene, Map<string, StandardMaterial>>();
 
 /** One live owner vetoes the source. Baked hero LODs are static but never pooled. */
@@ -89,7 +104,7 @@ function staticMaterials(meshes: Scene['meshes'], pending: readonly PBRMaterial[
     if (layer === 'trees' || layer === 'cars' || layer === 'people') continue;
     candidates.set(m, {
       seen: false,
-      share: layer === 'buildings' || layer === 'fences' || layer === 'roads' || layer === 'ground',
+      share: SHARED_LAYERS.has(layer),
       staticLights: !m.bumpTexture,
     });
   }
@@ -100,7 +115,7 @@ function staticMaterials(meshes: Scene['meshes'], pending: readonly PBRMaterial[
     if (!candidate) continue;
     const hero = /^hero_lod_.+/.test(mesh.name);
     if (
-      (!hero && mesh.name !== 'static/okhtyrka/' + m.name) ||
+      (!hero && mesh.name !== STATIC_PREFIX + m.name && !isSitePart(mesh)) ||
       mesh.skeleton ||
       mesh.morphTargetManager ||
       mesh.animations?.length

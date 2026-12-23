@@ -40,7 +40,8 @@ export interface CarFleet {
   nearest(x: number, z: number, maxDist: number): FleetHit | null;
   list(): readonly FleetCar[];
   /** Applies pose to a car mesh (y is the model's ground contact). */
-  setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number): void;
+  /** `wheels`: angle of the front wheels, rad, + = left; without it they follow the path. */
+  setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number, wheels?: number): void;
   dispose(): void;
 }
 

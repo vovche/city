@@ -6,7 +6,7 @@ export const TICK_HZ = 30;
 export const TICK_DT = 1 / TICK_HZ;
 
 /** Bit flags in PlayerInput.buttons. */
-export const BUTTON = { JUMP: 1, SPRINT: 2 } as const;
+export const BUTTON = { JUMP: 1, SPRINT: 2, HANDBRAKE: 4 } as const;
 
 export interface PlayerInput {
   /** strictly increasing sample number */

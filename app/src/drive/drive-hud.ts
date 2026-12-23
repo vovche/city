@@ -1,8 +1,9 @@
 // Drive HUD for the Okhtyrka experiment: a rotating minimap and the street under the car.
-// The map is a pre-rendered 2048 px PNG of the same triangles (4.5 m per pixel); the canvas only
+// The map is a pre-rendered picture of the same triangles (minimap-image.ts); the canvas only
 // crops and rotates it, so no vector road network is needed for drawing.
 import type { DriveSurface } from './drive';
 import { mountHud, unmountHud } from '../ui/hud-regions';
+import { createMinimapImage } from './minimap-image';
 import { createStreetLocator } from './street-locator';
 
 export interface DriveHud {
@@ -46,11 +47,8 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
   mountHud(root, 'right');
 
   const context = canvas.getContext('2d');
-  const image = new Image();
-  image.decoding = 'async';
   // The map file keeps its name across builds; the query makes a stale local cache impossible.
-  image.src = `${MAP_URL}?v=23`;
-  image.addEventListener('load', () => {
+  const minimap = createMinimapImage(`${MAP_URL}?v=23`, () => {
     dirty = true;
   });
 
@@ -69,6 +67,7 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
   let z = 0;
   let yaw = 0;
   let dirty = true;
+  let active = false;
   let lastDraw = 0;
   let lastStreetCheck = 0;
 
@@ -82,7 +81,8 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
     context.fillStyle = '#1d271a';
     context.fillRect(0, 0, CANVAS, CANVAS);
 
-    if (image.complete && image.naturalWidth > 0) {
+    const image = minimap.picture();
+    if (image) {
       const srcW = image.naturalWidth;
       const srcH = image.naturalHeight;
       const px = ((x - mapX0) / worldSize) * srcW;
@@ -137,15 +137,18 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
           label.textContent = found ?? '—';
         }
       }
-      if (dirty || now - lastDraw >= DRAW_INTERVAL_MS) {
+      if (minimap.visible(active) && (dirty || now - lastDraw >= DRAW_INTERVAL_MS)) {
         dirty = false;
         lastDraw = now;
         draw();
       }
     },
-    setActive(active) {
-      root.style.display = active ? 'flex' : 'none';
-      if (active) dirty = true;
+    setActive(next) {
+      active = next;
+      root.style.display = next ? 'flex' : 'none';
+      if (next) dirty = true;
+      // The download starts here, not with the first frame of driving.
+      minimap.visible(next);
     },
     dispose() {
       unmountHud(root);
