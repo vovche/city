@@ -4,6 +4,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BellStats } from '../debug/bell-debug';
 import type { ShaderErrorEntry } from '../render/shader-guard';
+import { BUILD_LABEL } from './build-info';
 import { anyDiagEnabled, type DiagSettings } from './diag-settings';
 import { mountHud, unmountHud } from './hud-regions';
 import { DiagChart } from './diag-chart';
@@ -61,6 +62,9 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
   fpsRow.id = 'bell-fps';
   const engineRow = element('div', 'bell-diag__row bell-diag__engine');
 
+  const buildRow = element('div', 'bell-diag__row bell-diag__build');
+  buildRow.textContent = `Версія ${BUILD_LABEL}`;
+
   const extended = element('dl', 'bell-diag__ext');
   const extRows: Record<string, { row: HTMLElement; value: HTMLElement }> = {};
   const addRow = (id: string, label: string): HTMLElement => {
@@ -90,7 +94,7 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
   shaderList.hidden = true;
   const shaderLines: HTMLElement[] = [];
 
-  root.append(fpsRow, engineRow, extended, chartCanvas, shaderTitle, shaderList);
+  root.append(buildRow, fpsRow, engineRow, extended, chartCanvas, shaderTitle, shaderList);
   mountHud(root, 'left', { order: 5 });
 
   const engineLabel = (): string => {
