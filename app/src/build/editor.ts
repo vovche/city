@@ -43,6 +43,9 @@ import type { AddedBuilding, Fence, ToolOptions, TreeEdit } from './session';
 import type { BuildStats } from './stats';
 import type { RoadConflict } from './roads';
 
+/** Highest camera level after jumping to a place, m. */
+const PLACE_ALTITUDE_M = 250;
+
 export class Editor {
   readonly store: SessionStore;
   readonly camera: CameraController;
@@ -298,6 +301,10 @@ export class Editor {
   }
   get drafting(): boolean {
     return this.tools.drafting;
+  }
+  /** A picked place is shown from close enough to recognise it. */
+  goTo(x: number, z: number): void {
+    this.camera.focus(x, z, Math.min(this.camera.altitude, PLACE_ALTITUDE_M));
   }
   usesEscape(): boolean {
     return this.saveWindowOpen || this.selection !== null || this.tools.cancellable;
@@ -680,7 +687,7 @@ export class Editor {
     const cameraTurn = turning ? axis('KeyC', 'KeyZ') : axis('KeyC', 'KeyZ') + axis('KeyE', 'KeyQ');
     this.camera.update(step, {
       panX: axis('KeyA', 'KeyD'),
-      panZ: axis('KeyS', 'KeyW'),
+      panZ: axis('KeyW', 'KeyS'),
       turn: cameraTurn,
     });
     this.analysis.update(step);

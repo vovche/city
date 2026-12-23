@@ -34,6 +34,8 @@ export const DRAG_MIN_M = 3;
 export interface BuildMode {
   /** Ground point the camera looks at; the city stream follows it. */
   position(): { x: number; z: number };
+  /** Brings the camera to a place picked on the city map or typed as coordinates. */
+  goTo(x: number, z: number): void;
   update(dt: number): void;
   dispose(): void;
   /** True while Escape has something to cancel here: a window, a draft, a selection, a tour. */

@@ -184,6 +184,10 @@
   inset: 0;
   z-index: 40;
 }
+/* Nothing but the world and the loading screen until the load is over: the editor HUD mounts early. */
+body:has(#bell-loading) > :not(#bell-loading, #scene) {
+  visibility: hidden !important;
+}
 .bell-load__panel {
   position: absolute;
   inset: auto 0 0;

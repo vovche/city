@@ -76,6 +76,10 @@ class LocalBuild implements BuildMode {
       }),
     };
   }
+  goTo(x: number, z: number): void {
+    this.editor.goTo(x, z);
+  }
+
   usesEscape(): boolean {
     return !!this.visit || this.editor.usesEscape();
   }

@@ -65,7 +65,7 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
         bounds: readCityMapBounds(source.json, s.surface?.map),
         toggleParent: s.hudTop,
         getPose: () => {
-          const pose = cityPose(s);
+          const pose = s.editor ? { ...s.editor.position(), yaw: 0 } : cityPose(s);
           return pose ? { x: pose.x, z: pose.z, yaw: pose.yaw } : null;
         },
         onTeleport: ({ x, z, yaw }) => void travelTo(s, { x, z, yaw }),
