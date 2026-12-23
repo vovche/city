@@ -1,5 +1,7 @@
 import { BUTTON, type PlayerInput } from '../game/state';
 import type { PlayerCameraMode } from '../camera/player-camera';
+import { scaleMouse } from './mouse-look';
+import { lockPointer, releasePointer as releaseMouse } from './pointer-lock';
 import {
   clampStickOrigin,
   edgeDeadZonePx,
@@ -127,7 +129,7 @@ export function createPlayerInput(
   };
   const clear = (): void => {
     clearHeld();
-    document.exitPointerLock?.();
+    releaseMouse();
   };
   const keydown = (e: KeyboardEvent): void => {
     if (blocked) return;
@@ -147,8 +149,9 @@ export function createPlayerInput(
   };
   const mouse = (e: MouseEvent): void => {
     if (!blocked && document.pointerLockElement === canvas) {
-      yaw -= e.movementX * MOUSE_RAD_PER_PX;
-      pitch = clampPitch(pitch - e.movementY * MOUSE_RAD_PER_PX);
+      const [dx, dy] = scaleMouse(e.movementX, e.movementY);
+      yaw -= dx * MOUSE_RAD_PER_PX;
+      pitch = clampPitch(pitch - dy * MOUSE_RAD_PER_PX);
     }
   };
   // Capture is a convenience for moves outside the canvas, never a precondition: a pointer the
@@ -276,7 +279,7 @@ export function createPlayerInput(
     // A touch tap that lands on the canvas after an overlay dismissed itself (the fly hint)
     // must not lock the pointer either: the click itself carries its pointer type.
     if (lastPointerType !== 'touch' && (e as PointerEvent).pointerType !== 'touch')
-      void canvas.requestPointerLock?.();
+      lockPointer(canvas);
   };
   canvas.addEventListener('click', click);
   return {

@@ -1,6 +1,7 @@
 // Knockdown / WASTED banner of the solo city. Purely visual: the app blocks the controls.
 import type { ImpactKind } from '../app/city-impacts';
 import './city-impact.css';
+import { mountHud, unmountHud } from './hud-regions';
 
 export interface ImpactOverlay {
   show(kind: ImpactKind, secondsLeft: number, loading: boolean): void;
@@ -29,11 +30,18 @@ export function createImpactOverlay(): ImpactOverlay {
   detail.className = 'bell-impact__detail';
   banner.append(title, detail);
   root.append(banner);
-  document.body.append(root);
   return {
     show(kind, secondsLeft, loading) {
       const copy = COPY[kind];
-      root.dataset.kind = kind;
+      if (root.dataset.kind !== kind) {
+        root.dataset.kind = kind;
+        // A knock is a notice among the others; the respawn screen covers the game.
+        if (kind === 'car') mountHud(root, 'center');
+        else {
+          unmountHud(root);
+          document.body.append(root);
+        }
+      }
       root.toggleAttribute('data-loading', loading);
       root.hidden = false;
       // Rewriting an alert repeats its announcement: change the title only for a new state.
@@ -49,7 +57,7 @@ export function createImpactOverlay(): ImpactOverlay {
       title.textContent = '';
     },
     dispose() {
-      root.remove();
+      unmountHud(root);
     },
   };
 }

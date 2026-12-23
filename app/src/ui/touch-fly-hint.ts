@@ -1,6 +1,6 @@
 // The one-time first-flight hint: shown on entering touch flight until the player touches it,
-// hidden (but not marked seen) when leaving fly mode. Geometry is in ui.css
-// (.bell-touch-fly-hint) — portrait lift vs short-landscape pinning cannot live inline.
+// hidden (but not marked seen) when leaving fly mode.
+import { mountHud, unmountHud } from './hud-regions';
 
 const FLY_HINT_KEY = 'bell-fly-hint-seen';
 
@@ -18,6 +18,7 @@ export interface TouchFlyHint {
 
 export function createTouchFlyHint(): TouchFlyHint {
   const element = document.createElement('div');
+  mountHud(element, 'bottom');
   element.className = 'bell-touch-fly-hint';
   element.setAttribute('role', 'status');
   element.textContent = FLY_TOUCH_HINT_TEXT;
@@ -50,7 +51,7 @@ export function createTouchFlyHint(): TouchFlyHint {
     },
     dispose() {
       element.removeEventListener('click', dismiss);
-      element.remove();
+      unmountHud(element);
     },
   };
 }

@@ -2,28 +2,24 @@
 // engine or the map; `/drive`, `/fly` and `/build` skip it.
 import './start-screen.css';
 import type { CityMode } from '../app/params';
-import { loadSettings, saveSettings } from '../audio/settings';
-import { isQuality, parseQuality, QUALITIES, QUALITY_LABELS } from '../render/quality-levels';
+import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
+import { createSections } from '../ui/dashboard/sections';
+import { createStoredSettings, type SettingsPort } from '../ui/dashboard/settings-port';
 import { createArt } from './art';
 
 export const GAME_TITLE = 'Місто-герой';
 
-const ENTRIES: ReadonlyArray<{ mode: CityMode; title: string }> = [
-  { mode: 'drive', title: 'Грати' },
-  { mode: 'fly', title: 'Політ' },
-  { mode: 'build', title: 'Редактор мапи' },
-];
+/** Address options that a choice in the settings overrules. */
+const OVERRULED = ['quality', 'time', 'camera', 'touch', 'minimal'] as const;
+type Overruled = (typeof OVERRULED)[number];
 
-const QUALITY_AUTO = '';
 const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'KeyS', 'KeyD']);
 const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'KeyW', 'KeyA']);
 
-/** Link to a mode page; the query (bench flags, `?quality=`…) travels along. */
-export function modeHref(mode: CityMode, search: string, quality: string): string {
+/** Link to a mode page; the query (bench flags, `?quality=`…) travels along, less `dropped`. */
+export function modeHref(mode: CityMode, search: string, dropped: Iterable<string> = []): string {
   const query = new URLSearchParams(search);
-  const parsedQuality = parseQuality(quality);
-  if (parsedQuality) query.set('quality', parsedQuality);
-  else query.delete('quality');
+  for (const name of dropped) query.delete(name);
   const text = query.toString();
   return `/${mode}${text ? `?${text}` : ''}`;
 }
@@ -53,8 +49,34 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+function createCredits(): HTMLElement {
+  const credits = element('p', 'dash__footer');
+  const osm = element('a', '', '© учасники OpenStreetMap');
+  osm.href = 'https://www.openstreetmap.org/copyright';
+  const esa = element('a', '', 'Contains modified Copernicus Sentinel data 2025, processed by ESA');
+  esa.href = 'https://dataspace.copernicus.eu/';
+  const all = element('a', '', 'Ліцензії та подяки');
+  all.href = '/credits.txt';
+  for (const link of [osm, esa, all]) link.target = '_blank';
+  credits.append(osm, ' · ', esa, ' · ', all);
+  return credits;
+}
+
+/** Stored settings; `onOverrule` hears which address options they replace from now on. */
+function startSettings(onOverrule: (name: Overruled) => void): SettingsPort {
+  const port = createStoredSettings(browserStorage());
+  for (const name of OVERRULED) {
+    const binding = port[name];
+    const save = binding.set as (value: unknown) => void;
+    binding.set = (value: unknown) => {
+      save(value);
+      onOverrule(name);
+    };
+  }
+  return port;
+}
+
 export function showStartScreen(root: HTMLElement = document.body): void {
-  const storage = browserStorage();
   const screen = element('main', 'start');
   screen.id = 'start-screen';
 
@@ -64,88 +86,57 @@ export function showStartScreen(root: HTMLElement = document.body): void {
 
   const menu = element('nav', 'start__menu');
   menu.setAttribute('aria-label', 'Режими гри');
-  const links = ENTRIES.map(entry => {
-    const link = element('a', 'start__button', entry.title);
-    link.dataset.mode = entry.mode;
+  const links = MODE_TITLES.map(([mode, text]) => {
+    const link = element('a', 'city-button', text);
+    link.dataset.mode = mode;
     return link;
   });
-  const gear = element('button', 'start__button', '⚙');
+  const gear = element('button', 'city-button', '⚙');
   gear.type = 'button';
   gear.id = 'start-settings';
   gear.setAttribute('aria-label', 'Налаштування');
   gear.append(element('span', 'start__settings-label', 'Налаштування'));
   menu.append(...links, gear);
 
-  let quality = parseQuality(new URLSearchParams(location.search).get('quality')) ?? QUALITY_AUTO;
+  const dropped = new Set<Overruled>();
+  const href = (mode: CityMode): string => modeHref(mode, location.search, dropped);
   const syncLinks = (): void =>
     links.forEach((link, i) => {
-      link.href = modeHref(ENTRIES[i]!.mode, location.search, quality);
+      link.href = href(MODE_TITLES[i]![0]);
     });
   syncLinks();
-
-  // What matters before the start; the full settings are behind the gear in the game.
-  const dialog = element('dialog', 'start__dialog');
-  dialog.setAttribute('aria-labelledby', 'start-dialog-title');
-  const heading = element('h2', '', 'Налаштування');
-  heading.id = 'start-dialog-title';
-  const qualityRow = element('label', 'start__row', 'Якість графіки');
-  const select = element('select', '');
-  select.append(new Option('Авто', QUALITY_AUTO));
-  for (const q of QUALITIES) select.append(new Option(QUALITY_LABELS[q], q));
-  select.value = isQuality(quality) ? quality : QUALITY_AUTO;
-  select.addEventListener('change', () => {
-    quality = select.value;
-    syncLinks();
+  const dashboard = createDashboard({
+    title: 'Налаштування',
+    resume: 'Готово',
+    mode: null,
+    href,
+    sections: createSections(
+      startSettings(name => {
+        dropped.add(name);
+        syncLinks();
+        dashboard.update();
+      }),
+      { sound: true },
+    ),
+    footer: createCredits(),
   });
-  qualityRow.append(select);
-  const soundRow = element('label', 'start__row', 'Звук');
-  const sound = element('input', '');
-  sound.type = 'checkbox';
-  sound.checked = !loadSettings(storage, '').muted;
-  sound.addEventListener('change', () =>
-    saveSettings(storage, { ...loadSettings(storage, ''), muted: !sound.checked }),
-  );
-  soundRow.append(sound);
-  const done = element('button', 'start__button start__button--on start__done', 'Готово');
-  done.type = 'button';
-  done.addEventListener('click', () => dialog.close());
-  const credits = element('p', 'start__credits');
-  const osm = element('a', '', '© учасники OpenStreetMap');
-  osm.href = 'https://www.openstreetmap.org/copyright';
-  const esa = element('a', '', 'Contains modified Copernicus Sentinel data 2025, processed by ESA');
-  esa.href = 'https://dataspace.copernicus.eu/';
-  const all = element('a', '', 'Ліцензії та подяки');
-  all.href = '/credits.txt';
-  for (const link of [osm, esa, all]) link.target = '_blank';
-  credits.append(osm, ' · ', esa, ' · ', all);
-  dialog.append(heading, qualityRow, soundRow, credits, done);
-  // A click on the dimmed page closes the dialog; the native dialog handles Escape and focus.
-  dialog.addEventListener('pointerdown', event => {
-    const box = dialog.getBoundingClientRect();
-    const inside =
-      event.clientX >= box.left &&
-      event.clientX <= box.right &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom;
-    if (event.target === dialog && !inside) dialog.close();
-  });
-  gear.addEventListener('click', () => dialog.showModal());
+  gear.addEventListener('click', () => dashboard.open());
 
-  screen.append(createArt(), title, menu, dialog);
+  screen.append(createArt(), title, menu);
   root.append(screen);
 
   const buttons: HTMLElement[] = [...links, gear];
   // Focus, hover and the arrow keys share one orange button.
   for (const button of buttons) {
     button.addEventListener('focus', () => {
-      for (const other of buttons) other.classList.toggle('start__button--on', other === button);
+      for (const other of buttons) other.classList.toggle('city-button--on', other === button);
     });
     button.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse') button.focus({ preventScroll: true });
     });
   }
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || dialog.open) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || dashboard.isOpen) return;
     const step = NEXT_KEYS.has(event.code) ? 1 : PREVIOUS_KEYS.has(event.code) ? -1 : null;
     if (step === null) return;
     event.preventDefault();

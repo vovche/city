@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { HOTKEYS } from '../../src/ui/hotkeys';
+import { flyKeyboardHintVisible } from '../../src/ui/hud';
 import {
-  HOTKEYS,
-  flyKeyboardHintVisible,
   readMinimalPreference,
   resolveMinimalSetting,
   writeMinimalPreference,
-} from '../../src/ui/hud';
+} from '../../src/ui/minimal-setting';
 
 test('the cheat sheet documents every bound key', () => {
   const text = HOTKEYS.map(([keys]) => keys).join(' ');

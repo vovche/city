@@ -99,6 +99,11 @@ export class ToolManager implements ToolHost {
     );
   }
 
+  /** Escape would change something in the tools. */
+  get cancellable(): boolean {
+    return this.drafting || !!this.road.selected || !!this.zone.selected;
+  }
+
   get nature() {
     return this.tool === 'brush' || this.tool === 'clear' ? this[this.tool] : null;
   }

@@ -76,6 +76,9 @@ class LocalBuild implements BuildMode {
       }),
     };
   }
+  usesEscape(): boolean {
+    return !!this.visit || this.editor.usesEscape();
+  }
   position() {
     return this.visit?.pose ?? this.editor.position();
   }

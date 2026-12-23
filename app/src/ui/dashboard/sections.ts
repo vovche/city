@@ -1,0 +1,126 @@
+// The setting tabs that the start screen and the game share.
+import { QUALITIES, QUALITY_LABELS, type Quality } from '../../render/quality-levels';
+import { isFullscreen, isFullscreenSupported, toggleFullscreen } from '../fullscreen';
+import { MOUSE_SPEED, type CameraChoice } from '../preferences';
+import type { CityTime } from '../../render/okh-art/city-time';
+import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
+import { createHelp } from './help';
+import type { SettingsPort, TouchChoice } from './settings-port';
+
+export interface Section {
+  id: string;
+  title: string;
+  rows: readonly Row[];
+  /** False hides the tab. */
+  available?(): boolean;
+}
+
+const TIMES: ReadonlyArray<readonly [CityTime, string]> = [
+  ['day', 'День'],
+  ['dusk', 'Вечір'],
+  ['night', 'Ніч'],
+];
+const CAMERAS: ReadonlyArray<readonly [CameraChoice, string]> = [
+  ['first', 'З очей'],
+  ['third', 'Ззаду'],
+  ['orbit', 'Довкола'],
+];
+const TOUCH: ReadonlyArray<readonly [TouchChoice, string]> = [
+  ['auto', 'Авто'],
+  ['on', 'Є'],
+  ['off', 'Нема'],
+];
+const QUALITY: ReadonlyArray<readonly [Quality | null, string]> = [
+  [null, 'Авто'],
+  ...QUALITIES.map(q => [q, QUALITY_LABELS[q]] as const),
+];
+
+const FULLSCREEN_NOTE =
+  'На iPhone повний екран дає «Поділитися → На головний екран»: гра відкриється без панелі Safari.';
+
+function fullscreenRow(): Row {
+  const row = switchRow('bell-settings-fullscreen', 'Повний екран', {
+    get: isFullscreen,
+    // A refused request fires no fullscreenchange: re-read, so the switch never lies.
+    set: () => void toggleFullscreen().then(row.sync),
+  });
+  return isFullscreenSupported()
+    ? row
+    : { element: element('p', 'dash__note', FULLSCREEN_NOTE), sync: () => undefined };
+}
+
+export interface SharedRows {
+  game?: readonly Row[];
+  controls?: readonly Row[];
+  /** `?hud=0` hides the sound tab; the sound itself keeps playing. */
+  sound: boolean;
+  /** Restarts the city to apply the chosen time of day; absent before the game. */
+  restart?: { needed(): boolean; run(): void };
+}
+
+export function createSections(port: SettingsPort, extra: SharedRows): Section[] {
+  const time = choiceRow('bell-settings-time', 'Час доби', TIMES, {
+    get: port.time.get,
+    set(value) {
+      port.time.set(value);
+      restart.sync();
+    },
+  });
+  const restart: Row = extra.restart
+    ? actionRow('bell-settings-restart', 'Почати місто з цим часом', extra.restart.run)
+    : { element: element('span', ''), sync: () => undefined };
+  restart.sync = () => void (restart.element.hidden = !extra.restart?.needed());
+  const help = createHelp();
+  return [
+    {
+      id: 'game',
+      title: 'Гра',
+      rows: [
+        time,
+        restart,
+        choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
+        switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
+        switchRow('bell-diag-speed', 'Спідометр', port.speed),
+        switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
+        ...(extra.game ?? []),
+      ],
+    },
+    {
+      id: 'graphics',
+      title: 'Графіка',
+      rows: [
+        choiceRow('bell-settings-quality', 'Якість', QUALITY, port.quality),
+        fullscreenRow(),
+        switchRow('bell-diag-fps', 'Кадри за секунду', port.fps),
+      ],
+    },
+    {
+      id: 'sound',
+      title: 'Звук',
+      available: () => extra.sound,
+      rows: [
+        switchRow('bell-settings-sound', 'Звук', port.sound),
+        sliderRow('bell-settings-volume', 'Гучність', PERCENT, port.volume),
+        switchRow('bell-settings-radio', 'Радіо в машині', port.radio),
+        sliderRow('bell-settings-radio-volume', 'Гучність радіо', PERCENT, port.radioVolume),
+        switchRow('bell-settings-station', 'Показувати назву станції', port.stationName),
+      ],
+    },
+    {
+      id: 'controls',
+      title: 'Керування',
+      rows: [
+        choiceRow('bell-settings-touch', 'Кнопки на екрані', TOUCH, port.touch),
+        sliderRow(
+          'bell-settings-mouse',
+          'Швидкість мишки',
+          { ...MOUSE_SPEED, format: value => `×${value.toFixed(1)}` },
+          port.mouseSpeed,
+        ),
+        switchRow('bell-settings-invert', 'Мишка: верх і низ навпаки', port.invertY),
+        ...(extra.controls ?? []),
+        help,
+      ],
+    },
+  ];
+}

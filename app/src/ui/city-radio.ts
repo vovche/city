@@ -1,27 +1,33 @@
 // Car-head-unit DOM controller for the Okhtyrka city online radio receiver.
 import type { CityRadio, RadioState } from '../audio/city-radio';
 import { CITY_RADIO_STATIONS } from '../audio/radio-stations';
+import { pushEscapeLayer } from './escape';
+import { mountHud, unmountHud } from './hud-regions';
+
+const PLAY_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>';
+const STOP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z"/></svg>';
 
 export interface CityRadioUiOptions {
   /** Called when the custom-URL text input gains or loses focus so game hotkeys pause while typing. */
   onInputFocusChange?: (focused: boolean) => void;
   /** True when the global game audio is muted in Settings. */
   isMasterMuted?: () => boolean;
-  /** Optional parent element for the toggle button (shared top-left toolbar). */
-  toggleParent?: HTMLElement;
+  /** The row of HUD buttons. */
+  toggleParent: HTMLElement;
+  onOpen?: () => void;
 }
 
 export interface CityRadioUi {
-  togglePanel(): void;
   close(): void;
-  isOpen(): boolean;
+  /** Without a car radio there are no buttons either. */
+  setVisible(visible: boolean): void;
   dispose(): void;
 }
 
-export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions = {}): CityRadioUi {
+export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions): CityRadioUi {
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.className = 'bell-radio__toggle';
+  toggle.className = 'bell-hud-button bell-radio bell-radio__toggle';
   toggle.title = 'Онлайн-радіо (R — увімк./вимк., [ / ] — перемкнути)';
   toggle.setAttribute('aria-label', 'Радіо');
   const toggleIcon = document.createElement('span');
@@ -31,13 +37,14 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
   const toggleDot = document.createElement('span');
   toggleDot.className = 'bell-radio__dot';
   toggleDot.setAttribute('aria-hidden', 'true');
-  const toggleText = document.createElement('span');
-  toggleText.className = 'bell-radio__toggle-label';
-  toggleText.textContent = 'Радіо';
-  toggle.append(toggleIcon, toggleDot, toggleText);
+  toggle.append(toggleIcon, toggleDot);
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.id = 'bell-radio-play';
+  play.className = 'bell-hud-button bell-radio bell-radio__play';
 
   const panel = document.createElement('section');
-  panel.className = 'bell-radio__panel';
+  panel.className = 'bell-hud-panel bell-radio bell-radio__panel';
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Онлайн-радіо');
 
@@ -158,8 +165,8 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
   hint.textContent = 'R — увімк./вимк. · [ / ] — перемкнути станцію';
 
   panel.append(top, display, transport, volRow, stationsList, customForm, hint);
-  (options.toggleParent ?? document.body).append(toggle);
-  document.body.append(panel);
+  options.toggleParent.append(toggle, play);
+  mountHud(panel, 'left', { order: 1 });
 
   const setInputFocused = (focused: boolean): void => {
     options.onInputFocusChange?.(focused);
@@ -168,7 +175,7 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
   customInput.addEventListener('focus', () => setInputFocused(true));
   customInput.addEventListener('blur', () => setInputFocused(false));
   customInput.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') event.stopPropagation();
+    event.stopPropagation();
   });
 
   customForm.addEventListener('submit', event => {
@@ -176,15 +183,20 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
     radio.playCustomUrl(customInput.value);
   });
 
+  let releaseEscape: (() => void) | null = null;
   const closePanel = (): void => {
     if (panel.hidden) return;
+    releaseEscape?.();
+    releaseEscape = null;
     if (document.activeElement === customInput) customInput.blur();
     panel.hidden = true;
     setInputFocused(false);
   };
 
   const openPanel = (): void => {
+    options.onOpen?.();
     panel.hidden = false;
+    releaseEscape = pushEscapeLayer(closePanel);
     render(radio.getState());
   };
 
@@ -197,7 +209,6 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
     toggle.dataset.status = state.status;
     display.dataset.status = state.status;
     const active = state.power || state.status === 'playing' || state.status === 'loading';
-    toggleText.textContent = active ? state.stationName : 'Радіо';
     toggle.title = active
       ? `${state.stationName} — радіо (R — увімк./вимк., [ / ] — перемкнути)`
       : 'Онлайн-радіо (R — увімк./вимк., [ / ] — перемкнути)';
@@ -218,6 +229,10 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
     }
 
     const powered = state.power && state.status !== 'error';
+    play.innerHTML = powered ? STOP_ICON : PLAY_ICON;
+    play.title = powered ? 'Вимкнути радіо (R)' : 'Увімкнути радіо (R)';
+    play.setAttribute('aria-label', powered ? 'Вимкнути радіо' : 'Увімкнути радіо');
+    play.dataset.playing = String(powered);
     powerBtn.textContent = powered ? '⏹ Вимкнути' : '▶ Увімкнути';
     powerBtn.classList.toggle('bell-radio__btn--active', powered);
 
@@ -241,29 +256,24 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions 
   prevBtn.addEventListener('click', () => radio.prevStation());
   nextBtn.addEventListener('click', () => radio.nextStation());
   powerBtn.addEventListener('click', () => radio.togglePower());
+  play.addEventListener('click', () => radio.togglePower());
   volInput.addEventListener('input', () => radio.setVolume(Number(volInput.value) / 100));
-
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !panel.hidden) {
-      event.preventDefault();
-      closePanel();
-    }
-  };
-  addEventListener('keydown', onKeyDown);
 
   render(radio.getState());
   const unsubscribe = radio.onChange(render);
 
   return {
-    togglePanel,
     close: closePanel,
-    isOpen: () => !panel.hidden,
+    setVisible(visible) {
+      toggle.hidden = play.hidden = !visible;
+      if (!visible) closePanel();
+    },
     dispose() {
       unsubscribe();
-      removeEventListener('keydown', onKeyDown);
-      setInputFocused(false);
+      closePanel();
       toggle.remove();
-      panel.remove();
+      play.remove();
+      unmountHud(panel);
     },
   };
 }

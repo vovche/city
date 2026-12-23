@@ -1,0 +1,273 @@
+/* The game's own HUD elements. Where they stand is decided by hud-regions.css. */
+.bell-chip {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font:
+    14px system-ui,
+    sans-serif;
+  text-align: center;
+  color: #1c2a22;
+  background: rgba(255, 255, 255, 0.85);
+}
+/* Keyboard hints are desktop chrome; the minimal HUD and the settings drop more of it. */
+body.bell--touch .bell-chip,
+body.bell--touch .bell-drive-map,
+body.bell--minimal .bell-chip,
+body.bell--minimal .bell-drive-map,
+body.bell--no-minimap .bell-drive-map {
+  display: none !important;
+}
+.bell-place {
+  box-sizing: border-box;
+  max-width: min(260px, 100%);
+  margin: 4px 0 0 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(18, 24, 16, 0.78);
+  color: #f1ede2;
+  font:
+    600 12px/1.25 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bell-drive-map {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(208px, 40dvh);
+}
+.bell-drive-map canvas {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: #1d271a;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+.bell-drive-map canvas.bell-drive-map__clickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.bell-drive-map canvas.bell-drive-map__clickable:hover {
+  border-color: #ffb02e;
+}
+.bell-drive-street {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font:
+    600 12px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: #f1ede2;
+  background: rgba(18, 24, 16, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bell-speed {
+  width: 112px;
+}
+.bell-speed[hidden],
+.bell-speed__alt[hidden] {
+  display: none;
+}
+.bell-speed__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+.bell-speed__track {
+  fill: none;
+  stroke: rgba(18, 24, 16, 0.62);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.bell-speed__progress {
+  fill: none;
+  stroke: #7fe0ff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s linear;
+}
+.bell-speed__value {
+  font:
+    700 26px system-ui,
+    sans-serif;
+  fill: #f5f8f5;
+}
+.bell-speed__label {
+  font:
+    600 9px system-ui,
+    sans-serif;
+  fill: #c9d7ce;
+  letter-spacing: 0.08em;
+}
+/* Flight height under the speedometer arc. */
+.bell-speed__alt {
+  margin-top: 2px;
+  text-align: center;
+  font:
+    600 12px system-ui,
+    sans-serif;
+  color: #f5f8f5;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+@media (max-height: 500px) {
+  .bell-speed {
+    width: 88px;
+  }
+}
+/* The touch buttons (touch-controls.ts): the thumb corner. */
+.bell-touch-pad {
+  display: none;
+  margin: 0 8px 8px 0;
+}
+body.bell--touch:not(.bell-editor, .bell--look) .bell-touch-pad {
+  display: block;
+}
+.bell-touch-arc {
+  display: grid;
+  grid-template:
+    '. sprint' 56px
+    '. camera' 56px
+    'side main' 56px / 56px 56px;
+  gap: 12px;
+}
+.bell-touch-fly {
+  display: flex;
+  gap: 12px;
+}
+/* First-flight touch hint: a tap closes it. */
+.bell-touch-fly-hint {
+  box-sizing: border-box;
+  max-width: min(520px, 100%);
+  max-height: 40dvh;
+  overflow-y: auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(11, 21, 16, 0.92);
+  color: #f5f8f5;
+  font:
+    600 14px/1.45 system-ui,
+    sans-serif;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body:not(.bell--touch) .bell-touch-fly-hint {
+  display: none !important;
+}
+@media (max-height: 500px) {
+  .bell-touch-fly-hint {
+    font-size: 13px;
+  }
+}
+/* Station name when the car radio starts (station-toast.ts). */
+.bell-toast {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 9px 18px;
+  border: 3px solid #111;
+  background: #fff;
+  color: #111;
+  font:
+    italic 900 clamp(15px, 2.2vw, 24px) / 1.1 'Arial Black',
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  box-shadow: 5px 5px 0 #ffb02e;
+  animation: bell-toast 0.25s ease-out;
+}
+.bell-toast[hidden] {
+  display: none;
+}
+@keyframes bell-toast {
+  from {
+    opacity: 0;
+    transform: skewX(-8deg) translateY(-12px);
+  }
+}
+/* Top-right buttons. */
+.bell-hud-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bell-hud-button {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(18, 28, 22, 0.72);
+  color: #f4f7f4;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+/* Map, radio, fullscreen, and the menu always in the corner. */
+.bell-hud-button.bell-radio {
+  order: 1;
+}
+.bell-hud-button--fullscreen {
+  order: 2;
+}
+#bell-settings-open {
+  order: 3;
+}
+.bell-hud-button[hidden] {
+  display: none;
+}
+.bell-hud-button:hover,
+.bell-hud-button:focus-visible {
+  border-color: #ffb02e;
+}
+.bell-hud-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.bell-hud-button--on {
+  background: #ffb02e;
+  color: #111;
+}
+@media (pointer: coarse) {
+  .bell-hud-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+body.bell--touch .bell-hud-button {
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 360px) {
+  .bell-hud-top {
+    gap: 2px;
+  }
+}

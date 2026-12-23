@@ -1,75 +1,18 @@
 // On-screen HUD: speed and height readouts, the fly-key line and the minimal/hidden switches.
-// Everything else lives behind the gear on the settings screen (settings.ts). DOM only; App feeds it.
+// Everything else lives in the dashboard. DOM only; App feeds it.
+import {
+  isMobileOrCoarse,
+  readMinimalPreference,
+  resolveMinimalSetting,
+  writeMinimalPreference,
+} from './minimal-setting';
+import { mountHud, unmountHud } from './hud-regions';
 import { createSpeedometer } from './speedometer';
 
 export type HudCameraMode = 'first' | 'third' | 'orbit';
-/** Every control, in the order shown on the help card in settings. */
-export const HOTKEYS: ReadonlyArray<readonly [string, string]> = [
-  ['W A S D / стрілки', 'рух; у машині — газ, гальмо й кермо'],
-  ['Shift', 'біг; у машині — нітро; у польоті — швидше'],
-  ['Пробіл', 'стрибок'],
-  ['Мишка (після кліку по грі)', 'огляд; Esc відпускає курсор'],
-  ['G', 'сісти в машину / вийти'],
-  ['Q / E', 'у польоті — вниз / вгору'],
-  ['V', 'камера: перша → третя особа → орбіта'],
-  ['M', 'карта міста'],
-  ['R, [ і ]', 'радіо та зміна станції'],
-  ['U', 'мінімальний інтерфейс / повний HUD'],
-  ['F11', 'повноекранний режим'],
-  ['H', 'сховати / показати весь інтерфейс'],
-  ['?', 'налаштування й ця підказка'],
-];
-
 /** One-line keyboard cheat for the free fly camera, shown on screen while flying on desktop. */
 export const FLY_KEYBOARD_HINT =
   'WASD — рух · Q/E — вниз/вгору · Shift — швидше · миша — огляд після кліку по грі';
-
-export const MINIMAL_KEY = 'bell-minimal';
-
-/** Resolves whether minimal HUD mode should be active. */
-export function resolveMinimalSetting(
-  urlParam: boolean | null,
-  stored: boolean | null,
-  isMobile: boolean,
-): boolean {
-  if (urlParam !== null) return urlParam;
-  if (stored !== null) return stored;
-  return isMobile;
-}
-
-export function readMinimalPreference(
-  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
-): boolean | null {
-  try {
-    const value = storage?.getItem(MINIMAL_KEY);
-    return value === null || value === undefined ? null : value === '1';
-  } catch {
-    return null;
-  }
-}
-
-export function writeMinimalPreference(
-  value: boolean,
-  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
-): void {
-  try {
-    storage?.setItem(MINIMAL_KEY, value ? '1' : '0');
-  } catch {
-    // Private mode: the choice just is not remembered.
-  }
-}
-
-export function isMobileOrCoarse(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return (
-      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ||
-      window.innerWidth <= 768
-    );
-  } catch {
-    return false;
-  }
-}
 
 /** A fine (mouse/trackpad-class) primary pointer: the device has a keyboard-class input path. */
 export function hasFinePointer(): boolean {
@@ -141,10 +84,11 @@ export function createHud(options: HudOptions): Hud {
   const speed = createSpeedometer(options.initialSpeedVisible ?? true);
 
   // Free-fly keys on desktop, shown only while the free camera owns the view.
-  const flyHintLine = element('div', 'bell-fly-hint', FLY_KEYBOARD_HINT);
+  const flyHintLine = element('div', 'bell-chip bell-fly-hint', FLY_KEYBOARD_HINT);
   flyHintLine.hidden = true;
   flyHintLine.setAttribute('role', 'status');
-  document.body.append(speed.element, flyHintLine);
+  mountHud(speed.element, 'bottom-right', { touch: 'left' });
+  mountHud(flyHintLine, 'bottom');
 
   const toggleMinimal = (force?: boolean): void => {
     minimal = force ?? !minimal;
@@ -198,8 +142,8 @@ export function createHud(options: HudOptions): Hud {
     dispose() {
       removeEventListener('keydown', keydown);
       document.body.classList.remove('bell--minimal', 'bell--hud-hidden');
-      speed.dispose();
-      flyHintLine.remove();
+      unmountHud(speed.element);
+      unmountHud(flyHintLine);
     },
   };
 }

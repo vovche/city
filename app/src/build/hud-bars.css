@@ -1,16 +1,18 @@
 /* Editor numbers and category shortcuts. */
-.bell-build-stats,
 .bell-build-bar,
 .bell-build-sub {
   left: 50%;
   transform: translateX(-50%);
+}
+.bell-build-stats,
+.bell-build-bar,
+.bell-build-sub {
   display: flex;
   align-items: center;
   max-width: calc(100vw - var(--left) - var(--right));
   white-space: nowrap;
 }
 .bell-build-stats {
-  top: calc(9px + env(safe-area-inset-top, 0px));
   padding: 8px 4px;
   font-weight: 550;
   font-size: 13px;
@@ -79,12 +81,6 @@
 .bell-build-cat[aria-pressed='true'] :is(svg, kbd) {
   color: inherit;
 }
-@media (max-width: 1050px) {
-  .bell-build-stats {
-    left: var(--left);
-    transform: none;
-  }
-}
 @media (max-width: 900px) {
   .bell-build-bar {
     gap: 1px;
@@ -131,17 +127,8 @@
   .bell-build-stats {
     font-size: 11px;
   }
-  .bell-editor .bell-hud-top {
-    gap: 2px;
-  }
 }
 @media (max-width: 360px) {
-  .bell-editor .bell-hud-top > button {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
-  }
   .bell-build-bar .bell-build-cat {
     font-size: 8.5px;
   }

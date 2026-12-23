@@ -8,7 +8,9 @@ import type { EditHudHandlers, EditHudModel } from './hud-types';
 import { button, el } from './hud-widgets';
 
 export interface BuildShell {
-  /** Nodes to put on the page: ribbon, sub-panel, bar. */
+  /** The numbers for the top row. */
+  ribbon: HTMLElement;
+  /** Nodes to put on the page: sub-panel, bar. */
   nodes: HTMLElement[];
   render(model: EditHudModel): void;
 }
@@ -76,7 +78,8 @@ export function createBuildShell(handlers: EditHudHandlers): BuildShell {
 
   let lastStats = '';
   return {
-    nodes: [ribbon, sub, bar],
+    ribbon,
+    nodes: [sub, bar],
     render(model) {
       for (const [id, node] of categoryButtons)
         node.setAttribute('aria-pressed', id === model.category ? 'true' : 'false');

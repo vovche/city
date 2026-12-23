@@ -2,6 +2,8 @@ import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import { type CameraPose, clampPitch, forwardFromYawPitch, rightFromYaw } from './pose';
+import { scaleMouse } from '../input/mouse-look';
+import { lockPointer } from '../input/pointer-lock';
 import { type FlyMoveInput, flyTouchSpeedMps } from './fly-touch';
 
 const FOV_RAD = (70 * Math.PI) / 180;
@@ -87,10 +89,11 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
   const onKeyUp = (e: KeyboardEvent): void => void keys.delete(e.code);
   const onBlur = (): void => keys.clear();
   const onMouseMove = (e: MouseEvent): void => {
-    if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, MOUSE_RAD_PER_PX);
+    if (document.pointerLockElement === canvas)
+      look(...scaleMouse(e.movementX, e.movementY), MOUSE_RAD_PER_PX);
   };
   const onClick = (): void => {
-    if (!('ontouchstart' in window)) void canvas.requestPointerLock?.();
+    if (!('ontouchstart' in window)) lockPointer(canvas);
   };
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);

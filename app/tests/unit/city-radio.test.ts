@@ -8,6 +8,7 @@ import {
   type RadioAudioElement,
 } from '../../src/audio/city-radio';
 import { CITY_RADIO_STATIONS, parseCustomRadioUrl } from '../../src/audio/radio-stations';
+import { CAR_RADIO_STORAGE_KEY, createCarRadioMemory } from '../../src/audio/radio-store';
 import type { StorageLike } from '../../src/audio/settings';
 
 function memoryStorage(): StorageLike & { store: Map<string, string> } {
@@ -286,5 +287,51 @@ describe('createCityRadio', () => {
     expect(radio.getState().power).toBe(true);
     expect(radio.getState().status).toBe('loading');
     radio.dispose();
+  });
+
+  test('leaving the car is silent but forgets nothing; the next car brings its own choice', () => {
+    const storage = memoryStorage();
+    const audioSpy = fakeAudioFactory();
+    const radio = createCityRadio({ storage, createAudio: audioSpy.createAudio });
+    radio.tuneIn(null);
+    const el = audioSpy.created[0]!;
+    el.emit('playing');
+    expect(radio.getState()).toMatchObject({
+      on: true,
+      stationId: 'radio-roks',
+      status: 'playing',
+    });
+    radio.selectStation('kiss-fm');
+    radio.suspend();
+    expect(radio.getState()).toMatchObject({ on: true, stationId: 'kiss-fm', status: 'off' });
+    expect(el.src).toBe('');
+
+    radio.tuneIn({ on: false, stationId: 'hit-fm' });
+    expect(radio.getState()).toMatchObject({ on: false, stationId: 'hit-fm', status: 'off' });
+    radio.selectStation('lux-fm');
+    expect(radio.getState()).toMatchObject({ on: true, stationId: 'lux-fm', power: true });
+    radio.tuneIn({ on: true, stationId: 'gone' });
+    expect(radio.getState().stationId).toBe('radio-roks');
+    radio.dispose();
+  });
+});
+
+describe('car radio memory', () => {
+  test('every car keeps its own choice between visits', () => {
+    const storage = memoryStorage();
+    const memory = createCarRadioMemory(storage);
+    expect(memory.empty).toBe(true);
+    memory.set('start', { on: false, stationId: 'hit-fm' });
+    memory.set('parked:10,20', { on: true, stationId: 'kiss-fm' });
+    const later = createCarRadioMemory(storage);
+    expect(later.get('start')).toEqual({ on: false, stationId: 'hit-fm' });
+    expect(later.get('parked:10,20')).toEqual({ on: true, stationId: 'kiss-fm' });
+    expect(later.get('other')).toBeNull();
+  });
+
+  test('broken storage is an empty memory', () => {
+    const storage = memoryStorage();
+    storage.setItem(CAR_RADIO_STORAGE_KEY, '{"a":{"on":1},"b":null,"c":{"on":true}}');
+    expect(createCarRadioMemory(storage).empty).toBe(true);
   });
 });

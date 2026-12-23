@@ -27,7 +27,10 @@ import { QUALITY_SETTINGS, resolveDefaultQuality } from '../../src/render/qualit
 import { isFullscreenSupported } from '../../src/ui/fullscreen';
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const uiCss = readFileSync(resolve(ROOT, 'src/ui/ui.css'), 'utf8');
+const css = (name: string): string => readFileSync(resolve(ROOT, `src/ui/${name}.css`), 'utf8');
+const uiCss = css('ui');
+const regionsCss = css('hud-regions');
+const partsCss = css('hud-parts');
 const indexHtml = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
 
 /** First declaration block for a selector, without the selector itself. */
@@ -194,65 +197,37 @@ describe('fullscreen support detection', () => {
 });
 
 describe('CSS contract: safe areas, targets, viewport units', () => {
-  test('the fly hint keeps its portrait lift and pins under the chrome in landscape', () => {
-    const hint = block(uiCss, '.bell-touch-fly-hint');
-    expect(hint).toContain('bottom: calc(272px + env(safe-area-inset-bottom');
-    expect(hint).toContain('env(safe-area-inset-left');
-    expect(hint).toContain('env(safe-area-inset-right');
-    expect(hint).toContain('100dvh');
-    const landscape = /@media \(max-height: 500px\) \{\s*\.bell-touch-fly-hint \{([^}]*)\}/.exec(
-      uiCss,
-    );
-    if (!landscape) throw new Error('no short-height fly-hint rule');
-    expect(landscape[1]).toContain('top: calc(64px + env(safe-area-inset-top');
-    expect(landscape[1]).toContain('bottom: auto');
+  test('the HUD root keeps every region out of the notch and the home indicator', () => {
+    const root = block(regionsCss, '.bell-hud');
+    for (const side of ['top', 'right', 'bottom', 'left'])
+      expect(root).toContain(`env(safe-area-inset-${side}`);
   });
 
-  test('flight surroundings sit inside the notch and home-indicator insets', () => {
-    expect(block(uiCss, '.bell-speed')).toContain('env(safe-area-inset-right');
-    expect(block(uiCss, '.bell-speed')).toContain('env(safe-area-inset-bottom');
-    expect(block(uiCss, '.bell-fly-hint')).toContain('env(safe-area-inset-bottom');
-    expect(block(uiCss, '.bell-settings-open')).toContain('env(safe-area-inset-top');
-    expect(block(uiCss, '.bell-settings-open')).toContain('env(safe-area-inset-right');
-    expect(block(uiCss, '.bell-coords__toggle')).toContain('env(safe-area-inset-top');
-    expect(block(uiCss, '.bell-coords__toggle')).toContain('env(safe-area-inset-left');
+  test('mounted HUD elements never position themselves', () => {
+    for (const selector of ['.bell-speed', '.bell-place', '.bell-drive-map', '.bell-touch-pad'])
+      expect(block(partsCss, selector)).not.toContain('position:');
+    for (const selector of ['.bell-coords__panel', '.bell-radio__panel', '.bell-diag'])
+      expect(block(uiCss, selector)).not.toContain('position:');
   });
 
-  test('gear, coordinates toggle and its close are at least 44 px targets', () => {
-    const gear = block(uiCss, '.bell-settings-open');
-    expect(gear).toContain('width: 44px');
-    expect(gear).toContain('height: 44px');
-    expect(block(uiCss, '.bell-coords__toggle')).toContain('min-height: 44px');
-    expect(block(uiCss, '.bell-coords__toggle')).toContain('min-width: 44px');
+  test('touch targets are at least 44 px', () => {
+    const button = block(partsCss, 'body.bell--touch .bell-hud-button');
+    expect(button).toContain('width: 44px');
+    expect(button).toContain('height: 44px');
     expect(block(uiCss, '.bell-coords__close')).toContain('width: 44px');
-    expect(block(uiCss, '.bell-coords__close')).toContain('height: 44px');
-    expect(block(uiCss, '.bell-settings__close')).toContain('width: 44px');
+    expect(block(uiCss, '.bell-radio__close')).toContain('width: 44px');
+    expect(block(css('city-button'), '.city-button')).toContain('min-height: 44px');
   });
 
-  test('shell is stable-height with overscroll locked; panels use dvh', () => {
+  test('the shell is stable-height with overscroll locked', () => {
     expect(indexHtml).toContain('overscroll-behavior: none');
     expect(indexHtml).toContain('height: 100svh');
     expect(indexHtml).not.toContain('height: 100dvh');
-    expect(block(uiCss, '.bell-coords__panel')).toContain('100dvh');
-    expect(block(uiCss, '.bell-settings__sheet')).toContain('100dvh');
   });
 
-  test('walking pad and fly cluster are inset-aware in touch-controls', () => {
+  test('the pad has no live blur and no long-press callout', () => {
     const controls = readFileSync(resolve(ROOT, 'src/ui/touch-controls.ts'), 'utf8');
-    expect(controls).toContain('env(safe-area-inset-right');
-    expect(controls).toContain('env(safe-area-inset-bottom');
     expect(controls).not.toContain('backdropFilter');
     expect(controls).toContain("'-webkit-touch-callout'");
-  });
-
-  test('touch speed readout moves clear of the lower controls and the minimap', () => {
-    const rule = block(uiCss, 'body.bell--touch .bell-speed');
-    expect(rule).toContain('top: calc(64px + env(safe-area-inset-top');
-    expect(rule).toContain('left: calc(10px + env(safe-area-inset-left');
-    expect(rule).toContain('right: auto');
-    expect(rule).toContain('bottom: auto');
-    const controls = readFileSync(resolve(ROOT, 'src/ui/touch-controls.ts'), 'utf8');
-    expect(controls).toContain("classList.toggle('bell--touch'");
-    expect(controls).toContain("classList.remove('bell--touch')");
   });
 });

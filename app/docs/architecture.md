@@ -33,10 +33,25 @@ Driving fast postpones detail; it comes back after braking.
 the camera; in a car the steering axes never depend on it. Touch: the left zone moves, the right one looks;
 touches closer than 24 px to the screen edge are left to the system. Phones start with low quality.
 
+## HUD and Escape
+
+- `ui/hud-regions.ts` owns the screen: named regions (`top-left` … `bottom-right`) stack their elements by
+  `order` and reflow, so nothing covers anything. `touch` moves an element to another region while the thumb
+  buttons are shown; the editor docks the `left` region into its tool panel. `tests/browser/hud-layout.test.ts`
+  compares the rectangles in every mode on three screens.
+- `ui/escape.ts` has the only Escape listener: the top open layer closes, then the editor cancels its tool,
+  then the dashboard opens. The browser swallows the Escape that frees the mouse, so `input/pointer-lock.ts`
+  opens the dashboard when the lock is lost without the game asking.
+- `ui/dashboard/` is one component for the start screen and the game. It talks to `SettingsPort`; the choices
+  live in `ui/preferences.ts` (`bell.preferences`). An explicit query parameter wins over a saved choice.
+
 ## Sound
 
 `audio/engine.ts` creates the `AudioContext` on the first gesture and limits the number of voices. Everything
 is synthesised except the radio streams. Volume and mute live in `localStorage`.
+
+`app/car-radio.ts` plays the radio only in a car. Each car remembers its station and whether it was on
+(`audio/radio-store.ts`, `bell-car-radio-v1`); the car the player starts in has the key `start`.
 
 ## `window.__bell`
 

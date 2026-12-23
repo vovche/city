@@ -12,6 +12,7 @@ import {
   type CityCollision,
   type NearProbe,
 } from './city-collision';
+import { mountHud, unmountHud } from '../ui/hud-regions';
 import { SURFACE_CLEARANCE_M } from './car-ground';
 import type { SurfaceHeightSource } from './surface-index';
 
@@ -336,10 +337,10 @@ export function createDriveMode(
   const hint = showHud ? document.createElement('div') : null;
   if (hint) {
     hint.id = 'bell-drive-hint';
-    hint.className = 'bell-chip bell-chip--bottom-center';
+    hint.className = 'bell-chip';
     hint.textContent = 'W/S — газ і гальма · A/D — кермо · Shift — прискорення · G — вийти';
     hint.style.display = 'none';
-    document.body.append(hint);
+    mountHud(hint, 'bottom');
   }
 
   let camX = 0;
@@ -450,7 +451,7 @@ export function createDriveMode(
     },
     dispose() {
       hud?.dispose();
-      hint?.remove();
+      if (hint) unmountHud(hint);
     },
   };
 }

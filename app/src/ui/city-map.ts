@@ -7,6 +7,8 @@ import {
   type CityPlace,
   type CityPlaceFilter,
 } from '../drive/city-places';
+import { releasePointer } from '../input/pointer-lock';
+import { pushEscapeLayer } from './escape';
 
 export interface CityMapPose {
   x: number;
@@ -111,7 +113,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.id = 'bell-map-toggle';
-  toggle.className = 'bell-map__toggle';
+  toggle.className = 'bell-hud-button bell-map__toggle';
   toggle.title = 'Карта міста та населених пунктів (M)';
   toggle.setAttribute('aria-label', 'Карта');
   toggle.setAttribute('aria-expanded', 'false');
@@ -119,10 +121,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   toggleIcon.className = 'bell-map__toggle-icon';
   toggleIcon.setAttribute('aria-hidden', 'true');
   toggleIcon.textContent = '🗺';
-  const toggleLabel = document.createElement('span');
-  toggleLabel.className = 'bell-map__toggle-label';
-  toggleLabel.textContent = 'Карта';
-  toggle.append(toggleIcon, toggleLabel);
+  toggle.append(toggleIcon);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'bell-map__backdrop';
@@ -808,13 +807,13 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   );
 
   // --- UI controls wiring ---------------------------------------------------
+  let releaseEscape: (() => void) | null = null;
   const open = (): void => {
     if (!backdrop.hidden) return;
     backdrop.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
-    if (typeof document !== 'undefined' && document.pointerLockElement) {
-      document.exitPointerLock?.();
-    }
+    releasePointer();
+    releaseEscape = pushEscapeLayer(close, true);
     ensureImageLoaded();
     options.onOpenChange?.(true);
     requestAnimationFrame(() => drawCanvas(true));
@@ -822,6 +821,8 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
 
   const close = (): void => {
     if (backdrop.hidden) return;
+    releaseEscape?.();
+    releaseEscape = null;
     if (document.activeElement === searchInput) searchInput.blur();
     backdrop.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
@@ -896,7 +897,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     renderList();
   });
   searchInput.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') event.stopPropagation();
+    event.stopPropagation();
     if (event.key === 'Enter' && filteredPlaces.length > 0) {
       event.preventDefault();
       if (selectedPlace && filteredPlaces.some(p => p.id === selectedPlace?.id)) {
@@ -913,14 +914,6 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     renderList();
     searchInput.focus();
   });
-
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !backdrop.hidden) {
-      event.preventDefault();
-      close();
-    }
-  };
-  addEventListener('keydown', onKeyDown);
 
   let observer: ResizeObserver | null = null;
   if (typeof ResizeObserver === 'function') {
@@ -943,7 +936,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     dispose() {
       disposed = true;
       observer?.disconnect();
-      removeEventListener('keydown', onKeyDown);
+      releaseEscape?.();
       setInputFocused(false);
       toggle.remove();
       backdrop.remove();

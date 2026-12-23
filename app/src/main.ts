@@ -8,7 +8,11 @@ if (isStartPage(location.pathname)) {
 } else {
   const canvas = document.getElementById('scene');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('canvas #scene is missing');
-  await import('./ui/ui.css');
+  await Promise.all([
+    import('./ui/ui.css'),
+    import('./ui/hud-regions.css'),
+    import('./ui/hud-parts.css'),
+  ]);
   const { startApp } = await import('./app/app');
   void startApp(canvas);
 }

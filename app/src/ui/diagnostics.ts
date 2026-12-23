@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { BellStats } from '../debug/bell-debug';
 import type { ShaderErrorEntry } from '../render/shader-guard';
 import { anyDiagEnabled, type DiagSettings } from './diag-settings';
+import { mountHud, unmountHud } from './hud-regions';
 import { DiagChart } from './diag-chart';
 
 const DOM_UPDATE_MS = 500;
@@ -51,7 +52,7 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
   const frameTimes: { t: number; ms: number }[] = [];
   let lastFrameMs = 0;
 
-  const root = element('aside', 'bell-diag');
+  const root = element('aside', 'bell-hud-panel bell-diag');
   root.id = 'bell-diag';
   root.setAttribute('aria-label', 'Діагностика');
   root.hidden = true;
@@ -90,7 +91,7 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
   const shaderLines: HTMLElement[] = [];
 
   root.append(fpsRow, engineRow, extended, chartCanvas, shaderTitle, shaderList);
-  document.body.append(root);
+  mountHud(root, 'left', { order: 5 });
 
   const engineLabel = (): string => {
     const isGpu = (engine as unknown as { isWebGPU?: boolean }).isWebGPU === true;
@@ -243,7 +244,7 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
     dispose(): void {
       if (timer !== null) clearInterval(timer);
       timer = null;
-      root.remove();
+      unmountHud(root);
     },
   };
 }

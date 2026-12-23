@@ -31,7 +31,7 @@ import type { CarKind } from '../traffic/car-model';
 import type { CityTraffic } from '../traffic/traffic';
 import type { Diagnostics } from '../ui/diagnostics';
 import type { Hud } from '../ui/hud';
-import type { Settings } from '../ui/settings';
+import type { Dashboard } from '../ui/dashboard/dashboard';
 import type { TouchControls } from '../ui/touch-controls';
 import type { CityImpacts } from './city-impacts';
 import type { CityStreamer } from './city-streamer';
@@ -50,7 +50,12 @@ export interface DrivenCar {
   model?: string;
   mesh: Mesh;
   source: 'free' | 'runtime' | 'parked' | 'traffic';
+  /** Tells this very car from the others, also on the next visit: its radio is remembered. */
+  key: string;
 }
+
+/** The car the drive page starts in. */
+export const START_CAR_KEY = 'start';
 
 export interface LayerControls {
   get(): LayerState;
@@ -73,7 +78,7 @@ export class Session {
   hud!: Hud;
   /** Top-right button row of the HUD. */
   hudTop!: HTMLElement;
-  settings!: Settings;
+  settings!: Dashboard;
   quality!: QualityControl;
   audio!: AudioEngine;
   layerControls!: LayerControls;

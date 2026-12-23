@@ -82,9 +82,9 @@ function layoutProblems(page: Page, selectors: string[]): Promise<string[]> {
 
 const START_PARTS = [
   '.start__title',
-  '[data-mode=drive]',
-  '[data-mode=fly]',
-  '[data-mode=build]',
+  '.start__menu [data-mode=drive]',
+  '.start__menu [data-mode=fly]',
+  '.start__menu [data-mode=build]',
   '#start-settings',
 ];
 
@@ -115,12 +115,17 @@ for (const [name, width, height, touch] of [
     // The menu itself downloads neither the map nor the engine.
     expect(requests.filter(url => url.includes('/okhtyrka/'))).toEqual([]);
     await page.locator('#start-settings').click();
-    await page.locator('.start__dialog').waitFor();
+    await page.locator('#bell-dashboard').waitFor();
     await shot(page, `start-${name}-settings`);
-    await page.locator('.start__dialog select').selectOption('high');
-    expect(await page.locator('[data-mode=fly]').getAttribute('href')).toBe('/fly?quality=high');
-    await page.locator('.start__dialog select').selectOption('');
-    expect(await page.locator('[data-mode=fly]').getAttribute('href')).toBe('/fly');
+    // A choice is saved for every mode and replaces the one in the address.
+    const fly = page.locator('.start__menu [data-mode=fly]');
+    expect(await fly.getAttribute('href')).toBe('/fly?quality=low');
+    await page.locator('#bell-tab-graphics').click();
+    await page.locator('#bell-settings-quality [data-value=high]').click();
+    expect(await fly.getAttribute('href')).toBe('/fly');
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('bell.preferences')!).quality),
+    ).toBe('high');
     expect(failures).toEqual([]);
     await page.close();
   });
@@ -143,11 +148,11 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   await keyboard.waitForURL('**/fly', { waitUntil: 'commit' });
   await keyboard.close();
   const mouse = await open(false);
-  await mouse.locator('[data-mode=build]').click({ noWaitAfter: true });
+  await mouse.locator('.start__menu [data-mode=build]').click({ noWaitAfter: true });
   await mouse.waitForURL('**/build', { waitUntil: 'commit' });
   await mouse.close();
   const touch = await open(true);
-  await touch.locator('[data-mode=drive]').tap({ noWaitAfter: true });
+  await touch.locator('.start__menu [data-mode=drive]').tap({ noWaitAfter: true });
   await touch.waitForURL('**/drive', { waitUntil: 'commit' });
   await touch.close();
 });
@@ -252,18 +257,6 @@ test('orbit camera: the mouse turns the view only, walking follows the view', as
     const moved = await pose();
     expect(Math.cos(moved.player.yaw - looked.camera.yaw)).toBeGreaterThan(0.99);
   });
-});
-
-test('phone portrait: the flight controls and the top buttons keep apart', async () => {
-  await inMode(
-    { mode: 'fly', query: 'quality=low&touch=1&radius=60', width: 390, height: 844, touch: true },
-    async page => {
-      await shot(page, 'fly-portrait');
-      expect(
-        await layoutProblems(page, ['#bell-settings-open', '#bell-fullscreen', '.bell-speed']),
-      ).toEqual([]);
-    },
-  );
 });
 
 test('a failed load says so in plain words and «Повторити» really retries', async () => {

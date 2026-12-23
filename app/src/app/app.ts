@@ -19,6 +19,7 @@ import { createLocate } from '../ui/diag-locate';
 import { loadDiagSettings, saveDiagSettings } from '../ui/diag-settings';
 import { LOAD_FAILED_TEXT } from '../ui/load-progress';
 import { createOverlay } from '../ui/overlay';
+import { loadPreferences } from '../ui/preferences';
 import { installControls } from './controls';
 import { installDebugApi } from './debug-api';
 import { createFrame, type Frame } from './frame';
@@ -65,11 +66,11 @@ function deferred(): Deferred {
 }
 
 export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
-  const params = parseParams(location.search, location.pathname);
+  const storage = browserStorage();
+  const params = parseParams(location.search, location.pathname, loadPreferences(storage));
   const s = new Session(canvas, params);
   captureErrors(s.errors);
   addEventListener('pagehide', () => s.dispose());
-  const storage = browserStorage();
   let diag = loadDiagSettings(storage, location.search, params.frozen);
   const overlay = createOverlay();
 
@@ -114,9 +115,9 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   const initialQuality = resolveDefaultQuality(params.quality, hasCoarsePointer());
   const layers = createLayerControls(s, storage, location.search);
   s.layerControls = layers.controls;
-  const { driving, panels } = installControls(s, {
+  const { driving, panels, carRadio } = installControls(s, {
     storage,
-    getQuality: () => s.quality?.get() ?? initialQuality,
+    coarsePointer: hasCoarsePointer(),
     layersReady: () => s.layers !== null,
     getDiag: () => diag,
     setDiag: (key, value) => {
@@ -216,7 +217,10 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       panels,
       initialLayers: layers.initial,
       renderOnce: () => frame.renderOnce(),
-      onReady: ready.resolve,
+      onReady() {
+        carRadio.begin();
+        ready.resolve();
+      },
       onComplete: worldComplete.resolve,
     });
   } catch (error) {

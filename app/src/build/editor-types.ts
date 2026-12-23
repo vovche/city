@@ -36,6 +36,8 @@ export interface BuildMode {
   position(): { x: number; z: number };
   update(dt: number): void;
   dispose(): void;
+  /** True while Escape has something to cancel here: a window, a draft, a selection, a tour. */
+  usesEscape(): boolean;
   /** Read/drive hooks for `__bell.build`; a closed editor answers with empty values. */
   api: BuildApi;
 }

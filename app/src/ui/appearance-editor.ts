@@ -18,6 +18,8 @@ import {
   type AppearanceIndices,
 } from '../render/avatars/appearance';
 import { buildHumanoid, type Humanoid } from '../render/avatars/avatar';
+import { pushEscapeLayer } from './escape';
+import { mountHud, unmountHud } from './hud-regions';
 
 export interface AppearanceEditor {
   readonly element: HTMLElement;
@@ -72,10 +74,11 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
   let current = normalizeAppearance(callbacks.initial);
   let opened = false;
   let disposed = false;
+  let releaseEscape: (() => void) | null = null;
 
   const panel = document.createElement('div');
   panel.id = 'bell-appearance';
-  panel.className = 'bell-appearance';
+  panel.className = 'bell-hud-panel bell-appearance';
   panel.hidden = true;
 
   const title = document.createElement('h2');
@@ -91,7 +94,7 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
 
   const controls = document.createElement('div');
   panel.append(controls);
-  document.body.append(panel);
+  mountHud(panel, 'right', { order: -1 });
 
   // Live preview: a small scene of its own, created on first open so the page
   // keeps a single canvas (and a single Engine) until the editor is used.
@@ -124,11 +127,10 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
     const camera = new UniversalCamera('editor-camera', new Vector3(0, 1.1, -2.4), scene);
     camera.setTarget(new Vector3(0, 0.85, 0));
     repaintPreview();
-    owned.runRenderLoop(() => {
-      if (!opened) return;
-      if (previewBody) previewBody.root.rotation.y += owned.getDeltaTime() / 1600;
-      scene.render();
-    });
+  };
+  const renderPreview = (): void => {
+    if (previewBody) previewBody.root.rotation.y += engine!.getDeltaTime() / 1600;
+    previewScene?.render();
   };
 
   const emit = (): void => {
@@ -255,20 +257,13 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
   refresh();
 
   /**
-   * Keyboard owner while the panel is open. Escape closes this panel only; a focused field keeps
-   * its own Escape (the chat box closes itself), and every game key is swallowed before the game
-   * listeners see it.
+   * Keyboard owner while the panel is open: every game key is swallowed before the game
+   * listeners see it. Escape is escape.ts business.
    */
   const keydown = (event: KeyboardEvent): void => {
     if (!opened || isFieldTarget(event.target)) return;
     // Browser shortcuts (reload, devtools, tab switching) stay the browser's.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      editor.close();
-      return;
-    }
     if (!GAME_KEY_CODES.has(event.code)) return;
     event.stopPropagation();
     // Space/Enter on a focused editor button stays the browser's button activation.
@@ -286,6 +281,9 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
       // also act on a key that belongs to the editor.
       addEventListener('keydown', keydown, true);
       panel.hidden = false;
+      document.body.classList.add('bell--look');
+      releaseEscape = pushEscapeLayer(editor.close);
+      engine!.runRenderLoop(renderPreview);
       callbacks.onOpen?.();
     },
     close() {
@@ -293,6 +291,11 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
       opened = false;
       removeEventListener('keydown', keydown, true);
       panel.hidden = true;
+      document.body.classList.remove('bell--look');
+      releaseEscape?.();
+      releaseEscape = null;
+      // A second WebGL loop is costly on a weak device: it runs only while the panel is open.
+      engine?.stopRenderLoop();
       if (wasOpen) callbacks.onClose?.();
     },
     toggle() {
@@ -305,16 +308,15 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
       if (engine) repaintPreview();
     },
     dispose() {
+      editor.close();
       disposed = true;
-      opened = false;
-      removeEventListener('keydown', keydown, true);
       previewBody?.dispose();
       previewBody = null;
       previewScene?.dispose();
       previewScene = null;
       engine?.dispose();
       engine = null;
-      panel.remove();
+      unmountHud(panel);
     },
   };
   return editor;

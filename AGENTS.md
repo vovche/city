@@ -24,7 +24,7 @@ The built map (about 0.9 GB with the art library) is not in git: `map.lock.json`
 | Look: materials, light, sky, LOD                       | `app/src/render`                                                  | `check` + a screenshot (`bun run --cwd app shots`), look     |
 | Map editor                                             | `app/src/build` ([city-builder.md](app/docs/city-builder.md))     | `check` + `bun test ./tests/browser/city-builder.test.ts`    |
 | Start screen, loading screen                           | `app/src/start`, `app/src/ui/overlay.ts`                          | `check` + `bun test ./tests/browser/modes.test.ts`           |
-| Settings, HUD                                          | `app/src/ui`                                                      | `check` + a screenshot                                       |
+| Settings, Escape dashboard, HUD                        | `app/src/ui/dashboard`, `app/src/ui/hud-regions.ts`               | `check` + `bun test ./tests/browser/hud-layout.test.ts`      |
 | Addresses, headers, release                            | `deploy/`, `app/vite.config.ts`                                   | `bun run deploy --dry-run`                                   |
 
 Browser tests run in `app/`.

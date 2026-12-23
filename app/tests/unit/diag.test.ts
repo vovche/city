@@ -9,7 +9,7 @@ import {
   saveDiagSettings,
 } from '../../src/ui/diag-settings';
 import { createStreetLocator } from '../../src/drive/street-locator';
-import { HOTKEYS } from '../../src/ui/hud';
+import { HOTKEYS } from '../../src/ui/hotkeys';
 
 function memoryStorage() {
   const store = new Map<string, string>();

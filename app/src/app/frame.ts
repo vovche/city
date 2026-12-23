@@ -83,7 +83,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.pitch = look.pitch;
       s.playerCamera.update(s.previous, s.current, alpha, look.pitch, look.yaw);
     } else if (!s.walk && s.editor) s.editor.update(dt);
-    else if (!s.walk) s.free.update(dt);
+    else if (!s.walk && !s.keyboardOwned()) s.free.update(dt);
   };
 
   const updatePedestrians = (dt: number, { moving, stoppedCar }: PedestrianTraffic): void => {

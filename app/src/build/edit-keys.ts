@@ -2,6 +2,7 @@
 // rotate, nudge. While the editor is open it owns these keys: walking and flying never see them.
 import type { Editor } from './editor';
 import { categoryForKey } from './categories';
+import { modalOpen } from '../ui/escape';
 import type { Gestures } from './edit-gestures';
 
 export const EDIT_KEYS = new Set([
@@ -49,7 +50,8 @@ export interface KeyHandlers {
 
 export function createKeyHandlers(editor: Editor, g: Gestures, keys: Set<string>): KeyHandlers {
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (isTyping(e.target) || !EDIT_KEYS.has(e.code)) return;
+    // The dashboard and the city map own the keyboard while they cover the editor.
+    if (modalOpen() || isTyping(e.target) || !EDIT_KEYS.has(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;

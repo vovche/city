@@ -1,4 +1,6 @@
 import { googleMapsUrl, latLonToLocal, localToLatLon, parseCoordinates } from '../app/geo';
+import { pushEscapeLayer } from './escape';
+import { mountHud, unmountHud } from './hud-regions';
 
 export interface CoordinatesPose {
   x: number;
@@ -19,30 +21,14 @@ export interface CoordinatesOverlay {
 export interface CoordinatesOptions {
   getPose(): CoordinatesPose | null;
   onApply(pose: CoordinatesPose): void;
-  toggleParent?: HTMLElement;
-  /** City mode opens the panel from settings instead of a HUD button. */
-  hideToggle?: boolean;
+  onOpen?: () => void;
   onInputFocusChange?: (focused: boolean) => void;
 }
 
 /** Small "copy my coordinates" panel, Google Maps compatible (WGS84). */
 export function createCoordinates(options: CoordinatesOptions): CoordinatesOverlay {
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'bell-coords__toggle';
-  const toggleIcon = document.createElement('span');
-  toggleIcon.className = 'bell-coords__icon';
-  toggleIcon.setAttribute('aria-hidden', 'true');
-  toggleIcon.textContent = '⌖';
-  const toggleLabel = document.createElement('span');
-  toggleLabel.className = 'bell-coords__label';
-  toggleLabel.textContent = ' Координати';
-  toggle.append(toggleIcon, toggleLabel);
-  toggle.setAttribute('aria-label', 'Координати');
-  toggle.title = 'Скопіювати координати або перейти за вставленими';
-
   const panel = document.createElement('section');
-  panel.className = 'bell-coords__panel';
+  panel.className = 'bell-hud-panel bell-coords__panel';
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Координати');
 
@@ -101,10 +87,7 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
   body.className = 'bell-coords__body';
   body.append(current, link, copyText, paste, actions, status);
   panel.append(top, body);
-  if (!options.hideToggle) {
-    (options.toggleParent ?? document.body).append(toggle);
-  }
-  document.body.append(panel);
+  mountHud(panel, 'left', { order: 2 });
 
   const setInputFocused = (focused: boolean): void => {
     options.onInputFocusChange?.(focused);
@@ -112,7 +95,7 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
   paste.addEventListener('focus', () => setInputFocused(true));
   paste.addEventListener('blur', () => setInputFocused(false));
   paste.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') event.stopPropagation();
+    event.stopPropagation();
   });
 
   let copyValue = '';
@@ -140,27 +123,25 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
     if (!panel.hidden) refresh();
   };
 
+  let releaseEscape: (() => void) | null = null;
   const open = (): void => {
+    if (!panel.hidden) return;
+    options.onOpen?.();
     panel.hidden = false;
+    releaseEscape = pushEscapeLayer(hide);
     refresh();
     paste.focus();
   };
   const hide = (): void => {
+    releaseEscape?.();
+    releaseEscape = null;
     if (document.activeElement === paste) paste.blur();
     panel.hidden = true;
     status.textContent = '';
     setInputFocused(false);
   };
 
-  toggle.addEventListener('click', () => (panel.hidden ? open() : hide()));
   close.addEventListener('click', hide);
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !panel.hidden) {
-      event.preventDefault();
-      hide();
-    }
-  };
-  addEventListener('keydown', onKeyDown);
 
   copy.addEventListener('click', async () => {
     if (!refresh()) return;
@@ -198,10 +179,8 @@ export function createCoordinates(options: CoordinatesOptions): CoordinatesOverl
     open,
     close: hide,
     dispose() {
-      removeEventListener('keydown', onKeyDown);
-      setInputFocused(false);
-      toggle.remove();
-      panel.remove();
+      hide();
+      unmountHud(panel);
     },
   };
 }

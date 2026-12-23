@@ -65,7 +65,10 @@ export function parseCam(text: string | null): CameraPose | null {
   return { x, y, z, yaw, pitch };
 }
 
-export function parseParams(search: string, pathname = '/'): AppParams {
+/** Choices saved in the settings; the address wins over them. */
+export type SavedParams = Partial<Pick<AppParams, 'quality' | 'time' | 'camera'>>;
+
+export function parseParams(search: string, pathname = '/', saved: SavedParams = {}): AppParams {
   const q = new URLSearchParams(search);
   const mode = parseModePath(pathname);
   const freecam = parseCam(q.get('freecam'));
@@ -77,11 +80,14 @@ export function parseParams(search: string, pathname = '/'): AppParams {
     mode,
     startInCar: mode === 'drive' && freecam === null && q.get('drive') !== '0',
     freecam,
-    quality: parseQuality(quality),
+    quality: parseQuality(quality) ?? saved.quality ?? null,
     frozen: q.get('frozen') === '1',
     touch: q.get('touch') === '1' ? 'on' : q.get('touch') === '0' ? 'off' : 'auto',
-    camera: camera === 'first' || camera === 'third' || camera === 'orbit' ? camera : null,
-    time: time === 'dusk' || time === 'night' ? time : 'day',
+    camera:
+      camera === 'first' || camera === 'third' || camera === 'orbit'
+        ? camera
+        : (saved.camera ?? null),
+    time: time === 'day' || time === 'dusk' || time === 'night' ? time : (saved.time ?? 'day'),
     binaryTiles: q.get('tiles') === 'binary',
     workerBinaryTiles: mode !== 'build' && q.get('tiles') === 'worker-binary',
     minimal: q.get('minimal') === '1' ? true : q.get('minimal') === '0' ? false : null,

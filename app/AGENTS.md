@@ -6,7 +6,7 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 
 `src/main.ts`: `/` opens the start screen (`src/start`), `/drive`, `/fly`, `/build` load the game
 (`src/app/app.ts`, which lists the boot order). Query parameters are parsed only in `src/app/params.ts`:
-`quality=low|medium|high|film`, `time=day|dusk|night`, `drive=0` (start on foot), `freecam=x,y,z,yaw,pitch`,
+`quality=low|medium|high`, `time=day|dusk|night`, `drive=0` (start on foot), `freecam=x,y,z,yaw,pitch`,
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`.
 
 | Folder         | Responsibility                                                                 |
@@ -19,7 +19,7 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 | `src/camera/`  | free, first and third person, orbit cameras                                    |
 | `src/input/`   | keyboard, mouse, touch                                                         |
 | `src/build/`   | map editor; the only folder that knows the session format                      |
-| `src/ui/`      | DOM panels in Ukrainian, settings, loading screen                              |
+| `src/ui/`      | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading    |
 | `src/audio/`   | synthesised sounds and the city radio                                          |
 
 More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [materials and models](docs/okhtyrka-art.md),
@@ -31,6 +31,8 @@ More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [mat
   in `src/render/babylon-side-effects.ts`.
 - Units are metres, right-handed, `y` up, `yaw = 0` looks to `-z`.
 - Colliders come from `drive.json`, never from meshes.
+- A HUD element is mounted into a region (`mountHud`, `src/ui/hud-regions.ts`), never positioned by itself;
+  a closable panel registers with `pushEscapeLayer`. See "HUD and Escape" in the architecture.
 - Magic numbers are named constants with units.
 - `tools/city-*-hooks.ts` patch source text by markers; `tests/unit/city-frame-hooks.test.ts` tells when a
   refactoring moved one.

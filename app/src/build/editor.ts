@@ -299,6 +299,9 @@ export class Editor {
   get drafting(): boolean {
     return this.tools.drafting;
   }
+  usesEscape(): boolean {
+    return this.saveWindowOpen || this.selection !== null || this.tools.cancellable;
+  }
   get saveWindowOpen(): boolean {
     return this.files.saveReview;
   }

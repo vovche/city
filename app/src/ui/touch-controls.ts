@@ -9,6 +9,7 @@ import {
   showTouchButton as showButton,
 } from './touch-buttons';
 import { createTouchFlyCluster } from './touch-fly-cluster';
+import { mountHud, setHudTouch, unmountHud } from './hud-regions';
 
 export { FLY_TOUCH_HINT_TEXT } from './touch-fly-hint';
 
@@ -16,8 +17,8 @@ export type TouchMode = 'auto' | 'on' | 'off';
 type CameraMode = 'first' | 'third' | 'orbit';
 
 const CAMERA_LABEL: Record<CameraMode, string> = {
-  first: '1-а',
-  third: '3-я',
+  first: '1\u2011а',
+  third: '3\u2011я',
   orbit: 'орб',
 };
 
@@ -32,6 +33,8 @@ export interface TouchControls {
   setDriving(driving: boolean): void;
   /** On foot: whether a car is within reach, so the «Сісти» button is shown. */
   setCanEnter(available: boolean): void;
+  /** Re-reads the camera mode for its button. */
+  refreshCamera(): void;
   /** Positions the floating movement stick on touch down/move/up. */
   updateStick(state: TouchStickState | null): void;
   dispose(): void;
@@ -76,18 +79,11 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   const stickView = createTouchStickView(root);
   const updateStick = (state: TouchStickState | null): void => stickView.update(state);
 
-  // Action buttons arranged in an ergonomic arc under the right thumb (~1.5 cm diameter = 56px).
+  // Action buttons under the right thumb (~1.5 cm diameter = 56px): hud-parts.css lays them out.
+  const pad = document.createElement('div');
+  pad.className = 'bell-touch-pad';
   const buttons = document.createElement('div');
-  Object.assign(buttons.style, {
-    position: 'fixed',
-    // The whole arc shifts out of the notch/home-indicator insets; the buttons inside keep
-    // their pixel offsets from the arc's corner.
-    right: 'env(safe-area-inset-right, 0px)',
-    bottom: 'env(safe-area-inset-bottom, 0px)',
-    width: '180px',
-    height: '180px',
-    pointerEvents: 'none',
-  });
+  buttons.className = 'bell-touch-arc';
 
   // Every held pad control (sprint/nitro, fly up/down/boost) shares the bindHold ownership
   // rule from touch-hold.ts; this list only exists so mode switches can end them all at once.
@@ -106,17 +102,13 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     flyCluster.endHolds();
   };
 
-  // Arc layout: Jump at natural rest, Camera above it.
-  const jump = button('Стрибок', options.onJump, 18, 18);
-  const cameraButton = button(
-    '',
-    () => {
-      options.onView();
-      refreshCamera();
-    },
-    18,
-    86,
-  );
+  const jump = button('Стрибок', options.onJump);
+  jump.style.gridArea = 'main';
+  const cameraButton = button('', () => {
+    options.onView();
+    refreshCamera();
+  });
+  cameraButton.style.gridArea = 'camera';
 
   const refreshCamera = (): void => {
     cameraButton.textContent = `Вид: ${CAMERA_LABEL[options.getCameraMode?.() ?? 'first']}`;
@@ -129,22 +121,23 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   addEventListener('keydown', keydown);
   buttons.append(jump, cameraButton);
 
-  // A phone has no G key: the car door shares the jump slot, on foot only next to a car.
-  const vehicle = options.onVehicle ? button('Сісти', () => options.onVehicle?.(), 18, 18) : null;
+  // A phone has no G key: the car door is beside the jump button and takes its place in a car.
+  const vehicle = options.onVehicle ? button('Сісти', () => options.onVehicle?.()) : null;
   if (vehicle) {
     vehicle.hidden = true;
     buttons.append(vehicle);
   }
 
   // Held sprint/nitro: the car burns nitro and a walker runs while a finger keeps it down. The
-  // control is above the camera toggle, on the pad's outer arc, clear of the bottom row.
+  // control is above the camera toggle.
   let sprintButton: HTMLButtonElement | null = null;
 
   if (options.onSprint) {
     const onSprint = options.onSprint;
-    sprintButton = button('Нітро / Біг', () => undefined, 18, 154);
+    sprintButton = button('Нітро / Біг', () => undefined);
     const sprint = sprintButton;
     sprint.onclick = null;
+    sprint.style.gridArea = 'sprint';
     sprint.setAttribute('aria-pressed', 'false');
     trackHold(sprint, onSprint, down => paintHoldButton(sprint, down));
     buttons.append(sprint);
@@ -166,6 +159,7 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     showButton(jump, !driving);
     if (vehicle) {
       showButton(vehicle, driving || canEnter);
+      vehicle.style.gridArea = driving ? 'main' : 'side';
       vehicle.textContent = driving ? 'Вийти' : 'Сісти';
       vehicle.title = driving ? 'Вийти з машини (G)' : 'Сісти в машину (G)';
     }
@@ -173,7 +167,8 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   };
   applyMode();
 
-  root.append(buttons, flyCluster.element, flyHint.element);
+  pad.append(buttons, flyCluster.element);
+  mountHud(pad, 'bottom-right', { order: 1 });
   // While the pad is on screen a long-press must not raise the context menu/callout and an
   // iOS pinch must not zoom the page over the game (touch-guards.ts); text fields are exempt.
   const removeGestureGuards = installTouchGestureGuards(
@@ -183,8 +178,9 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   const media = matchMedia('(pointer: coarse)');
   const show = (): void => {
     root.style.display = mode === 'on' || (mode === 'auto' && media.matches) ? 'block' : 'none';
-    // CSS moves the speed readout clear of the bottom touch controls while the pad is visible.
+    // The speed readout leaves the thumb corner while the pad is visible.
     document.body.classList.toggle('bell--touch', root.style.display !== 'none');
+    setHudTouch(root.style.display !== 'none');
     // Controls that are not on screen cannot be held.
     if (root.style.display === 'none') endAllHolds();
   };
@@ -204,7 +200,7 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
       if (flying === fly) return;
       flying = fly;
       endAllHolds();
-      buttons.style.display = fly ? 'none' : 'block';
+      buttons.style.display = fly ? 'none' : 'grid';
       flyCluster.element.style.display = fly ? 'flex' : 'none';
       flyHint.setFlyMode(fly);
     },
@@ -218,6 +214,7 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
       canEnter = available;
       applyMode();
     },
+    refreshCamera,
     updateStick,
     dispose() {
       removeGestureGuards();
@@ -228,6 +225,7 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
       media.removeEventListener('change', show);
       removeEventListener('keydown', keydown);
       document.body.classList.remove('bell--touch');
+      unmountHud(pad);
       root.remove();
     },
   };

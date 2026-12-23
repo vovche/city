@@ -1,5 +1,7 @@
 import { TICK_DT } from './state';
 export const MAX_TICKS_PER_FRAME = 5;
+/** A longer frame counts as this much time, s: a slow device plays slowly instead of freezing. */
+const MAX_FRAME_S = 0.25;
 export interface TickLoop {
   frame(dt: number): number;
   reset(): void;
@@ -8,11 +10,7 @@ export function createTickLoop(tick: () => void): TickLoop {
   let accumulator = 0;
   return {
     frame(dt) {
-      if (dt > 0.25) {
-        accumulator = 0;
-        return 0;
-      }
-      accumulator += Math.max(0, dt);
+      accumulator += Math.min(MAX_FRAME_S, Math.max(0, dt));
       let count = 0;
       while (accumulator >= TICK_DT && count < MAX_TICKS_PER_FRAME) {
         tick();

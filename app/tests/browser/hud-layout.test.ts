@@ -1,0 +1,254 @@
+// The HUD on three screens: nothing covers anything in any mode, the car radio follows the car,
+// and Escape opens the dashboard only when no panel needs it.
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Browser, Page } from 'playwright-core';
+import {
+  buildClient,
+  launchChrome,
+  openClient,
+  OUTPUT_DIR,
+  PREVIEW_URL,
+  startPreview,
+  type OpenOptions,
+} from '../../tools/shots';
+import { readHudLayout } from './layout';
+
+const SCREENS = [
+  { name: 'desktop', width: 1920, height: 1080, touch: false },
+  { name: 'portrait', width: 390, height: 844, touch: true },
+  { name: 'landscape', width: 844, height: 390, touch: true },
+] as const;
+type Screen = (typeof SCREENS)[number];
+
+const ACTION_LIMIT_MS = 15_000;
+
+let browser: Browser;
+let stop: (() => void) | undefined;
+/** Silence that counts as a playing stream. */
+const WAV = silentWav(20);
+
+function silentWav(seconds: number): Buffer {
+  const rate = 8000;
+  const samples = rate * seconds;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
+beforeAll(async () => {
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  if (process.env.BELL_SKIP_BUILD !== '1') await buildClient();
+  stop = await startPreview();
+  browser = await launchChrome();
+});
+afterAll(async () => {
+  await browser?.close();
+  stop?.();
+});
+
+// A failed test must not leave its pages rendering beside the next one.
+afterEach(async () => {
+  await Promise.all(browser.contexts().map(context => context.close()));
+});
+
+/** Radio stations answer with a local sound: the test needs no internet. */
+async function open(screen: Screen, options: OpenOptions): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: { width: screen.width, height: screen.height },
+    hasTouch: screen.touch,
+    isMobile: screen.touch,
+  });
+  await context.route(
+    url => url.origin !== PREVIEW_URL && url.protocol === 'https:',
+    route => route.fulfill({ contentType: 'audio/wav', body: WAV }),
+  );
+  const page = await openClient(context, { ...options, ...screen });
+  page.setDefaultTimeout(ACTION_LIMIT_MS);
+  return page;
+}
+
+async function expectClean(page: Page, shot: string, shown: string[]): Promise<void> {
+  // One frame for the layout to follow the state.
+  await page.evaluate(
+    () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  await page.screenshot({ path: resolve(OUTPUT_DIR, `hud-${shot}.png`) });
+  const { visible, problems } = await readHudLayout(page);
+  expect({ shot, problems }).toEqual({ shot, problems: [] });
+  for (const name of shown)
+    expect({ shot, name, found: visible.some(v => v.includes(name)) }).toEqual({
+      shot,
+      name,
+      found: true,
+    });
+}
+
+const setDiag = (page: Page, on: boolean): Promise<void> =>
+  page.evaluate(value => {
+    for (const key of ['fps', 'extended', 'engine'])
+      document.querySelector<HTMLInputElement>(`#bell-diag-${key}`)!.checked !== value &&
+        document.querySelector<HTMLInputElement>(`#bell-diag-${key}`)!.click();
+  }, on);
+
+for (const screen of SCREENS) {
+  const { name, touch } = screen;
+  test(`drive, ${name}: car, radio, panels, on foot`, async () => {
+    const page = await open(screen, { mode: 'drive', query: 'quality=low&radius=60&minimal=0' });
+    await page.waitForFunction(() => window.__bell!.city?.().mode === 'driving');
+    // The first gesture frees a blocked autoplay.
+    // A key on desktop: a click would lock the mouse.
+    if (touch) await page.touchscreen.tap(screen.width / 2, screen.height / 2);
+    else await page.keyboard.press('KeyC');
+    await page.locator('#bell-station').waitFor();
+    await expectClean(page, `${name}-drive`, [
+      'bell-station',
+      'bell-speed',
+      'bell-hud-top',
+      ...(touch ? ['bell-touch-pad'] : ['bell-drive-map', 'bell-drive-hint']),
+    ]);
+    expect(await page.locator('#bell-radio-play').getAttribute('data-playing')).toBe('true');
+    await page.locator('#bell-station').waitFor({ state: 'hidden' });
+
+    await setDiag(page, true);
+    await page.locator('.bell-radio__toggle').click();
+    await expectClean(page, `${name}-drive-radio`, ['bell-radio__panel', 'bell-diag']);
+    await page.locator('[data-station=kiss-fm]').click();
+    await page.locator('#bell-station', { hasText: 'Kiss FM' }).waitFor();
+    await page.keyboard.press('Escape');
+    expect(await page.locator('.bell-radio__panel').isVisible()).toBe(false);
+    expect(await page.locator('#bell-dashboard').isVisible()).toBe(false);
+    await setDiag(page, false);
+
+    // Out of the car the radio is gone; back in, the same car plays its own station.
+    if (touch) await page.getByRole('button', { name: 'Вийти', exact: true }).tap();
+    else await page.keyboard.press('KeyG');
+    await page.locator('#bell-radio-play').waitFor({ state: 'hidden' });
+    await expectClean(page, `${name}-foot`, touch ? ['bell-touch-pad'] : ['bell-foot-hint']);
+    if (touch) await page.getByRole('button', { name: 'Сісти', exact: true }).tap();
+    else await page.keyboard.press('KeyG');
+    await page.locator('#bell-station', { hasText: 'Kiss FM' }).waitFor();
+    // Switched off in this car it stays off after getting in again and on the next visit.
+    await page.locator('#bell-radio-play').click();
+    expect(await page.locator('#bell-radio-play').getAttribute('data-playing')).toBe('false');
+    const saved = await page.evaluate(() => localStorage.getItem('bell-car-radio-v1'));
+    expect(JSON.parse(saved!)).toEqual({ start: { on: false, stationId: 'kiss-fm' } });
+
+    // The visible button opens the dashboard on every device.
+    await page.locator('#bell-settings-open').click();
+    await page.locator('#bell-dashboard').waitFor();
+    await page.screenshot({ path: resolve(OUTPUT_DIR, `dashboard-${name}.png`) });
+    expect(
+      await page.evaluate(() => {
+        const sheet = document.querySelector('.dash__sheet')!.getBoundingClientRect();
+        const modes = document.querySelector('.dash__modes')!.getBoundingClientRect();
+        const dialog = document.querySelector('.dash')!;
+        return {
+          apart: modes.right <= sheet.left || modes.bottom <= sheet.top + 1,
+          fits: sheet.bottom <= innerHeight && dialog.scrollWidth <= innerWidth,
+        };
+      }),
+    ).toEqual({ apart: true, fits: true });
+    await page.locator('#bell-tab-sound').click();
+    await page.screenshot({ path: resolve(OUTPUT_DIR, `dashboard-${name}-sound.png`) });
+    await page.locator('#bell-settings-radio').click();
+    await page.keyboard.press('Escape');
+    await page.locator('#bell-dashboard').waitFor({ state: 'hidden' });
+    expect(await page.locator('.bell-radio__toggle').isVisible()).toBe(false);
+    expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);
+    await page.context().close();
+  });
+
+  test(`panels, ${name}: coordinates, appearance, city map`, async () => {
+    const page = await open(screen, { query: 'drive=0&quality=low&radius=60&minimal=0' });
+    const panels = [
+      ['bell-settings-coordinates', 'bell-coords__panel'],
+      ['bell-settings-appearance', 'bell-appearance'],
+    ] as const;
+    for (const [row, panel] of panels) {
+      await page.locator('#bell-settings-open').click();
+      await page.locator(`#${row}`).click();
+      await expectClean(page, `${name}-${panel}`, [panel]);
+      await page.keyboard.press('Escape');
+      expect(await page.locator(`.${panel}`).isVisible()).toBe(false);
+      expect(await page.locator('#bell-dashboard').isVisible()).toBe(false);
+    }
+    await page.locator('#bell-map-toggle').click();
+    await page.locator('#bell-map-search').waitFor();
+    await expectClean(page, `${name}-map`, []);
+    await page.keyboard.press('Escape');
+    expect(await page.locator('#bell-map-search').isVisible()).toBe(false);
+    expect(await page.locator('#bell-dashboard').isVisible()).toBe(false);
+    await page.context().close();
+  });
+
+  test(`fly and build, ${name}`, async () => {
+    const [fly, build] = await Promise.all([
+      open(screen, { mode: 'fly', query: 'quality=low&radius=60&minimal=0' }),
+      open(screen, { mode: 'build', query: 'quality=low&radius=60&minimal=0' }),
+    ]);
+    await setDiag(fly, true);
+    await expectClean(fly, `${name}-fly`, [
+      'bell-speed',
+      'bell-diag',
+      touch ? 'bell-touch-fly-hint' : 'bell-fly-hint',
+    ]);
+    expect(await fly.locator('.bell-radio__toggle').isVisible()).toBe(false);
+    await fly.keyboard.press('Escape');
+    await fly.locator('#bell-dashboard').waitFor();
+    expect(await fly.locator('#bell-dashboard [data-mode=build]').getAttribute('href')).toBe(
+      '/build',
+    );
+    await fly.context().close();
+
+    await build.waitForFunction(() => window.__bell!.build !== undefined);
+    await expectClean(build, `${name}-build`, ['bell-edit', 'bell-build-stats', 'bell-hud-top']);
+    for (const category of ['roads', 'buildings', 'nature']) {
+      await build.locator(`[data-category=${category}]`).click();
+      await expectClean(build, `${name}-build-${category}`, ['bell-build-bar']);
+    }
+    await build.context().close();
+  });
+}
+
+test('Escape: the editor first, then the dashboard; a lost mouse lock opens it at once', async () => {
+  const page = await open(SCREENS[0], { mode: 'build', query: 'quality=low&radius=60' });
+  await page.waitForFunction(() => window.__bell!.build !== undefined);
+  const dashboard = page.locator('#bell-dashboard');
+  await page.locator('[data-category=roads]').click();
+  await page.locator('.bell-plan__actions .bell-plan__primary:visible').click();
+  await page.mouse.click(900, 500);
+  await page.keyboard.press('Escape');
+  expect(await dashboard.isVisible()).toBe(false);
+  await page.keyboard.press('Escape');
+  await dashboard.waitFor();
+  // The editor's shortcuts are quiet under the dashboard.
+  const category = await page.evaluate(() => window.__bell!.build!.category());
+  await page.keyboard.press('4');
+  expect(await page.evaluate(() => window.__bell!.build!.category())).toBe(category);
+  await page.keyboard.press('Escape');
+  await dashboard.waitFor({ state: 'hidden' });
+  await page.context().close();
+
+  const game = await open(SCREENS[0], { query: 'drive=0&quality=low&radius=60' });
+  await game.mouse.click(900, 500);
+  await game.waitForFunction(() => document.pointerLockElement !== null);
+  // The browser itself releases the lock on Escape and sends no key.
+  await game.evaluate(() => document.exitPointerLock());
+  await game.locator('#bell-dashboard').waitFor();
+  await game.keyboard.press('Escape');
+  await game.locator('#bell-dashboard').waitFor({ state: 'hidden' });
+  await game.context().close();
+});

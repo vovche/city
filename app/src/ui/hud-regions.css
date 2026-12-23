@@ -1,0 +1,110 @@
+/* HUD regions (hud-regions.ts). Every region is a flex stack; the grid keeps them apart. */
+.bell-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px))
+    calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.bell-hud__top {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.bell-hud__body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  grid-template:
+    'left center right' minmax(0, 1fr)
+    'left bottom corner' auto / minmax(min-content, 1fr) minmax(0, auto) minmax(min-content, 1fr);
+}
+.bell-hud__region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.bell-hud__region > * {
+  flex: none;
+}
+.bell-hud__region--top-left {
+  flex: 1 1 0;
+  align-items: flex-start;
+}
+.bell-hud__region--top-center {
+  flex: 0 1 auto;
+}
+.bell-hud__region--top-right {
+  flex: 1 0 auto;
+  align-items: flex-end;
+}
+.bell-hud__region--left {
+  grid-area: left;
+  align-items: flex-start;
+}
+.bell-hud__region--center {
+  grid-area: center;
+  align-items: center;
+}
+.bell-hud__region--right {
+  grid-area: right;
+  align-items: flex-end;
+}
+.bell-hud__region--bottom {
+  grid-area: bottom;
+  align-items: center;
+  justify-content: flex-end;
+}
+.bell-hud__region--bottom-right {
+  grid-area: corner;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+/* Narrow screens: the middle gets its own rows instead of a squeezed column. */
+@media (max-width: 640px) {
+  .bell-hud__top {
+    flex-wrap: wrap;
+  }
+  .bell-hud__region--top-left {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .bell-hud__body {
+    grid-template:
+      'center center' auto
+      'left right' minmax(0, 1fr)
+      'bottom bottom' auto
+      'corner corner' auto / minmax(0, 1fr) auto;
+  }
+}
+/* Side panels shrink and scroll inside their region. */
+.bell-hud__region > .bell-hud-panel {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+/* Read-only: clicks go through to the game. */
+.bell-hud__region > .bell-diag {
+  pointer-events: none;
+}
+/* H hides the HUD; panels the player opened stay. The respawn screen replaces it. */
+body.bell--hud-hidden .bell-hud__top,
+body.bell--hud-hidden .bell-hud__region > :not(.bell-hud-panel),
+body.bell--hud-hidden .bell-diag,
+body.bell--hud-hidden .bell-touch-root,
+body:has(.bell-impact[data-kind='train']:not([hidden])) .bell-hud__body {
+  display: none !important;
+}

@@ -14,13 +14,15 @@
   --left: calc(var(--inset) + env(safe-area-inset-left, 0px));
   --right: calc(var(--inset) + env(safe-area-inset-right, 0px));
 }
-.bell-editor .bell-touch-root {
+.bell-editor :is(.bell-touch-root, .bell-place, .bell-speed) {
   display: none !important;
 }
-.bell-editor .bell-place,
-.bell-editor .bell-speed,
-.bell-editor .bell-speed__alt {
-  display: none;
+/* Diagnostics and coordinates stand inside the dock here. */
+.bell-edit > .bell-hud-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 10px;
 }
 .bell-editor #scene {
   touch-action: none;
@@ -32,10 +34,15 @@
 .bell-edit,
 .bell-props,
 .bell-build-bar,
-.bell-build-sub,
-.bell-build-stats {
+.bell-build-sub {
   position: fixed;
   z-index: 60;
+}
+.bell-edit,
+.bell-props,
+.bell-build-bar,
+.bell-build-sub,
+.bell-build-stats {
   font:
     13px/1.42 system-ui,
     sans-serif;

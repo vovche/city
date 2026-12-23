@@ -2,6 +2,7 @@
 // The map is a pre-rendered 2048 px PNG of the same triangles (4.5 m per pixel); the canvas only
 // crops and rotates it, so no vector road network is needed for drawing.
 import type { DriveSurface } from './drive';
+import { mountHud, unmountHud } from '../ui/hud-regions';
 import { createStreetLocator } from './street-locator';
 
 export interface DriveHud {
@@ -42,7 +43,7 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
   label.className = 'bell-drive-street';
   label.textContent = '—';
   root.append(canvas, label);
-  document.body.append(root);
+  mountHud(root, 'right');
 
   const context = canvas.getContext('2d');
   const image = new Image();
@@ -147,7 +148,7 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
       if (active) dirty = true;
     },
     dispose() {
-      root.remove();
+      unmountHud(root);
     },
   };
 }

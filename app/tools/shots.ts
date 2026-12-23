@@ -79,7 +79,10 @@ export interface OpenOptions {
 }
 
 /** Opens a mode page and waits for the first playable frame. */
-export async function openClient(browser: Browser, options: OpenOptions = {}): Promise<Page> {
+export async function openClient(
+  browser: Pick<Browser, 'newPage'>,
+  options: OpenOptions = {},
+): Promise<Page> {
   const { mode = 'drive', query = '', width = 1280, height = 720, touch = false } = options;
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch });
   page.setDefaultTimeout(READY_TIMEOUT_MS);

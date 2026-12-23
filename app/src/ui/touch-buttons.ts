@@ -2,20 +2,12 @@
 // backdrop blur — expensive on weak phone GPUs and invisible at this opacity), long-press
 // callout/highlight suppressed.
 
-export function createTouchButton(
-  label: string,
-  action: () => void,
-  rightPx: number,
-  bottomPx: number,
-): HTMLButtonElement {
+export function createTouchButton(label: string, action: () => void): HTMLButtonElement {
   const el = document.createElement('button');
   el.type = 'button';
   el.textContent = label;
   el.onclick = action;
   Object.assign(el.style, {
-    position: 'absolute',
-    right: `${rightPx}px`,
-    bottom: `${bottomPx}px`,
     width: '56px',
     height: '56px',
     borderRadius: '50%',

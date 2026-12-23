@@ -3,19 +3,21 @@
 // still play cleanly in browsers; authentic FM tuning static comes from the shared Web Audio mixer.
 import type { AudioEngine } from './engine';
 import { CITY_RADIO_STATIONS, parseCustomRadioUrl, type RadioStation } from './radio-stations';
+import { clampRadioVolume, loadRadio, saveRadio, type RadioChoice } from './radio-store';
 import type { StorageLike } from './settings';
 import { noiseBurst } from './synth';
 
-export const CITY_RADIO_STORAGE_KEY = 'bell-city-radio-v1';
+export { CITY_RADIO_STORAGE_KEY } from './radio-store';
 export const CUSTOM_STATION_ID = 'custom';
 export const RADIO_CONNECT_TIMEOUT_MS = 9000;
-const DEFAULT_VOLUME = 0.45;
 /** The city starts on Radio ROKS, switched on, unless the player turned the radio off. */
 export const DEFAULT_STATION_ID = 'radio-roks';
 
 export type RadioStatus = 'off' | 'loading' | 'playing' | 'error';
 
 export interface RadioState {
+  /** The player's on/off choice; `power` is false while it waits (on foot, blocked autoplay). */
+  on: boolean;
   power: boolean;
   status: RadioStatus;
   stationId: string;
@@ -49,6 +51,10 @@ export interface CityRadio {
   /** Switch on unless the player turned the radio off; a blocked autoplay waits for a gesture. */
   autoStart(): void;
   togglePower(): void;
+  /** Sits down in a car: its remembered station (null: the default one) starts unless it was off. */
+  tuneIn(choice: RadioChoice | null): void;
+  /** Leaves the car: silence, without changing what the player chose. */
+  suspend(): void;
   selectStation(id: string, autoPlay?: boolean): void;
   nextStation(): void;
   prevStation(): void;
@@ -64,16 +70,6 @@ export interface CityRadioDeps {
   createAudio?: () => RadioAudioElement | null;
   connectTimeoutMs?: number;
 }
-
-interface PersistedRadio {
-  stationId?: unknown;
-  power?: unknown;
-  volume?: unknown;
-  customUrl?: unknown;
-}
-
-const clamp01 = (v: number): number =>
-  Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_VOLUME;
 
 function defaultStorage(): StorageLike | null {
   try {
@@ -97,37 +93,17 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
   const createAudio = deps.createAudio ?? defaultCreateAudio;
   const connectTimeoutMs = deps.connectTimeoutMs ?? RADIO_CONNECT_TIMEOUT_MS;
 
-  let stationId = stations.some(s => s.id === DEFAULT_STATION_ID)
-    ? DEFAULT_STATION_ID
-    : stations[0]!.id;
+  const saved = loadRadio(storage);
   /** The player's on/off choice; the radio is on by default. */
-  let wantsPower = true;
+  let wantsPower = saved.power;
   /** An autoplay attempt the browser blocked: retried quietly on the next gesture. */
   let autoAttempt = false;
-  let customUrl = '';
-  let volume = DEFAULT_VOLUME;
+  let { customUrl, volume } = saved;
 
-  try {
-    const raw = storage?.getItem(CITY_RADIO_STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as PersistedRadio;
-      if (typeof saved.volume === 'number') volume = clamp01(saved.volume);
-      if (saved.power === false) wantsPower = false;
-      if (typeof saved.customUrl === 'string') {
-        const valid = parseCustomRadioUrl(saved.customUrl);
-        if (valid) customUrl = valid;
-      }
-      if (typeof saved.stationId === 'string') {
-        if (saved.stationId === CUSTOM_STATION_ID && customUrl) {
-          stationId = CUSTOM_STATION_ID;
-        } else if (stations.some(s => s.id === saved.stationId)) {
-          stationId = saved.stationId;
-        }
-      }
-    }
-  } catch {
-    // Ignore corrupt or private storage; defaults stand.
-  }
+  const known = (id: string | undefined): id is string =>
+    id === CUSTOM_STATION_ID ? customUrl !== '' : stations.some(s => s.id === id);
+  const defaultStation = known(DEFAULT_STATION_ID) ? DEFAULT_STATION_ID : stations[0]!.id;
+  let stationId = known(saved.stationId) ? saved.stationId : defaultStation;
 
   let power = false;
   let status: RadioStatus = 'off';
@@ -144,20 +120,13 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     stations.find(s => s.id === stationId) ??
     (stationId === CUSTOM_STATION_ID ? null : stations[0]!);
 
-  const persist = (): void => {
-    try {
-      storage?.setItem(
-        CITY_RADIO_STORAGE_KEY,
-        JSON.stringify({ stationId, volume, customUrl, power: wantsPower }),
-      );
-    } catch {
-      // Storage unavailable (private browsing / quota).
-    }
-  };
+  const persist = (): void =>
+    saveRadio(storage, { stationId, volume, customUrl, power: wantsPower });
 
   const buildState = (): RadioState => {
     if (stationId === CUSTOM_STATION_ID) {
       return {
+        on: wantsPower,
         power,
         status,
         stationId,
@@ -172,6 +141,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     }
     const preset = currentPreset() ?? stations[0]!;
     return {
+      on: wantsPower,
       power,
       status,
       stationId: preset.id,
@@ -201,9 +171,9 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
   const syncElementVolume = (): void => {
     if (!audio) return;
     const muted = master?.muted === true;
-    const masterVol = master ? clamp01(master.volume) : 1;
+    const masterVol = master ? clampRadioVolume(master.volume) : 1;
     audio.muted = muted;
-    audio.volume = muted ? 0 : clamp01(volume * masterVol);
+    audio.volume = muted ? 0 : clampRadioVolume(volume * masterVol);
   };
 
   const stopStream = (): void => {
@@ -217,6 +187,15 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     } catch {
       // Some minimal test stubs throw on load/pause after detach.
     }
+  };
+
+  const goSilent = (): void => {
+    autoAttempt = false;
+    generation++;
+    power = false;
+    status = 'off';
+    error = null;
+    stopStream();
   };
 
   const playStaticClick = (): void => {
@@ -377,16 +356,26 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     },
     turnOff() {
       if (disposed) return;
-      autoAttempt = false;
+      goSilent();
       if (wantsPower) {
         wantsPower = false;
         persist();
       }
-      generation++;
-      power = false;
-      status = 'off';
-      error = null;
-      stopStream();
+      notify();
+    },
+    tuneIn(choice) {
+      if (disposed) return;
+      goSilent();
+      if (choice?.customUrl) customUrl = parseCustomRadioUrl(choice.customUrl) ?? customUrl;
+      stationId = known(choice?.stationId) ? choice!.stationId : defaultStation;
+      wantsPower = choice?.on ?? true;
+      activeUrl = '';
+      if (wantsPower) this.autoStart();
+      else notify();
+    },
+    suspend() {
+      if (disposed) return;
+      goSilent();
       notify();
     },
     togglePower() {
@@ -405,6 +394,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
       }
       activeUrl = '';
       error = null;
+      if (autoPlay) wantsPower = true;
       persist();
       if (autoPlay || power) tune(false, true);
       else notify();
@@ -433,13 +423,14 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
       stationId = CUSTOM_STATION_ID;
       activeUrl = parsed;
       error = null;
+      wantsPower = true;
       persist();
       tune(false, true);
       return true;
     },
     setVolume(nextVolume) {
       if (disposed) return;
-      volume = clamp01(nextVolume);
+      volume = clampRadioVolume(nextVolume);
       syncElementVolume();
       persist();
       notify();

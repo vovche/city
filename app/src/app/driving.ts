@@ -9,7 +9,8 @@ import { fallbackParkedPaint } from '../drive/parked-mask';
 import { carModelForFleet } from '../traffic/car-catalog';
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import { ensureCityGround } from './city-ground';
-import type { DrivenCar, Session } from './session';
+import { mountHud, unmountHud } from '../ui/hud-regions';
+import { START_CAR_KEY, type DrivenCar, type Session } from './session';
 
 /** Paint index of the red sedan the drive page starts in. */
 const START_PAINT = 3;
@@ -56,15 +57,23 @@ export interface Driving {
   update(): void;
 }
 
-export function createDriving(s: Session, openMap: () => void): Driving {
+export interface DrivingOptions {
+  openMap(): void;
+  /** The key of the car the player sat down in; null after getting out. */
+  onCar(key: string | null): void;
+}
+
+export function createDriving(s: Session, options: DrivingOptions): Driving {
   let busy = false;
+  /** A car keeps its body through parking and driving off again, and its key with it. */
+  const carKeys = new WeakMap<Mesh, string>();
   const hint = document.createElement('div');
   hint.id = 'bell-foot-hint';
-  hint.className = 'bell-chip bell-chip--bottom-center';
+  hint.className = 'bell-chip';
   hint.textContent = 'G — сісти';
   hint.style.display = 'none';
-  document.body.append(hint);
-  s.onDispose(() => hint.remove());
+  mountHud(hint, 'bottom');
+  s.onDispose(() => unmountHud(hint));
 
   const setCandidate = (candidate: EnterCandidate | null): void => {
     s.enterCandidate = candidate;
@@ -79,7 +88,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       s.scene,
       surface,
       s.collision ?? undefined,
-      { onOpenMap: openMap },
+      { onOpenMap: options.openMap },
       s.surfaceIndex,
     );
     // Crossings may have loaded first; otherwise they attach themselves when they arrive.
@@ -92,6 +101,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
   /** Everything that changes when the player sits down behind the wheel. */
   const board = (car: DriveMode, driven: DrivenCar, x: number, z: number, yaw: number): void => {
     s.drivenCar = driven;
+    carKeys.set(driven.mesh, driven.key);
     car.place(x, z, yaw);
     car.setActive(true);
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
@@ -104,6 +114,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
     s.pitch = s.input.getLook().pitch;
     s.input.setLook(yaw, s.pitch);
     setCandidate(null);
+    options.onCar(driven.key);
   };
 
   /** Takes the candidate car out of its owner; null when it is gone or has no model. */
@@ -117,11 +128,13 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       if (!car) return null;
       collision.removeRuntime(candidate.id);
       const { kind, paint, model, mesh, x, z, yaw } = car;
-      return { kind, paint, ...(model ? { model } : {}), mesh, source: 'runtime', x, z, yaw };
+      const key = carKeys.get(mesh) ?? `parked-by-player:${car.id}`;
+      return { kind, paint, ...(model ? { model } : {}), mesh, source: 'runtime', key, x, z, yaw };
     }
     let kind: CarKind;
     let paint: number;
     let model: string | undefined;
+    let key: string;
     let place: { x: number; z: number; yaw: number };
     if (candidate.source === 'parked') {
       const info = candidate.info;
@@ -135,6 +148,8 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       if (s.parkedCars) s.parkedCars.markTaken(candidate.index);
       else paint = parkedMask.hide(candidate.index, info).paint ?? paint;
       place = info;
+      // Rows keep their places between visits, indexes only within one map version.
+      key = `parked:${info.x.toFixed(0)},${info.z.toFixed(0)}`;
     } else {
       const peek = s.traffic?.snapshot().find(car => car.index === candidate.index);
       if (!peek?.model) return null;
@@ -144,6 +159,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       paint = info.paint;
       model = info.model || undefined;
       place = info;
+      key = `traffic:${candidate.index}:${info.model}:${paint}`;
     }
     const mesh: Mesh = fleet.createMesh(kind, paint, model);
     return {
@@ -152,6 +168,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       ...(model ? { model } : {}),
       mesh,
       source: candidate.source,
+      key,
       x: place.x,
       z: place.z,
       yaw: place.yaw,
@@ -183,7 +200,13 @@ export function createDriving(s: Session, openMap: () => void): Driving {
       const car = await ensureDrive();
       const at = s.walker!.get();
       const mesh = s.fleet!.createMesh('sedan', START_PAINT);
-      board(car, { kind: 'sedan', paint: START_PAINT, mesh, source: 'free' }, at.x, at.z, at.yaw);
+      board(
+        car,
+        { kind: 'sedan', paint: START_PAINT, mesh, source: 'free', key: START_CAR_KEY },
+        at.x,
+        at.z,
+        at.yaw,
+      );
     });
 
   /** Checks exit placement, parks the driven car where it stopped and puts the hero on foot. */
@@ -200,6 +223,7 @@ export function createDriving(s: Session, openMap: () => void): Driving {
     // The car stays parked where it stopped and blocks walking and driving.
     collision.addRuntime(parked.id, boxFromPose(x, z, yaw, halfLength, halfWidth));
     s.drivenCar = null;
+    options.onCar(null);
     drive.setActive(false);
     walker.place(placement.x, placement.z, placement.yaw);
     s.snapToWalker();

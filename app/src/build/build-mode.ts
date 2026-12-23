@@ -171,6 +171,7 @@ function closedEditor(
       budget: () => null,
     },
     position: () => ({ x: rts.target.x, z: rts.target.z }),
+    usesEscape: () => false,
     update: () => void (scene.activeCamera = rts.camera),
     dispose: () => {
       hud.dispose();
