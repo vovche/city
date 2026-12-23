@@ -52,6 +52,21 @@
   display: none;
 }
 
+.start__version {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  margin: 0;
+  color: #fff;
+  font:
+    600 12px/1.3 system-ui,
+    sans-serif;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
+  user-select: text;
+}
+
 @media (orientation: portrait) {
   .start__title {
     right: 0;

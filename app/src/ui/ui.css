@@ -881,6 +881,11 @@ body.bell--touch .bell-radio__hint {
 .bell-diag [hidden] {
   display: none !important;
 }
+.bell-diag__build {
+  color: #9fc5ad;
+  user-select: text;
+  pointer-events: auto;
+}
 .bell-diag__fps {
   color: #d9f7e3;
   font-weight: 700;

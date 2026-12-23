@@ -2,6 +2,7 @@
 // engine or the map; `/drive`, `/fly` and `/build` skip it.
 import './start-screen.css';
 import type { CityMode } from '../app/params';
+import { BUILD_LABEL } from '../ui/build-info';
 import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
 import { createSections } from '../ui/dashboard/sections';
 import { createStoredSettings, type SettingsPort } from '../ui/dashboard/settings-port';
@@ -122,7 +123,9 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   });
   gear.addEventListener('click', () => dashboard.open());
 
-  screen.append(createArt(), title, menu);
+  const version = element('p', 'start__version', BUILD_LABEL);
+
+  screen.append(createArt(), title, menu, version);
   root.append(screen);
 
   const buttons: HTMLElement[] = [...links, gear];
