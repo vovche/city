@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "district-school",
+  "name": "Колишнє повітове училище",
+  "osm": {
+    "type": "way",
+    "id": 443081844
+  },
+  "placement": {
+    "x": 567.09,
+    "z": 264.33,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 9.6
+  },
+  "budget": {
+    "trianglesMax": 480,
+    "bytesMax": 46000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a564ed7c53d56b288bc4695ba8bc6484db5c9415abc974572daa7c9f64ca8813",
+    "triangles": 431
+  },
+  "materials": [
+    "door_wood",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_trim",
+    "roof_brown",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

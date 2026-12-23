@@ -1,0 +1,16 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Universal tractor in Okhtyrka.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Universal_tractor_in_Okhtyrka.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Universal_tractor_in_Okhtyrka.jpg/960px-Universal_tractor_in_Okhtyrka.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "edd94d0dbc96d51e56f4eb6793b31986567ccac6f7025acec80c3a011910234c",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

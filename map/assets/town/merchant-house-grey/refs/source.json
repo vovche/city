@@ -1,0 +1,28 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Okhtyrka Budynok Kuptsya F.Kuryla 01 Kharkivs'kiy prov. 8 (YDS 5557).JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Okhtyrka_Budynok_Kuptsya_F.Kuryla_01_Kharkivs%27kiy_prov._8_(YDS_5557).JPG",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Okhtyrka_Budynok_Kuptsya_F.Kuryla_01_Kharkivs%27kiy_prov._8_%28YDS_5557%29.JPG/960px-Okhtyrka_Budynok_Kuptsya_F.Kuryla_01_Kharkivs%27kiy_prov._8_%28YDS_5557%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Nataliya Shestakova",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "382bfa622c2c0225b9f545c8d450d1e2b5ba900e369f1a1c859a2047e38c23c7",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "02.jpg",
+      "title": "File:59-102-0026 Харківський провулок, 8.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:59-102-0026_%D0%A5%D0%B0%D1%80%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BF%D1%80%D0%BE%D0%B2%D1%83%D0%BB%D0%BE%D0%BA,_8.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/59-102-0026_%D0%A5%D0%B0%D1%80%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BF%D1%80%D0%BE%D0%B2%D1%83%D0%BB%D0%BE%D0%BA%2C_8.jpg/960px-59-102-0026_%D0%A5%D0%B0%D1%80%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BF%D1%80%D0%BE%D0%B2%D1%83%D0%BB%D0%BE%D0%BA%2C_8.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Константинъ",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "911e3b37d371c60dd3b37ed715b50daee02b88e75c70d2a889c1a1d5418b7a02",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

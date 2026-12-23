@@ -96,6 +96,10 @@ function badgeForPlace(place: CityPlace): string {
       return '🏛';
     case 'cinema':
       return '🎬';
+    case 'bus':
+      return '🚌';
+    case 'sight':
+      return '✨';
     case 'hero':
       return '🏠';
     default:

@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "bus-station",
+  "name": "Автостанція «Охтирка»",
+  "osm": {
+    "type": "way",
+    "id": 200155713
+  },
+  "placement": {
+    "x": 845.7,
+    "z": 1195.25,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 5.4
+  },
+  "budget": {
+    "trianglesMax": 510,
+    "bytesMax": 48000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2a40553c76f6a0c4cdc6334ebb0900d3765f0cf33b552075e20a4e910fc84164",
+    "triangles": 456
+  },
+  "materials": [
+    "awning_red",
+    "landmark_glass",
+    "landmark_stone",
+    "metal_trim",
+    "roof_metal",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

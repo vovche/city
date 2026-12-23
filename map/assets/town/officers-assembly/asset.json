@@ -1,0 +1,43 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "officers-assembly",
+  "name": "Будинок колишнього зібрання",
+  "osm": {
+    "type": "way",
+    "id": 446588025
+  },
+  "placement": {
+    "x": 553.44,
+    "z": 937.17,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 15.2
+  },
+  "budget": {
+    "trianglesMax": 1650,
+    "bytesMax": 145000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "cec7b55c2e15bdf2879d0ba564a23d01efa698406a815792604a4736f0585a5f",
+    "triangles": 1496
+  },
+  "materials": [
+    "chimney_brick",
+    "door_wood",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

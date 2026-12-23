@@ -1,0 +1,44 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lyceum-1",
+  "name": "Ліцей №1 (колишня жіноча гімназія)",
+  "osm": {
+    "type": "way",
+    "id": 184779915
+  },
+  "placement": {
+    "x": 726.51,
+    "z": 296.45,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 13.4
+  },
+  "budget": {
+    "trianglesMax": 1430,
+    "bytesMax": 127000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "21f88f9a88678047032112cfafdd0028afd711bfcbc222dda1977a78fb4de320",
+    "triangles": 1296
+  },
+  "materials": [
+    "awning_blue",
+    "chimney_brick",
+    "door_wood",
+    "landmark_glass",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "school_blue",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

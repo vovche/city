@@ -85,19 +85,15 @@ def soviet_wall_style(kind, levels, building_id):
     return None
 
 
-# WT-68: seven schools by photos. Keys are the OSM
+# WT-68: schools by photos. Keys are the OSM
 # massing ids, `levels` also sets the eave when OSM has no height/levels tag:
 #   four of the table entries are mapped only as `amenity=school` grounds, so their
 #   styles live on the real school footprint inside the grounds:
-#     No. 1  campus 398596046 -> building 184779915 (Перемоги, 2)
+#     (lyceum No. 1 and the gymnasium are models now: map/assets/town/lyceum-1, gymnasium)
 #     No. 8  campus 362766749 -> main 446902371 and wing 446902373 (Гоголя, 30а)
-#     Gymnasium campus 398593001 -> building 398592909
 #   No. 5 has no footprint in OSM, so campus 1112387195 itself is the massing.
 # `wallMaterial` is a solid plaster colour, `wallTexture` tiles brick/panels in metres.
 SCHOOL_STYLE = {
-    # Ліцей No. 1: light blue classical facade, 2 storeys, slate hip roof.
-    'osm:way:184779915': {'levels': 2, 'wallMaterial': 'school_blue',
-                          'roofKind': 'hip', 'roofMat': 'roof_slate'},
     # Ліцей No. 4: red brick with white arches, 2 storeys, dark metal roof.
     'osm:way:218875337': {'levels': 2, 'wallTexture': 'brick_red_tex', 'wallTile': BRICK_TILE,
                           'roofKind': 'hip', 'roofMat': 'roof_slate_dark'},
@@ -109,9 +105,6 @@ SCHOOL_STYLE = {
     # ЗОШ No. 11: red brick, 2 storeys, dark metal roof.
     'osm:way:199421718': {'levels': 2, 'wallTexture': 'brick_red_tex', 'wallTile': BRICK_TILE,
                           'roofKind': 'hip', 'roofMat': 'roof_slate_dark'},
-    # Гімназія: light brick, 2 storeys, slate hip roof.
-    'osm:way:398592909': {'levels': 2, 'wallTexture': 'brick_white_tex', 'wallTile': BRICK_TILE,
-                          'roofKind': 'hip', 'roofMat': 'roof_slate'},
     # ЗОШ No. 7 (closed), Shevchenka/Peremohy corner: an early-20th-century one-storey
     # red-brick school with a slate hip roof (user, 2026-12-17).
     'osm:way:202371930': {'levels': 1, 'wallTexture': 'brick_red_tex', 'wallTile': BRICK_TILE,

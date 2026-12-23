@@ -1,0 +1,43 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "college",
+  "name": "Охтирський коледж",
+  "osm": {
+    "type": "way",
+    "id": 189512012
+  },
+  "placement": {
+    "x": 581.58,
+    "z": -622.56,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 16.4
+  },
+  "budget": {
+    "trianglesMax": 1240,
+    "bytesMax": 111000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fc60b988f81146f9a55755c975bd064ea3f4264b17394ad989d0168dfa6b3d5a",
+    "triangles": 1124
+  },
+  "materials": [
+    "brick_red_tex",
+    "chimney_brick",
+    "landmark_glass",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

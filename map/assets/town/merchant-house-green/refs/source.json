@@ -1,0 +1,16 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:House of merchant Kurylo, Okhtyrka (6 Kharkivsky Lane) 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:House_of_merchant_Kurylo,_Okhtyrka_(6_Kharkivsky_Lane)_01.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/House_of_merchant_Kurylo%2C_Okhtyrka_%286_Kharkivsky_Lane%29_01.jpg/960px-House_of_merchant_Kurylo%2C_Okhtyrka_%286_Kharkivsky_Lane%29_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "aac053c98d9d5583f6fe6715cce3e6caa3d68e7451430567415d53118a2b19c5",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

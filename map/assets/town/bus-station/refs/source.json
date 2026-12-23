@@ -1,0 +1,16 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Bus Station \"Okhtyrka\".jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Bus_Station_%22Okhtyrka%22.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Bus_Station_%22Okhtyrka%22.jpg/960px-Bus_Station_%22Okhtyrka%22.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Winout96",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "16ddeb6e0a2b4c353981e32801b611b96dd479b879329d90e5e22fe742a0b01d",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

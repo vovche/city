@@ -1,0 +1,26 @@
+{
+ "source": "OSM node 12309608220 (historic=technical_monument), fenced plot sized from a Commons photo, axis parallel to the hotel; a footprint is needed to place the model",
+ "id": -100010,
+ "tags": {
+  "building": "yes",
+  "name": "Нафтова качалка"
+ },
+ "geometry": [
+  {
+   "lon": 34.8883341,
+   "lat": 50.2988294
+  },
+  {
+   "lon": 34.888402,
+   "lat": 50.2988959
+  },
+  {
+   "lon": 34.8884608,
+   "lat": 50.2988711
+  },
+  {
+   "lon": 34.8883928,
+   "lat": 50.2988046
+  }
+ ]
+}

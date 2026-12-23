@@ -1,0 +1,43 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kindergarten-kalynka",
+  "name": "Дитячий садок «Калинка»",
+  "osm": {
+    "type": "way",
+    "id": 446586600
+  },
+  "placement": {
+    "x": 259.82,
+    "z": 709.05,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 7.5
+  },
+  "budget": {
+    "trianglesMax": 1560,
+    "bytesMax": 137000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "bf62a22efa7a2b924d9e962a0c8d8b4435ed758dd6601c090989bd822277107e",
+    "triangles": 1411
+  },
+  "materials": [
+    "block_plinth",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "trade-row",
+  "name": "Крамниці на вулиці Незалежності, 14–18",
+  "osm": {
+    "type": "way",
+    "id": 495860511
+  },
+  "placement": {
+    "x": 390.05,
+    "z": 835.63,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 14.1
+  },
+  "budget": {
+    "trianglesMax": 840,
+    "bytesMax": 83000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9a2948305520a0ddc69b502291119f2d405bb373579d7b7479f831918b2418bd",
+    "triangles": 757
+  },
+  "materials": [
+    "awning_blue",
+    "awning_red",
+    "balcony_rail",
+    "balcony_slab",
+    "chimney_brick",
+    "door_wood",
+    "house_trim_blue",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_stone",
+    "landmark_trim",
+    "lyceum_wall_mint",
+    "roof_brown",
+    "roof_gray",
+    "school_blue",
+    "shop_sign",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

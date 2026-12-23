@@ -1,0 +1,46 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "power-house",
+  "name": "Колишня міська електростанція",
+  "osm": {
+    "type": "way",
+    "id": 495860532
+  },
+  "placement": {
+    "x": 458.67,
+    "z": 616.5,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 13.9
+  },
+  "budget": {
+    "trianglesMax": 1260,
+    "bytesMax": 114000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "98e9e5eb5f5d7a3dcbf99acb63f5885013f4d95667d31a8a836776e214651ab4",
+    "triangles": 1138
+  },
+  "materials": [
+    "awning_green",
+    "landmark_brick",
+    "landmark_glass",
+    "landmark_plaster",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "roof_metal",
+    "shop_sign",
+    "siding_white",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

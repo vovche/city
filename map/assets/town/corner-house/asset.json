@@ -1,0 +1,44 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "corner-house",
+  "name": "Будинок на вулиці Незалежності, 13",
+  "osm": {
+    "type": "way",
+    "id": 184779952
+  },
+  "placement": {
+    "x": 439.12,
+    "z": 868.19,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 8.2
+  },
+  "budget": {
+    "trianglesMax": 450,
+    "bytesMax": 45000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9abc9eae4b25491ac0a76f1179cd8aaa99323b577bb8fc618b9a0b258a6fa122",
+    "triangles": 406
+  },
+  "materials": [
+    "car_dark",
+    "door_wood",
+    "landmark_glass",
+    "landmark_roof",
+    "landmark_rose",
+    "landmark_stone",
+    "landmark_trim",
+    "roof_gray",
+    "window_frame"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}

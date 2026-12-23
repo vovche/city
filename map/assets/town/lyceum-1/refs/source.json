@@ -1,0 +1,28 @@
+{
+  "refs": [
+    {
+      "file": "01.jpg",
+      "title": "File:Охтирка P1490435 Жіноча гімназія.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490435_%D0%96%D1%96%D0%BD%D0%BE%D1%87%D0%B0_%D0%B3%D1%96%D0%BC%D0%BD%D0%B0%D0%B7%D1%96%D1%8F.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490435_%D0%96%D1%96%D0%BD%D0%BE%D1%87%D0%B0_%D0%B3%D1%96%D0%BC%D0%BD%D0%B0%D0%B7%D1%96%D1%8F.jpg/960px-%D0%9E%D1%85%D1%82%D0%B8%D1%80%D0%BA%D0%B0_P1490435_%D0%96%D1%96%D0%BD%D0%BE%D1%87%D0%B0_%D0%B3%D1%96%D0%BC%D0%BD%D0%B0%D0%B7%D1%96%D1%8F.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Posterrr",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "4d539d018e0a95d7bd29e822129aaa215a167fda67c174ac7183c9d086525fdd",
+      "note": "reference only; not packaged into the game"
+    },
+    {
+      "file": "02.jpg",
+      "title": "File:Building of Okhtyrka Women's Gymnasium.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Building_of_Okhtyrka_Women%27s_Gymnasium.jpg",
+      "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Building_of_Okhtyrka_Women%27s_Gymnasium.jpg/960px-Building_of_Okhtyrka_Women%27s_Gymnasium.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "author": "Dmytro Petishkin",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "fetched": "2026-12-23",
+      "sha256": "ff6734579ffe1d9b187ca4d91fe3a44d7cdf975a628e823b9c5b2b5c331e49be",
+      "note": "reference only; not packaged into the game"
+    }
+  ]
+}

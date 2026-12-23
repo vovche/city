@@ -1,0 +1,26 @@
+{
+ "source": "OSM node 7109407086 (historic=memorial), plinth sized from a Commons photo, parallel to the college wing; a footprint is needed to place the model",
+ "id": -100011,
+ "tags": {
+  "building": "yes",
+  "name": "Трактор «Універсал»"
+ },
+ "geometry": [
+  {
+   "lon": 34.8950632,
+   "lat": 50.3169596
+  },
+  {
+   "lon": 34.8951531,
+   "lat": 50.3169573
+  },
+  {
+   "lon": 34.8951512,
+   "lat": 50.3169266
+  },
+  {
+   "lon": 34.8950613,
+   "lat": 50.3169289
+  }
+ ]
+}

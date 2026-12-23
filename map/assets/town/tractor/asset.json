@@ -1,0 +1,40 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tractor",
+  "name": "Трактор «Універсал»",
+  "osm": {
+    "type": "way",
+    "id": -100011
+  },
+  "placement": {
+    "x": 584.0,
+    "z": -597.6,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 4.5
+  },
+  "budget": {
+    "trianglesMax": 1220,
+    "bytesMax": 107000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6138c3b16a4651f91fc768ce31335955d5d533ee6c5f0fb345d856c74b636ccb",
+    "triangles": 1106
+  },
+  "materials": [
+    "balcony_rail",
+    "fence_green",
+    "landmark_stone",
+    "metal_trim",
+    "siding_white"
+  ],
+  "source": {
+    "refs": "refs/",
+    "notes": "notes.md"
+  }
+}
