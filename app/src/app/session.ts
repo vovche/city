@@ -117,7 +117,7 @@ export class Session {
 
   // City
   world: LoadedWorld | null = null;
-  /** The town as pages (`?city=pages`); null on the classic path. */
+  /** The town as pages; null on the classic path. */
   city: PageCity | null = null;
   worldSource: WorldSource | null = null;
   cityRoot = CITY_ROOT;
@@ -131,7 +131,7 @@ export class Session {
   streamer: TileStreamer | null = null;
   /** Lazy full hero models swapped against tile LODs; null when the package has no heroes. */
   heroes: HeroLodManager | null = null;
-  /** The same models on the pages of `?city=pages`, for the debug API. */
+  /** The same models on the pages, for the debug API. */
   heroStates: (() => HeroState[]) | null = null;
   /** Which city tiles are drawn in full detail; gates parked-car and speed-bump colliders. */
   nearProbe: NearProbe | null = null;

@@ -48,13 +48,13 @@ Most of a frame is Babylon preparing draws, not the GPU. Two modules shorten tha
   colour and depth; `render/post/` makes contact shade, river reflections, glow and grade out of the two. Never
   add Babylon's DepthRenderer: it draws the whole city a second time.
 
-## The town as pages (`?city=pages`)
+## The town as pages
 
-A second renderer of the town, off by default: `PAGES_BY_DEFAULT` in `app/params.ts`; `?city=pages` and
-`?city=classic` always win, the editor stays classic. Its code and pictures are loaded only when it is wanted
+The renderer of the town in the game modes. `?city=classic` shows the one before it, which the editor still uses;
+`PAGES_BY_DEFAULT` in `app/params.ts` decides. Its code and pictures are loaded only where it is wanted
 (`app/load-pages.ts`). `render/city/city-renderer.ts` draws with WebGL 2 directly inside the frame of Babylon, which
-keeps people, trains, dust and the camera. A browser that cannot do it gets the classic town, and the
-diagnostics say why (`app/page-support.ts`).
+keeps people, trains, dust and the camera. A browser that cannot do it, or that draws without a graphics
+card, gets the classic town, and the diagnostics say why (`app/page-support.ts`).
 
 - **Pages.** A worker turns a tile file into one vertex and one index buffer (`page-build.ts`, the layout is in
   `page-format.ts`) and repairs known faults of the map on the way. `page-cull.ts` picks the runs of a page the
@@ -92,7 +92,7 @@ diagnostics say why (`app/page-support.ts`).
   broken thing loses its triangles in the tile's index buffer (`piece-switch.ts`), flies as `debris.ts` and
   stands again after 40 s out of view. Nothing here changes the saved game. `__bell.destruction` shows the
   state. Pushed cars are told to the traffic by `traffic/standing-cars.ts`, so drivers stop for them.
-- On `?city=pages` the same destruction runs on another stage (`prop-stage.ts` is the seam). The page worker
+- On the pages of the town the same destruction runs on another stage (`prop-stage.ts` is the seam). The page worker
   finds the things (`render/city/page-prop-find.ts`, kiosks by `page-kiosks.ts`) and ships them as plain arrays
   with a small copy of their corners (`page-props.ts`). A hit names the thing to the page store, which leaves a
   hole in the index runs for as long as it is told, also while the tile is away; wires are things of their own
@@ -110,7 +110,7 @@ diagnostics say why (`app/page-support.ts`).
   shared silhouettes beyond them). `car-ground-marks.ts` draws the shadow and the headlamp pool under all of
   them in one call. `car-paint-shader.ts` tells lacquer, glass, chrome and lamps apart by the part class in
   the vertex colour alpha (`car-parts.ts`); wheels, dents and lamps are per-car attributes.
-- With the pages of the town (`?city=pages`) `render/cars/` draws all of them instead, the player's car
+- With the pages of the town `render/cars/` draws all of them instead, the player's car
   included: `page-cars.ts` takes the place of the car renderer and of the car library. `car-worker.ts` reads
   the models, `car-stock.ts` keeps all levels of all models in one vertex and one index buffer, and
   `car-layer.ts` copies the visible cars of a frame into rows of one float texture (`car-rows.ts`), so a street

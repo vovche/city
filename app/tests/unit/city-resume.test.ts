@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { pageProblem, refusedPages, refusePages } from '../../src/app/page-support';
+import {
+  pageProblem,
+  refusedPages,
+  refusePages,
+  softwareProblem,
+} from '../../src/app/page-support';
 import { parseParams, wantsPages } from '../../src/app/params';
 import {
   keepResume,
@@ -85,6 +90,14 @@ describe('choice of the renderer', () => {
     expect(pageProblem(engine({ isWebGPU: true }))).toContain('WebGPU');
     expect(pageProblem(engine({ webGLVersion: 1 }))).toContain('WebGL 2');
     expect(pageProblem(engine({}, 8))).not.toBeNull();
+  });
+  test('without a graphics card the lighter town is drawn', () => {
+    expect(
+      softwareProblem('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader)'),
+    ).toContain('відеокарти');
+    expect(softwareProblem('llvmpipe (LLVM 19.1, 256 bits)')).not.toBeNull();
+    expect(softwareProblem('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)')).toBeNull();
+    expect(softwareProblem('')).toBeNull();
   });
   test('a refusal lasts for the tab', () => {
     const storage = memory();

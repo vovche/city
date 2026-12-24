@@ -8,7 +8,7 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 (`src/app/app.ts`, which lists the boot order). Query parameters are parsed only in `src/app/params.ts`:
 `quality=low|medium|high`, `time=day|dusk|night`, `drive=0` (start on foot), `freecam=x,y,z,yaw,pitch`,
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`,
-`city=pages|classic` (the new renderer of the town, [architecture](docs/architecture.md)).
+`city=classic` (the renderer before the pages of the town, [architecture](docs/architecture.md)).
 
 | Folder             | Responsibility                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------------- |

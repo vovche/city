@@ -4,8 +4,8 @@ import type { CityTime } from '../render/okh-art/city-time';
 import { type Quality, parseQuality } from '../render/quality-levels';
 import { DEFAULT_TUNING, parseRadiusOverride, type StreamTuning } from './stream-policy';
 
-/** Which renderer the game modes start with. `?city=pages` and `?city=classic` always win. */
-export const PAGES_BY_DEFAULT = false;
+/** The new town is what the game modes start with; `?city=classic` still shows the one before it. */
+export const PAGES_BY_DEFAULT = true;
 
 export const wantsPages = (choice: string | null, byDefault = PAGES_BY_DEFAULT): boolean =>
   choice === 'pages' || (byDefault && choice !== 'classic');
@@ -58,8 +58,10 @@ export interface AppParams {
   customRadius: boolean;
   /** debug overlays from `?debug=colliders[,...]`; empty when absent */
   debug: ReadonlySet<string>;
-  /** The new renderer of the town (render/city): `?city=pages`, see `PAGES_BY_DEFAULT`. */
+  /** The town as pages (render/city) instead of meshes, see `PAGES_BY_DEFAULT`. */
   pages: boolean;
+  /** `?city=pages`: also where the processor has to draw. */
+  pagesAsked: boolean;
   /** `?gov=1|0`: the governor of the frame rate; null = on, but not in automated browsers. */
   governor: boolean | null;
   /** `?zp=0`: disable the ZP rendering upgrade (post-process, probe, ground, trees). */
@@ -110,6 +112,7 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
         .filter(Boolean),
     ),
     pages: mode !== 'build' && wantsPages(q.get('city')),
+    pagesAsked: q.get('city') === 'pages',
     governor: q.get('gov') === '1' ? true : q.get('gov') === '0' ? false : null,
     zp: q.get('zp') !== '0',
   };
