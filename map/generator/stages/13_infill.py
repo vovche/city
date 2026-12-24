@@ -58,6 +58,9 @@ no_infill_zones = no_infill_zones + [{'id': zone['id'], 'poly': zone['poly']}
                                      for zone in edit_zones if zone['kind'] == 'none']
 no_infill_obstacle = (prep(unary_union([Polygon(zone['poly']) for zone in no_infill_zones]))
                       if no_infill_zones else None)
+# A zone with `everyHouse` is known to be empty: footprints found on pictures from the air go as well.
+known_empty = [Polygon(zone['poly']) for zone in no_infill_zones if zone.get('everyHouse')]
+known_empty_ground = prep(unary_union(known_empty)) if known_empty else None
 no_infill_rejected = 0
 
 # Real Microsoft footprints are placed after the generated houses, but they must not lose to
@@ -275,6 +278,8 @@ if MICROSOFT:
             ms_add_reason = 'road_surface'
         elif ms_add_water is not None and ms_add_water.intersects(ms_add_poly):
             ms_add_reason = 'water'
+        elif known_empty_ground is not None and known_empty_ground.intersects(ms_add_poly):
+            ms_add_reason = 'known_empty_ground'
         else:
             if ms_add_tree is not None:
                 for _i in ms_add_tree.query(ms_add_mrr, predicate='intersects'):

@@ -85,8 +85,9 @@ map/assets/civic/example-building/
 Якщо це не унікальна пам'ятка, а типова забудова, правте генератор, а не додавайте сотні однакових
 GLB:
 
-- приватні хати й типи фасадів: `map/generator/stages/09_house_types.py`,
-  `10_house_shapes.py`, `11_buildings.py`, `house_textures.py`, `build_house_facades.py`;
+- приватні хати й типи фасадів: `map/generator/stages/08_town_houses.py`,
+  `09_house_types.py`, `10_house_facade.py`, `house_textures.py`, `build_house_facades.py`;
+- багатоповерхівки, магазини, цехи: `10_kit_buildings.py`, `11_buildings.py`;
 - балкони: `map/generator/stages/23_balconies.py`;
 - панельні будинки, школи, коти: `map/generator/city_kits.py`, `map/assets/panel9/`,
   `map/assets/schools/`;

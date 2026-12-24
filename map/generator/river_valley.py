@@ -397,6 +397,7 @@ def build(inp, instanced_trees=None, instanced_only=False):
     half_x, half_z = inp['half_x'], inp['half_z']
     heights, cell_x, cell_z = inp['heights'], inp['cell_x'], inp['cell_z']
     terrain_scalar = inp['terrain_at']
+    h = np.asarray(heights, dtype=np.float64)
 
     def terr_arr(x, z):
         x = np.asarray(x, dtype=np.float64)
@@ -407,7 +408,6 @@ def build(inp, instanced_trees=None, instanced_only=False):
         iz = np.clip(gz.astype(np.int64), 0, len(heights) - 2)
         fx = np.clip(gx - ix, 0.0, 1.0)
         fz = np.clip(gz - iz, 0.0, 1.0)
-        h = np.asarray(heights, dtype=np.float64)
         h00, h10, h01, h11 = h[iz, ix], h[iz, ix + 1], h[iz + 1, ix], h[iz + 1, ix + 1]
         lower = h00 + fx * (h10 - h00) + fz * (h11 - h10)
         upper = h00 + fz * (h01 - h00) + fx * (h11 - h01)

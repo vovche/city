@@ -91,22 +91,12 @@ virtual_bridge_roads = _dead_end_extensions()
 print('dead-end water approaches', len(virtual_bridge_roads),
       [(v['name'], v['kind'], [round(c) for c in v['pts'][-1]]) for v in virtual_bridge_roads], flush=True)
 
+bridge_roads = near_segments.NearSegments((record, record['pts']) for record in way_records + virtual_bridge_roads
+                            if record['kind'] in BRIDGE_KINDS)
+
 def nearest_road_distance(x, z):
-    best = 1e9
-    for record in way_records + virtual_bridge_roads:
-        if record['kind'] not in BRIDGE_KINDS:
-            continue
-        points = record['pts']
-        for index in range(len(points) - 1):
-            ax, az = points[index]
-            bx, bz = points[index + 1]
-            ex, ez = bx - ax, bz - az
-            length2 = ex * ex + ez * ez
-            if length2 < 1e-6:
-                continue
-            t = max(0.0, min(1.0, ((x - ax) * ex + (z - az) * ez) / length2))
-            best = min(best, math.hypot(x - (ax + ex * t), z - (az + ez * t)))
-    return best
+    hit = bridge_roads.nearest(x, z)
+    return hit[0] if hit else 1e9
 
 # Endpoint adjacency so a short OSM segment crossing the river can borrow the
 # connected segments for a full-length approach ramp.
@@ -320,28 +310,24 @@ for rec in way_records + virtual_bridge_roads:
 
 # Remove the old road/sidewalk/markings under every deck and ramp. The bridge
 # below is the only drivable surface there; no asphalt may remain on the riverbed.
+def under_bridges(triangles):
+    """For every triangle: does its middle lie inside the corridor of a bridge?"""
+    middle_x = np.array([(a[0] + b[0] + c[0]) / 3 for a, b, c in triangles], dtype=np.float64)
+    middle_z = np.array([(a[2] + b[2] + c[2]) / 3 for a, b, c in triangles], dtype=np.float64)
+    under = np.zeros(len(triangles), dtype=bool)
+    for record in bridge_records:
+        shapely.prepare(record['corridor'])
+        under |= shapely.contains_xy(record['corridor'], middle_x, middle_z)
+    return under.tolist()
+
+
 for material in ('road_major', 'road_minor', 'road_service', 'path', 'sidewalk', 'road_marking'):
     if material not in groups:
         continue
-    kept = []
-    kept_uv = []
-    material_uvs = group_uvs.get(material)
-    for index, triangle in enumerate(groups[material]):
-        cx = (triangle[0][0] + triangle[1][0] + triangle[2][0]) / 3
-        cz = (triangle[0][2] + triangle[1][2] + triangle[2][2]) / 3
-        if any(record['corridor'].contains(Point(cx, cz)) for record in bridge_records):
-            continue
-        kept.append(triangle)
-        if material_uvs is not None:
-            kept_uv.append(material_uvs[index])
-    groups[material] = kept
-    if material_uvs is not None:
-        group_uvs[material] = kept_uv
-    for triangle in kept:
-        cx = (triangle[0][0] + triangle[1][0] + triangle[2][0]) / 3
-        cz = (triangle[0][2] + triangle[1][2] + triangle[2][2]) / 3
-        if any(record['corridor'].contains(Point(cx, cz)) for record in bridge_records):
-            raise SystemExit(f'leftover {material} inside a bridge corridor at {cx:.0f},{cz:.0f}')
+    under = under_bridges(groups[material])
+    groups[material] = [triangle for triangle, hidden in zip(groups[material], under) if not hidden]
+    if material in group_uvs:
+        group_uvs[material] = [uv for uv, hidden in zip(group_uvs[material], under) if not hidden]
 
 for record in bridge_records:
     samples = record['samples']

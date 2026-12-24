@@ -29,7 +29,7 @@
 | `parking`         | row of parked cars                                                          |
 | `canopies`        | canopy over a polygon                                                       |
 | `streets`         | fences and surface of OSM ways                                              |
-| `no-infill`       | polygon where no private houses are invented, with `reason`                 |
+| `no-infill`       | polygon where no private houses are invented, with `reason`; `everyHouse`: found ones go too |
 | `sports-grounds`  | pitch: size, turn, surface                                                  |
 | `road-exceptions` | building that may touch a carriageway: `x`, `z`, `radius`, `reason`         |
 
