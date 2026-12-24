@@ -14,7 +14,7 @@ import { createCrowdRowPool } from './avatars/crowd-rows';
 import { clipData } from './avatars/people-anim';
 import { readPeopleFile } from './avatars/people-assets';
 import { createFigure, listFigure, poseFigure, type Figure } from './pedestrian-figure';
-import { createGroundProbe } from './pedestrian-ground';
+import { createGroundProbe, type GroundProbe } from './pedestrian-ground';
 import { CROWD_BUDGET, levelFor, listDue, onScreen, poseEvery, wantsNear } from './pedestrian-lod';
 import type { PedestrianSurface } from './pedestrian-network';
 import { createPedestrianSim, type SimPed } from './pedestrian-sim';
@@ -44,6 +44,8 @@ export interface PedestrianOptions {
   /** The hour of the city: evenings have umbrellas and pale shadows. */
   time: 'day' | 'dusk' | 'night';
   sun: DirectionalLight;
+  /** What people stand on when the town has no meshes to ask. */
+  ground?: GroundProbe;
 }
 const SHADOW_STRENGTH = { day: 1, dusk: 0.55, night: 0.2 };
 
@@ -59,7 +61,7 @@ export function createCityPedestrians(
   surface: PedestrianSurface,
   options: PedestrianOptions,
 ): CityPedestrians {
-  const groundProbe = createGroundProbe(scene);
+  const groundProbe = options.ground ?? createGroundProbe(scene);
   const sim = createPedestrianSim(
     collision,
     surface,

@@ -1,0 +1,29 @@
+// Joins the forest with the session: it loads behind the game and gives the crashes its trunks.
+import { startForest } from '../render/forest/start-forest';
+import type { PageCity } from './page-city';
+import type { Session } from './session';
+
+/** `?zpOff=forest` leaves the trees out, for measurements. */
+const isOff = (): boolean =>
+  (new URLSearchParams(location.search).get('zpOff') ?? '').split(',').includes('forest');
+
+export function growForest(s: Session, { renderer }: PageCity): void {
+  if (isOff()) return;
+  const closing = new AbortController();
+  s.onDispose(() => closing.abort());
+  startForest({
+    scene: s.scene,
+    renderer,
+    root: s.cityRoot,
+    quality: s.quality.get(),
+    signal: closing.signal,
+  }).then(
+    forest => {
+      s.zp.setForest(forest.treesInBox);
+      if (typeof window !== 'undefined') Object.assign(window, { __forest: forest });
+    },
+    error => {
+      if (!closing.signal.aborted) console.error('forest:', error);
+    },
+  );
+}

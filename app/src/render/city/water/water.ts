@@ -1,0 +1,85 @@
+// Brings the water of the town to life: gives the shaders the map of its shores and its ripples.
+import type { TerrainGrid } from '../../../drive/city-collision';
+import type { HeightfieldMeta } from '../../city-heightfield';
+import type { CityRenderer } from '../city-renderer';
+import type { BuiltPage } from '../page-build';
+import { createFloaters } from './floaters';
+import { createRings, type Wader } from './rings';
+import { bakeRipples } from './ripples';
+import { createShoreMap } from './shore-map';
+import { createShorePlants } from './shore-plants';
+import type { WaterReply, WaterRequest } from './water-worker';
+
+export interface WaterOptions {
+  renderer: CityRenderer;
+  meta: HeightfieldMeta;
+  /** Root of the map package. */
+  root: string;
+  /** File of the plants, which the water mirrors. */
+  plants: string;
+  /** Bare ground; called once, with the first tile. */
+  terrain(): TerrainGrid | null;
+  /** False where nothing can grow: roads, bridges, paths. */
+  canGrow(x: number, z: number): boolean;
+  /** Who stands or drives in the water now. */
+  wader(): Wader | null;
+  onProblem(message: string): void;
+}
+
+export interface CityWater {
+  /** Tells of a tile that is shown. */
+  tile(id: string, tile: BuiltPage | null): void;
+  dispose(): void;
+}
+
+export function createCityWater(options: WaterOptions): CityWater {
+  const { renderer, meta } = options;
+  const { context } = renderer;
+  const { gl, raw } = context;
+  const ripples = raw(() => bakeRipples(gl));
+  const map = createShoreMap(context, meta.size);
+  renderer.setMap('uRipples', ripples);
+  renderer.setMap('uShoreMap', map.texture);
+
+  const plants = createShorePlants(context, [meta.x0, meta.z0], options.canGrow, options.onProblem);
+  const floaters = createFloaters(context);
+  renderer.add(floaters);
+  renderer.add(plants);
+  renderer.add(createRings(context, options.wader));
+
+  const worker = new Worker(new URL('./water-worker.ts', import.meta.url), { type: 'module' });
+  const ask = (request: WaterRequest): void => worker.postMessage(request);
+  worker.onmessage = ({ data }: MessageEvent<WaterReply>) => {
+    if (data.kind === 'problem') options.onProblem(data.message);
+    else if (data.kind === 'plants') {
+      plants.set(data.patches);
+      floaters.set(data.patches);
+    } else map.put(data);
+  };
+  worker.onerror = () => options.onProblem('Не вдалося підготувати воду');
+  let started = false;
+
+  return {
+    tile(id, tile) {
+      if (!tile || !(tile.water || tile.heights)) return;
+      if (!started) {
+        const terrain = options.terrain();
+        if (!terrain) return;
+        started = true;
+        ask({ kind: 'start', root: options.root, terrain, plants: options.plants });
+      }
+      ask({
+        kind: 'tile',
+        id,
+        water: tile.water,
+        heights: tile.heights,
+        exact: tile.page.variant === 'near',
+      });
+    },
+    dispose() {
+      worker.terminate();
+      map.dispose();
+      gl.deleteTexture(ripples);
+    },
+  };
+}

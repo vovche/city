@@ -101,7 +101,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       },
     },
     stats: () => collectStats(engine, scene, s.streamer?.stats()),
-    heroes: () => s.heroes?.states() ?? [],
+    heroes: () => s.heroes?.states() ?? s.heroStates?.() ?? [],
     world: createWorldDebug(scene, () => s.world),
     camera: {
       get: () => (s.walk ? s.playerCamera.get() : s.free.get()),

@@ -5,6 +5,7 @@ import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { groundShades } from '../light/page-light-state';
 import { CROWD_ROWS, GROUND_TEXEL } from './crowd-material';
 import { createAttributelessMesh } from './crowd-mesh';
 
@@ -54,7 +55,7 @@ void main(void) {
 `;
 
 export interface CrowdShadows {
-  mesh: Mesh;
+  mesh: Mesh | null;
   /** Direction of the sunlight, and how dark the shadows are, 0 … 1. */
   setSun(direction: Vector3, strength: number): void;
   setEye(eye: Vector3): void;
@@ -63,6 +64,16 @@ export interface CrowdShadows {
 }
 
 export function createCrowdShadows(scene: Scene, rows: RawTexture): CrowdShadows {
+  const shades = groundShades(scene);
+  // On pages the sun and the eye come from the frame block.
+  if (shades)
+    return {
+      mesh: null,
+      setSun() {},
+      setEye() {},
+      setRows: count => shades.setPeople(rows, count),
+      dispose: () => shades.setPeople(null, 0),
+    };
   const material = new ShaderMaterial(
     'ped-shadow',
     scene,

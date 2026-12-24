@@ -42,7 +42,9 @@ export function createTreeTrunks(
   };
 
   return (x, z, reach) => {
-    if (!(Math.abs(x - heldX) < REFRESH_M && Math.abs(z - heldZ) < REFRESH_M)) refresh(x, z);
+    const isNear = Math.abs(x - heldX) < REFRESH_M && Math.abs(z - heldZ) < REFRESH_M;
+    // None at all: the trees may still be on their way.
+    if (!isNear || !held.length) refresh(x, z);
     near.length = 0;
     for (const trunk of held)
       if (Math.abs(trunk.box.cx - x) < reach && Math.abs(trunk.box.cz - z) < reach)

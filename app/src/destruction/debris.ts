@@ -7,18 +7,12 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
+import type { DebrisBody } from './prop-stage';
 import type { RigidBody } from './rigid-body';
 import { VERTEX } from './shards';
 
 /** Vertices one material can have in the air; a fence plank has about twelve. */
 const CAPACITY = 2400;
-
-export interface DebrisBody extends RigidBody {
-  /** Vertices in body axes by source mesh. */
-  readonly shards: readonly { of: AbstractMesh; vertices: Float32Array }[];
-  /** The broken thing it came from. */
-  readonly key: string;
-}
 
 interface Pool {
   readonly mesh: Mesh;
@@ -31,7 +25,7 @@ interface Pool {
 }
 
 export interface DebrisMeshes {
-  /** Redraws all bodies; `repacked` when bodies came or went. */
+  /** Redraws all bodies, whose shards name their source mesh; `repacked`: some came or went. */
   draw(bodies: readonly DebrisBody[], repacked: boolean): void;
   dispose(): void;
 }
@@ -115,7 +109,7 @@ export function createDebrisMeshes(scene: Scene): DebrisMeshes {
       for (const pool of pools.values()) pool.used = 0;
       for (const body of bodies)
         for (const { of, vertices } of body.shards) {
-          const pool = poolOf(of);
+          const pool = poolOf(of as AbstractMesh);
           const count = vertices.length / VERTEX;
           if (!pool || pool.used + count > CAPACITY) continue;
           write(pool, body, vertices, repacked);

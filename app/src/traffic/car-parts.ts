@@ -14,6 +14,8 @@ export const PART_CLASS = {
   disc: 9,
   /** Lacquer that keeps its own colour whatever the paint is. */
   gloss: 10,
+  /** Seats, dashboard and door cards of a model that has them; its glass is really see-through. */
+  interior: 11,
 } as const;
 export type PartClass = keyof typeof PART_CLASS;
 

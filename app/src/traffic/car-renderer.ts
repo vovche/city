@@ -6,6 +6,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { Scene } from '@babylonjs/core/scene';
 import type { CarModelSpec } from './car-catalog';
+import { hasPageLight } from '../render/light/page-light-state';
 import { createCarGround, type CarGround } from './car-ground-marks';
 import { CAR_FLOATS, CarInstances, DENT_OFFSET, LOOK_OFFSET } from './car-instances';
 import type { CarLibrary } from './car-library';
@@ -43,15 +44,31 @@ export interface CarModelMeshes {
 export interface CarBody {
   readonly mesh: Mesh;
   readonly size: Pick<CarModelSpec, 'kind' | 'length' | 'width' | 'height'>;
-  /** The values of LOOK_ATTRIBUTE and DENT_ATTRIBUTE. */
+  /** The values of LOOK_ATTRIBUTE, DENT_ATTRIBUTE and LEAN_ATTRIBUTE. */
   readonly look: Float32Array;
   readonly dent: Float32Array;
+  readonly lean: Float32Array;
+  /** Somebody drives it: its lamps are on after dusk. */
   lights: boolean;
+  /** Model of the library, or `hero/<kind>` for the game's own car. */
+  readonly model: string;
+}
+
+/** Who draws the cars of a scene. Everybody else only keeps lists and bodies. */
+export interface CarRenderer {
+  /** Null when the library has no such model. `name` tells the owner of the list. */
+  open(library: CarLibrary, id: string, name: string, capacity: number): CarList | null;
+  close(list: CarList): void;
+  addBody(body: CarBody): void;
+  removeBody(body: CarBody): void;
+  /** It has the geometry itself: the mesh of a body is only its place in the world. */
+  readonly hollowBodies?: boolean;
 }
 /** A mesh of its own has no levels: here it hands over to the silhouette, m. */
 const BODY_END_M = 90;
 
-export class CarRenderer {
+/** Draws with Babylon: one instanced mesh per model and level of detail. */
+class MeshCarRenderer implements CarRenderer {
   private readonly models: CarModelMeshes[] = [];
   private readonly lists = new Set<CarList>();
   private readonly bodies = new Set<CarBody>();
@@ -65,7 +82,7 @@ export class CarRenderer {
     scene.onDisposeObservable.addOnce(() => renderers.delete(scene));
   }
 
-  /** Null when the library has no such model. `name` becomes the mesh name of a new model. */
+  /** `name` becomes the mesh name of a new model. */
   open(library: CarLibrary, id: string, name: string, capacity: number): CarList | null {
     const spec = library.spec(id);
     if (!spec) return null;
@@ -184,8 +201,10 @@ export class CarRenderer {
     const y = matrix[13]!;
     const z = matrix[14]!;
     const distance = camera ? Math.hypot(x - camera.x, y - camera.y, z - camera.z) : 0;
-    // No light patch: the headlights of the driven car are a real light (okh-art/headlights.ts).
-    this.ground.add(matrix, 0, size.width / 2, size.length / 2, size.height, false, distance);
+    // No light patch: the headlights of the driven car are a real light (okh-art/headlights.ts),
+    // which the pages do not know.
+    const patch = hasPageLight(this.scene) && look[3]! % 2 === 1;
+    this.ground.add(matrix, 0, size.width / 2, size.length / 2, size.height, patch, distance);
     const near = distance < BODY_END_M * detail;
     if (mesh.isVisible !== near) mesh.isVisible = near;
     if (near || !this.visible(x, y + size.height / 2, z, size.length)) return;
@@ -214,8 +233,14 @@ const stretched = new Float32Array(CAR_FLOATS);
 const bodyRow = new Float32Array(CAR_FLOATS);
 const renderers = new WeakMap<Scene, CarRenderer>();
 
+/** Before the first car of a scene: draws them in place of the meshes; null takes it back. */
+export function setCarRenderer(scene: Scene, renderer: CarRenderer | null): void {
+  if (renderer) renderers.set(scene, renderer);
+  else renderers.delete(scene);
+}
+
 export function carRenderer(scene: Scene): CarRenderer {
   let renderer = renderers.get(scene);
-  if (!renderer) renderers.set(scene, (renderer = new CarRenderer(scene)));
+  if (!renderer) renderers.set(scene, (renderer = new MeshCarRenderer(scene)));
   return renderer;
 }

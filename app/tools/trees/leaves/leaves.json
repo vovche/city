@@ -1,0 +1,121 @@
+{
+  "linden": {
+    "source": "Poly Haven shrub_03, Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0022, 0.2733],
+      [0.2778, 0.5222],
+      [0.5267, 0.7578],
+      [0.7622, 0.9978]
+    ]
+  },
+  "chestnut": {
+    "source": "ambientCG LeafSet014, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0034, 0.2089],
+      [0.2158, 0.4692],
+      [0.476, 0.7226],
+      [0.7295, 0.9966]
+    ]
+  },
+  "maple": {
+    "source": "ambientCG LeafSet010, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0023, 0.2967],
+      [0.3014, 0.5584],
+      [0.5631, 0.7687],
+      [0.7734, 0.9977]
+    ]
+  },
+  "oak": {
+    "source": "ambientCG LeafSet016, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0028, 0.196],
+      [0.2017, 0.4744],
+      [0.4801, 0.7415],
+      [0.7472, 0.9972]
+    ]
+  },
+  "birch": {
+    "source": "Poly Haven shrub_01, Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0024, 0.2209],
+      [0.2257, 0.5218],
+      [0.5267, 0.7597],
+      [0.7646, 0.9976]
+    ]
+  },
+  "poplar": {
+    "source": "Poly Haven shrub_01, Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0024, 0.2209],
+      [0.2257, 0.4587],
+      [0.4636, 0.6966],
+      [0.7015, 0.9976]
+    ]
+  },
+  "willow": {
+    "source": "Poly Haven shrub_02, Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0086, 0.2845],
+      [0.3017, 0.5431],
+      [0.5603, 0.7672],
+      [0.7845, 0.9914]
+    ]
+  },
+  "lilac": {
+    "source": "ambientCG LeafSet004, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0032, 0.224],
+      [0.2305, 0.4643],
+      [0.4708, 0.7435],
+      [0.75, 0.9968]
+    ]
+  },
+  "fruit": {
+    "source": "ambientCG LeafSet024, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0026, 0.2333],
+      [0.2385, 0.4949],
+      [0.5, 0.7462],
+      [0.7513, 0.9974]
+    ]
+  },
+  "spruce": {
+    "source": "Poly Haven fir_tree_01, Rob Tuytel and Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0015, 0.1875],
+      [0.1904, 0.3648],
+      [0.3677, 0.5625],
+      [0.5654, 0.7456],
+      [0.7485, 0.9142],
+      [0.9172, 0.9985]
+    ]
+  },
+  "pine": {
+    "source": "Poly Haven pine_tree_01, Rob Tuytel and Rico Cilliers",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0054, 0.3641],
+      [0.375, 0.9946]
+    ]
+  },
+  "thuja": {
+    "source": "ambientCG LeafSet019, Lennart Demes",
+    "licence": "CC0-1.0",
+    "frames": [
+      [0.0056, 0.3539],
+      [0.3652, 0.691],
+      [0.7022, 0.9944]
+    ]
+  }
+}

@@ -1,13 +1,9 @@
 // Turns a thing that was hit into flying bodies: a pole tips over whole, a sign is thrown, a fence
 // panel falls into planks. Pure arrays and numbers.
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import type { DebrisBody } from './debris';
 import { PROP_FEEL } from './prop-families';
-import type { PropObject, PropPart } from './prop-objects';
-import { shardSource } from './prop-sources';
+import type { DebrisBody, Prop, Shard } from './prop-stage';
 import { createRigidBody } from './rigid-body';
-import { localise, readShard, sliceShard } from './shards';
+import { localise, sliceShard } from './shards';
 
 /** Planks of one panel at most. */
 const MAX_PLANKS = 12;
@@ -16,6 +12,8 @@ const THROW_REACH_M = 1.5;
 /** Only its inertia against the ground counts, so one mass fits all, kg. */
 const BODY_MASS_KG = 20;
 const LIFT_M = 0.12;
+/** Speed of a wall of a kiosk that falls outwards, m/s. */
+const WALL_MPS = 1.2;
 
 /** How the car went through: unit direction of its travel, its speed and the contact point. */
 export interface Blow {
@@ -26,10 +24,9 @@ export interface Blow {
   z: number;
 }
 
-type Shards = { of: AbstractMesh; vertices: number[] }[];
 const random = (spread: number): number => (Math.random() * 2 - 1) * spread;
 
-function createBody(shards: Shards, { key, box }: PropObject): DebrisBody | null {
+function createBody(shards: readonly Shard[], { key, box }: Prop): DebrisBody | null {
   const place = localise(
     shards.map(shard => shard.vertices),
     box.ux,
@@ -45,11 +42,6 @@ function createBody(shards: Shards, { key, box }: PropObject): DebrisBody | null
       .map(({ of, vertices }) => ({ of, vertices: new Float32Array(vertices) })),
   });
 }
-
-const read = ({ source, piece }: PropPart<Mesh>): Shards[number] => ({
-  of: source.mesh,
-  vertices: readShard(shardSource(source), piece.triangles),
-});
 
 /** Spin about the horizontal axis that turns the top the way of the blow, rad/s. */
 function spin(body: DebrisBody, { dx, dz }: Blow, radps: number): void {
@@ -75,12 +67,12 @@ function fling(body: DebrisBody, blow: Blow, share: number): void {
 }
 
 /** Cuts all parts at the same places along the thing: a plank keeps its piece of the plinth. */
-function planks(thing: PropObject<Mesh>, plankM: number): DebrisBody[] {
-  const { box, parts } = thing;
+function planks(thing: Prop, parts: readonly Shard[], plankM: number): DebrisBody[] {
+  const { box } = thing;
   const count = Math.min(MAX_PLANKS, Math.max(1, Math.round((box.hu * 2) / plankM)));
   const from = box.cx * box.ux + box.cz * box.uz - box.hu;
   const cuts = Array.from({ length: count - 1 }, (_, i) => from + ((i + 1) * box.hu * 2) / count);
-  const slices = parts.map(read).map(({ of, vertices }) => ({
+  const slices = parts.map(({ of, vertices }) => ({
     of,
     pieces: sliceShard(vertices, box.ux, box.uz, cuts),
   }));
@@ -95,21 +87,45 @@ function planks(thing: PropObject<Mesh>, plankM: number): DebrisBody[] {
   return bodies;
 }
 
-export function breakUp(thing: PropObject<Mesh>, blow: Blow, plankM: number): DebrisBody[] {
+/**
+ * A wall of a kiosk that nobody hit falls outwards: pushed along itself it would stay upright on its
+ * edge. False for the wall in front of the car and for the roof.
+ */
+function topple(body: DebrisBody, { box }: Prop, blow: Blow): boolean {
+  const x = body.x - box.cx;
+  const z = body.z - box.cz;
+  const out = Math.hypot(x, z);
+  if (out < 0.5 || (x * blow.dx + z * blow.dz) / out < -0.7) return false;
+  const push = { ...blow, dx: x / out, dz: z / out };
+  body.vx = push.dx * WALL_MPS + blow.dx * blow.mps * 0.15;
+  body.vz = push.dz * WALL_MPS + blow.dz * blow.mps * 0.15;
+  body.vy = 0.6;
+  spin(body, push, 1.6 + Math.random() * 0.8);
+  return true;
+}
+
+/** `parts`: the shards of the thing in the world, one per part. */
+export function breakUp(
+  thing: Prop,
+  parts: readonly Shard[],
+  blow: Blow,
+  plankM: number,
+): DebrisBody[] {
   const { falls } = PROP_FEEL[thing.kind];
   if (falls !== 'apart') {
-    const body = createBody(thing.parts.map(read), thing);
+    const body = createBody(parts, thing);
     if (!body) return [];
     if (falls === 'tip') tip(body, blow);
     else fling(body, blow, 0.75);
     return [body];
   }
   const bodies =
-    thing.kind === 'shelter'
-      ? thing.parts.flatMap(part => createBody([read(part)], thing) ?? [])
-      : planks(thing, plankM);
+    thing.kind === 'shelter' || thing.kind === 'kiosk'
+      ? parts.flatMap(part => createBody([part], thing) ?? [])
+      : planks(thing, parts, plankM);
   for (const body of bodies) {
     const away = Math.hypot(body.x - blow.x, body.z - blow.z);
+    if (thing.kind === 'kiosk' && topple(body, thing, blow)) continue;
     if (away < THROW_REACH_M) fling(body, blow, 0.45 + Math.random() * 0.45);
     else {
       body.vy = 0.6;

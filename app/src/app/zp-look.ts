@@ -75,14 +75,21 @@ const CITY_ENV_INTENSITY = { day: 0.52, dusk: 0.3, night: 0.14 };
 /** The street probe refreshes at walking/parked speed; fast driving/flying skips cube captures. */
 const PROBE_SETTLED_SPEED_MPS = 2;
 
+/** What the renderer of the pages does by itself. */
+const PAGES_NEED_NONE = ['post', 'probe', 'ground', 'atlas', 'shadows'];
+
 export interface ZpLookOptions {
   scene: Scene;
   lighting: Lighting;
   /** false for `?zp=0`: every ZP hook is skipped, leaving the main look untouched. */
   enabled: boolean;
   quality: Quality;
+  /** The town is drawn by render/city: nothing here has a mesh to work on. */
+  pages?: boolean;
   /** City hour (`?time=`), day when absent. */
   time?: CityTime;
+  /** False where something else lights the street lamps (render/city/night). */
+  lamps?: boolean;
   getWorld: () => LoadedWorld | null;
   onProblem?: (message: string) => void;
 }
@@ -107,6 +114,8 @@ export interface ZpLook {
   setQuality(q: Quality): void;
   /** Trees that stand in a rectangle, see `ZpTreeManager`. */
   treesInBox: ZpTreeManager['treesInBox'];
+  /** Somebody else draws the trees and knows where they stand; before `onWorldLoaded`. */
+  setForest(treesInBox: ZpTreeManager['treesInBox']): void;
   update(): void;
   state(): {
     supported: boolean;
@@ -130,6 +139,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
   let probe: StreetProbe | null = null;
   let groundTextures: GroundPbrTextures | null = null;
   let trees: ZpTreeManager | null = null;
+  let forest: ZpTreeManager['treesInBox'] | null = null;
   let sunShadows: SunShadows | null = null;
   let lamps: StreetLamps | null = null;
   let lastCamera: Camera | null = null;
@@ -151,13 +161,15 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
   let probeCaptures = 0;
   let fallbackEnvironment: SkyEnvironment | null = null;
   const debugOff = new Set(
-    (typeof location !== 'undefined'
-      ? (new URLSearchParams(location.search).get('zpOff') ?? '')
-      : ''
-    )
-      .split(',')
-      .map(value => value.trim())
-      .filter(Boolean),
+    (options.pages ? PAGES_NEED_NONE : []).concat(
+      (typeof location !== 'undefined'
+        ? (new URLSearchParams(location.search).get('zpOff') ?? '')
+        : ''
+      )
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean),
+    ),
   );
 
   const restoreEnvironment = (): void => {
@@ -221,7 +233,9 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
     sunShadows ??= createSunShadows(scene, lighting.sun);
     const shadowsChanged = sunShadows.setQuality(features.shadows ? quality : 'low');
     lamps ??= createStreetLamps(scene);
-    const lampsChanged = lamps.setLevel(quality === 'low' ? 0 : LAMP_LEVEL[options.time ?? 'day']);
+    const lampsChanged = lamps.setLevel(
+      quality === 'low' || options.lamps === false ? 0 : LAMP_LEVEL[options.time ?? 'day'],
+    );
     if (shadowsChanged || lampsChanged)
       getWorld()?.reconfigure(() => refreshHeightfieldSurfaces(scene));
     trees?.setQuality(quality);
@@ -349,7 +363,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
           fallbackEnvironment = null;
         }
       }
-      if (features.trees) {
+      if (features.trees && !forest) {
         trees = createZpTreeManager({ scene });
         await trees.loadInitial(world, source);
       }
@@ -403,7 +417,12 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       }
     },
 
-    treesInBox: (minX, minZ, maxX, maxZ) => trees?.treesInBox(minX, minZ, maxX, maxZ) ?? [],
+    treesInBox: (minX, minZ, maxX, maxZ) =>
+      (forest ?? trees?.treesInBox)?.(minX, minZ, maxX, maxZ) ?? [],
+
+    setForest(treesInBox) {
+      forest = treesInBox;
+    },
 
     setQuality(q: Quality): void {
       quality = q;

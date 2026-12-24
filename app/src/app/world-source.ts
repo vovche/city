@@ -14,7 +14,7 @@ import { fetchCachedText, pruneWorldCache } from './world-cache';
 /** Okhtyrka tile manifest; null (single-GLB fallback) when absent or invalid so old packages keep working. */
 async function fetchChunkManifest(url: string): Promise<WorldChunkManifest | null> {
   try {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const res = await fetch(url, { cache: 'no-cache', priority: 'high' });
     return res.ok ? parseWorldChunks(await res.json()) : null;
   } catch {
     return null;
@@ -28,7 +28,7 @@ async function fetchHeroes(
   root: string,
 ): Promise<HeroEntry[] | undefined> {
   try {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const res = await fetch(url, { cache: 'no-cache', priority: 'high' });
     if (!res.ok) return undefined;
     const heroes = parseHeroManifest(await res.json());
     if (!heroes) return undefined;
@@ -52,7 +52,7 @@ export async function resolveCitySource(root = '/okhtyrka') {
       : fetchCachedText('/okhtyrka/world.json'),
     preview
       ? ''
-      : fetch('/okhtyrka/world.version', { cache: 'no-cache' })
+      : fetch('/okhtyrka/world.version', { cache: 'no-cache', priority: 'high' })
           .then(res => (res.ok ? res.text() : ''))
           .catch(() => ''),
   ]);
@@ -63,11 +63,13 @@ export async function resolveCitySource(root = '/okhtyrka') {
   const versioned = (path: string): string => (!preview && version ? `${path}?v=${version}` : path);
   // Tiles are cached per version; drop the previous release's tiles so the device does not keep ~100 MB twice.
   if (!preview && version) void pruneWorldCache(version);
-  const manifest = await fetchChunkManifest(versioned(root + '/chunks.json'));
+  const [manifest, heroes] = await Promise.all([
+    fetchChunkManifest(versioned(root + '/chunks.json')),
+    fetchHeroes(versioned(root + '/heroes.json'), versioned, root),
+  ]);
   // No manifest means the 255 MB single GLB would be the only way left: fail loudly instead.
   if (!manifest)
     throw new Error('Немає або пошкоджено /okhtyrka/chunks.json: світ Охтирки не зібрано');
-  const heroes = await fetchHeroes(versioned(root + '/heroes.json'), versioned, root);
   const budgetIndex = preview
     ? await fetch(root + '/tile-budget-index.json', { cache: 'no-store' })
         .then(res => (res.ok ? res.json() : null))

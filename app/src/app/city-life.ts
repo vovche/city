@@ -1,7 +1,9 @@
 // What moves in the city besides the player: traffic, pedestrians, level crossings and the train.
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCityPedestrians } from '../render/city-pedestrians';
+import type { GroundProbe } from '../render/pedestrian-ground';
 import type { PedestrianSurface } from '../render/pedestrian-network';
+import { GROUND_KIND } from '../render/city/ground-kinds';
 import type { FleetCar } from '../drive/car-fleet';
 import { createStandingCars } from '../traffic/standing-cars';
 import type { RoadBody } from '../traffic/traffic-bodies';
@@ -10,6 +12,7 @@ import { createTraffic, TRAFFIC_LIMIT } from '../traffic/traffic';
 import { tone } from '../audio/synth';
 import { loadCars } from './city-ground';
 import { drivenSize } from './driving';
+import type { PageCity } from './page-city';
 import type { DrivenCar, Session } from './session';
 
 /** A horn is heard this far, m, and is never louder than this. */
@@ -82,11 +85,23 @@ export function updateTraffic(s: Session, dt: number, eye: Vector3): void {
   s.traffic?.update(dt, eye, s.walkerOnRoad(), playerOnRoad(s));
 }
 
+/** People keep to paving and paths, as the maps of the shown tiles tell. */
+function pageGround(s: Session, city: PageCity): GroundProbe {
+  return {
+    isWalkable(x, z) {
+      const kind = city.kindAt(x, z);
+      return kind === GROUND_KIND.paving || kind === GROUND_KIND.path;
+    },
+    surfaceYAt: s.surfaceIndex.heightAt,
+  };
+}
+
 export function startPedestrians(s: Session): void {
   s.pedestrians = createCityPedestrians(s.scene, s.collision!, s.surface as PedestrianSurface, {
     quality: () => s.quality.get(),
     time: s.params.time,
     sun: s.lighting.sun,
+    ...(s.city && { ground: pageGround(s, s.city) }),
   });
 }
 

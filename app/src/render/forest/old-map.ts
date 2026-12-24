@@ -1,0 +1,113 @@
+// What `drive.json` says about a place where a plant may stand: ground, roads, blocks. Pure.
+import type { TerrainGrid } from '../../drive/terrain-grid';
+
+export interface DriveMap {
+  terrain: TerrainGrid;
+  regionTerrain?: TerrainGrid;
+  buildings: number[][];
+  roads: [string, number[][]][];
+}
+
+/** Half side of the town, whose ground has the finer grid, m. */
+const TOWN_HALF_M = 4600;
+/** Buildings larger than this are blocks of flats, m2, and their yards reach this far, m. */
+const BLOCK_M2 = 300;
+const BLOCK_YARD_M = 16;
+/** Middle of a road to the first tree, m. */
+const ROAD_CLEAR_M = 7;
+const GRID_M = 32;
+
+/** Height on the triangles the ground is drawn with: cells are split from (0, 0) to (1, 1). */
+export function groundOn(grid: TerrainGrid, x: number, z: number): number {
+  const u = Math.min(Math.max((x - grid.x0) / grid.cell, 0), grid.n);
+  const v = Math.min(Math.max((z - grid.z0) / grid.cell, 0), grid.n);
+  const i = Math.min(Math.floor(u), grid.n - 1);
+  const j = Math.min(Math.floor(v), grid.n - 1);
+  const [f, g] = [u - i, v - j];
+  const near = grid.heights[j]!;
+  const far = grid.heights[j + 1]!;
+  const [a, b, c, d] = [near[i]!, near[i + 1]!, far[i]!, far[i + 1]!];
+  return g <= f ? a + f * (b - a) + g * (d - b) : a + g * (c - a) + f * (d - c);
+}
+
+export function groundReader({ terrain, regionTerrain }: DriveMap) {
+  return (x: number, z: number): number => {
+    const inTown = Math.max(Math.abs(x), Math.abs(z)) <= TOWN_HALF_M;
+    return groundOn(inTown || !regionTerrain ? terrain : regionTerrain, x, z);
+  };
+}
+
+/** Marks squares of a grid that something covers. */
+class Marks {
+  private readonly cells = new Set<number>();
+  constructor(private readonly size: number) {}
+  private key(x: number, z: number): number {
+    return Math.round(x / this.size) * 65536 + Math.round(z / this.size);
+  }
+  line(ax: number, az: number, bx: number, bz: number, reach: number): void {
+    const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / this.size) + 1;
+    for (let s = 0; s <= steps; s++) {
+      const [x, z] = [ax + ((bx - ax) * s) / steps, az + ((bz - az) * s) / steps];
+      for (let dx = -reach; dx <= reach; dx += this.size)
+        for (let dz = -reach; dz <= reach; dz += this.size)
+          this.cells.add(this.key(x + dx, z + dz));
+    }
+  }
+  has = (x: number, z: number): boolean => this.cells.has(this.key(x, z));
+}
+
+export function roadMarks({ roads }: DriveMap): (x: number, z: number) => boolean {
+  const marks = new Marks(4);
+  for (const [, points] of roads)
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!];
+      marks.line(a[0]!, a[1]!, b[0]!, b[1]!, ROAD_CLEAR_M);
+    }
+  return marks.has;
+}
+
+/** Reach of a street and of a house over the trees that somebody looks after, m. */
+const STREET_TREES_M = 14;
+const YARD_TREES_M = 28;
+
+/** True where the town or the people of a house look after the trees. */
+export function tendedPlaces({ roads, buildings }: DriveMap): (x: number, z: number) => boolean {
+  const marks = new Marks(8);
+  for (const [, points] of roads)
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!];
+      marks.line(a[0]!, a[1]!, b[0]!, b[1]!, STREET_TREES_M);
+    }
+  for (const b of buildings)
+    if (b.length >= 8) marks.line(b[0]!, b[1]!, b[4]!, b[5]!, YARD_TREES_M);
+  return marks.has;
+}
+
+/** True in the yard of a block of flats. */
+export function blockYards({ buildings }: DriveMap): (x: number, z: number) => boolean {
+  const near = new Map<number, number[][]>();
+  const key = (i: number, j: number): number => i * 65536 + j;
+  for (const b of buildings) {
+    if (b.length < 8) continue;
+    const width = Math.hypot(b[2]! - b[0]!, b[3]! - b[1]!);
+    if (width * Math.hypot(b[6]! - b[0]!, b[7]! - b[1]!) < BLOCK_M2) continue;
+    const xs = [b[0]!, b[2]!, b[4]!, b[6]!];
+    const zs = [b[1]!, b[3]!, b[5]!, b[7]!];
+    const box = [
+      Math.min(...xs) - BLOCK_YARD_M,
+      Math.min(...zs) - BLOCK_YARD_M,
+      Math.max(...xs) + BLOCK_YARD_M,
+      Math.max(...zs) + BLOCK_YARD_M,
+    ];
+    for (let i = Math.floor(box[0]! / GRID_M); i <= Math.floor(box[2]! / GRID_M); i++)
+      for (let j = Math.floor(box[1]! / GRID_M); j <= Math.floor(box[3]! / GRID_M); j++) {
+        const list = near.get(key(i, j));
+        if (list) list.push(box);
+        else near.set(key(i, j), [box]);
+      }
+  }
+  return (x, z) =>
+    (near.get(key(Math.floor(x / GRID_M), Math.floor(z / GRID_M))) ?? []).some(
+      ([x0, z0, x1, z1]) => x > x0! && x < x1! && z > z0! && z < z1!,
+    );
+}

@@ -14,7 +14,9 @@ import { createCrashEffects, type HitMaterial } from './crash-effects';
 import { createDrivenBody, readDriven, writeDriven, type DrivenBody } from './driven-body';
 import { onBody } from './impulse';
 import { createPlayerDamage } from './player-damage';
-import { createPropIndex, type TileProvider } from './prop-index';
+import { createMeshTown } from './mesh-stage';
+import type { TileProvider } from './prop-index';
+import type { PropTown } from './prop-stage';
 import { createShovedCars, damageOf, type ShovedCar } from './shoved-cars';
 import { createSolidContacts } from './solid-contacts';
 import { createTreeTrunks, type TreesInBox } from './tree-trunks';
@@ -43,6 +45,8 @@ export interface DestructionOptions {
   collision: CityCollision;
   traffic(): CrashTraffic | null;
   world(): TileProvider | null;
+  /** Where the breakable things come from; without it from the meshes of `world`. */
+  town?: PropTown | undefined;
   treesInBox: TreesInBox;
   surfaceAt(x: number, z: number): number | null;
   /** True next to the hinge of a level-crossing arm. */
@@ -77,8 +81,12 @@ export interface DestructionState {
   pending: number;
   /** The longest slice of that work so far, ms. */
   slowestSliceMs: number;
+  /** The longest single hit so far, ms. */
+  slowestHitMs: number;
   broken: number;
   bodies: number;
+  /** Where the pieces of broken things are. */
+  pieces(): { x: number; y: number; z: number; key: string; sleeping: boolean }[];
   /** The breakable things within `reach` of a point, for tests and scripted runs. */
   near(x: number, z: number, reach: number): { kind: string; x: number; z: number; key: string }[];
 }
@@ -147,8 +155,10 @@ export function createDestruction(options: DestructionOptions): Destruction {
       dent(x, z, amount);
     },
   });
+  const town: PropTown = options.town ?? createMeshTown(scene, options.world);
   const props = createBrokenProps({
     scene,
+    stage: town.stage,
     quality,
     effects,
     walls: collision,
@@ -157,11 +167,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
     inView,
     lampDown: options.lampDown,
   });
-  const index = createPropIndex({
-    world: options.world,
-    groundAt: terrainAt,
-    onTile: props.welcome,
-  });
+  const index = town.openIndex({ groundAt: terrainAt, onTile: props.welcome });
   const solids = createSolidContacts({
     forEachThing: index.forEachNear,
     trunksNear: createTreeTrunks(options.treesInBox),
@@ -239,7 +245,9 @@ export function createDestruction(options: DestructionOptions): Destruction {
       things: index.count(),
       pending: index.pending(),
       slowestSliceMs: index.slowestMs(),
+      slowestHitMs: props.slowestHitMs(),
       ...props.count(),
+      pieces: props.pieces,
       near(x, z, reach) {
         const found: { kind: string; x: number; z: number; key: string }[] = [];
         index.forEachNear(x, z, reach, ({ kind, box, key }) =>

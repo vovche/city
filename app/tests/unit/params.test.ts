@@ -45,6 +45,8 @@ describe('query', () => {
       radius: DEFAULT_TUNING,
       customRadius: false,
       debug: new Set(),
+      pages: false,
+      governor: null,
       zp: true,
     });
   });

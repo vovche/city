@@ -9,6 +9,7 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import { getCitySkyState, type Rgb } from '../render/city-sky';
+import { hasPageLight } from '../render/light/page-light-state';
 import { isWindowNight } from '../render/window-plugin';
 import { DENT_ATTRIBUTE, LOOK_ATTRIBUTE } from './car-instances';
 import { WHEEL_ATTRIBUTE } from './car-parts';
@@ -109,7 +110,10 @@ export class CarPaintPlugin extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D ${SAMPLER};\n${CAR_FRAGMENT_DEFINITIONS}`,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: CAR_FRAGMENT_DIFFUSE,
-      CUSTOM_FRAGMENT_BEFORE_FOG: CAR_FRAGMENT_REFLECTION,
+      // On pages the light plugin ends the shader, with its own reflections.
+      ...(!hasPageLight(this._material.getScene()) && {
+        CUSTOM_FRAGMENT_BEFORE_FOG: CAR_FRAGMENT_REFLECTION,
+      }),
     };
   }
 }

@@ -1,6 +1,6 @@
 // The stored settings with their effect on the running game.
 import { mouseLook } from '../input/mouse-look';
-import { resolveDefaultQuality, type Quality } from '../render/quality-levels';
+import type { Quality } from '../render/quality-levels';
 import {
   createStoredSettings,
   type Binding,
@@ -52,7 +52,7 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
       set(value) {
         quality = value;
         stored.quality.set(value);
-        s.quality.set(resolveDefaultQuality(value, deps.coarsePointer));
+        s.quality.set(value ?? s.autoQuality);
       },
     },
     time: stored.time,

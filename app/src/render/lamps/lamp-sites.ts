@@ -58,6 +58,33 @@ export function setLampDown(scene: Scene, key: string, heads: readonly LampSite[
   fallen.revision++;
 }
 
+/** Scenes whose light has the headlights of the cars in it (render/city/night). */
+const carLit = new WeakSet<Scene>();
+export const lightsCars = (scene: Scene): boolean => carLit.has(scene);
+export const setLightsCars = (scene: Scene): void => void carLit.add(scene);
+
+export interface FallenLights {
+  /** Counts up with every change. */
+  readonly revision: number;
+  /** Whatever shone at this place lies on the ground. */
+  hides(x: number, z: number): boolean;
+}
+
+/** What `setLampDown` has taken out of a scene. */
+export function fallenLights(scene: Scene): FallenLights {
+  const fallen = fallenIn(scene);
+  return {
+    get revision() {
+      return fallen.revision;
+    },
+    hides(x, z) {
+      for (const heads of fallen.heads.values())
+        for (const head of heads) if (Math.hypot(head.x - x, head.z - z) < HEAD_SPAN_M) return true;
+      return false;
+    },
+  };
+}
+
 /** Pieces that fly about keep the material of the lamp head, but are no lamp. */
 const isDebris = ({ metadata }: AbstractMesh): boolean =>
   (metadata as { debris?: boolean } | null | undefined)?.debris === true;
@@ -75,13 +102,8 @@ export function createLampSites(scene: Scene): LampSites {
   /** Every lamp of the loaded tiles once, and those of them that shine. */
   let known: LampSite[] = [];
   let shining: LampSite[] = [];
-  const fallen = fallenIn(scene);
+  const fallen = fallenLights(scene);
   let seenRevision = 0;
-  const stands = ({ x, z }: LampSite): boolean => {
-    for (const heads of fallen.heads.values())
-      for (const head of heads) if (Math.hypot(head.x - x, head.z - z) < HEAD_SPAN_M) return false;
-    return true;
-  };
   const read = (mesh: AbstractMesh): LampSite[] => {
     const positions = mesh.getVerticesData('position');
     if (!positions) return [];
@@ -121,7 +143,7 @@ export function createLampSites(scene: Scene): LampSites {
             unique.set(`${Math.round(site.x / 2)}:${Math.round(site.z / 2)}`, site);
         known = [...unique.values()];
       }
-      shining = fallen.heads.size ? known.filter(stands) : known;
+      shining = fallen.revision ? known.filter(({ x, z }) => !fallen.hides(x, z)) : known;
       return true;
     },
     list: () => shining,

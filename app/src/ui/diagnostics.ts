@@ -23,6 +23,8 @@ export interface DiagnosticsOptions {
   initial: DiagSettings;
   /** Why WebGPU was asked for and not used; appended to the engine line. */
   engineNote?: string | null;
+  /** More rows of the extended numbers: the town and its memory. */
+  getTown?: () => readonly (readonly [label: string, value: string])[];
 }
 
 export interface Diagnostics {
@@ -171,6 +173,9 @@ export function createDiagnostics(options: DiagnosticsOptions): Diagnostics {
       mem && typeof mem.usedJSHeapSize === 'number'
         ? `${Math.round(mem.usedJSHeapSize / 1048576)} / ${Math.round((mem.totalJSHeapSize ?? 0) / 1048576)} МБ`
         : '—';
+    if (settings.extended)
+      for (const [label, text] of options.getTown?.() ?? [])
+        (extRows[label]?.value ?? addRow(label, label)).textContent = text;
     showShaderErrors();
   };
 

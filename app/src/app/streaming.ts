@@ -2,7 +2,7 @@
 import { createNearProbe } from '../drive/drive';
 import { HeroLodManager } from '../render/hero-lod';
 import type { LoadedWorld, WorldSource } from '../render/world';
-import { CityStreamer } from './city-streamer';
+import { CityStreamer, type CityStreamerOptions } from './city-streamer';
 import { createCityHeroPrepare, createCityTileLoader } from './city-tile';
 import type { Session } from './session';
 import { cityStreamTuning, streamFocusXZ } from './stream-policy';
@@ -55,6 +55,7 @@ export function startStreaming(
   loaded: LoadedWorld,
   source: WorldSource,
   onComplete: () => void,
+  pages?: Pick<CityStreamerOptions, 'load' | 'unload'>,
 ): CityStreamer {
   const chunks = source.chunks ?? [];
   const getTuning = () => cityStreamTuning(s.params, s.quality.get(), s.quality.viewDistance());
@@ -81,6 +82,7 @@ export function startStreaming(
       s.parkedCars?.refreshBounds(s.surfaceIndex.removeTile(id));
       loaded.unloadChunk(id);
     },
+    ...(pages && { load: pages.load, unload: pages.unload }),
     tuning: getTuning(),
     getTuning,
     stepM: chunks.reduce(
@@ -96,6 +98,6 @@ export function startStreaming(
   s.collision?.setNearProbe(s.nearProbe);
   s.drive?.setNearProbe(s.nearProbe);
   streamer.start();
-  s.heroes = createHeroes(s, loaded, source);
+  if (!pages) s.heroes = createHeroes(s, loaded, source);
   return streamer;
 }

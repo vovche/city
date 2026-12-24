@@ -7,6 +7,8 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { lightsCars } from '../render/lamps/lamp-sites';
+import { groundShades, VEHICLE_KIND } from '../render/light/page-light-state';
 import { isWindowNight } from '../render/window-plugin';
 import { MATRIX_FLOATS } from './car-instances';
 import { sunOf } from './car-paint-plugin';
@@ -138,7 +140,31 @@ function markMaterial(scene: Scene): ShaderMaterial {
 /** Strength of the sun shadow by day; the ground's own shade keeps some light. */
 const SUN_SHADE = 0.42;
 
+/** On pages the marks belong to the light of the town (render/light/babylon-light-shades.ts). */
+function pageGround(scene: Scene): CarGround | null {
+  const shades = groundShades(scene);
+  if (!shades) return null;
+  let night = false;
+  return {
+    clear() {
+      shades.clear();
+      // The lamp map lights the road before the cars, walls and trees too.
+      night = isWindowNight(scene) && !lightsCars(scene);
+    },
+    add(from, at, halfWidth, halfLength, height, lights, distance) {
+      if (distance > VISIBLE_M) return;
+      shades.add(from, at, halfWidth, halfLength, height, VEHICLE_KIND.car);
+      if (night && lights && distance < LIGHT_VISIBLE_M)
+        shades.add(from, at, halfWidth, halfLength, height, VEHICLE_KIND.beam);
+    },
+    flush() {},
+    dispose: () => shades.clear(),
+  };
+}
+
 export function createCarGround(scene: Scene): CarGround {
+  const onPages = pageGround(scene);
+  if (onPages) return onPages;
   const mesh = new Mesh('cars/ground-marks', scene);
   quad().applyToMesh(mesh);
   const material = markMaterial(scene);
@@ -187,7 +213,8 @@ export function createCarGround(scene: Scene): CarGround {
   return {
     clear() {
       used = 0;
-      night = isWindowNight(scene);
+      // The lamp map of the pages lights the road before the cars, walls and trees too.
+      night = isWindowNight(scene) && !lightsCars(scene);
     },
     add(from, at, halfWidth, halfLength, height, lights, distance) {
       if (distance > VISIBLE_M) return;

@@ -11,6 +11,7 @@ import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
+import { pageCars } from './page-cars';
 import type { Session } from './session';
 import { isTileRegistered, rememberTile } from './tile-registry';
 
@@ -46,7 +47,7 @@ export async function ensureCityGround(
   const walker = (s.walker ??= createCityWalker(
     collision,
     water,
-    createGroundProbe(s.scene).surfaceYAt,
+    s.city ? s.surfaceIndex.heightAt : createGroundProbe(s.scene).surfaceYAt,
   ));
   attachParkedCars(s);
   registerLoadedTiles(s);
@@ -90,13 +91,14 @@ const libraries = new WeakMap<Session, Promise<CarLibrary>>();
 export function loadCars(s: Session): Promise<CarLibrary> {
   let loading = libraries.get(s);
   if (!loading) {
-    loading = loadCarLibrary(s.scene, { onProblem: message => console.warn(message) }).then(
-      library => {
-        s.carLibrary = library;
-        attachParkedCars(s);
-        return library;
-      },
-    );
+    const models =
+      pageCars(s)?.library ??
+      loadCarLibrary(s.scene, { onProblem: message => console.warn(message) });
+    loading = models.then(library => {
+      s.carLibrary = library;
+      attachParkedCars(s);
+      return library;
+    });
     loading.catch(error => {
       console.warn(`cars: ${error instanceof Error ? error.message : String(error)}`);
     });

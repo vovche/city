@@ -1,11 +1,16 @@
 // Gives the destruction the parts of the session it works with: cars, tiles, trees, crossings.
 import { createDestruction, type Destruction } from '../destruction/destruction';
 import type { ShovedCar } from '../destruction/shoved-cars';
+import { hasPageLight } from '../render/light/page-light-state';
 import { setLampDown } from '../render/lamps/lamp-sites';
 import type { Session } from './session';
 
 /** Daylight on chips, dust and tyre smoke, which no lamp lights. */
-export const EFFECT_LIGHT = { day: 1, dusk: 0.6, night: 0.35 } as const;
+const EFFECT_LIGHT = { day: 1, dusk: 0.6, night: 0.35 } as const;
+
+/** On pages the light plugin lights them, so they keep the colours of the day. */
+export const effectLight = (s: Session): number =>
+  hasPageLight(s.scene) ? 1 : EFFECT_LIGHT[s.params.time];
 
 /** Draws a shoved car where it is now; the collision has moved with it already. */
 function drawShoved(s: Session, { source, id, x, z, yaw, damage, dent }: ShovedCar): void {
@@ -25,11 +30,12 @@ export function createCrashes(s: Session): Destruction {
   return createDestruction({
     scene: s.scene,
     quality: s.quality.get(),
-    light: EFFECT_LIGHT[s.params.time],
+    light: effectLight(s),
     audio: s.audio,
     collision: s.collision!,
     traffic: () => s.traffic,
     world: () => s.world,
+    town: s.breakables ?? undefined,
     treesInBox: (minX, minZ, maxX, maxZ) => s.zp.treesInBox(minX, minZ, maxX, maxZ),
     surfaceAt: (x, z) => s.surfaceIndex.heightAt(x, z),
     atCrossing(x, z, reach) {

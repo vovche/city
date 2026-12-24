@@ -1,0 +1,124 @@
+// Leaves the page and comes back to the same place, see `resume.ts`.
+import type { Quality } from '../render/quality-levels';
+import type { Overlay } from '../ui/overlay';
+import { LOAD_FAILED_TEXT } from '../ui/load-progress';
+import { refusePages } from './page-support';
+import { keepResume, mayRestart, type PageStorage, type Resume } from './resume';
+import type { Session } from './session';
+
+/** The GPU usually comes back within a second or two; then the page starts again anyway, ms. */
+const LOST_WAIT_MS = 3000;
+const MOST_LETTERS = 160;
+
+export function tabStorage(): PageStorage {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Where the player is now. */
+export function placeOf(s: Session): Pick<Resume, 'kind' | 'x' | 'z' | 'yaw' | 'pose'> | null {
+  if (s.driveActive && s.drive) {
+    const { x, z, yaw } = s.drive.pose();
+    return { kind: 'car', x, z, yaw, pose: null };
+  }
+  if (!s.walk) {
+    const pose = s.free.get();
+    return { kind: 'air', x: pose.x, z: pose.z, yaw: pose.yaw, pose };
+  }
+  const walker = s.walker?.get();
+  return walker ? { kind: 'foot', x: walker.x, z: walker.z, yaw: walker.yaw, pose: null } : null;
+}
+
+export interface RestartOptions {
+  quality?: Quality;
+}
+
+export interface Restart {
+  /** Starts the page again; an error screen when that has not helped a few times. */
+  now(reason: string, options?: RestartOptions): void;
+  /** The same with the classic renderer. */
+  classic(reason: string): void;
+}
+
+export function createRestart(
+  s: Session,
+  overlay: Overlay,
+  storage: PageStorage = tabStorage(),
+): Restart {
+  let leaving = false;
+  function now(reason: string, { quality }: RestartOptions = {}): void {
+    if (leaving) return;
+    leaving = true;
+    console.warn(`Гра починається знову: ${reason}`);
+    const place = placeOf(s) ?? s.resume;
+    if (place)
+      keepResume(storage, {
+        ...place,
+        at: Date.now(),
+        reason,
+        quality: quality ?? s.resume?.quality ?? null,
+      });
+    // A choice of the player is no failure and is not counted.
+    if (quality || mayRestart(storage)) location.reload();
+    else overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
+  }
+  return {
+    now,
+    classic(reason) {
+      // A shader log has pages of lines; the first one names the shader.
+      const short = reason.split('\n', 1)[0]!.slice(0, MOST_LETTERS);
+      if (short !== reason) console.warn(reason);
+      refusePages(storage, short);
+      now(short);
+    },
+  };
+}
+
+/**
+ * The browser takes the GPU from a page in the background or after a driver fault. Everything the
+ * town had there is gone, so the page starts again at the same place as soon as somebody looks.
+ */
+export function followLostContext(s: Session, overlay: Overlay, restart: Restart): void {
+  const { canvas } = s;
+  const asleep = (): void => {
+    const place = document.hidden ? placeOf(s) : null;
+    if (place)
+      keepResume(tabStorage(), {
+        ...place,
+        at: Date.now(),
+        reason: 'вкладка спала',
+        quality: null,
+        asleep: true,
+      });
+  };
+  document.addEventListener('visibilitychange', asleep);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const again = (): void => {
+    if (document.hidden) document.addEventListener('visibilitychange', again, { once: true });
+    else restart.now('відеокарта зникла');
+  };
+  const lost = (event: Event): void => {
+    event.preventDefault();
+    // Before Babylon hears of it: it would build its own half of the town anew for nothing.
+    event.stopImmediatePropagation();
+    s.engine.stopRenderLoop();
+    overlay.showLoading();
+    timer ??= setTimeout(again, LOST_WAIT_MS);
+  };
+  const restored = (event: Event): void => {
+    event.stopImmediatePropagation();
+    if (timer) clearTimeout(timer);
+    again();
+  };
+  canvas.addEventListener('webglcontextlost', lost, { capture: true });
+  canvas.addEventListener('webglcontextrestored', restored, { capture: true });
+  s.onDispose(() => {
+    document.removeEventListener('visibilitychange', asleep);
+    if (timer) clearTimeout(timer);
+    canvas.removeEventListener('webglcontextlost', lost, { capture: true });
+    canvas.removeEventListener('webglcontextrestored', restored, { capture: true });
+  });
+}

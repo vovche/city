@@ -94,7 +94,7 @@ export function createCarFleet(scene: Scene, options: CarFleetOptions = {}): Car
         if (created && spec) {
           const { front, rear } = spec.wheels ?? DEFAULT_WHEELS;
           const wheels = { wheelRadius: front.radius, wheelbase: rear.z - front.z };
-          bodies.adopt(created, { ...spec, ...wheels }, paint);
+          bodies.adopt(created, { ...spec, ...wheels }, paint, model);
           return created;
         }
         // Never fall back to a box body for a licensed choice; an empty mesh stays invisible.

@@ -1,0 +1,206 @@
+// Loads the town as pages behind the loading screen and starts the chosen mode. Everything that
+// can run side by side does: downloads, shader links, the packing of the first tiles.
+import { createNearProbe } from '../drive/drive';
+import { createWaterField } from '../drive/water-field';
+import { isCityGraded, setCityGradeAllowed } from '../render/classic-look';
+import { installBabylonLight } from '../render/light/babylon-light';
+import { SHOW_MODES } from '../render/city/city-pass';
+import { markStart, recentEvents, startSteps } from '../render/city/city-log';
+import { createCityRenderer } from '../render/city/city-renderer';
+import { setupCityHeightfield } from '../render/heightfield-plugin';
+import { attachLayers } from '../render/layers';
+import { SKY_HOURS } from '../render/light/sky-model';
+import { applyCityTime } from '../render/okh-art/city-time';
+import type { Quality } from '../render/quality-levels';
+import type { WorldChunk, WorldSource } from '../render/world';
+import { startCityDownloads } from './city-downloads';
+import { ensureCityGround } from './city-ground';
+import { loadCrossings, optional, startPedestrians, startTraffic } from './city-life';
+import type { LoadCityOptions } from './load-city';
+import { createPageCity, createPageWorld, type PageCity } from './page-city';
+import { createPageFocus } from './page-focus';
+import { addPageLayers } from './page-layers';
+import { PAGE_REACH, planPages, tileBounds, type PageFocus } from './page-policy';
+import { createPageStreamer, type PageStreamer } from './page-streamer';
+import { createPageTiles } from './page-tiles';
+import { CITY_ROOT, type Session } from './session';
+import { resolveWorldSource } from './world-source';
+
+interface LevelLook {
+  sunMapPixels: number;
+  smallReach: number;
+  reliefReach: number;
+}
+const LOOK: Record<Quality, LevelLook> = {
+  low: { sunMapPixels: 1024, smallReach: 250, reliefReach: 35 },
+  medium: { sunMapPixels: 2048, smallReach: 500, reliefReach: 70 },
+  high: { sunMapPixels: 2048, smallReach: 600, reliefReach: 90 },
+};
+/** Without the tile under the player there is no game: a slow line may take its time, ms. */
+const FIRST_TILE_LIMIT_MS = 120_000;
+/** The loading screen stays until the town stands within this distance, m, but not longer, ms. */
+const START_VIEW_M = 700;
+const START_LIMIT_MS = 6000;
+/** Tiles that are packed while the renderer is still being made. */
+const FIRST_TILES = 6;
+const STILL = { height: 0, vx: 0, vz: 0, lookX: 0, lookZ: 0 };
+/** Cars and people that need longer join a town that is already on screen, ms. */
+const LIFE_LIMIT_MS = 1500;
+
+const townTiles = (chunks: readonly WorldChunk[]) =>
+  chunks.map(chunk => ({ id: chunk.id, bounds: tileBounds(chunk) }));
+
+function applyHour(s: Session): void {
+  setCityGradeAllowed(s.scene, s.quality.get() !== 'low');
+  s.quality.set(s.quality.get());
+  s.lighting.setDay(isCityGraded(s.scene));
+  applyCityTime(s.scene, s.lighting, s.params.time);
+}
+
+export async function loadPages(
+  s: Session,
+  options: LoadCityOptions,
+  flyStart: Parameters<Session['free']['set']>[0],
+): Promise<void> {
+  const { scene, params } = s;
+  const { overlay } = options;
+  markStart('loader');
+  /** The page is on its way out: nobody must go on, and nobody needs an error screen. */
+  const goClassic = (error: unknown): Promise<never> => {
+    s.restart.classic(String(error));
+    return new Promise(() => undefined);
+  };
+  const preview = import.meta.env?.DEV;
+  // First in the queue of the browser: every tile waits for the list of tiles.
+  const sourceComing = resolveWorldSource();
+  // Only a development server can answer with another package than the published one.
+  if (!preview) startCityDownloads(CITY_ROOT, { trees: false });
+  if (preview) s.cityRoot = (await sourceComing).source.cityRoot;
+  s.water ??= createWaterField();
+  s.layers = attachLayers(scene, { initial: options.initialLayers });
+  s.settings.update();
+  s.zp.prepare();
+  // The forest of the pages loads behind the game; until then no tree stands anywhere.
+  s.zp.setForest(() => []);
+  applyHour(s);
+  const level = s.quality.get();
+  const light = installBabylonLight(scene, level === 'low');
+  const rendererComing = createCityRenderer({
+    scene,
+    root: s.cityRoot,
+    hour: SKY_HOURS[params.time],
+    surfacePixels: s.pace!.tier.surfacePixels,
+    reliefPixels: s.pace!.tier.reliefPixels,
+    ...LOOK[level],
+    lean: level === 'low',
+    heightsReady: setupCityHeightfield(
+      scene,
+      s.lighting.sun,
+      s.cityRoot + '/heightfield.json',
+    ).then(() => markStart('height map')),
+    features: s.pace!.features,
+    uploadBytes: s.pace!.tier.uploadBytes,
+    plainLayers: params.debug.has('plain'),
+    wet: params.debug.has('wet') ? 1 : 0,
+    show: SHOW_MODES.find(mode => params.debug.has(mode)),
+    onProblem: message => console.warn(message),
+  });
+  // Both are awaited below; a failure in one must not go unheard while the other is awaited.
+  rendererComing.catch(() => undefined);
+  const { source } = await sourceComing;
+  s.worldSource = source;
+  s.cityRoot = source.cityRoot;
+  markStart('source');
+  const spawn = s.resume ?? source.json.spawn;
+  const start = { ...STILL, x: spawn.x, z: spawn.z };
+  const chunks = source.chunks ?? [];
+  const tiles = createPageTiles(chunks, () => s.restart.classic('фоновий потік міста двічі впав'));
+  tiles.ahead(
+    planPages(townTiles(chunks), new Map(), start, PAGE_REACH[level]).load.slice(0, FIRST_TILES),
+  );
+  overlay.setStage('world', 0.3);
+  const world = createPageWorld(source);
+  s.world = world;
+  const looked = s.zp.onWorldLoaded(world, source);
+
+  const renderer = await rendererComing.catch(goClassic);
+  light.join(renderer);
+  const city = (s.city = createPageCity(s, world, tiles, renderer));
+  s.onDispose(() => city.dispose());
+  Object.assign(globalThis, {
+    __city: { events: recentEvents, steps: startSteps, renderer, pace: s.pace },
+  });
+  markStart('renderer');
+  overlay.setStage('world', 0.6);
+  await addPageLayers(s, city, source);
+  markStart('layers');
+
+  s.playerCamera.setHeight(source.json.player.height);
+  s.free.set(s.resume?.pose ?? params.freecam ?? flyStart);
+  const streamer = followPlayer(s, source, city, start, options.onComplete);
+  const { walker } = await ensureCityGround(s);
+  markStart('drive data');
+  walker.place(spawn.x, spawn.z, spawn.yaw);
+  s.snapToWalker();
+  s.input.setLook(spawn.yaw, 0);
+  await looked;
+  applyHour(s);
+  await streamer.around(0, FIRST_TILE_LIMIT_MS);
+  markStart('tile under the player');
+  await streamer.around(START_VIEW_M, START_LIMIT_MS);
+  if (!world.chunkVariants.size) throw new Error('Перша плитка міста');
+  markStart('town around');
+  overlay.setStage('world', 1);
+  overlay.setStage('city', 0.6);
+  await renderer.ready().catch(goClassic);
+  markStart('surfaces and programs');
+
+  optional('traffic', () => startTraffic(s));
+  optional('pedestrians', () => startPedestrians(s));
+  if (params.startInCar && s.resume?.kind !== 'foot') void options.driving.start();
+  options.panels.open();
+  const complete = options.renderOnce();
+  await Promise.race([complete, new Promise(done => setTimeout(done, LIFE_LIMIT_MS))]);
+  markStart('first picture');
+  renderer.startPlay();
+  overlay.hideLoading();
+  void complete.then(() => {
+    markStart('cars and people');
+    options.onReady();
+  });
+  void loadCrossings(s);
+}
+
+/** Asks for tiles from the first moment on; until the player stands there, around his start. */
+function followPlayer(
+  s: Session,
+  source: WorldSource,
+  city: PageCity,
+  start: PageFocus,
+  onComplete: () => void,
+): PageStreamer {
+  const chunks = source.chunks ?? [];
+  const { chunkVariants } = s.world!;
+  const { renderer } = city;
+  const focus = createPageFocus(s);
+  const streamer = createPageStreamer({
+    tiles: townTiles(chunks),
+    shown: chunkVariants,
+    focus: () => focus() ?? start,
+    reach: () => PAGE_REACH[city.quality],
+    load: city.load,
+    unload: city.unload,
+    bytes: renderer.pageBytes,
+    limitBytes: s.pace!.tier.pagesMb * 1024 * 1024,
+    parallel: city.parallel,
+    onEdge: renderer.setEdge,
+    onComplete,
+  });
+  s.streamer = streamer;
+  s.onDispose(streamer.stop);
+  s.nearProbe = createNearProbe(chunks, chunkVariants);
+  s.collision?.setNearProbe(s.nearProbe);
+  s.drive?.setNearProbe(s.nearProbe);
+  streamer.start();
+  return streamer;
+}

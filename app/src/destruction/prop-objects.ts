@@ -1,10 +1,10 @@
 // Puts the pieces of a tile together into things a car can hit: a lamp is a post, an arm and a
 // head from two materials, a fence section is a panel with its plinth. Pure, no Babylon.
-import type { GroundBox } from '../drive/city-collision';
 import type { HitMaterial } from './crash-effects';
 import { footprint } from './prop-box';
 import { kindByShape, panelFeel, PROP_FEEL, type PropFamily, type PropKind } from './prop-families';
 import { connectedPieces, Groups, sectionPieces, type Piece, type Soup } from './prop-pieces';
+import type { Prop } from './prop-stage';
 
 /** One material of a tile: some triangles of one mesh. `M` is whatever the owner draws. */
 export interface PropSource<M = unknown> {
@@ -25,17 +25,10 @@ export interface PropPart<M = unknown> {
   hidden: number;
 }
 
-export interface PropObject<M = unknown> {
-  /** The same thing after its tile was loaded again. */
-  key: string;
-  kind: PropKind;
-  hit: HitMaterial;
+export interface PropObject<M = unknown> extends Prop {
   parts: PropPart<M>[];
   /** Wires that come down with the pole. */
   wires: PropPart<M>[];
-  box: GroundBox;
-  minY: number;
-  maxY: number;
 }
 
 /** Parts of one thing overlap or nearly touch, m. */

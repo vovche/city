@@ -17,7 +17,7 @@ export type RepairPart = Pick<TilePart, 'material' | 'positions' | 'normals'> & 
 };
 type Indices = RepairPart['indices'];
 
-const BLOCK_WALLS = /^(brick_(red|white)|panel_gray)_tex(_[bc])?$/;
+const BLOCK_WALLS = /^(kit_atlas|(brick_(red|white)|panel_gray)_tex(_[bc])?)$/;
 const DOMES = /^(church_gold|landmark_roof)$/;
 /** Corners closer than this are the same corner, m. */
 const WELD_M = 0.02;
@@ -159,8 +159,15 @@ function recess(mesh: Mesh, part: RepairPart, { triangles }: Shell): void {
     const share = b ? 1 / Math.max(0.3, 1 + a![0] * b[0] + a![1] * b[1]) : 1;
     const dx = b ? (a![0] + b[0]) * share : a![0],
       dz = b ? (a![1] + b[1]) * share : a![1];
-    positions[v * step] = positions[v * step]! - (dx * RECESS_M) / (unit * values[3]!);
-    positions[v * step + 2] = positions[v * step + 2]! - (dz * RECESS_M) / (unit * values[5]!);
+    for (const [axis, by] of [
+      [0, dx],
+      [2, dz],
+    ] as const) {
+      const moved = positions[v * step + axis]! - (by * RECESS_M) / (unit * values[3 + axis]!);
+      // Walls at the rim of the box of their tile have no numbers left: without the clamp they wrap
+      // round to the opposite rim, half a kilometre away.
+      positions[v * step + axis] = step === 4 ? Math.max(-32767, Math.min(32767, moved)) : moved;
+    }
   }
 }
 
