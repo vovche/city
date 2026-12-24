@@ -131,6 +131,7 @@ def forest_stand(x, z, size, divisor):
 
 edge_pines = 0
 edge_positions = {}
+site_start = len(instanced_trees)
 for pts, width in forest_roads:
     for side in (-1, 1):
         for row in range(EDGE_ROWS_FAR):
@@ -414,6 +415,7 @@ def canopy_crown(i, j):
              lean=((h3 - 0.5) * 1.6, (h1 - 0.5) * 1.6))
 
 
+site_start = note_tree_rows('edge', site_start)
 for bi, bj, n in merged_blocks:
     for di in range(n):
         for dj in range(n):
@@ -433,6 +435,7 @@ for i, j in zip(canopy_x, canopy_z):
         continue
     forest_pine(x_centers[i], x_centers[j], forest_rng.uniform(16, 24), forest_rng, detailed=False)
     emergent_pines += 1
+site_start = note_tree_rows('wood', site_start)
 
 # WT-76 lever 3: understorey curtains. Where the canopy ramp leaves daylight between crown
 # and ground the terrain shows through. Dense three-sided tents 2-8 m tall (3 triangles
@@ -536,4 +539,5 @@ for x, z, base, height, pick, radius, rotation in curtain_candidates:
     if curtains % CURTAIN_STEM_EVERY == 0:
         props_kit.add_trunk(add_triangle, 'tree_trunk', x, z, base, height * 0.5, 0.12, 0.05, sides=3)
         curtain_stems += 1
+note_tree_rows('belt', site_start)
 print('understorey curtains', curtains, 'of', curtain_total, 'stems', curtain_stems, flush=True)

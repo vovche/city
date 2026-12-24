@@ -155,6 +155,21 @@ describe('the package before vegetation.bin', () => {
     const river = plants.slice(-1 - (90000 - 88721), -1);
     expect(river.every(({ species }) => [5, 10, 4, 17].includes(species))).toBe(true);
   });
+
+  test('a map that tells its own sites needs no ledger', () => {
+    const nothing = [0, 0] as const;
+    const sites = {
+      edge: nothing,
+      wood: nothing,
+      belt: nothing,
+      river: [2, 5],
+      region: 9,
+    } as const;
+    const trees = Array.from({ length: 6 }, (_, i) => [i * 40, 0, 0, 1, 0, 0]);
+    const plants = plantsOfOldPackage({ ...source, yards: [], world: 'another', trees, sites });
+    const leafy = plants.map(({ species }) => [5, 10, 4, 17].includes(species));
+    expect(leafy).toEqual([false, false, true, true, true, false]);
+  });
 });
 
 test('ground follows the triangles of the terrain', () => {

@@ -124,6 +124,8 @@ def main():
         if trees_doc.get('species') != region_trees_doc.get('species'):
             raise SystemExit('region trees species list differs from city trees.json')
         merged_region_trees = len(region_trees_doc['trees'])
+        # Everything after the rows of the town stands in the region (see `tree_row_ranges`, 16_trees.py).
+        trees_doc.setdefault('sites', {})['region'] = len(trees_doc['trees'])
         trees_doc['trees'].extend(region_trees_doc['trees'])
         trees_path.write_text(json.dumps(trees_doc, separators=(',', ':')), encoding='utf-8')
 

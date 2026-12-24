@@ -14,6 +14,15 @@ TREE_SPECIES_BASE_HEIGHT_M = fetch_meta_canopy.TREE_SPECIES_BASE_HEIGHT_M
 CANOPY_CHM_PATH = Path(os.environ.get('OKHTYRKA_CANOPY_CHM',
                                       str(fetch_meta_canopy.DEFAULT_OUT)))
 instanced_trees = []
+# Rows [start, end) of the woods, field belts and river banks. Most of them are written as spruces
+# and none is one: the game looks here to plant what really grows in such a place.
+tree_row_ranges = {}
+
+
+def note_tree_rows(name, start):
+    """Rows from `start` to the last one stand in this kind of place; returns where the next begin."""
+    tree_row_ranges[name] = [start, len(instanced_trees)]
+    return len(instanced_trees)
 
 
 def canopy_tree_species(x, z):
