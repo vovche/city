@@ -18,7 +18,7 @@ const LIBRARY = {
   glbUrl: '/assets/things/things.glb',
   jsonUrl: '/assets/things/things.json',
 } as const;
-/** Things of the streets for the present map package; a new package brings a list of its own. */
+/** Things of the streets, planned for the present map package by `tools/things/plan-street.ts`. */
 const STREET_URL = '/assets/things/street.json';
 /** Yards get their things when they come this close, m. */
 const YARDS_M = 330;
@@ -77,7 +77,10 @@ async function loadThings(
 ): Promise<void> {
   const { renderer } = city;
   const file = (s.world!.json as WorldJson & { things?: string }).things;
-  const listUrl = file ? `${s.cityRoot}/${file}` : STREET_URL;
+  // Browsers keep files of /assets for a year: another map asks for its list under another address.
+  const listUrl = file
+    ? `${s.cityRoot}/${file}`
+    : `${STREET_URL}?v=${s.worldSource?.hash ?? s.world!.hash}`;
   const [library, list] = await Promise.all([
     loadLibrary(),
     fetch(listUrl).then(answer => {

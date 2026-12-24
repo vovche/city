@@ -2,7 +2,7 @@
 // Prepares the far land off the main thread: its triangles, and its pictures with the kind of
 // land packed into alpha.
 import { buildLand, type Fineness, type HeightGrid, type LandGrid } from './land-grid';
-import { LAND_ROOT, landAlpha } from './land-files';
+import { LAND_ROOT, LAND_WORLD, landAlpha } from './land-files';
 
 export interface LandRequest {
   region: HeightGrid;
@@ -15,7 +15,7 @@ export type LandReply =
   { grid: LandGrid } | { layer: number; pixels: Uint8Array } | { error: string };
 
 async function picture(name: string, width: number, height: number, from?: number) {
-  const response = await fetch(`${LAND_ROOT}/${name}.webp`);
+  const response = await fetch(`${LAND_ROOT}/${name}.webp?v=${LAND_WORLD}`);
   if (!response.ok) throw new Error(`${response.status} ${name}.webp`);
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   const canvas = new OffscreenCanvas(width, height);

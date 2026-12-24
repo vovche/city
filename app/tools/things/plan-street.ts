@@ -1,5 +1,6 @@
 // Writes public/assets/things/street.json: what stands in the streets, squares and fields of a map
-// package that has no list of things of its own. Run it again after a change of the map:
+// package that has no list of things of its own. Run it again after a change of the map (a unit test
+// compares `world` with the map), or benches stand in the roads that moved:
 //   bun tools/things/plan-street.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,7 +29,8 @@ furnishLand(
 );
 
 const things = Object.fromEntries(Object.entries(site.rows).sort(([a], [b]) => (a < b ? -1 : 1)));
-const text = `{"version":1,"things":{\n${Object.entries(things)
+const world = readFileSync(join(PUBLIC, 'okhtyrka/world.version'), 'utf8').trim();
+const text = `{"version":1,"world":${JSON.stringify(world)},"things":{\n${Object.entries(things)
   .map(([name, rows]) => `${JSON.stringify(name)}:${JSON.stringify(rows)}`)
   .join(',\n')}\n}}\n`;
 writeFileSync(join(PUBLIC, 'assets/things/street.json'), text);

@@ -42,13 +42,20 @@ export async function openLayerWorkshop(
   let press = createLayerPress(gl, plain ? 'plain' : chooseFamily(gl));
   if (press.family !== 'plain') {
     const test = pressWorks(gl, press, wanted);
-    let result = raw(() => test.next());
-    while (!result.done) {
-      await pause();
-      result = raw(() => test.next());
+    let works = false;
+    try {
+      let result = raw(() => test.next());
+      while (!result.done) {
+        await pause();
+        result = raw(() => test.next());
+      }
+      works = result.value;
+    } catch (error) {
+      // The driver refuses a program of the press.
+      console.warn('Поверхні без стискання:', error);
     }
     raw(press.rest);
-    if (!result.value) {
+    if (!works) {
       raw(press.dispose);
       press = createLayerPress(gl, 'plain');
     }

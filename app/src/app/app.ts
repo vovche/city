@@ -74,6 +74,10 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   const s = new Session(canvas, params);
   captureErrors(s.errors);
   addEventListener('pagehide', () => s.dispose());
+  // Back from the browser's cache of whole pages: this one let its town go when it was left.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
   let diag = loadDiagSettings(storage, location.search, params.frozen);
   const overlay = createOverlay();
 

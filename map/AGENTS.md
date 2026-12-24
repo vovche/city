@@ -44,7 +44,9 @@ merge like code; one person rebuilds and publishes for all of them.
 bun run map:build     # a heavy job: one at a time per machine; replaces app/public/okhtyrka when all checks pass
 bun run dev           # look at the changed places
 bun run map:publish   # owner's word only
-git add map.lock.json app/src/build/tile-budget-index.json && git commit
+(cd app && bun tools/things/plan-street.ts)   # benches, bins and kiosks of the streets
+# far land with roads and roofs: app/tools/horizon/compose-land.py, then LAND_WORLD in land-files.ts
+git add map.lock.json app/src app/public/assets && git commit
 ```
 
 `map/build.sh` is the list of steps: `--from tiles` resumes, `--only data` runs one, `--to verify` leaves the

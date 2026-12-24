@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   CITY_HALF_M,
   LAND_KIND,
+  LAND_WORLD,
   REGION_HALF_M,
   landAlpha,
 } from '../../src/render/city/horizon/land-files';
@@ -104,6 +107,12 @@ describe('far land', () => {
     );
     coverCorners(covered, lines, tile, -1);
     expect(covered.every(n => n === 0)).toBe(true);
+  });
+
+  test('was painted from the map that is there', () => {
+    const map = join(import.meta.dir, '../../public/okhtyrka/world.version');
+    // Another map: paint it again with tools/horizon.
+    if (existsSync(map)) expect(LAND_WORLD).toBe(readFileSync(map, 'utf8').trim());
   });
 
   test('packs the kind of land into alpha', () => {

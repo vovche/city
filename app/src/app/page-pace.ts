@@ -5,7 +5,7 @@ import { readMachine } from '../render/pace/machine-look';
 import { pickTier, tierFor } from '../render/pace/machine-tier';
 import { noteEvent } from '../render/city/city-log';
 import { resolveDefaultQuality } from '../render/quality-levels';
-import { pageProblem, refusedPages, softwareProblem } from './page-support';
+import { beginTrial, endTrial, pageProblem, refusedPages, softwareProblem } from './page-support';
 import { takeResume } from './resume';
 import { tabStorage } from './restart';
 import type { Session } from './session';
@@ -25,13 +25,17 @@ export function startPace(s: Session, touch: boolean): void {
   s.classicReason =
     pageProblem(engine) ??
     (params.pagesAsked ? null : softwareProblem(machine.gpu)) ??
-    refusedPages(storage);
+    refusedPages(storage) ??
+    beginTrial(storage);
   if (s.classicReason) {
     params.pages = false;
     s.classicReason = `Класичне місто: ${s.classicReason}`;
     console.warn(s.classicReason);
     return;
   }
+  const endOfTrial = (): void => endTrial(storage);
+  document.addEventListener('visibilitychange', endOfTrial, { once: true });
+  s.onDispose(endOfTrial);
   const own = pickTier(machine);
   s.autoQuality = own.quality;
   s.pace = createPace({

@@ -57,7 +57,8 @@ async function pull(): Promise<void> {
       );
     }
     const archive = await download(CACHE, entry);
-    const staging = `${dir}.new`;
+    // Not in app/public: a running `vite` watches it, and Windows then refuses to move the folder.
+    const staging = join(CACHE, `${name}.new`);
     rmSync(staging, { recursive: true, force: true });
     mkdirSync(staging, { recursive: true });
     // Relative: GNU tar takes the `C:` of a Windows path for the name of another computer.

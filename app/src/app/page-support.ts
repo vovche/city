@@ -4,6 +4,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { PageStorage } from './resume';
 
 const REFUSED_KEY = 'bell.pages.refused';
+const TRIAL_KEY = 'bell.pages.trial';
 
 /** What the pass needs beyond WebGL 2 itself. */
 const LEAST = { layers: 256, uniformBlock: 16 * 1024, vertexTextures: 2, samplers: 16 };
@@ -53,3 +54,36 @@ export function refusedPages(storage: PageStorage): string | null {
     return null;
   }
 }
+
+/**
+ * A phone short of memory closes the tab while the new town loads and tells nobody. So a start
+ * leaves a mark until the town has run for a while. A mark that is still there says that the last
+ * start died: the reason comes back, and this tab goes on with the classic town.
+ */
+export function beginTrial(storage: PageStorage): string | null {
+  try {
+    if (!storage?.getItem(TRIAL_KEY)) {
+      storage?.setItem(TRIAL_KEY, '1');
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  endTrial(storage);
+  const reason = 'вкладка закрилася під час запуску';
+  refusePages(storage, reason);
+  return reason;
+}
+
+/** The town runs, or the player left or hid the page: a tab that ends now says nothing about it. */
+export function endTrial(storage: PageStorage): void {
+  try {
+    storage?.removeItem(TRIAL_KEY);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+/** Without the graphics card everything fails, which says nothing about the town. */
+export const isGpuLost = (engine: Engine): boolean =>
+  (engine as unknown as { _gl?: WebGL2RenderingContext })._gl?.isContextLost() ?? false;

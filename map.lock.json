@@ -1,9 +1,9 @@
 {
   "tiles": {
-    "release": "map-20261223221641",
-    "archive": "okhtyrka-tiles-1582a3463655.tar",
-    "sha256": "aaf3885fe02beb8b842e1a1104e76bdcfc9596bc03cbb41990115a43f43a8123",
-    "content": "1582a3463655a8e65bc77bedd6b45d0f90606a3e5ecdda638c027baafcb17540"
+    "release": "map-20261224165356",
+    "archive": "okhtyrka-tiles-c49614d3b88a.tar",
+    "sha256": "e47ceea8c42ec4b0fd0889690c2899084e9dbbbd3ede27df8bf80a26f0c96b4a",
+    "content": "c49614d3b88ad92d0918224beb748752d2f9210d2e8b8aca40d370d95d6b72ae"
   },
   "art": {
     "release": "map-20261223105723",
