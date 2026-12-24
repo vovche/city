@@ -8,6 +8,9 @@ import type { Session } from './session';
 
 /** The GPU usually comes back within a second or two; then the page starts again anyway, ms. */
 const LOST_WAIT_MS = 3000;
+const LOST = 'відеокарта зникла';
+/** A start after such a loss that ends this soon in the next one: the town is too much here, ms. */
+const TOO_MUCH_MS = 120_000;
 const MOST_LETTERS = 160;
 
 export function tabStorage(): PageStorage {
@@ -80,6 +83,7 @@ export function createRestart(
 /**
  * The browser takes the GPU from a page in the background or after a driver fault. Everything the
  * town had there is gone, so the page starts again at the same place as soon as somebody looks.
+ * A device that loses it twice in a row in front of the player goes on with the classic town.
  */
 export function followLostContext(s: Session, overlay: Overlay, restart: Restart): void {
   const { canvas } = s;
@@ -96,12 +100,17 @@ export function followLostContext(s: Session, overlay: Overlay, restart: Restart
   };
   document.addEventListener('visibilitychange', asleep);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let inSight = false;
   const again = (): void => {
     if (document.hidden) document.addEventListener('visibilitychange', again, { once: true });
-    else restart.now('відеокарта зникла');
+    else if (!inSight) restart.now(`${LOST} у фоні`);
+    else if (s.resume?.reason === LOST && Date.now() - s.resume.at < TOO_MUCH_MS)
+      restart.classic(`${LOST} двічі`);
+    else restart.now(LOST);
   };
   const lost = (event: Event): void => {
     event.preventDefault();
+    inSight = !document.hidden;
     // Before Babylon hears of it: it would build its own half of the town anew for nothing.
     event.stopImmediatePropagation();
     s.engine.stopRenderLoop();

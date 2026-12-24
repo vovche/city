@@ -11,11 +11,13 @@ import {
 import type { LayerArray, LayerPress, PressStep } from '../../src/render/city/blocks/layer-press';
 import { meanError, testPicture } from '../../src/render/city/blocks/press-test';
 import { createLayerQueue } from '../../src/render/city/layer-queue';
+import { openLayerWorkshop } from '../../src/render/city/layer-workshop';
 import { lookFloats } from '../../src/render/city/look-table';
 import { takeNext, type SurfaceManifest } from '../../src/render/city/surface-library';
 import { GROUND_RULES } from '../../src/render/city/look-rules-ground';
 import { WALL_RULES } from '../../src/render/city/look-rules-walls';
 import manifest from '../../public/assets/surfaces/surfaces.json';
+import { fakeGl } from './city-fake-gl';
 
 const MB = 1024 * 1024;
 const FOLDER = join(import.meta.dir, '../../public/assets/surfaces');
@@ -30,6 +32,18 @@ describe('block formats', () => {
     expect(chooseFamily(gpuWith(...bc, 'WEBGL_compressed_texture_etc'))).toBe('bc');
     expect(chooseFamily(gpuWith(bc[0]!, 'WEBGL_compressed_texture_etc'))).toBe('etc');
     expect(chooseFamily(gpuWith(bc[0]!))).toBe('plain');
+  });
+  test('a driver that refuses the press gets plain pixels', async () => {
+    const gl = fakeGl({
+      ...gpuWith('WEBGL_compressed_texture_etc'),
+      getProgramParameter: () => false,
+    });
+    const warn = console.warn;
+    console.warn = () => undefined;
+    const workshop = await openLayerWorkshop(gl, work => work(), { colour: 512, pair: 512 });
+    console.warn = warn;
+    expect(workshop.family).toBe('plain');
+    expect(workshop.sides).toEqual({ colour: 256, pair: 256 });
   });
   test('the levels of a layer lie one after the other, the small ones as one block each', () => {
     const levels = blockLevels(1024);

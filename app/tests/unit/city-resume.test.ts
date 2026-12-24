@@ -1,5 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
+  beginTrial,
+  endTrial,
   pageProblem,
   refusedPages,
   refusePages,
@@ -13,6 +15,7 @@ import {
   type PageStorage,
   type Resume,
 } from '../../src/app/resume';
+import { createRestart, followLostContext } from '../../src/app/restart';
 
 function memory(): NonNullable<PageStorage> {
   const values = new Map<string, string>();
@@ -105,11 +108,75 @@ describe('choice of the renderer', () => {
     refusePages(storage, 'why');
     expect(refusedPages(storage)).toBe('why');
   });
+  test('a tab that died while the town was loading goes on with the classic one', () => {
+    const storage = memory();
+    expect(beginTrial(storage)).toBeNull();
+    endTrial(storage);
+    expect(beginTrial(storage)).toBeNull();
+    // No end: the browser closed the tab.
+    expect(beginTrial(storage)).toContain('вкладка');
+    expect(refusedPages(storage)).toContain('вкладка');
+    expect(beginTrial(storage)).toBeNull();
+    expect(beginTrial(null)).toBeNull();
+  });
   test('the address wins over the constant', () => {
     expect(wantsPages(null, true)).toBe(true);
     expect(wantsPages('classic', true)).toBe(false);
     expect(wantsPages('pages', false)).toBe(true);
     expect(wantsPages(null, false)).toBe(false);
     expect(parseParams('?city=pages', '/build').pages).toBe(false);
+  });
+});
+
+describe('a lost graphics card', () => {
+  const names = ['document', 'location', 'sessionStorage'] as const;
+  const own = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  let starts = 0;
+  beforeAll(() => {
+    const values = {
+      document: page,
+      location: { reload: () => starts++ },
+      sessionStorage: memory(),
+    };
+    for (const name of names)
+      Object.defineProperty(globalThis, name, { configurable: true, value: values[name] });
+  });
+  afterAll(() =>
+    names.forEach((name, i) => {
+      if (own[i]) Object.defineProperty(globalThis, name, own[i]);
+      else Reflect.deleteProperty(globalThis, name);
+    }),
+  );
+
+  /** One life of the page: starts where the last one ended, loses the card, gets it back. */
+  function live(hidden: boolean): string | null {
+    const canvas = new EventTarget();
+    const pose = { x: 1, y: 2, z: 3, yaw: 0, pitch: 0 };
+    const s = {
+      canvas,
+      engine: { stopRenderLoop: () => undefined },
+      free: { get: () => pose },
+      resume: takeResume(sessionStorage),
+      onDispose: () => undefined,
+    } as unknown as Parameters<typeof followLostContext>[0];
+    const overlay = { showLoading: () => undefined, showError: () => undefined };
+    const restart = createRestart(s, overlay as never);
+    followLostContext(s, overlay as never, restart);
+    page.hidden = hidden;
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    page.hidden = false;
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    return refusedPages(sessionStorage);
+  }
+
+  test('twice in a row in front of the player: the classic town', () => {
+    const warn = console.warn;
+    console.warn = () => undefined;
+    expect(live(true)).toBeNull();
+    expect(live(false)).toBeNull();
+    expect(live(false)).toContain('двічі');
+    expect(starts).toBe(3);
+    console.warn = warn;
   });
 });

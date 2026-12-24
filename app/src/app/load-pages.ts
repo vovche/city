@@ -22,7 +22,9 @@ import { createPageFocus } from './page-focus';
 import { addPageLayers } from './page-layers';
 import { PAGE_REACH, planPages, tileBounds, type PageFocus } from './page-policy';
 import { createPageStreamer, type PageStreamer } from './page-streamer';
+import { endTrial, isGpuLost } from './page-support';
 import { createPageTiles } from './page-tiles';
+import { tabStorage } from './restart';
 import { CITY_ROOT, type Session } from './session';
 import { resolveWorldSource } from './world-source';
 
@@ -46,6 +48,8 @@ const FIRST_TILES = 6;
 const STILL = { height: 0, vx: 0, vz: 0, lookX: 0, lookZ: 0 };
 /** Cars and people that need longer join a town that is already on screen, ms. */
 const LIFE_LIMIT_MS = 1500;
+/** A tab that lives this long with the town on screen has room for it. */
+const TRIAL_MS = 20_000;
 
 const townTiles = (chunks: readonly WorldChunk[]) =>
   chunks.map(chunk => ({ id: chunk.id, bounds: tileBounds(chunk) }));
@@ -67,7 +71,8 @@ export async function loadPages(
   markStart('loader');
   /** The page is on its way out: nobody must go on, and nobody needs an error screen. */
   const goClassic = (error: unknown): Promise<never> => {
-    s.restart.classic(String(error));
+    // `followLostContext` starts the page again when the graphics card comes back.
+    if (!isGpuLost(s.engine)) s.restart.classic(String(error));
     return new Promise(() => undefined);
   };
   const preview = import.meta.env?.DEV;
@@ -163,6 +168,7 @@ export async function loadPages(
   await Promise.race([complete, new Promise(done => setTimeout(done, LIFE_LIMIT_MS))]);
   markStart('first picture');
   renderer.startPlay();
+  setTimeout(() => endTrial(tabStorage()), TRIAL_MS);
   overlay.hideLoading();
   void complete.then(() => {
     markStart('cars and people');
