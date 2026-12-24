@@ -5,6 +5,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
+import { rememberBatchParts } from './batch-parts';
 import type { PreparedBatch } from './tile-batches';
 import { TileFlag, type TilePart } from './tile-binary';
 
@@ -25,6 +26,7 @@ export function bindPreparedBatch(
   part: TilePart,
   meshes: Mesh[],
   materials: StandardMaterial[],
+  sources: readonly TilePart[] = [],
 ) {
   const mesh = new Mesh(`outdoor/batch/${batch.tile}/pending`, scene);
   meshes.push(mesh);
@@ -35,6 +37,15 @@ export function bindPreparedBatch(
   data.indices = batch.indices;
   data.applyToMesh(mesh, false);
   mesh.metadata = { layer: 'okhtyrka', cityLayer: batch.layer };
+  rememberBatchParts(
+    mesh,
+    batch.rows
+      .flatMap(row => sources[row] ?? [])
+      .map(source => ({
+        material: source.material,
+        indices: source.indices.length,
+      })),
+  );
   mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
   const material = new StandardMaterial(`outdoor-batch/${part.material}/${batch.key}`, scene);
   materials.push(material);

@@ -50,9 +50,7 @@ describe('city grade (OKH-W3-B5)', () => {
     const g = globalThis as { window?: unknown };
     g.window = { devicePixelRatio: 1 };
     try {
-      createQualityControl(scene.getEngine() as never, scene, lighting, () => null, 'high').set(
-        'high',
-      );
+      createQualityControl(scene.getEngine() as never, scene, () => null, 'high').set('high');
     } finally {
       delete g.window;
     }
@@ -106,15 +104,14 @@ describe('city grade (OKH-W3-B5)', () => {
     expect(scene.fogDensity).toBeCloseTo(hazeDensityAt(480, 3000), 12);
   });
 
-  test('night lowers exposure so windows are not burnt, day restores it', () => {
+  test('night has its own exposure and a dark horizon, day restores them', () => {
     const { scene } = build('osm-okhtyrka@0.1');
     scene.onBeforeRenderObservable.notifyObservers(scene);
     const lighting = createLighting(scene);
     const ipc = scene.imageProcessingConfiguration;
     lighting.setNight(true);
     expect(ipc.exposure).toBe(CITY_GRADE.nightExposure);
-    expect(CITY_GRADE.nightExposure).toBeLessThan(1);
-    expect(scene.clearColor.b).toBeLessThan(0.2);
+    expect(scene.clearColor.b).toBeLessThan(0.35);
     const nightState = getCitySkyState(scene)!;
     expect(nightState.night).toBe(true);
     expect(scene.clearColor.r).toBeCloseTo(nightState.horizon[0], 6);
@@ -127,11 +124,9 @@ describe('city grade (OKH-W3-B5)', () => {
 
   test('quality low drops the grade but keeps the cloud sky and a matched linear horizon', () => {
     const { scene, world } = build('osm-okhtyrka@0.1');
-    const lighting = createLighting(scene);
     const quality = createQualityControl(
       scene.getEngine() as never,
       scene,
-      lighting,
       () => ({ ...world, staticMeshes: [] }) as unknown as LoadedWorld,
       'medium',
     );

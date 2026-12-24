@@ -1,423 +1,280 @@
-// Pure Okhtyrka traffic: cars drive `drive.json` roads in the right-hand lane and U-turn at the
-// ends. No Babylon imports: road parsing, lanes, terrain/bridge height, culling and crossing
-// stops are testable alone.
-import { MIN_IMPACT_SPEED_MPS, type ImpactPoint, type MovingBody } from '../drive/impact-geometry';
-import { readBridges } from './bridge-height';
-import { ARM_STOP_GAP_M, createArmScanner, type TrafficObstacles } from './traffic-arms';
+// Pure Okhtyrka traffic: cars that live on the street network round the player. No Babylon
+// imports: driving, junctions, wrecks, level crossings and stops for people are testable alone.
+import type { SurfaceHeightSource } from '../drive/surface-index';
+import type { ImpactPoint } from '../drive/impact-geometry';
+import type { TrafficObstacles } from './traffic-arms';
+import { BodyTable, type RoadBody } from './traffic-bodies';
+import { STANDING_MPS, createTrafficCar, resetTrafficCar, type TrafficCar } from './traffic-car';
+import { createContactStep } from './traffic-contact';
+import { createDriver, startSpeed, type DriverWorld } from './traffic-driver';
+import { buildTrafficGraph, type TrafficGraph } from './traffic-graph';
+import { createRoadHeight } from './traffic-height';
+import { createTrafficPool, type TrafficViewer } from './traffic-pool';
 import {
-  LANE_OFFSET_M,
-  WALKER_BRAKE_MPS2,
-  contactShare,
-  createWalkerScanner,
-  inBumperZone,
-  lanePose,
-  type LanePose,
-} from './traffic-walker';
+  moveBody,
+  poseOnRibbon,
+  probeRibbon,
+  settleOnRibbon,
+  settleWreck,
+  steerAside,
+} from './traffic-pose';
+import { RIBBON_AHEAD, RIBBON_STEP_M } from './traffic-ribbon';
+import { nextRandom, type Seeded } from './traffic-roads';
+import { createPen } from './traffic-pen';
+import type { TrafficTerrain } from './traffic-terrain';
+import {
+  pushOthers,
+  slideWreck,
+  startWreck,
+  type CollideCircle,
+  type TrafficHit,
+} from './traffic-wreck';
 
-export { LANE_OFFSET_M } from './traffic-walker';
 export type { TrafficObstacles } from './traffic-arms';
+export type { TrafficCar } from './traffic-car';
 export const TRAFFIC_CAR_COUNT = 48;
-export const MIN_SPEED_MPS = 9;
-export const MAX_SPEED_MPS = 14;
 /** Cars farther than this from the camera are neither drawn nor advanced, m (horizontal). */
 export const VISIBLE_RADIUS_M = 900;
-/** Asphalt sits a few centimetres above the DEM, like the drive-mode car. */
-export const ROAD_LIFT_M = 0.2;
-/** Paint slots; traffic.ts provides one merged template per slot. */
+/** Paint slots; traffic.ts maps them to the paints of the car catalogue. */
 export const TRAFFIC_COLOR_COUNT = 3;
-/** Short ways would restart every few metres; they are not worth a traffic slot. */
-const MIN_ROAD_LENGTH_M = 60;
-/** Consecutive OSM vertices closer than this are one point, m. */
-const MIN_SEGMENT_M = 0.05;
-/** Ground speed of the U-turn at a road end, m/s. */
-const TURN_SPEED_MPS = 4;
-/** Comfortable acceleration and braking of a car, m/s². */
-const ACCEL_MPS2 = 3;
-const BRAKE_MPS2 = 5;
-/** Below this room a braking car rests instead of creeping forever, m. */
-const WALKER_REST_M = 0.05;
-/** Body size until the traffic layer assigns a model, m. */
-const DEFAULT_LENGTH_M = 4.5;
-const DEFAULT_WIDTH_M = 1.9;
-const DEFAULT_HEIGHT_M = 1.5;
-/** Fixed so every client and every test builds the same road/colour/speed assignment. */
-const SHUFFLE_SEED = 0x57a3c1;
-
-export interface TrafficPoint {
-  x: number;
-  z: number;
-}
-
-/** The `terrain` block of `drive.json`: a regular DEM grid with n cells and n + 1 samples. */
-export interface TrafficTerrain {
-  x0: number;
-  z0: number;
-  cell: number;
-  n: number;
-  heights: number[][];
-}
+/** Drivers differ by this much around the usual speed of a street. */
+const PACE_SPREAD = 0.12;
+/** Ribbon drawn behind a new car, so that its rear wheels stand on it, m. */
+const BEHIND_M = 4.5;
+/** Cars left or shoved onto the road by the player that others must see. */
+export const EXTRA_BODIES = 24;
+/** Tries to find a free place for a car at the start, and the room it wants, m. */
+const START_TRIES = 24;
+const START_CLEAR_M = 9;
+/** A driver honks after waiting this long for the player or a wreck, then keeps quiet, s. */
+const HORN_WAIT_S = 3.5;
+const HORN_REST_S = 9;
+const HORN_REACH_M = 55;
+/** After this long a driver who cannot get past turns round, s. */
+const TURN_BACK_S = 13;
+/** Fixed so every client and every test builds the same streets, speeds and colours. */
+const SEED = 0x57a3c1;
 
 /** The slice of `drive.json` traffic needs; `roads` stays unknown until it is parsed. */
 export interface TrafficSurface {
   terrain: TrafficTerrain;
   /** Outer 15.6 km region DEM, used outside the city terrain rectangle. */
   regionTerrain?: TrafficTerrain;
-  /** [kind, [[x,z], …]][] from the package; absent in older packages. */
+  /** [kind, [[x,z], …]][] from the package and the OSM way of each row; absent in older ones. */
   roads?: unknown;
+  roadIds?: unknown;
   /** Low-detail outer-region roads, same shape as `roads`. */
   regionRoads?: unknown;
   /** `drive.json` bridge decks `[halfWidth, x, z, h, …][]`; traffic rides on top of them. */
   bridges?: unknown;
 }
 
-export interface Road {
-  kind: string;
-  points: TrafficPoint[];
-  /** Distance from the first point to each point, m. */
-  cumulative: number[];
-  length: number;
-}
-
-export interface RoadSample extends TrafficPoint {
-  /** Unit direction of the current segment. */
-  fx: number;
-  fz: number;
-}
-
-export interface TrafficCar {
-  /** Index into `TrafficPath.roads`. */
-  road: number;
-  /** Distance along the road polyline, m, in 0…road.length; the car U-turns at both ends. */
-  distance: number;
-  /** +1 towards the last point, −1 towards the first. */
-  direction: 1 | -1;
-  /** 0 on the road; 0…π while swinging round the end of the road. */
-  turn: number;
-  /** Cruising speed, m/s. */
-  speed: number;
-  /** Actual speed, m/s: below `speed` while braking for an arm or after a stop. */
-  currentSpeed: number;
-  /** 0…TRAFFIC_COLOR_COUNT − 1; traffic.ts maps it to a paint material. */
-  color: number;
-  x: number;
-  y: number;
-  z: number;
-  /** Babylon yaw for a mesh whose nose points at −z. */
-  yaw: number;
-  /** Within VISIBLE_RADIUS_M of the camera at the last update. */
-  active: boolean;
-  cameraDistance: number;
-  /** Body size used to stop before or at a walker; traffic.ts sets the model dimensions, m. */
-  length: number;
-  width: number;
-  height: number;
-  /** Resting until the walker leaves the bumper zone. */
-  held: boolean;
+export interface TrafficPathOptions {
+  /** Rendered ground surface; absent falls back to DEM + ROAD_LIFT_M. */
+  surface?: SurfaceHeightSource | null;
+  /** Walls for sliding wrecks. */
+  collide?: CollideCircle | null;
+  /** A driver lost patience at (x, z). */
+  onHorn?: (x: number, z: number, index: number) => void;
 }
 
 export interface TrafficPath {
-  readonly roads: readonly Road[];
+  readonly graph: TrafficGraph;
   readonly cars: readonly TrafficCar[];
-  /** Advances visible cars and re-evaluates visibility; dt in seconds. Cars stop for `walker`. */
-  update(dt: number, camera: TrafficPoint, walker?: ImpactPoint | null): void;
+  /** Advances visible cars; dt in seconds. Cars stop for `walker` and for `player`, a car. */
+  update(
+    dt: number,
+    viewer: TrafficViewer,
+    walker?: ImpactPoint | null,
+    player?: RoadBody | null,
+  ): void;
+  /** Brings cars left behind back to the streets round the viewer. */
+  populate(dt: number, viewer: TrafficViewer): void;
   /** Lowered level-crossing arms the cars must stop for; null clears them. */
   setObstacles(obstacles: TrafficObstacles | null): void;
+  /** Visits standing cars the player left on the road. */
+  setParked(visit: ((add: (body: RoadBody) => void) => void) | null): void;
+  /** Cars allowed on the road; the others leave when nobody looks. */
+  setLimit(count: number): void;
+  /** Puts a car on a street at `distance` metres from its first point. */
+  place(index: number, edge: number, distance: number, direction?: 1 | -1): void;
+  crash(index: number, hit: TrafficHit): void;
 }
 
-/** Bilinear DEM height, clamped to the grid; a malformed grid reads as 0. */
-export function terrainHeightAt(terrain: TrafficTerrain, x: number, z: number): number {
-  const gx = (x - terrain.x0) / terrain.cell;
-  const gz = (z - terrain.z0) / terrain.cell;
-  const ix = Math.min(Math.max(Math.floor(gx), 0), terrain.n - 1);
-  const iz = Math.min(Math.max(Math.floor(gz), 0), terrain.n - 1);
-  const fx = Math.min(Math.max(gx - ix, 0), 1);
-  const fz = Math.min(Math.max(gz - iz, 0), 1);
-  const row0 = terrain.heights[iz];
-  const row1 = terrain.heights[iz + 1];
-  if (!row0 || !row1) return 0;
-  const h00 = row0[ix];
-  const h01 = row0[ix + 1];
-  const h10 = row1[ix];
-  const h11 = row1[ix + 1];
-  if (h00 === undefined || h01 === undefined || h10 === undefined || h11 === undefined) return 0;
-  const height = (h00 * (1 - fx) + h01 * fx) * (1 - fz) + (h10 * (1 - fx) + h11 * fx) * fz;
-  return Number.isFinite(height) ? height : 0;
-}
+export function createTrafficPath(
+  source: TrafficSurface,
+  count = TRAFFIC_CAR_COUNT,
+  options: TrafficPathOptions = {},
+): TrafficPath {
+  const graph = buildTrafficGraph(source);
+  const heightAt = createRoadHeight(source, options.surface ?? null);
+  const pen = createPen(graph);
+  const drive = createDriver();
+  const collide = options.collide ?? null;
+  const total = graph.edges.length > 0 ? count : 0;
+  const cars = Array.from({ length: total }, (_, index) =>
+    createTrafficCar(SEED + index * 7919, index % TRAFFIC_COLOR_COUNT),
+  );
+  const bodies = new BodyTable(total + 1 + EXTRA_BODIES);
+  const world: DriverWorld = { cars, bodies, obstacles: null, walker: null, now: 0 };
+  let limit = total;
+  let visitParked: ((add: (body: RoadBody) => void) => void) | null = null;
+  const addBody = (body: RoadBody): void => bodies.add(body);
 
-/** DEM height on the city grid inside its bounds, or the outer-region grid beyond it. */
-export function surfaceHeightAt(
-  terrain: TrafficTerrain,
-  regionTerrain: TrafficTerrain | undefined,
-  x: number,
-  z: number,
-): number {
-  if (regionTerrain) {
-    const maxX = terrain.x0 + terrain.n * terrain.cell;
-    const maxZ = terrain.z0 + terrain.n * terrain.cell;
-    const inside = x >= terrain.x0 && x <= maxX && z >= terrain.z0 && z <= maxZ;
-    if (!inside) return terrainHeightAt(regionTerrain, x, z);
-  }
-  return terrainHeightAt(terrain, x, z);
-}
-
-/** Tolerant `roads` reader: drops malformed rows, duplicate points and unusably short ways. */
-export function readRoads(value: unknown): Road[] {
-  if (!Array.isArray(value)) return [];
-  const roads: Road[] = [];
-  for (const row of value) {
-    if (!Array.isArray(row) || row.length < 2) continue;
-    const kind = row[0];
-    const rawPoints = row[1];
-    if (typeof kind !== 'string' || !Array.isArray(rawPoints)) continue;
-    const points: TrafficPoint[] = [];
-    for (const item of rawPoints) {
-      if (!Array.isArray(item) || item.length < 2) continue;
-      const x = item[0];
-      const z = item[1];
-      if (typeof x !== 'number' || typeof z !== 'number') continue;
-      if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-      const last = points[points.length - 1];
-      if (last && Math.hypot(x - last.x, z - last.z) < MIN_SEGMENT_M) continue;
-      points.push({ x, z });
-    }
-    if (points.length < 2) continue;
-    const cumulative = [0];
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1]!;
-      const b = points[i]!;
-      cumulative.push(cumulative[i - 1]! + Math.hypot(b.x - a.x, b.z - a.z));
-    }
-    const length = cumulative[cumulative.length - 1]!;
-    if (length < MIN_ROAD_LENGTH_M) continue;
-    roads.push({ kind, points, cumulative, length });
-  }
-  return roads;
-}
-
-/** Writes the centre-line point and unit forward at `distance` into `out`, clamped to the road. */
-export function sampleRoad(road: Road, distance: number, out: RoadSample): void {
-  const clamped = Math.min(Math.max(distance, 0), road.length);
-  let low = 0;
-  let high = road.cumulative.length - 2;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (road.cumulative[middle]! <= clamped) low = middle;
-    else high = middle - 1;
-  }
-  const a = road.points[low]!;
-  const b = road.points[low + 1]!;
-  const start = road.cumulative[low]!;
-  const startToEnd = road.cumulative[low + 1]! - start;
-  const t = startToEnd > 1e-9 ? Math.min(Math.max((clamped - start) / startToEnd, 0), 1) : 0;
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const length = Math.hypot(dx, dz);
-  out.x = a.x + dx * t;
-  out.z = a.z + dz * t;
-  out.fx = length > 1e-9 ? dx / length : 0;
-  out.fz = length > 1e-9 ? dz / length : -1;
-}
-
-/** Convenience wrapper for tests and tools; per-frame code reuses one sample object. */
-export function roadSampleAt(road: Road, distance: number): RoadSample {
-  const out: RoadSample = { x: 0, z: 0, fx: 0, fz: 0 };
-  sampleRoad(road, distance, out);
-  return out;
-}
-
-/** Deterministic 32-bit PRNG (mulberry32), so road and speed assignment never varies by client. */
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  const place = (index: number, edge: number, distance: number, direction: 1 | -1 = 1): void => {
+    const car = cars[index]!;
+    resetTrafficCar(car);
+    const { route, ribbon } = car;
+    route.pace = 1 + (nextRandom(route) * 2 - 1) * PACE_SPREAD;
+    car.travel = pen.place(route, ribbon, edge, distance, direction, BEHIND_M);
+    for (let k = ribbon.first; k < ribbon.end; k++) probeRibbon(ribbon, k, heightAt);
+    car.speed = ribbon.limitAt(car.travel);
+    car.currentSpeed = startSpeed(car);
+    poseOnRibbon(car);
   };
-}
 
-/**
- * Places `count` cars on distinct roads (repeating roads only when there are fewer than cars),
- * with deterministic start offsets, speeds and colours. Cars brake for a walker ahead but can
- * still hit someone who appears too close to stop.
- */
-export function createTrafficPath(surface: TrafficSurface, count = TRAFFIC_CAR_COUNT): TrafficPath {
-  const roads = readRoads([
-    ...(Array.isArray(surface.roads) ? surface.roads : []),
-    ...(Array.isArray(surface.regionRoads) ? surface.regionRoads : []),
-  ]);
-  const cars: TrafficCar[] = [];
-  const sample: RoadSample = { x: 0, z: 0, fx: 0, fz: 0 };
-  const bridges = readBridges(surface.bridges);
-  const scanner = createArmScanner();
-  let obstacles: TrafficObstacles | null = null;
-  const pose: LanePose = { x: 0, z: 0, hx: 0, hz: 0 };
-  const heightAt = (x: number, z: number): number => {
-    const ground = surfaceHeightAt(surface.terrain, surface.regionTerrain, x, z) + ROAD_LIFT_M;
-    const deck = bridges.heightAt(x, z);
-    return deck === null ? ground : Math.max(ground, deck);
-  };
-  const walkerScanner = createWalkerScanner(heightAt);
-  const place = (car: TrafficCar): void => {
-    lanePose(roads[car.road]!, car.distance, car.direction, car.turn, sample, pose);
-    car.x = pose.x;
-    car.z = pose.z;
-    car.y = heightAt(car.x, car.z);
-    car.yaw = Math.atan2(-pose.hx, -pose.hz);
-  };
-  /** Moves a car `moved` metres along its lane, or round the U-turn. */
-  const drive = (car: TrafficCar, moved: number): void => {
-    const road = roads[car.road]!;
-    if (car.turn > 0) {
-      // Swinging round the end of the road into the opposite lane.
-      car.turn += moved / LANE_OFFSET_M;
-      if (car.turn >= Math.PI) {
-        car.turn = 0;
-        car.direction = car.direction === 1 ? -1 : 1;
-      }
-    } else {
-      car.distance += car.direction * moved;
-      if (car.distance >= road.length || car.distance <= 0) {
-        car.distance = car.distance <= 0 ? 0 : road.length;
-        car.turn = Number.EPSILON;
+  const scatter = (): void => {
+    const random: Seeded = { seed: SEED };
+    let length = 0;
+    const sums = graph.edges.map(edge => (length += edge.length));
+    for (let i = 0; i < cars.length; i++) {
+      for (let attempt = 0; attempt < START_TRIES; attempt++) {
+        const at = nextRandom(random) * length;
+        const edge = sums.findIndex(sum => sum > at);
+        const road = graph.edges[edge]!;
+        const direction = road.oneWay || nextRandom(random) < 0.5 ? 1 : -1;
+        place(i, edge, sums[edge]! - at, direction);
+        const { x, z } = cars[i]!;
+        const near = (other: TrafficCar): boolean =>
+          Math.hypot(other.x - x, other.z - z) < START_CLEAR_M &&
+          Math.cos(other.yaw - cars[i]!.yaw) > 0;
+        if (!cars.slice(0, i).some(near)) break;
       }
     }
-    place(car);
   };
-  const sweep: MovingBody = {
-    from: { x: 0, y: 0, z: 0, yaw: 0 },
-    to: { x: 0, y: 0, z: 0, yaw: 0 },
-    length: 0,
-    width: 0,
-    height: 0,
-  };
-  const writePose = (car: TrafficCar, out: MovingBody['to']): void => {
-    out.x = car.x;
-    out.y = car.y;
-    out.z = car.z;
-    out.yaw = car.yaw;
-  };
-  /**
-   * Drives the step, but ends it where the body first touches the walker. The short sweep still
-   * reports the hit, then the car rests.
-   */
-  const driveToContact = (
-    car: TrafficCar,
-    moved: number,
-    step: number,
-    walker: ImpactPoint,
-  ): void => {
-    const { distance, direction, turn } = car;
-    const driveShare = (share: number): void => {
-      car.distance = distance;
-      car.direction = direction;
-      car.turn = turn;
-      drive(car, moved * share);
-    };
-    writePose(car, sweep.from);
-    sweep.length = car.length;
-    sweep.width = car.width;
-    sweep.height = car.height;
-    drive(car, moved);
-    writePose(car, sweep.to);
-    const share = contactShare(sweep, walker, at => {
-      driveShare(at);
-      writePose(car, sweep.to);
-    });
-    if (share === null) return;
-    // A real impact must stay long enough to count as a moving body.
-    const impactTravel = Math.min(moved, MIN_IMPACT_SPEED_MPS * step);
-    driveShare(moved > 0 ? Math.max(share, impactTravel / moved) : 0);
-    car.currentSpeed = 0;
-    car.held = true;
-  };
-  /** Metres to move this step after braking for a lowered arm or a walker ahead. */
-  const advance = (car: TrafficCar, step: number, walker: ImpactPoint | null): number => {
-    if (walker && (car.held || car.currentSpeed === 0) && inBumperZone(car, walker)) {
-      car.held = true;
-      car.currentSpeed = 0;
-      return 0;
+  scatter();
+
+  const driveToContact = createContactStep();
+
+  const extend = (car: TrafficCar): void => {
+    const { ribbon, route } = car;
+    while ((ribbon.end - 1) * RIBBON_STEP_M < car.travel + RIBBON_AHEAD * RIBBON_STEP_M) {
+      pen.extend(route, ribbon);
+      probeRibbon(ribbon, ribbon.end - 1, heightAt);
     }
-    car.held = false;
-    const turning = car.turn > 0;
-    let room = Number.POSITIVE_INFINITY;
-    if (obstacles && !turning) {
-      const ahead = scanner.scan(obstacles, car.x, car.z, -Math.sin(car.yaw), -Math.cos(car.yaw));
-      room = Math.max(0, ahead - ARM_STOP_GAP_M);
-    }
-    const walkerRoom = walker
-      ? walkerScanner.room(roads[car.road]!, car, walker)
-      : Number.POSITIVE_INFINITY;
-    // v² = 2·a·room is the speed from which the brakes still stop at the gap. A walker who
-    // appears too close can still be hit: the car can only brake so hard before contact.
-    const walkerLimit =
-      walkerRoom < WALKER_REST_M ? 0 : Math.sqrt(2 * WALKER_BRAKE_MPS2 * walkerRoom);
-    const cruise = turning ? Math.min(car.speed, TURN_SPEED_MPS) : car.speed;
-    const limit = Math.min(cruise, Math.sqrt(2 * BRAKE_MPS2 * room), walkerLimit);
-    car.currentSpeed =
-      limit >= car.currentSpeed
-        ? Math.min(limit, car.currentSpeed + ACCEL_MPS2 * step)
-        : Math.max(limit, car.currentSpeed - BRAKE_MPS2 * 2 * step);
-    const speed = turning ? Math.min(car.currentSpeed, TURN_SPEED_MPS) : car.currentSpeed;
-    return Math.min(speed * step, room);
   };
-  if (roads.length > 0 && count > 0) {
-    const random = createRandom(SHUFFLE_SEED);
-    const order = roads.map((_, index) => index);
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      const swap = order[i]!;
-      order[i] = order[j]!;
-      order[j] = swap;
+
+  /** A driver who cannot get past the player or a wreck turns round in the end. */
+  const turnBack = (car: TrafficCar): void => {
+    if (car.wait < TURN_BACK_S * car.route.pace || car.blocker < 0 || car.yielding) return;
+    if (bodies.loose[car.blocker] !== 1 || car.route.bus) return;
+    car.wait = 0;
+    const index = Math.floor(car.travel / RIBBON_STEP_M);
+    if (!pen.turnBack(car.route, car.ribbon, index)) return;
+    car.promised = Math.min(car.promised, car.route.junctionEnd);
+    extend(car);
+  };
+
+  const honk = (car: TrafficCar, index: number): void => {
+    if (car.wait < HORN_WAIT_S || world.now < car.quietUntil) return;
+    if (car.cameraDistance > HORN_REACH_M) return;
+    const inTheWay =
+      car.held || car.blocker >= cars.length || (cars[car.blocker]?.wrecked ?? false);
+    if (!inTheWay) return;
+    car.quietUntil = world.now + HORN_REST_S * (1 + nextRandom(car.route));
+    options.onHorn?.(car.x, car.z, index);
+  };
+
+  const stepCar = (car: TrafficCar, index: number, dt: number): void => {
+    const before = car.currentSpeed;
+    const moved = drive(world, index, dt);
+    if (moved > 0) {
+      if (world.walker) driveToContact(car, moved, dt, world.walker);
+      else car.travel += moved;
+      extend(car);
     }
-    for (let i = 0; i < count; i++) {
-      const roadIndex = order[i % order.length]!;
-      const car: TrafficCar = {
-        road: roadIndex,
-        distance: random() * roads[roadIndex]!.length,
-        direction: 1,
-        turn: 0,
-        speed: MIN_SPEED_MPS + random() * (MAX_SPEED_MPS - MIN_SPEED_MPS),
-        currentSpeed: 0,
-        color: i % TRAFFIC_COLOR_COUNT,
-        x: 0,
-        y: 0,
-        z: 0,
-        yaw: 0,
-        active: false,
-        cameraDistance: Number.POSITIVE_INFINITY,
-        length: DEFAULT_LENGTH_M,
-        width: DEFAULT_WIDTH_M,
-        height: DEFAULT_HEIGHT_M,
-        held: false,
-      };
-      car.currentSpeed = car.speed;
-      place(car);
-      cars.push(car);
+    settleOnRibbon(car, dt, heightAt);
+    steerAside(car, moved);
+    moveBody(car, moved, (car.currentSpeed - before) / dt, dt);
+    poseOnRibbon(car);
+    honk(car, index);
+    turnBack(car);
+  };
+
+  const fillBodies = (player: RoadBody | null): void => {
+    bodies.count = cars.length;
+    cars.forEach(setBody);
+    if (player) bodies.add(player);
+    visitParked?.(addBody);
+  };
+  const setBody = (car: TrafficCar, index: number): void => {
+    if (!car.active) {
+      bodies.empty(index);
+      return;
     }
-  }
-  const radiusSq = VISIBLE_RADIUS_M * VISIBLE_RADIUS_M;
+    bodies.set(index, car);
+    bodies.loose[index] = car.wrecked ? 1 : 0;
+    if (car.wrecked) {
+      bodies.vx[index] = car.vx;
+      bodies.vz[index] = car.vz;
+    } else if (car.currentSpeed > STANDING_MPS) {
+      bodies.vx[index] = bodies.hx[index]! * car.currentSpeed;
+      bodies.vz[index] = bodies.hz[index]! * car.currentSpeed;
+    }
+  };
+
+  const stepWreck = (car: TrafficCar, index: number, dt: number): void => {
+    const sliding = slideWreck(car, dt, collide);
+    settleWreck(car, dt, sliding, heightAt);
+    if (sliding) {
+      bodies.set(index, car);
+      bodies.vx[index] = car.vx;
+      bodies.vz[index] = car.vz;
+      pushOthers(cars, index, bodies);
+    }
+  };
+
+  const pool = createTrafficPool(graph, cars, place);
+  const measure = (car: TrafficCar, viewer: TrafficViewer): void => {
+    car.cameraDistance = Math.hypot(car.x - viewer.x, car.z - viewer.z);
+  };
+
   return {
-    roads,
+    graph,
     cars,
     setObstacles(next) {
-      obstacles = next;
+      world.obstacles = next;
     },
-    update(dt, camera, walker = null) {
+    setParked(visit) {
+      visitParked = visit;
+    },
+    setLimit(next) {
+      limit = Math.min(Math.max(0, Math.floor(next)), cars.length);
+    },
+    place,
+    crash(index, hit) {
+      const car = cars[index];
+      if (car && !car.absent) startWreck(car, hit);
+    },
+    populate(dt, viewer) {
+      pool.update(viewer, limit, dt);
+    },
+    update(dt, viewer, walker = null, player = null) {
       const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
+      world.walker = walker;
+      world.now += step;
       for (const car of cars) {
-        const dx = car.x - camera.x;
-        const dz = car.z - camera.z;
-        car.active = dx * dx + dz * dz <= radiusSq;
-        if (car.active && step > 0) {
-          const moved = advance(car, step, walker);
-          if (walker && moved > 0) driveToContact(car, moved, step, walker);
-          else drive(car, moved);
-        }
-        const moveX = car.x - camera.x;
-        const moveZ = car.z - camera.z;
-        car.cameraDistance = Math.hypot(moveX, moveZ);
+        measure(car, viewer);
+        car.active = !car.absent && car.cameraDistance <= VISIBLE_RADIUS_M;
+      }
+      if (step === 0) return;
+      fillBodies(player);
+      for (let i = 0; i < cars.length; i++) {
+        const car = cars[i]!;
+        if (!car.active) continue;
+        if (car.wrecked) stepWreck(car, i, step);
+        else stepCar(car, i, step);
+        measure(car, viewer);
       }
     },
   };

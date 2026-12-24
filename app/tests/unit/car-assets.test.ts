@@ -2,10 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/loaders/glTF/2.0';
+import { decodeMeshoptGlb } from '../../src/render/tile-decode';
 import { loadCarLibrary } from '../../src/traffic/car-library';
 import { applyClassicLook } from '../../src/render/classic-look';
 import {
@@ -16,6 +20,7 @@ import {
 } from '../../src/traffic/car-catalog';
 
 const CARS_DIR = resolve(import.meta.dirname, '../../public/assets/cars');
+const CAR_LEVELS = 3;
 const EXPECTED_IDS = [
   'vaz2107',
   'vaz2101',
@@ -44,6 +49,25 @@ function readManifest(): CarModelSpec[] {
   const models = parseCarManifest(raw);
   expect(models).not.toBeNull();
   return models!;
+}
+
+/** On its wheels at the origin with the nose at −z, where the bonnet is lower than the rear. */
+function expectStandsFacingNorth(mesh: AbstractMesh): void {
+  const { minimum, maximum } = mesh.getBoundingInfo();
+  expect(Math.abs((minimum.x + maximum.x) / 2)).toBeLessThanOrEqual(0.3);
+  expect(Math.abs((minimum.z + maximum.z) / 2)).toBeLessThanOrEqual(0.3);
+  expect(Math.abs(minimum.y)).toBeLessThan(0.03);
+  expect(maximum.y).toBeGreaterThan(1);
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+  const top = (from: number, to: number): number => {
+    let highest = 0;
+    for (let i = 0; i < positions.length; i += 3) {
+      const along = (positions[i + 2]! - minimum.z) / (maximum.z - minimum.z);
+      if (along >= from && along <= to) highest = Math.max(highest, positions[i + 1]!);
+    }
+    return highest;
+  };
+  expect(top(0, 0.04)).toBeLessThan(top(0.3, 0.7));
 }
 
 /** Minimal GLB JSON chunk reader (no textures decoded). */
@@ -77,13 +101,24 @@ describe('licensed car manifest and credits', () => {
       expect(hash).toBe(model.sha256);
       expect(model.credits).toContain('CC BY 4.0');
       const gltf = glbJson(file) as {
-        meshes?: { primitives?: unknown[] }[];
+        meshes?: { primitives: { indices: number }[] }[];
+        accessors: { count: number }[];
         materials?: unknown[];
         images?: { mimeType?: string }[];
         extensionsUsed?: string[];
       };
-      expect(gltf.meshes).toHaveLength(1);
-      expect(gltf.meshes![0]!.primitives).toHaveLength(1);
+      // Levels of detail, finest first, each at most half of the one before it (or as good as).
+      expect(gltf.meshes).toHaveLength(CAR_LEVELS);
+      const triangles = gltf.meshes!.map(({ primitives }) => {
+        expect(primitives).toHaveLength(1);
+        return gltf.accessors[primitives[0]!.indices]!.count / 3;
+      });
+      expect(triangles[0]).toBe(model.triangles);
+      expect(triangles[1]).toBeLessThanOrEqual(4500);
+      expect(triangles[2]).toBeLessThanOrEqual(1500);
+      expect(model.wheels).toBeDefined();
+      expect(model.wheels!.front.z).toBeLessThan(model.wheels!.rear.z);
+      expect(model.paint).toBeDefined();
       expect(gltf.materials).toHaveLength(1);
       expect(gltf.images).toHaveLength(1);
       expect(gltf.images![0]!.mimeType).toBe('image/webp');
@@ -91,90 +126,11 @@ describe('licensed car manifest and credits', () => {
     }
   });
 
-  test('every model is centred in X/Z and faces -Z (front slice lower than rear)', () => {
-    for (const model of readManifest()) {
-      const file = resolve(CARS_DIR, model.file);
-      const bytes = readFileSync(file);
-      const jsonLength = bytes.readUInt32LE(12);
-      const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8')) as {
-        meshes: { primitives: { attributes: { POSITION: number }; indices: number }[] }[];
-        accessors: {
-          componentType: number;
-          count: number;
-          type: string;
-          bufferView?: number;
-          min?: number[];
-          max?: number[];
-        }[];
-        bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
-      };
-      const prim = gltf.meshes[0]!.primitives[0]!;
-      const posAccIndex = prim.attributes.POSITION;
-      const posAcc = gltf.accessors[posAccIndex]!;
-      const [minX, minY, minZ] = posAcc.min!;
-      const [maxX, maxY, maxZ] = posAcc.max!;
-      // Pivot/centre: every model sits around the origin on X/Z and on the ground at Y=0.
-      expect(Math.abs((minX! + maxX!) / 2)).toBeLessThanOrEqual(0.3);
-      expect(Math.abs((minZ! + maxZ!) / 2)).toBeLessThanOrEqual(0.3);
-      expect(Math.abs(minY!)).toBeLessThan(0.02);
-      expect(maxY!).toBeGreaterThan(1);
-      // Nominal forward is -Z: the front slice (hood/windshield) is lower than the rear slice.
-      const binStart = 20 + jsonLength + 8;
-      const view = gltf.bufferViews[posAcc.bufferView!]!;
-      const offset = binStart + (view.byteOffset ?? 0);
-      const stride = view.byteStride ?? 12;
-      const pos = (i: number): [number, number, number] => {
-        const at = offset + i * stride;
-        return [bytes.readFloatLE(at), bytes.readFloatLE(at + 4), bytes.readFloatLE(at + 8)];
-      };
-      const idxView = gltf.bufferViews[gltf.accessors[prim.indices]!.bufferView!]!;
-      const idxOffset = binStart + (idxView.byteOffset ?? 0);
-      const idxComp = gltf.accessors[prim.indices]!.componentType;
-      const idxCount = gltf.accessors[prim.indices]!.count;
-      const idxAt = (i: number): number => {
-        const at = idxOffset + i * (idxComp === 5123 ? 2 : 4);
-        return idxComp === 5123 ? bytes.readUInt16LE(at) : bytes.readUInt32LE(at);
-      };
-      const L = maxZ! - minZ!;
-      let frontArea = 0;
-      let frontY = 0;
-      let rearArea = 0;
-      let rearY = 0;
-      for (let t = 0; t < idxCount; t += 3) {
-        const a = pos(idxAt(t));
-        const b = pos(idxAt(t + 1));
-        const c = pos(idxAt(t + 2));
-        const abx = b[0] - a[0],
-          aby = b[1] - a[1],
-          abz = b[2] - a[2];
-        const acx = c[0] - a[0],
-          acy = c[1] - a[1],
-          acz = c[2] - a[2];
-        const nx = aby * acz - abz * acy;
-        const ny = abz * acx - abx * acz;
-        const nz = abx * acy - aby * acx;
-        const area = 0.5 * Math.hypot(nx, ny, nz);
-        const cz = (a[2] + b[2] + c[2]) / 3;
-        const cy = (a[1] + b[1] + c[1]) / 3;
-        if (cz < minZ! + 0.2 * L) {
-          frontArea += area;
-          frontY += cy * area;
-        } else if (cz > maxZ! - 0.2 * L) {
-          rearArea += area;
-          rearY += cy * area;
-        }
-      }
-      expect(frontArea).toBeGreaterThan(0);
-      expect(rearArea).toBeGreaterThan(0);
-      expect(frontY / frontArea).toBeLessThan(rearY / rearArea);
-    }
-  });
-
   test('credits file names every author, source URL, license and adaptation', () => {
     const text = readFileSync(resolve(CARS_DIR, 'CARS-CREDITS.txt'), 'utf8');
     expect(text).toContain('CC BY 4.0');
     expect(text).toContain('Creative Commons Attribution 4.0');
-    expect(text).toContain('fictional Sumy-region plates');
+    expect(text).toContain('ГЕРОЙ 01');
     expect(text.toLowerCase()).toContain('no route numbers');
     for (const model of readManifest()) {
       expect(text).toContain(model.file);
@@ -198,13 +154,15 @@ describe('shipped GLB library', () => {
         baseUrl: '/assets/cars',
         fetchManifest: async () =>
           JSON.parse(readFileSync(resolve(CARS_DIR, 'manifest.json'), 'utf8')),
+        onProblem: message => expect(message).toBe(''),
         importMesh: async url => {
           const file = resolve(CARS_DIR, url.split('/').pop()!);
-          const result = await ImportMeshAsync(new Uint8Array(readFileSync(file)), scene, {
+          // Babylon's own meshopt path needs a page to load its decoder into.
+          const glb = await decodeMeshoptGlb(new Uint8Array(readFileSync(file)).buffer, decoder);
+          const result = await ImportMeshAsync(new Uint8Array(glb), scene, {
             pluginExtension: '.glb',
           });
-          const mesh = result.meshes.find(m => m.getTotalVertices() > 0)!;
-          return mesh as never;
+          return result.meshes.filter(m => m.getTotalVertices() > 0) as never;
         },
       });
       expect(library.specs.map(s => s.id)).toEqual(models.map(m => m.id));
@@ -214,7 +172,10 @@ describe('shipped GLB library', () => {
         json: { source: { exporter: 'osm-okhtyrka' } },
       } as never);
       for (const { model, mesh } of built) {
-        expect(mesh.getTotalIndices() / 3).toBe(model.triangles);
+        // The body plus four turning wheels.
+        expect(mesh.getTotalIndices() / 3).toBeGreaterThan(model.triangles);
+        expect(library.levels!(model.id)).toBe(CAR_LEVELS);
+        expectStandsFacingNorth(mesh);
         const material = mesh.material as StandardMaterial;
         expect(material).toBeInstanceOf(StandardMaterial);
         expect(material.diffuseTexture).not.toBeNull();

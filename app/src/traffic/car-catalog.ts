@@ -2,6 +2,7 @@
 // public/assets/cars. No Babylon or DOM imports: manifest parsing, traffic/bus assignment,
 // parked-car model choice and fleet choices are unit-testable without a scene.
 import { CAR_KINDS, type CarKind } from './car-model';
+import type { WheelSpec } from './car-wheels';
 
 export type CarRole = 'car' | 'bus';
 
@@ -16,18 +17,21 @@ export interface CarModelSpec {
   length: number;
   width: number;
   height: number;
+  /** Triangles of the finest level, without the wheels the game adds. */
   triangles: number;
   bytes: number;
   sha256: string;
   credits: string;
+  /** Lacquer of the original, sRGB 0…1. */
+  paint?: readonly [number, number, number];
+  /** Where the turning wheels go; a model without them keeps its own. */
+  wheels?: { front: WheelSpec; rear: WheelSpec };
 }
 
 export const CAR_MANIFEST_URL = '/assets/cars/manifest.json';
-/** Per-model ceilings from the asset brief: ~1 MB download and up to 12k triangles (v3). */
-export const CAR_MODEL_BYTE_BUDGET = 1_100_000;
-export const CAR_MODEL_TRIANGLE_BUDGET = 12_000;
-/** Parked cars farther than this from the camera are left out of the instance batch, m. */
-export const PARKED_CULL_RADIUS_M = 250;
+/** Per-model ceilings: 0.6 MB of download and 14k body triangles, drawn only next to the camera. */
+export const CAR_MODEL_BYTE_BUDGET = 600_000;
+export const CAR_MODEL_TRIANGLE_BUDGET = 14_000;
 /** Main road kinds that occasionally carry a Bogdan bus or GAZelle minibus. */
 export const MAIN_ROAD_KINDS: ReadonlySet<string> = new Set([
   'trunk',
@@ -64,6 +68,23 @@ function positiveNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
+function parsePaint(value: unknown): CarModelSpec['paint'] {
+  const valid = Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+  return valid ? (value as [number, number, number]) : undefined;
+}
+
+function parseWheel(value: unknown): WheelSpec | null {
+  const { x, z, radius, width } = (value ?? {}) as Record<string, unknown>;
+  if (!positiveNumber(x) || !positiveNumber(radius) || !positiveNumber(width)) return null;
+  return typeof z === 'number' && Number.isFinite(z) ? { x, z, radius, width } : null;
+}
+
+function parseWheels(value: unknown): CarModelSpec['wheels'] {
+  const row = (value ?? {}) as Record<string, unknown>;
+  const [front, rear] = [parseWheel(row.front), parseWheel(row.rear)];
+  return front && rear ? { front, rear } : undefined;
+}
+
 /** Strict parser for the car manifest; null means unusable, malformed rows are skipped. */
 export function parseCarManifest(value: unknown): CarModelSpec[] | null {
   if (!value || typeof value !== 'object') return null;
@@ -95,6 +116,8 @@ export function parseCarManifest(value: unknown): CarModelSpec[] | null {
     )
       continue;
     ids.add(id);
+    const paint = parsePaint(r.paint);
+    const wheels = parseWheels(r.wheels);
     models.push({
       id,
       name,
@@ -108,6 +131,8 @@ export function parseCarManifest(value: unknown): CarModelSpec[] | null {
       bytes,
       sha256,
       credits,
+      ...(paint ? { paint } : {}),
+      ...(wheels ? { wheels } : {}),
     });
   }
   return models.length > 0 ? models : null;

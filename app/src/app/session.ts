@@ -13,6 +13,7 @@ import type { EnterCandidate } from '../drive/city-enter';
 import type { CrossingDynamics } from '../drive/crossing-dynamics';
 import type { DriveMode, DriveSurface } from '../drive/drive';
 import type { DriftEffects } from '../drive/drift-effects';
+import type { Destruction } from '../destruction/destruction';
 import type { CityWalker } from '../drive/onfoot';
 import type { ParkedCars } from '../drive/parked-cars';
 import type { ParkedMask } from '../drive/parked-mask';
@@ -62,9 +63,6 @@ export interface LayerControls {
   get(): LayerState;
   set(id: keyof LayerState, on: boolean): void;
 }
-
-/** City floors cover kilometres: only the heightfield casts, never the merged tile meshes. */
-export const cityShadowCasters = (): readonly never[] => [];
 
 export class Session {
   // Created before the first frame (app.ts), in this order.
@@ -125,6 +123,8 @@ export class Session {
   drivenCar: DrivenCar | null = null;
   /** Tyre marks, smoke and squeal of the driven car. */
   drift: DriftEffects | null = null;
+  /** What the driven car breaks and pushes; exists as long as the car does. */
+  destruction: Destruction | null = null;
   fleet: CarFleet | null = null;
   /** Licensed car models (public/assets/cars) shared by traffic, parked cars and the fleet. */
   carLibrary: CarLibrary | null = null;

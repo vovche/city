@@ -3,14 +3,14 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { createCrossingDynamics, parseCrossingManifest } from '../../src/drive/crossing-dynamics';
 import { readBridges } from '../../src/traffic/bridge-height';
-import {
-  LANE_OFFSET_M,
-  ROAD_LIFT_M,
-  createTrafficPath,
-  readRoads,
-  type TrafficSurface,
-} from '../../src/traffic/traffic-path';
-import { CORNER_SMOOTH_M, sampleRoadSmooth } from '../../src/traffic/traffic-sample';
+import { NARROW_LANE_OFFSET_M } from '../../src/traffic/traffic-graph';
+import { ROAD_LIFT_M } from '../../src/traffic/traffic-height';
+import { createTrafficPath, type TrafficSurface } from '../../src/traffic/traffic-path';
+import { CORNER_REACH_M, readRoadRows, sampleRoad } from '../../src/traffic/traffic-roads';
+
+const MAX_RESIDENTIAL_MPS = 11;
+/** Along +x: 1, along −x: −1. */
+const directionOf = (car: { yaw: number }): number => Math.sign(-Math.sin(car.yaw));
 
 const scenes: Scene[] = [];
 const engines: NullEngine[] = [];
@@ -51,16 +51,16 @@ describe('M12: no teleport at the end of the road', () => {
     const camera = { x: 75, z: 0 };
     let { x, z } = car;
     let directions = 0;
-    let lastDirection = car.direction;
+    let lastDirection = directionOf(car);
     for (let frame = 0; frame < 60 * 120; frame++) {
       path.update(1 / 60, camera);
       expect(car.active).toBe(true);
       const jump = Math.hypot(car.x - x, car.z - z);
-      expect(jump).toBeLessThan((car.speed / 60) * 1.2 + 0.02);
+      expect(jump).toBeLessThan((MAX_RESIDENTIAL_MPS / 60) * 1.2 + 0.02);
       x = car.x;
       z = car.z;
-      if (car.direction !== lastDirection) directions++;
-      lastDirection = car.direction;
+      if (directionOf(car) !== lastDirection) directions++;
+      lastDirection = directionOf(car);
     }
     expect(directions).toBeGreaterThanOrEqual(2);
   });
@@ -75,11 +75,11 @@ describe('M12: no teleport at the end of the road', () => {
         ],
       ],
     ]);
+    path.place(0, 0, 90);
     const car = path.cars[0]!;
-    car.distance = 99;
     let previous = car.yaw;
     let maxStep = 0;
-    for (let frame = 0; frame < 240; frame++) {
+    for (let frame = 0; frame < 420; frame++) {
       path.update(1 / 60, { x: 100, z: 0 });
       let delta = Math.abs(car.yaw - previous);
       if (delta > Math.PI) delta = 2 * Math.PI - delta;
@@ -87,7 +87,7 @@ describe('M12: no teleport at the end of the road', () => {
       previous = car.yaw;
     }
     expect(maxStep).toBeLessThan(0.1);
-    expect(car.direction).toBe(-1);
+    expect(directionOf(car)).toBe(-1);
     expect(car.z).toBeLessThan(0);
   });
 });
@@ -115,8 +115,8 @@ describe('M13: traffic rides on bridge decks', () => {
       ],
       { bridges },
     );
+    path.place(0, 0, 50);
     const car = path.cars[0]!;
-    car.distance = 50;
     path.update(0.001, { x: 50, z: 0 });
     expect(car.y).toBeCloseTo(14, 6);
     expect(14).toBeGreaterThan(10 + ROAD_LIFT_M);
@@ -132,14 +132,14 @@ describe('M13: traffic rides on bridge decks', () => {
       ],
       { bridges: [[6, 1000, 1000, 14, 1100, 1000, 14]] },
     );
-    off.cars[0]!.distance = 50;
+    off.place(0, 0, 50);
     off.update(0.001, { x: 50, z: 0 });
     expect(off.cars[0]!.y).toBeCloseTo(10 + ROAD_LIFT_M, 6);
   });
 });
 
 describe('L21: smooth corners', () => {
-  const corner = readRoads([
+  const corner = readRoadRows([
     [
       'residential',
       [
@@ -150,14 +150,14 @@ describe('L21: smooth corners', () => {
     ],
   ])[0]!;
 
-  test('heading blends over about 3 m and the lane point never jumps at a 90° vertex', () => {
+  test('a 90° vertex becomes a bend of drivable radius, and the car slows down for it', () => {
     const out = { x: 0, z: 0, fx: 0, fz: 0 };
-    sampleRoadSmooth(corner, 100 - CORNER_SMOOTH_M, out);
+    sampleRoad(corner, 100 - CORNER_REACH_M, out);
     expect(out.fx).toBeCloseTo(1, 9);
-    sampleRoadSmooth(corner, 100, out);
+    sampleRoad(corner, 100, out);
     expect(out.fx).toBeCloseTo(Math.SQRT1_2, 6);
     expect(out.fz).toBeCloseTo(Math.SQRT1_2, 6);
-    sampleRoadSmooth(corner, 100 + CORNER_SMOOTH_M, out);
+    sampleRoad(corner, 100 + CORNER_REACH_M, out);
     expect(out.fz).toBeCloseTo(1, 9);
 
     const path = pathOn([
@@ -170,22 +170,25 @@ describe('L21: smooth corners', () => {
         ],
       ],
     ]);
+    path.place(0, 0, 80);
     const car = path.cars[0]!;
-    car.distance = 80;
-    path.update(1e-6, { x: 100, z: 0 });
     let { x, z, yaw } = car;
     let maxMove = 0;
     let maxTurn = 0;
-    for (let i = 0; i < 180; i++) {
+    let slowest = car.currentSpeed;
+    const before = car.currentSpeed;
+    for (let i = 0; i < 300; i++) {
       path.update(1 / 60, { x: 100, z: 0 });
       maxMove = Math.max(maxMove, Math.hypot(car.x - x, car.z - z));
       maxTurn = Math.max(maxTurn, Math.abs(car.yaw - yaw));
+      slowest = Math.min(slowest, car.currentSpeed);
       ({ x, z, yaw } = car);
     }
-    // Max stride is a frame of travel plus the lane normal sweeping 90° over 3 m (2.2 m arc).
-    expect(maxMove).toBeLessThan((car.speed / 60) * 2);
-    // 90° over 3 m at ≤ 14 m/s is ≤ 0.12 rad per frame (the old code turned 1.57 rad at once).
-    expect(maxTurn).toBeLessThan(0.15);
+    expect(Math.cos(car.yaw)).toBeCloseTo(-1, 6);
+    expect(maxMove).toBeLessThan((MAX_RESIDENTIAL_MPS / 60) * 1.05);
+    expect(maxTurn).toBeLessThan(0.02);
+    expect(slowest).toBeLessThan(before * 0.6);
+    expect(slowest).toBeGreaterThan(2);
   });
 });
 
@@ -244,14 +247,15 @@ describe('L22: stop before a lowered arm', () => {
       ],
     ]);
     path.setObstacles(crossings.obstacles);
+    // Travelling −z: right of travel is +x, so the lane is x = +1.9, and the car is wide enough
+    // to touch the arm (x 2…11).
+    path.place(0, 0, 150);
     const car = path.cars[0]!;
-    // Travelling −z: right of travel is +x, so the lane is x = +2.2, under the arm (x 2…11).
-    car.distance = 150;
     crossings.debug.trigger('c1', true);
     crossings.debug.snap();
     const camera = { x: 0, z: 0 };
     for (let i = 0; i < 60 * 40; i++) path.update(1 / 60, camera);
-    expect(car.x).toBeCloseTo(LANE_OFFSET_M, 6);
+    expect(car.x).toBeCloseTo(NARROW_LANE_OFFSET_M, 6);
     // The arm is at z = +8 (hinge side); the nose stays before it, with a gap.
     expect(car.z).toBeGreaterThan(8);
     expect(car.z).toBeLessThan(8 + 4.5 + 0.5);
@@ -278,8 +282,8 @@ describe('L22: stop before a lowered arm', () => {
         ],
       ],
     ]);
+    path.place(0, 0, 150);
     const car = path.cars[0]!;
-    car.distance = 150;
     for (let i = 0; i < 120; i++) path.update(1 / 60, { x: 0, z: 0 });
     expect(car.currentSpeed).toBeCloseTo(car.speed, 6);
   });

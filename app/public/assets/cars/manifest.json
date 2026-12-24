@@ -2,17 +2,17 @@
   "version": 1,
   "license": "CC BY 4.0; see CARS-CREDITS.txt",
   "plates": {
-    "scheme": "fictional Sumy region",
+    "scheme": "the name of the game, not a registration",
     "values": [
-      "СУ 0791 АА",
-      "СУ 0792 АА",
-      "СУ 0793 АА",
-      "СУ 0794 АА",
-      "СУ 0795 АА",
-      "СУ 0796 АА",
-      "СУ 0797 АА",
-      "СУ 0798 АА",
-      "СУ 0799 АА"
+      "ГЕРОЙ 01",
+      "ГЕРОЙ 02",
+      "ГЕРОЙ 03",
+      "ГЕРОЙ 04",
+      "ГЕРОЙ 05",
+      "ГЕРОЙ 06",
+      "ГЕРОЙ 07",
+      "ГЕРОЙ 08",
+      "ГЕРОЙ 09"
     ]
   },
   "models": [
@@ -25,10 +25,26 @@
       "length": 4.161,
       "width": 1.77,
       "height": 1.471,
-      "triangles": 11989,
-      "bytes": 695636,
-      "sha256": "a5c33931e2c84935d2ae31203e30508505fcf3e7601e2d9d9e7eb4654aa0e1fd",
-      "credits": "VAZ-2107 by Arkady Gribachev (prephonat), CC BY 4.0; source https://sketchfab.com/3d-models/91270dab9d1a47c7ba7ffaaf8c8b0beb; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/91270dab9d1a47c7ba7ffaaf8c8b0beb.glb"
+      "triangles": 6838,
+      "bytes": 325692,
+      "sha256": "5de0736c050a0b42b5ef416435fb36e3aeb5b79aaf72b3971bf37a76f91fa50a",
+      "credits": "VAZ-2107 by Arkady Gribachev (prephonat), CC BY 4.0; source https://sketchfab.com/3d-models/91270dab9d1a47c7ba7ffaaf8c8b0beb; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/91270dab9d1a47c7ba7ffaaf8c8b0beb.glb",
+      "levels": [6838, 4500, 1499],
+      "paint": [0.62, 0.12, 0.1],
+      "wheels": {
+        "front": {
+          "x": 0.71,
+          "z": -1.45,
+          "radius": 0.31,
+          "width": 0.21
+        },
+        "rear": {
+          "x": 0.71,
+          "z": 0.95,
+          "radius": 0.31,
+          "width": 0.21
+        }
+      }
     },
     {
       "id": "vaz2101",
@@ -39,10 +55,26 @@
       "length": 4.089,
       "width": 1.544,
       "height": 1.354,
-      "triangles": 11420,
-      "bytes": 446304,
-      "sha256": "152ce0b1db9d458ef58b8a1daa6997b77aea9f93cf5b0dc9ea047a82205b6715",
-      "credits": "VAZ-2101 by Houdou, CC BY 4.0; source https://sketchfab.com/3d-models/31200fbcff0c4f2d80c24f81a786b594; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-115/31200fbcff0c4f2d80c24f81a786b594.glb"
+      "triangles": 5554,
+      "bytes": 81204,
+      "sha256": "3970aa7cd5d356c8494c86ded65095b24a5bff3e5d736be7a688e5f0454497db",
+      "credits": "VAZ-2101 by Houdou, CC BY 4.0; source https://sketchfab.com/3d-models/31200fbcff0c4f2d80c24f81a786b594; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-115/31200fbcff0c4f2d80c24f81a786b594.glb",
+      "levels": [5554, 4453, 1364],
+      "paint": [0.86, 0.83, 0.7],
+      "wheels": {
+        "front": {
+          "x": 0.64,
+          "z": -1.435,
+          "radius": 0.285,
+          "width": 0.19
+        },
+        "rear": {
+          "x": 0.64,
+          "z": 1.035,
+          "radius": 0.285,
+          "width": 0.19
+        }
+      }
     },
     {
       "id": "vaz2104",
@@ -53,10 +85,26 @@
       "length": 4.521,
       "width": 1.923,
       "height": 1.586,
-      "triangles": 11962,
-      "bytes": 756696,
-      "sha256": "ae07c1708c686b801d1ef66e970c390a5808c973a03d24d173ceb73289abbfb8",
-      "credits": "VAZ-2104 by sMoKi (vsevolod_smoki), CC BY 4.0; source https://sketchfab.com/3d-models/ba563a31b4754a66a5f0e7f893145922; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/ba563a31b4754a66a5f0e7f893145922.glb"
+      "triangles": 10589,
+      "bytes": 411724,
+      "sha256": "c1bfc605ff24e82c41bd913ca185b6fe19706db2fa814a46865ca8250d6e18df",
+      "credits": "VAZ-2104 by sMoKi (vsevolod_smoki), CC BY 4.0; source https://sketchfab.com/3d-models/ba563a31b4754a66a5f0e7f893145922; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/ba563a31b4754a66a5f0e7f893145922.glb",
+      "levels": [10589, 4497, 1499],
+      "paint": [0.3, 0.4, 0.62],
+      "wheels": {
+        "front": {
+          "x": 0.765,
+          "z": -1.545,
+          "radius": 0.335,
+          "width": 0.19
+        },
+        "rear": {
+          "x": 0.765,
+          "z": 1.095,
+          "radius": 0.335,
+          "width": 0.19
+        }
+      }
     },
     {
       "id": "samara",
@@ -67,10 +115,26 @@
       "length": 4.022,
       "width": 1.46,
       "height": 1.286,
-      "triangles": 5628,
-      "bytes": 324948,
-      "sha256": "2606c27b8433b1d782c908a39258b460b2632a3310f11870a45dbc3ea5873b49",
-      "credits": "Lada Samara by Broniev, CC BY 4.0; source https://sketchfab.com/3d-models/618faa96c84b41ccab437ae32e78e327; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-129/618faa96c84b41ccab437ae32e78e327.glb"
+      "triangles": 2264,
+      "bytes": 49332,
+      "sha256": "6a8b260f55b86c68256406a3606820b7cd62da39e788ed8aae1ccd3c5d393c6b",
+      "credits": "Lada Samara by Broniev, CC BY 4.0; source https://sketchfab.com/3d-models/618faa96c84b41ccab437ae32e78e327; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-129/618faa96c84b41ccab437ae32e78e327.glb",
+      "levels": [2264, 2264, 1500],
+      "paint": [0.7, 0.06, 0.05],
+      "wheels": {
+        "front": {
+          "x": 0.62,
+          "z": -1.28,
+          "radius": 0.29,
+          "width": 0.2
+        },
+        "rear": {
+          "x": 0.62,
+          "z": 1.28,
+          "radius": 0.29,
+          "width": 0.2
+        }
+      }
     },
     {
       "id": "tavria",
@@ -81,10 +145,26 @@
       "length": 3.725,
       "width": 1.684,
       "height": 1.517,
-      "triangles": 9092,
-      "bytes": 227596,
-      "sha256": "97971fa7f30c5d68eec6d9d7b3c5e76f41c3fa1bc9468321b8531df293f39773",
-      "credits": "ZAZ Tavria by 01eksandr (SOSHA), CC BY 4.0; source https://sketchfab.com/3d-models/84616620ca984f908daab7a3aab1bb29; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/84616620ca984f908daab7a3aab1bb29.glb"
+      "triangles": 4790,
+      "bytes": 100432,
+      "sha256": "870eb0252c21f4a03b4bd8ab14603005b00bd5b9a8ed8afc90084d4c3f215522",
+      "credits": "ZAZ Tavria by 01eksandr (SOSHA), CC BY 4.0; source https://sketchfab.com/3d-models/84616620ca984f908daab7a3aab1bb29; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/84616620ca984f908daab7a3aab1bb29.glb",
+      "levels": [4790, 4499, 1500],
+      "paint": [0.16, 0.42, 0.4],
+      "wheels": {
+        "front": {
+          "x": 0.69,
+          "z": -1.165,
+          "radius": 0.28,
+          "width": 0.19
+        },
+        "rear": {
+          "x": 0.69,
+          "z": 1.155,
+          "radius": 0.28,
+          "width": 0.19
+        }
+      }
     },
     {
       "id": "nexia",
@@ -95,10 +175,26 @@
       "length": 4.494,
       "width": 2.002,
       "height": 1.408,
-      "triangles": 11982,
-      "bytes": 848132,
-      "sha256": "481d599be0eafe5fbb4c3a13f46729a9dcec4dcbc0c872cde05bd04a4ff490f3",
-      "credits": "Daewoo Nexia by sMoKi (vsevolod_smoki), CC BY 4.0; source https://sketchfab.com/3d-models/90006f59fd594d2b95f1469f651491f1; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-028/90006f59fd594d2b95f1469f651491f1.glb"
+      "triangles": 12634,
+      "bytes": 449140,
+      "sha256": "a2d49933cdc25e84f3ec11bc061ebfa4b05eb66b2eff5e830563e8782c7196b3",
+      "credits": "Daewoo Nexia by sMoKi (vsevolod_smoki), CC BY 4.0; source https://sketchfab.com/3d-models/90006f59fd594d2b95f1469f651491f1; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-028/90006f59fd594d2b95f1469f651491f1.glb",
+      "levels": [12634, 4500, 1500],
+      "paint": [0.13, 0.2, 0.42],
+      "wheels": {
+        "front": {
+          "x": 0.755,
+          "z": -1.32,
+          "radius": 0.29,
+          "width": 0.175
+        },
+        "rear": {
+          "x": 0.755,
+          "z": 1.19,
+          "radius": 0.29,
+          "width": 0.175
+        }
+      }
     },
     {
       "id": "octavia",
@@ -109,10 +205,26 @@
       "length": 4.523,
       "width": 1.89,
       "height": 1.506,
-      "triangles": 12000,
-      "bytes": 745828,
-      "sha256": "002fd7ea033dbb5d33f2d7ace1b08f3ab85182ac80fb768f10ca48be1031d789",
-      "credits": "Skoda Octavia by tonielpro520, CC BY 4.0; source https://sketchfab.com/3d-models/892e152237fa4e8bbeb6afb20169f0c2; original https://raw.githubusercontent.com/gcojocaru/sedan-drive/main/models/skoda-octavia.glb"
+      "triangles": 14000,
+      "bytes": 223628,
+      "sha256": "27d71ba614cbcccbebac4bfd33cbdfc5964b1538a392802c3f214cba1c5f55aa",
+      "credits": "Skoda Octavia by tonielpro520, CC BY 4.0; source https://sketchfab.com/3d-models/892e152237fa4e8bbeb6afb20169f0c2; original https://raw.githubusercontent.com/gcojocaru/sedan-drive/main/models/skoda-octavia.glb",
+      "levels": [14000, 4496, 1499],
+      "paint": [0.74, 0.76, 0.78],
+      "wheels": {
+        "front": {
+          "x": 0.725,
+          "z": -1.34,
+          "radius": 0.33,
+          "width": 0.21
+        },
+        "rear": {
+          "x": 0.725,
+          "z": 1.16,
+          "radius": 0.33,
+          "width": 0.21
+        }
+      }
     },
     {
       "id": "bogdan",
@@ -123,10 +235,26 @@
       "length": 7.515,
       "width": 2.332,
       "height": 2.52,
-      "triangles": 11984,
-      "bytes": 419936,
-      "sha256": "54a17d749b51b011d96f5977bf7452b97a0eef0e2d22e76c6ae9c32945407571",
-      "credits": "Bus Bogdan by fubarfanat2 (slideboom), CC BY 4.0; source https://sketchfab.com/3d-models/2e2308d8f6674abea0100c61d5ccf7b9; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-139/2e2308d8f6674abea0100c61d5ccf7b9.glb"
+      "triangles": 13999,
+      "bytes": 184436,
+      "sha256": "844189ac2ecf2d7ae18dd316e05194cd08a19f7756c4dbfd1135c42d487a911e",
+      "credits": "Bus Bogdan by fubarfanat2 (slideboom), CC BY 4.0; source https://sketchfab.com/3d-models/2e2308d8f6674abea0100c61d5ccf7b9; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-139/2e2308d8f6674abea0100c61d5ccf7b9.glb",
+      "levels": [13999, 4500, 1500],
+      "paint": [0.9, 0.9, 0.86],
+      "wheels": {
+        "front": {
+          "x": 0.98,
+          "z": -2.575,
+          "radius": 0.365,
+          "width": 0.28
+        },
+        "rear": {
+          "x": 0.92,
+          "z": 1.285,
+          "radius": 0.365,
+          "width": 0.42
+        }
+      }
     },
     {
       "id": "gazelle",
@@ -137,10 +265,26 @@
       "length": 4.816,
       "width": 1.764,
       "height": 2.009,
-      "triangles": 9455,
-      "bytes": 642232,
-      "sha256": "3d1eacb06c0fb7cba4220e7d76f70e13a55559294f027b0335b9a8ed09196ca3",
-      "credits": "GAZelle minibus by yakub (vyimer2008), CC BY 4.0; source https://sketchfab.com/3d-models/a89fcdd05e79470caf0c8b39dcf58fce; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-084/a89fcdd05e79470caf0c8b39dcf58fce.glb"
+      "triangles": 5400,
+      "bytes": 130916,
+      "sha256": "da67ab81847a5bfced742e9c7aa1a186cf6da334591ebaacaa39e0439c0a5799",
+      "credits": "GAZelle minibus by yakub (vyimer2008), CC BY 4.0; source https://sketchfab.com/3d-models/a89fcdd05e79470caf0c8b39dcf58fce; original https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-084/a89fcdd05e79470caf0c8b39dcf58fce.glb",
+      "levels": [5400, 4499, 1500],
+      "paint": [0.96, 0.72, 0.16],
+      "wheels": {
+        "front": {
+          "x": 0.7,
+          "z": -1.525,
+          "radius": 0.315,
+          "width": 0.26
+        },
+        "rear": {
+          "x": 0.55,
+          "z": 1.03,
+          "radius": 0.32,
+          "width": 0.42
+        }
+      }
     }
   ]
 }

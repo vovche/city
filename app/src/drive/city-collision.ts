@@ -198,6 +198,9 @@ interface IndexedQuad {
 
 type IndexedCollider = IndexedBox | IndexedQuad;
 
+/** `parked`: the row index of a package car; `left`: the id of a car the player got out of. */
+export type CarVisitor = (source: 'parked' | 'left', id: number, box: Readonly<GroundBox>) => void;
+
 export interface RuntimeBox {
   id: number;
   box: GroundBox;
@@ -213,13 +216,24 @@ export interface CityCollision {
   walkHeight(x: number, z: number): number;
   bounds(): { minX: number; maxX: number; minZ: number; maxZ: number };
   setNearProbe(probe: NearProbe | null): void;
-  /** Pushes a circle out of every nearby building and solid parked car; hit reports a push. */
+  /**
+   * Pushes a circle out of every nearby building and solid car; hit reports a push. With
+   * `buildingsOnly` cars do not count: the caller lets them be shoved instead.
+   */
   collideCircle(
     x: number,
     z: number,
     radius: number,
     skipRuntimeId?: number,
+    buildingsOnly?: boolean,
   ): { x: number; z: number; hit: boolean };
+  /**
+   * Solid cars without a driver within `reach` of (x, z): package rows and cars left behind.
+   * `visit` must not ask the collision itself.
+   */
+  forEachCar(x: number, z: number, reach: number, visit: CarVisitor): void;
+  /** A parked car was shoved: it blocks, and is entered, at its new place from now on. */
+  moveParked(index: number, x: number, z: number, yaw: number): void;
   /** True when a circle at (x, z) overlaps no solid building or parked car. */
   isClear(x: number, z: number, radius: number, skipRuntimeId?: number): boolean;
   /** Nearest package parked car whose footprint is within maxDist of (x, z); taken cars are skipped. */
@@ -278,6 +292,36 @@ export function createCityCollision(
     addBoundsToBuckets(index, box.cx - ex, box.cz - ez, box.cx + ex, box.cz + ez);
   };
   const MAX_RADIUS = 3;
+  const cellFrom = { minX: 0, minZ: 0, maxX: 0, maxZ: 0 };
+  const cellTo = { minX: 0, minZ: 0, maxX: 0, maxZ: 0 };
+  const writeCells = (box: GroundBox, out: typeof cellFrom): void => {
+    const ex = Math.abs(box.ux) * box.hu + Math.abs(box.vx) * box.hv + MAX_RADIUS;
+    const ez = Math.abs(box.uz) * box.hu + Math.abs(box.vz) * box.hv + MAX_RADIUS;
+    out.minX = Math.floor((box.cx - ex) / CELL);
+    out.maxX = Math.floor((box.cx + ex) / CELL);
+    out.minZ = Math.floor((box.cz - ez) / CELL);
+    out.maxZ = Math.floor((box.cz + ez) / CELL);
+  };
+  /** Moves a collider to the buckets of `box`; it still has its old place. */
+  const changeBuckets = (index: number, old: GroundBox, box: GroundBox): void => {
+    writeCells(old, cellFrom);
+    writeCells(box, cellTo);
+    const { minX, minZ, maxX, maxZ } = cellFrom;
+    if (
+      minX === cellTo.minX &&
+      minZ === cellTo.minZ &&
+      maxX === cellTo.maxX &&
+      maxZ === cellTo.maxZ
+    )
+      return;
+    for (let ix = minX; ix <= maxX; ix++)
+      for (let iz = minZ; iz <= maxZ; iz++) {
+        const bucket = buckets.get(key(ix, iz));
+        const at = bucket ? bucket.indexOf(index) : -1;
+        if (at >= 0) bucket!.splice(at, 1);
+      }
+    addToBuckets(index, box, MAX_RADIUS);
+  };
   const buildingParts = parseBuildingParts(surface.buildingParts);
   let buildingCount = 0;
   const buildingRows = surface.regionBuildings
@@ -340,6 +384,8 @@ export function createCityCollision(
     addToBuckets(index, box, MAX_RADIUS);
     buildingCount++;
   }
+  /** Row of a parked car → its place in `colliders`. */
+  const parkedColliders = new Map<number, number>();
   const parkedCars: (ParkedCarInfo | null)[] = Array.isArray(surface.cars)
     ? surface.cars.map((row, index) => parseParkedCarRow(row, index))
     : [];
@@ -355,6 +401,7 @@ export function createCityCollision(
       gated: true,
     };
     const index = colliders.push(box) - 1;
+    parkedColliders.set(i, index);
     addToBuckets(index, box, MAX_RADIUS);
   }
   const runtimeBoxes = new Map<number, GroundBox>();
@@ -409,6 +456,10 @@ export function createCityCollision(
     return result;
   };
 
+  const seenCars = new Set<number>();
+  const boxNear = (box: GroundBox, x: number, z: number, reach: number): boolean =>
+    Math.abs(box.cx - x) <= reach + box.hu && Math.abs(box.cz - z) <= reach + box.hu;
+
   const pushed = { x: 0, z: 0 };
   /** Writes the pushed-out centre to `pushed`; false when the circle does not touch the box. */
   const resolveBox = (x: number, z: number, radius: number, b: GroundBox): boolean => {
@@ -451,6 +502,7 @@ export function createCityCollision(
     startZ: number,
     radius: number,
     skipRuntimeId?: number,
+    buildingsOnly = false,
   ): { x: number; z: number; hit: boolean } => {
     let x = startX;
     let z = startZ;
@@ -468,6 +520,7 @@ export function createCityCollision(
           }
           continue;
         }
+        if (buildingsOnly && entry.parked) continue;
         // The probe walks over all tiles, so only a car that is touched asks it.
         if (!resolveBox(x, z, radius, entry)) continue;
         if (entry.parked) {
@@ -479,7 +532,7 @@ export function createCityCollision(
         hit = true;
       }
       for (const [id, box] of runtimeBoxes) {
-        if (id === skipRuntimeId) continue;
+        if (buildingsOnly || id === skipRuntimeId) continue;
         if (!resolveBox(x, z, radius, box)) continue;
         x = pushed.x;
         z = pushed.z;
@@ -542,6 +595,30 @@ export function createCityCollision(
       }
       if (bestDistance > maxDist) return null;
       return best;
+    },
+    forEachCar(x, z, reach, visit) {
+      for (const [id, box] of runtimeBoxes) if (boxNear(box, x, z, reach)) visit('left', id, box);
+      seenCars.clear();
+      for (const index of nearby(x, z, around)) {
+        const entry = colliders[index]!;
+        if (entry.kind !== 'box' || !entry.parked || !boxNear(entry, x, z, reach)) continue;
+        if (seenCars.has(entry.carIndex) || taken.has(entry.carIndex)) continue;
+        seenCars.add(entry.carIndex);
+        if (nearProbe && !nearProbe(entry.cx, entry.cz)) continue;
+        visit('parked', entry.carIndex, entry);
+      }
+    },
+    moveParked(index, x, z, yaw) {
+      const info = parkedCars[index];
+      const place = parkedColliders.get(index);
+      if (!info || place === undefined) return;
+      info.x = x;
+      info.z = z;
+      info.yaw = yaw;
+      info.box = boxFromPose(x, z, yaw, info.length / 2, info.width / 2);
+      const collider = colliders[place] as IndexedBox;
+      changeBuckets(place, collider, info.box);
+      Object.assign(collider, info.box);
     },
     parkedCar: index => parkedCars[index] ?? null,
     takeParked(index) {

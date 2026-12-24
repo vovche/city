@@ -27,6 +27,7 @@ beforeEach(() => {
     },
     roadAt: () => 0,
     puffs: 24,
+    light: 1,
   });
   let x = 0;
   const s = {

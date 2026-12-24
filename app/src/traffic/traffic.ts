@@ -1,26 +1,27 @@
-// Moving Okhtyrka traffic: 48 cars drawn as thin instances of the licensed GLB models
-// (public/assets/cars). One thin-instance mesh per model (one atlas/material each); per-car
-// matrices upload once per frame. Any car (not a bus) within reach can be taken over: its
-// driver is removed and the car leaves the traffic layer.
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import '@babylonjs/core/Meshes/thinInstanceMesh';
+// Moving Okhtyrka traffic on screen: the pure simulation (traffic-path.ts) drawn through one car
+// batch per licensed model. Any car (not a bus) within reach can be taken over: its driver is
+// removed and the car leaves the traffic layer. A crashed car stays where it slid to.
 import type { Scene } from '@babylonjs/core/scene';
 import { MIN_IMPACT_SPEED_MPS, type ImpactPoint, type MovingBody } from '../drive/impact-geometry';
-import {
-  ROAD_LIFT_M,
-  createTrafficPath,
-  surfaceHeightAt,
-  type TrafficCar,
-  type TrafficObstacles,
-  type TrafficPath,
-  type TrafficPoint,
-  type TrafficSurface,
-} from './traffic-path';
-import { CAR_DIMENSIONS, CAR_KINDS, trafficPaintIndex, type CarKind } from './car-model';
+import type { SurfaceHeightSource } from '../drive/surface-index';
+import { createCarBatch, type CarBatch, type CarInstance } from './car-batch';
 import { assignTrafficModels, type CarModelSpec } from './car-catalog';
 import { loadCarLibrary, type CarLibrary, type CarLibraryDeps } from './car-library';
-import { SURFACE_CLEARANCE_M, computeCarPose, writeCarMatrix } from '../drive/car-ground';
-import type { SurfaceHeightSource } from '../drive/surface-index';
+import { CAR_DIMENSIONS, CAR_KINDS, trafficPaintIndex, type CarKind } from './car-model';
+import type { RoadBody } from './traffic-bodies';
+import {
+  TRAFFIC_CAR_COUNT,
+  createTrafficPath,
+  type TrafficCar,
+  type TrafficObstacles,
+  type TrafficSurface,
+} from './traffic-path';
+import { aimViewer, type TrafficViewer } from './traffic-pool';
+import type { TrafficPoint } from './traffic-roads';
+import type { CollideCircle, TrafficHit } from './traffic-wreck';
+
+/** Cars on the road per picture quality; a budget of draw preparation, not of simulation. */
+export const TRAFFIC_LIMIT = { low: 16, medium: 36, high: 60 } as const;
 
 /** A traffic car close enough for the walker to board. */
 export interface TrafficCarInfo {
@@ -38,24 +39,47 @@ export interface TrafficCarInfo {
   dist: number;
   /** Within the traffic visibility radius of the camera during the last update. */
   active: boolean;
+  /** Ground speed, m/s. */
+  speed?: number;
+  /** 0 new … 1 wrecked. */
+  damage?: number;
+}
+
+/** A car's footprint over the last step; `index` names it for `crash` and `take`. */
+export interface TrafficBody extends MovingBody {
+  index?: number;
 }
 
 export interface Traffic {
-  update(dt: number, cameraPosition: TrafficPoint, walker?: ImpactPoint | null): void;
-  /** Sweeps of rendered cars that moved in the last update; bodies are reused by the next one. */
+  /** Cars stop for `walker` and keep off `player`, the car the player drives. */
+  update(
+    dt: number,
+    cameraPosition: TrafficPoint & { y?: number },
+    walker?: ImpactPoint | null,
+    player?: RoadBody | null,
+  ): void;
+  /** Sweeps of cars near the camera that moved in the last update; bodies are reused by the next one. */
   forEachMovingCar(visit: (body: MovingBody) => void): void;
+  /** Lowered level-crossing arms the cars must stop for; null clears them. */
   setObstacles(obstacles: TrafficObstacles | null): void;
+  /** Nearest car whose footprint is within maxDist of (x, z); taken cars are gone. */
   nearest(x: number, z: number, maxDist: number): TrafficCarInfo | null;
+  /** Removes the car from traffic and returns its last pose, or null when it is gone. */
   take(index: number): TrafficCarInfo | null;
+  /** Live cars only (pose and index), for tests and the debug API. */
   snapshot(): TrafficCarInfo[];
   count(): number;
   dispose(): void;
 }
 
-/** The rendered traffic layer, which can also list the cars around a point. */
+/** The rendered traffic layer: lists the cars around a point, and lets them be crashed. */
 export interface CityTraffic extends Traffic {
   /** Rendered cars near (x, z), stopped ones too; the body is reused by the next call. */
-  forEachNearbyCar(x: number, z: number, radius: number, visit: (body: MovingBody) => void): void;
+  forEachNearbyCar(x: number, z: number, radius: number, visit: (body: TrafficBody) => void): void;
+  /** The car leaves its lane, slides with this velocity (m/s) and yaw rate (rad/s), stays dented. */
+  crash(index: number, hit: TrafficHit): void;
+  /** Changes how many cars drive; those over the limit leave when nobody looks. */
+  setCarLimit(count: number): void;
 }
 
 export interface TrafficOptions {
@@ -64,51 +88,26 @@ export interface TrafficOptions {
   libraryDeps?: CarLibraryDeps;
   /** Rendered ground/road/track surface index; absent falls back to DEM + ROAD_LIFT_M. */
   surface?: SurfaceHeightSource | null;
+  /** Most cars there can ever be, and how many of them drive now (`setCarLimit`). */
+  capacity?: number;
+  limit?: number;
+  /** Walls that stop a sliding wreck. */
+  collide?: CollideCircle;
+  /** Standing cars the player left on the road. */
+  parked?: (add: (body: RoadBody) => void) => void;
+  /** A driver honks at (x, z). */
+  onHorn?: (x: number, z: number) => void;
   onProblem?: (message: string) => void;
-}
-
-interface TrafficBatch {
-  spec: CarModelSpec;
-  mesh: Mesh;
-  matrices: Float32Array;
-  capacity: number;
-  used: number;
-}
-
-/** Body kind fallback before the car library resolves; the path colour stays 0…2. */
-function kindOf(color: number): CarKind {
-  return CAR_KINDS[color % CAR_KINDS.length]!;
 }
 
 /** The path keeps an impact at exactly the minimum travel; allow for rounding and bends. */
 const MIN_TRAVEL_TOLERANCE = 0.99;
-/** Bridge decks lift a car more than this above the DEM road support, m. */
-const BRIDGE_DECK_EPS_M = 0.25;
-/** Row-major Babylon matrix (row vectors): rotation around Y, then translation. */
-function writeMatrix(
-  target: Float32Array,
-  slot: number,
-  car: TrafficCar,
-  pitch = 0,
-  roll = 0,
-  y = car.y,
-): void {
-  writeCarMatrix(
-    target,
-    slot,
-    {
-      x: car.x,
-      y,
-      z: car.z,
-      yaw: car.yaw,
-      pitch,
-      roll,
-      sx: 1,
-      sy: 1,
-      sz: 1,
-    },
-    car.active,
-  );
+/** Indicators and hazard lights: length of a flash and of the whole blink, s. */
+const BLINK_S = 0.7;
+
+/** Body kind fallback before the car library resolves; the path colour stays 0…2. */
+function kindOf(color: number): CarKind {
+  return CAR_KINDS[color % CAR_KINDS.length]!;
 }
 
 /** Distance from (x, z) to a car's oriented footprint (0 inside), m. */
@@ -130,96 +129,86 @@ function footprintDistance(
   return Math.hypot(du, dv);
 }
 
+const emptyBody = (index: number): TrafficBody => ({
+  from: { x: 0, y: 0, z: 0, yaw: 0 },
+  to: { x: 0, y: 0, z: 0, yaw: 0 },
+  length: 0,
+  width: 0,
+  height: 0,
+  index,
+});
+
+function copyPose(from: Readonly<MovingBody['from']>, to: MovingBody['from']): void {
+  to.x = from.x;
+  to.y = from.y;
+  to.z = from.z;
+  to.yaw = from.yaw;
+}
+
 export function createTraffic(
   scene: Scene,
   surface: TrafficSurface,
   options: TrafficOptions = {},
 ): CityTraffic | null {
-  const path: TrafficPath = createTrafficPath(surface);
-  if (path.cars.length === 0) return null;
+  const path = createTrafficPath(surface, options.capacity ?? TRAFFIC_CAR_COUNT, {
+    surface: options.surface,
+    collide: options.collide,
+    onHorn: options.onHorn,
+  });
+  const { cars } = path;
+  if (cars.length === 0) return null;
+  if (options.limit !== undefined) path.setLimit(options.limit);
+  path.setParked(options.parked ?? null);
 
-  const batches = new Map<string, TrafficBatch>();
-  const batchOf = new Array<TrafficBatch | null>(path.cars.length).fill(null);
-  const slotOf = new Int32Array(path.cars.length);
-  const modelOf = new Array<string>(path.cars.length).fill('');
-  const specOf = new Map<string, CarModelSpec>();
-  const removed = new Uint8Array(path.cars.length);
-  const surfaceSource = options.surface ?? null;
-  const posePitch = new Float32Array(path.cars.length);
-  const poseRoll = new Float32Array(path.cars.length);
-  const poseY = new Float32Array(path.cars.length);
-  const poseSolved = new Uint8Array(path.cars.length);
-  let disposed = false;
-  // Preallocated sweeps, filled during update; `moving` marks the valid ones.
-  const sweeps: MovingBody[] = path.cars.map(() => ({
-    from: { x: 0, y: 0, z: 0, yaw: 0 },
-    to: { x: 0, y: 0, z: 0, yaw: 0 },
-    length: 0,
-    width: 0,
-    height: 0,
-  }));
-  const moving = new Uint8Array(path.cars.length);
-  const nearby: MovingBody = {
-    from: { x: 0, y: 0, z: 0, yaw: 0 },
-    to: { x: 0, y: 0, z: 0, yaw: 0 },
-    length: 0,
-    width: 0,
-    height: 0,
+  const batches: CarBatch[] = [];
+  const batchOf = new Array<CarBatch | null>(cars.length).fill(null);
+  const specOf = new Array<CarModelSpec | null>(cars.length).fill(null);
+  /** Preallocated sweeps, filled during update; `moving` marks the valid ones. */
+  const sweeps = cars.map((_, index) => emptyBody(index));
+  const moving = new Uint8Array(cars.length);
+  const nearby = emptyBody(0);
+  const viewer: Required<TrafficViewer> = { x: 0, z: 0, hx: 0, hz: 0 };
+  const drawn: CarInstance = {
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    sx: 1,
+    sy: 1,
+    sz: 1,
+    wheelSpin: 0,
+    wheelSteer: 0,
+    brake: 0,
+    signal: 0,
+    damage: 0,
   };
+  const eye = { x: 0, y: 0, z: 0 };
+  let clock = 0;
+  let disposed = false;
 
-  /** Builds thin-instance templates for every model the deterministic assignment uses. */
+  /** Gives every car its model and builds one batch per model. */
   const buildBatches = (library: CarLibrary): void => {
-    if (disposed) return;
-    const roadKinds = path.cars.map(car => path.roads[car.road]?.kind ?? 'residential');
-    const terrain = surface.terrain;
-    const maxX = terrain.x0 + terrain.n * terrain.cell;
-    const maxZ = terrain.z0 + terrain.n * terrain.cell;
-    const inCity = path.cars.map(
-      car => car.x >= terrain.x0 && car.x <= maxX && car.z >= terrain.z0 && car.z <= maxZ,
-    );
-    const assigned = assignTrafficModels(roadKinds, library.specs, inCity);
-    const counts = new Map<string, number>();
-    for (let i = 0; i < assigned.length; i++) {
-      const id = assigned[i]!;
+    // The buses are among the cars that drive at every quality; their routes keep to main streets.
+    const kinds = cars.map((_, index) => (index < TRAFFIC_LIMIT.low ? 'primary' : 'residential'));
+    const assigned = assignTrafficModels(kinds, library.specs);
+    for (const id of new Set(assigned)) {
       const spec = library.spec(id);
       if (!spec) continue;
-      specOf.set(id, spec);
-      modelOf[i] = id;
-      path.cars[i]!.length = spec.length;
-      path.cars[i]!.width = spec.width;
-      path.cars[i]!.height = spec.height;
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-    for (const [id, count] of counts) {
-      const spec = specOf.get(id);
-      if (!spec) continue;
-      const mesh = library.createMesh(id, `traffic/cars-${id}`);
-      if (!mesh) continue;
-      mesh.thinInstanceEnablePicking = false;
-      mesh.doNotSyncBoundingInfo = true;
-      mesh.alwaysSelectAsActiveMesh = true;
-      mesh.freezeWorldMatrix();
-      const matrices = new Float32Array(Math.max(1, count) * 16);
-      for (let i = 0; i < matrices.length; i += 16) matrices[i + 15] = 1;
-      const batch: TrafficBatch = { spec, mesh, matrices, capacity: Math.max(1, count), used: 0 };
-      batches.set(id, batch);
-    }
-    for (let i = 0; i < path.cars.length; i++) {
-      const batch = batches.get(modelOf[i]!) ?? null;
-      batchOf[i] = batch;
-      if (!batch) continue;
-      slotOf[i] = batch.used++;
-    }
-    // Upload zero-filled buffers with the real capacity once, then compile the material.
-    for (const batch of batches.values()) {
-      batch.mesh.thinInstanceSetBuffer('matrix', batch.matrices, 16, false);
-      (
-        batch.mesh.material as {
-          forceCompilationAsync?: (mesh: Mesh, opts: object) => Promise<unknown>;
-        } | null
-      )
-        ?.forceCompilationAsync?.(batch.mesh, { useInstances: true })
-        .catch(() => undefined);
+      const capacity = assigned.filter(model => model === id).length;
+      const batch = createCarBatch(scene, library, id, `traffic/cars-${id}`, capacity);
+      if (batch) batches.push(batch);
+      assigned.forEach((model, i) => {
+        if (model !== id) return;
+        const car = cars[i]!;
+        specOf[i] = spec;
+        batchOf[i] = batch;
+        car.length = spec.length;
+        car.width = spec.width;
+        car.height = spec.height;
+        car.route.bus = spec.role === 'bus';
+      });
     }
   };
 
@@ -237,9 +226,9 @@ export function createTraffic(
   );
 
   const infoFor = (index: number): TrafficCarInfo | null => {
-    const car = path.cars[index];
-    if (!car || removed[index]) return null;
-    const spec = specOf.get(modelOf[index]!);
+    const car = cars[index];
+    if (!car || car.absent) return null;
+    const spec = specOf[index];
     return {
       index,
       x: car.x,
@@ -247,168 +236,134 @@ export function createTraffic(
       z: car.z,
       yaw: car.yaw,
       kind: spec?.kind ?? kindOf(car.color),
-      model: modelOf[index]!,
+      model: spec?.id ?? '',
       paint: trafficPaintIndex(car.color, index),
       dist: 0,
       active: car.active,
+      speed: car.currentSpeed,
+      damage: car.damage,
     };
   };
 
+  const draw = (car: TrafficCar, index: number, batch: CarBatch, lit: boolean): void => {
+    drawn.x = car.x;
+    drawn.y = car.y;
+    drawn.z = car.z;
+    drawn.yaw = car.yaw;
+    drawn.pitch = car.pitch;
+    drawn.roll = car.roll;
+    drawn.wheelSpin = car.wheelSpin;
+    drawn.wheelSteer = car.wheelSteer;
+    drawn.brake = car.brake;
+    // A wreck has no hazard switch of its own: both sides flash in turn.
+    drawn.signal = car.wrecked ? (lit ? 1 : -1) : lit ? car.signal : 0;
+    drawn.damage = car.damage;
+    drawn.dentX = car.dentX;
+    drawn.dentZ = car.dentZ;
+    drawn.paint = trafficPaintIndex(car.color, index);
+    batch.add(drawn);
+  };
+
+  const recordSweep = (car: TrafficCar, index: number, spec: CarModelSpec, dt: number): void => {
+    const sweep = sweeps[index]!;
+    const travelled = Math.hypot(car.x - sweep.from.x, car.z - sweep.from.z);
+    if (!(dt > 0) || travelled < MIN_IMPACT_SPEED_MPS * dt * MIN_TRAVEL_TOLERANCE) return;
+    copyPose(car, sweep.to);
+    sweep.length = spec.length;
+    sweep.width = spec.width;
+    sweep.height = spec.height;
+    moving[index] = 1;
+  };
+
   return {
-    setObstacles(obstacles) {
-      path.setObstacles(obstacles);
-    },
-    update(dt, cameraPosition, walker) {
+    setObstacles: path.setObstacles,
+    setCarLimit: path.setLimit,
+    crash: path.crash,
+    update(dt, cameraPosition, walker = null, player = null) {
+      if (disposed) return;
       moving.fill(0);
-      // The pre-step pose; y is the rendered height of the previous frame.
-      for (let i = 0; i < path.cars.length; i++) {
-        const car = path.cars[i]!;
-        const from = sweeps[i]!.from;
-        from.x = car.x;
-        from.z = car.z;
-        from.yaw = car.yaw;
-        from.y = car.active && poseSolved[i] ? poseY[i]! : car.y;
-      }
-      path.update(dt, cameraPosition, walker);
-      if (batches.size === 0) return;
-      for (const batch of batches.values()) batch.mesh.setEnabled(false);
-      for (let i = 0; i < path.cars.length; i++) {
-        const car = path.cars[i]!;
+      aimViewer(viewer, cameraPosition, scene.activeCamera?.getWorldMatrix().m);
+      // Cars change places first: a jump to another street is not a movement.
+      path.populate(dt, viewer);
+      for (let i = 0; i < cars.length; i++) copyPose(cars[i]!, sweeps[i]!.from);
+      path.update(dt, viewer, walker, player);
+      if (batches.length === 0) return;
+      if (dt > 0) clock = (clock + dt) % BLINK_S;
+      const lit = clock < BLINK_S / 2;
+      eye.x = cameraPosition.x;
+      eye.y = cameraPosition.y ?? 0;
+      eye.z = cameraPosition.z;
+      for (const batch of batches) batch.begin(eye);
+      for (let i = 0; i < cars.length; i++) {
+        const car = cars[i]!;
         const batch = batchOf[i];
-        if (!batch) continue;
-        if (removed[i]) {
-          const empty: TrafficCar = { ...car, active: false };
-          writeMatrix(batch.matrices, slotOf[i]!, empty);
-          continue;
-        }
-        if (car.active && surfaceSource) {
-          const spec = specOf.get(modelOf[i]!);
-          const size = spec
-            ? { length: spec.length, width: spec.width }
-            : CAR_DIMENSIONS[kindOf(car.color)];
-          const baseSupport =
-            surfaceHeightAt(surface.terrain, surface.regionTerrain, car.x, car.z) + ROAD_LIFT_M;
-          if (car.y - baseSupport > BRIDGE_DECK_EPS_M) {
-            // Bridge decks come from drive.json and sit above the DEM ground; keep their height.
-            posePitch[i] = 0;
-            poseRoll[i] = 0;
-            poseY[i] = car.y;
-          } else {
-            const pose = computeCarPose(
-              car.x,
-              car.z,
-              car.yaw,
-              size.length,
-              size.width,
-              (x, z) => surfaceSource.heightAt(x, z),
-              (x, z) =>
-                surfaceHeightAt(surface.terrain, surface.regionTerrain, x, z) +
-                ROAD_LIFT_M -
-                SURFACE_CLEARANCE_M,
-            );
-            posePitch[i] = pose.pitch;
-            poseRoll[i] = pose.roll;
-            poseY[i] = pose.y;
-          }
-        } else {
-          posePitch[i] = 0;
-          poseRoll[i] = 0;
-          poseY[i] = car.y;
-        }
-        poseSolved[i] = 1;
-        writeMatrix(batch.matrices, slotOf[i]!, car, posePitch[i]!, poseRoll[i]!, poseY[i]!);
-        if (!car.active) continue;
-        batch.mesh.setEnabled(true);
-        const sweep = sweeps[i]!;
-        const travelled = Math.hypot(car.x - sweep.from.x, car.z - sweep.from.z);
-        if (!(dt > 0) || travelled < MIN_IMPACT_SPEED_MPS * dt * MIN_TRAVEL_TOLERANCE) continue;
-        sweep.to.x = car.x;
-        sweep.to.y = poseY[i]!;
-        sweep.to.z = car.z;
-        sweep.to.yaw = car.yaw;
-        sweep.length = batch.spec.length;
-        sweep.width = batch.spec.width;
-        sweep.height = batch.spec.height;
-        moving[i] = 1;
+        if (!car.active || !batch) continue;
+        draw(car, i, batch, lit);
+        recordSweep(car, i, batch.spec, dt);
       }
-      for (const batch of batches.values()) {
-        if (batch.mesh.isEnabled()) batch.mesh.thinInstanceBufferUpdated('matrix');
-      }
+      for (const batch of batches) batch.end();
     },
     forEachMovingCar(visit) {
       if (disposed) return;
-      for (let i = 0; i < moving.length; i++) if (moving[i] && !removed[i]) visit(sweeps[i]!);
+      for (let i = 0; i < moving.length; i++) if (moving[i]) visit(sweeps[i]!);
     },
     forEachNearbyCar(x, z, radius, visit) {
       if (disposed) return;
-      for (let i = 0; i < path.cars.length; i++) {
-        const car = path.cars[i]!;
-        const batch = batchOf[i];
-        if (!batch || removed[i] || !car.active) continue;
+      for (let i = 0; i < cars.length; i++) {
+        const car = cars[i]!;
+        const spec = specOf[i];
+        if (!spec || !car.active) continue;
         if (Math.abs(car.x - x) > radius || Math.abs(car.z - z) > radius) continue;
-        const y = poseSolved[i] ? poseY[i]! : car.y;
-        nearby.to.x = car.x;
-        nearby.to.y = y;
-        nearby.to.z = car.z;
-        nearby.to.yaw = car.yaw;
-        // Before the first step there is no earlier pose: the car counts as standing.
-        const from = poseSolved[i] ? sweeps[i]!.from : nearby.to;
-        nearby.from.x = from.x;
-        nearby.from.y = from.y;
-        nearby.from.z = from.z;
-        nearby.from.yaw = from.yaw;
-        nearby.length = batch.spec.length;
-        nearby.width = batch.spec.width;
-        nearby.height = batch.spec.height;
+        copyPose(car, nearby.to);
+        copyPose(sweeps[i]!.from, nearby.from);
+        nearby.length = spec.length;
+        nearby.width = spec.width;
+        nearby.height = spec.height;
+        nearby.index = i;
+        nearby.wrecked = car.wrecked;
         visit(nearby);
       }
     },
     nearest(x, z, maxDist) {
-      let best: TrafficCarInfo | null = null;
+      let best = -1;
       let bestDistance = maxDist;
-      for (let i = 0; i < path.cars.length; i++) {
-        if (removed[i]) continue;
-        const car = path.cars[i]!;
-        if (!car.active) continue;
-        const spec = specOf.get(modelOf[i]!);
-        if (spec?.role === 'bus') continue;
-        const size = spec
-          ? { length: spec.length, width: spec.width }
-          : CAR_DIMENSIONS[kindOf(car.color)];
-        const distance = footprintDistance(x, z, car, size);
+      for (let i = 0; i < cars.length; i++) {
+        const car = cars[i]!;
+        const spec = specOf[i];
+        if (!car.active || spec?.role === 'bus') continue;
+        const distance = footprintDistance(x, z, car, spec ?? CAR_DIMENSIONS[kindOf(car.color)]);
         if (distance >= bestDistance) continue;
         bestDistance = distance;
-        const info = infoFor(i);
-        best = info ? { ...info, dist: distance } : null;
+        best = i;
       }
-      return best;
+      const info = infoFor(best);
+      if (info) info.dist = bestDistance;
+      return info;
     },
     take(index) {
       const info = infoFor(index);
       if (!info) return null;
-      removed[index] = 1;
+      const car = cars[index]!;
+      car.absent = true;
+      car.absentFor = 0;
+      car.active = false;
       moving[index] = 0;
-      path.cars[index]!.active = false;
       return info;
     },
     snapshot() {
       const list: TrafficCarInfo[] = [];
-      for (let i = 0; i < path.cars.length; i++) {
+      for (let i = 0; i < cars.length; i++) {
         const info = infoFor(i);
         if (info) list.push(info);
       }
       return list;
     },
-    count() {
-      let live = 0;
-      for (let i = 0; i < removed.length; i++) if (!removed[i]) live++;
-      return live;
-    },
+    count: () => cars.reduce((live, car) => live + (car.absent ? 0 : 1), 0),
     dispose() {
       disposed = true;
       moving.fill(0);
-      for (const batch of batches.values()) batch.mesh.dispose(false, false);
-      batches.clear();
+      for (const batch of batches) batch.dispose();
+      batches.length = 0;
     },
   };
 }

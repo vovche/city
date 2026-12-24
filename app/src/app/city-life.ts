@@ -1,22 +1,93 @@
 // What moves in the city besides the player: traffic, pedestrians, level crossings and the train.
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCityPedestrians } from '../render/city-pedestrians';
 import type { PedestrianSurface } from '../render/pedestrian-network';
-import { createTraffic } from '../traffic/traffic';
+import type { FleetCar } from '../drive/car-fleet';
+import { createStandingCars } from '../traffic/standing-cars';
+import type { RoadBody } from '../traffic/traffic-bodies';
+import { CAR_DIMENSIONS } from '../traffic/car-model';
+import { createTraffic, TRAFFIC_LIMIT } from '../traffic/traffic';
+import { tone } from '../audio/synth';
 import { loadCars } from './city-ground';
-import type { Session } from './session';
+import { drivenSize } from './driving';
+import type { DrivenCar, Session } from './session';
+
+/** A horn is heard this far, m, and is never louder than this. */
+const HORN_REACH_M = 60;
+const HORN_GAIN = 0.1;
+
+/** Two short friendly beeps, quieter with distance. */
+function honk(s: Session, x: number, z: number): void {
+  const eye = s.scene.activeCamera?.globalPosition;
+  const distance = eye ? Math.hypot(x - eye.x, z - eye.z) : HORN_REACH_M;
+  const gain = HORN_GAIN * (1 - distance / HORN_REACH_M);
+  if (gain <= 0) return;
+  s.audio.play({ sound: 'horn', gain }, voice => {
+    for (const at of [0, 0.19]) {
+      for (const pitch of [392, 494]) {
+        const hz = { fromHz: pitch, toHz: pitch };
+        tone(voice, { type: 'triangle', ...hz, seconds: 0.16, gain: 0.5, at });
+      }
+    }
+  });
+}
+
+const NO_CARS: readonly FleetCar[] = [];
 
 export function startTraffic(s: Session): void {
+  const addStandingCars = createStandingCars<FleetCar>(car => CAR_DIMENSIONS[car.kind]);
   s.traffic = createTraffic(s.scene, s.surface!, {
     library: loadCars(s),
     surface: s.surfaceIndex,
+    capacity: TRAFFIC_LIMIT.high,
+    limit: TRAFFIC_LIMIT[s.quality.get()],
+    collide: (x, z, radius) => s.collision!.collideCircle(x, z, radius),
+    parked: add =>
+      addStandingCars(
+        s.scene.activeCamera?.globalPosition ?? null,
+        s.destruction?.forEachDisplaced,
+        s.fleet?.list() ?? NO_CARS,
+        add,
+      ),
+    onHorn: (x, z) => honk(s, x, z),
     onProblem: message => console.warn(message),
   });
   // Crossings may finish loading before or after traffic; both sides wire the arms.
   s.traffic?.setObstacles(s.crossings?.obstacles ?? null);
 }
 
+const player: Required<RoadBody> = { x: 0, z: 0, yaw: 0, length: 0, width: 0, vx: 0, vz: 0 };
+let measured: DrivenCar | null = null;
+
+/** The driven car as the other drivers see it; null on foot. The object is reused. */
+function playerOnRoad(s: Session): RoadBody | null {
+  if (!s.driveActive || !s.drive || !s.drivenCar) return null;
+  if (measured !== s.drivenCar) {
+    measured = s.drivenCar;
+    const { length, width } = drivenSize(s);
+    player.length = length;
+    player.width = width;
+  }
+  const { x, z, yaw, speed } = s.drive.pose();
+  player.x = x;
+  player.z = z;
+  player.yaw = yaw;
+  player.vx = -Math.sin(yaw) * speed;
+  player.vz = -Math.cos(yaw) * speed;
+  return player;
+}
+
+/** One step of the traffic round the camera at `eye`. */
+export function updateTraffic(s: Session, dt: number, eye: Vector3): void {
+  s.traffic?.update(dt, eye, s.walkerOnRoad(), playerOnRoad(s));
+}
+
 export function startPedestrians(s: Session): void {
-  s.pedestrians = createCityPedestrians(s.scene, s.collision!, s.surface as PedestrianSurface);
+  s.pedestrians = createCityPedestrians(s.scene, s.collision!, s.surface as PedestrianSurface, {
+    quality: () => s.quality.get(),
+    time: s.params.time,
+    sun: s.lighting.sun,
+  });
 }
 
 /** Runs a decorative step: the city must stay playable without it. */

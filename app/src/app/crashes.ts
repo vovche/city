@@ -1,0 +1,51 @@
+// Gives the destruction the parts of the session it works with: cars, tiles, trees, crossings.
+import { createDestruction, type Destruction } from '../destruction/destruction';
+import type { ShovedCar } from '../destruction/shoved-cars';
+import { setLampDown } from '../render/lamps/lamp-sites';
+import type { Session } from './session';
+
+/** Daylight on chips, dust and tyre smoke, which no lamp lights. */
+export const EFFECT_LIGHT = { day: 1, dusk: 0.6, night: 0.35 } as const;
+
+/** Draws a shoved car where it is now; the collision has moved with it already. */
+function drawShoved(s: Session, { source, id, x, z, yaw, damage, dent }: ShovedCar): void {
+  if (source === 'parked') {
+    s.parkedCars?.shove(id, { x, z, yaw }, damage, dent);
+    return;
+  }
+  const car = s.fleet?.list().find(known => known.id === id);
+  if (!car) return;
+  const y = s.surfaceIndex.heightAt(x, z) ?? car.y;
+  Object.assign(car, { x, y, z, yaw });
+  s.fleet!.setPose(car.mesh, x, y, z, yaw);
+  s.fleet!.setDamage(car.mesh, damage, dent.x, dent.z);
+}
+
+export function createCrashes(s: Session): Destruction {
+  return createDestruction({
+    scene: s.scene,
+    quality: s.quality.get(),
+    light: EFFECT_LIGHT[s.params.time],
+    audio: s.audio,
+    collision: s.collision!,
+    traffic: () => s.traffic,
+    world: () => s.world,
+    treesInBox: (minX, minZ, maxX, maxZ) => s.zp.treesInBox(minX, minZ, maxX, maxZ),
+    surfaceAt: (x, z) => s.surfaceIndex.heightAt(x, z),
+    atCrossing(x, z, reach) {
+      let found = false;
+      s.crossings?.obstacles.forEachArm(x - reach, z - reach, x + reach, z + reach, () => {
+        found = true;
+      });
+      return found;
+    },
+    drawShoved: car => drawShoved(s, car),
+    damageOfCar(id) {
+      const car = s.fleet?.list().find(known => known.id === id);
+      return car ? s.fleet!.getDamage(car.mesh) : null;
+    },
+    lampDown: (key, heads) => setLampDown(s.scene, key, heads),
+    dent: (mesh, amount, x, z) => s.fleet?.setDamage(mesh, amount, x, z),
+    jolt: (trauma, kickRad) => s.drive?.jolt(trauma, kickRad),
+  });
+}

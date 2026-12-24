@@ -159,4 +159,28 @@ describe('W2-V1: licensed GLB traffic cars', () => {
     expect(traffic.snapshot().some(car => car.model !== '')).toBe(true);
     traffic.dispose();
   });
+
+  test('a nearby car can be crashed by its index and shows the damage', async () => {
+    const scene = makeScene();
+    const options = { library: stubLibrary(scene, SPECS), capacity: 12, limit: 6 };
+    const traffic = createTraffic(scene, { terrain, roads }, options)!;
+    await settle();
+    traffic.update(1 / 60, { x: 150, z: 0 });
+    const seen: number[] = [];
+    traffic.forEachNearbyCar(150, 0, 400, body => seen.push(body.index!));
+    expect(seen.length).toBeGreaterThan(0);
+    const index = seen[0]!;
+    const pose = () => traffic.snapshot().find(car => car.index === index)!;
+    const before = pose();
+    traffic.crash(index, { vx: 6, vz: 0, spin: 1, damage: 0.7 });
+    for (let i = 0; i < 120; i++) traffic.update(1 / 60, { x: 150, z: 0 });
+    expect(pose().damage).toBe(0.7);
+    expect(pose().x).toBeGreaterThan(before.x + 1);
+    // Unknown and taken cars are ignored.
+    traffic.crash(999, { vx: 1, vz: 0, spin: 0, damage: 1 });
+    traffic.take(index);
+    traffic.crash(index, { vx: 1, vz: 0, spin: 0, damage: 1 });
+    expect(pose()).toBeUndefined();
+    traffic.dispose();
+  });
 });

@@ -74,6 +74,17 @@ describe('car fleet body choice', () => {
     expect(licensed.material).toBe(library.createMesh('nexia', 'probe')!.material);
   });
 
+  test('tells the damage a car has, for the next blow to add to', () => {
+    const scene = sceneFor();
+    const library = licensedLibrary(scene);
+    const fleet = createCarFleet(scene, { library: () => library });
+    const mesh = fleet.createMesh('sedan', 2, 'nexia');
+    expect(fleet.getDamage(mesh)).toEqual({ amount: 0, x: 0, z: 0 });
+    fleet.setDamage(mesh, 0.5, -0.75, 1.5);
+    expect(fleet.getDamage(mesh)).toEqual({ amount: 0.5, x: -0.75, z: 1.5 });
+    expect(fleet.getDamage(new Mesh('no car', scene))).toBeNull();
+  });
+
   test('a requested licensed model never falls back to a procedural box', () => {
     const scene = sceneFor();
     const fleet = createCarFleet(scene, { library: () => null });

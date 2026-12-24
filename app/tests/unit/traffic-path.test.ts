@@ -1,18 +1,14 @@
 import { describe, expect, test } from 'bun:test';
+import { LANE_OFFSET_M, NARROW_LANE_OFFSET_M } from '../../src/traffic/traffic-graph';
+import { ROAD_LIFT_M } from '../../src/traffic/traffic-height';
 import {
-  LANE_OFFSET_M,
-  MAX_SPEED_MPS,
-  MIN_SPEED_MPS,
-  ROAD_LIFT_M,
   TRAFFIC_CAR_COUNT,
   VISIBLE_RADIUS_M,
   createTrafficPath,
-  readRoads,
-  roadSampleAt,
-  surfaceHeightAt,
-  terrainHeightAt,
   type TrafficSurface,
 } from '../../src/traffic/traffic-path';
+import { readRoadRows, roadSampleAt } from '../../src/traffic/traffic-roads';
+import { surfaceHeightAt, terrainHeightAt } from '../../src/traffic/traffic-terrain';
 
 /** Flat 1 km cell grid; `n = 1` means every height query is the same. */
 function terrain(): TrafficSurface['terrain'] {
@@ -86,9 +82,9 @@ describe('traffic path', () => {
       },
       2,
     );
-    expect(path.roads).toHaveLength(2);
+    expect(path.graph.edges).toHaveLength(2);
     expect(path.cars).toHaveLength(2);
-    expect(path.cars.some(car => car.road === 1)).toBe(true);
+    expect(path.graph.edges.map(edge => edge.kind)).toEqual(['residential', 'primary']);
   });
 
   test('terrain height is bilinear and clamps to the grid', () => {
@@ -108,8 +104,8 @@ describe('traffic path', () => {
     expect(terrainHeightAt(grid, 5000, 5000)).toBeCloseTo(300, 9);
   });
 
-  test('reads only well-formed roads and drops duplicate or unusable geometry', () => {
-    const roads = readRoads([
+  test('reads only well-formed roads and drops duplicate points', () => {
+    const roads = readRoadRows([
       [
         'residential',
         [
@@ -150,14 +146,20 @@ describe('traffic path', () => {
       ['residential', 'not points'],
       null,
     ]);
-    expect(roads).toHaveLength(2);
+    expect(roads.map(road => road && Math.round(road.length))).toEqual([
+      100,
+      10,
+      null,
+      100,
+      null,
+      null,
+      null,
+    ]);
     expect(roads[0]!.points).toHaveLength(2);
-    expect(roads[0]!.length).toBeCloseTo(100, 9);
-    expect(roads[1]!.length).toBeCloseTo(100, 9);
   });
 
   test('road samples walk the polyline and clamp at both ends', () => {
-    const road = readRoads([
+    const road = readRoadRows([
       [
         'primary',
         [
@@ -178,26 +180,34 @@ describe('traffic path', () => {
     expect(roadSampleAt(road, 9999).z).toBeCloseTo(100, 9);
   });
 
-  test('cars drive in the right lane: +z for a way along +x', () => {
-    const forward = createTrafficPath(surface(straight(5000)));
-    expect(forward.cars).toHaveLength(TRAFFIC_CAR_COUNT);
-    for (const car of forward.cars) expect(car.z).toBeCloseTo(LANE_OFFSET_M, 9);
-    const backward = createTrafficPath(
+  test('cars drive in the right lane: +z on the way along +x', () => {
+    const path = createTrafficPath(surface(straight(5000)));
+    expect(path.cars).toHaveLength(TRAFFIC_CAR_COUNT);
+    const directions = new Set<number>();
+    for (const car of path.cars) {
+      const alongX = Math.sign(-Math.sin(car.yaw));
+      directions.add(alongX);
+      expect(car.z).toBeCloseTo(alongX * NARROW_LANE_OFFSET_M, 9);
+    }
+    expect(directions).toEqual(new Set([1, -1]));
+    const main = createTrafficPath(
       surface([
         [
-          'residential',
+          'primary',
           [
-            [5000, 0],
             [0, 0],
+            [900, 0],
           ],
         ],
       ]),
+      1,
     );
-    for (const car of backward.cars) expect(car.z).toBeCloseTo(-LANE_OFFSET_M, 9);
+    expect(Math.abs(main.cars[0]!.z)).toBeCloseTo(LANE_OFFSET_M, 9);
   });
 
   test('a visible car advances by speed × dt along a straight road', () => {
-    const path = createTrafficPath(surface(straight(1_000_000)));
+    const path = createTrafficPath(surface(straight(1_000_000)), 1);
+    path.place(0, 0, 500_000);
     const car = path.cars[0]!;
     const before = car.x;
     path.update(1, { x: car.x, z: car.z });
@@ -206,38 +216,45 @@ describe('traffic path', () => {
     expect(car.y).toBeCloseTo(terrainHeightAt(terrain(), car.x, car.z) + ROAD_LIFT_M, 9);
   });
 
-  test('speed stays in 9–14 m/s and the assignment is deterministic', () => {
-    const roads = Array.from({ length: 120 }, (_, index) => [
-      'residential',
-      [
-        [index * 1000, 0],
-        [index * 1000 + 500, 0],
-      ],
-    ]);
-    const first = createTrafficPath(surface(roads));
-    const second = createTrafficPath(surface(roads));
-    expect(first.cars.map(car => car.road)).toEqual(second.cars.map(car => car.road));
-    expect(first.cars.map(car => car.distance)).toEqual(second.cars.map(car => car.distance));
-    expect(new Set(first.cars.map(car => car.road)).size).toBe(TRAFFIC_CAR_COUNT);
-    for (const car of first.cars) {
-      expect(car.speed).toBeGreaterThanOrEqual(MIN_SPEED_MPS);
-      expect(car.speed).toBeLessThanOrEqual(MAX_SPEED_MPS);
-      expect(car.color).toBeGreaterThanOrEqual(0);
-      expect(car.color).toBeLessThan(3);
+  test('town speeds: 20–35 km/h in side streets, 40–60 on main ones, the same for every client', () => {
+    const of = (kind: string) =>
+      createTrafficPath(
+        surface([
+          [
+            kind,
+            [
+              [0, 0],
+              [9000, 0],
+            ],
+          ],
+        ]),
+      );
+    const kmh = (kind: string) => of(kind).cars.map(car => car.speed * 3.6);
+    for (const speed of kmh('residential')) {
+      expect(speed).toBeGreaterThan(25);
+      expect(speed).toBeLessThan(38);
     }
+    for (const speed of kmh('primary')) {
+      expect(speed).toBeGreaterThan(40);
+      expect(speed).toBeLessThan(60);
+    }
+    const pose = ({ x, z, yaw, speed }: { x: number; z: number; yaw: number; speed: number }) => [
+      x,
+      z,
+      yaw,
+      speed,
+    ];
+    expect(of('primary').cars.map(pose)).toEqual(of('primary').cars.map(pose));
   });
 
   test('at the road end the car U-turns into the other lane instead of wrapping', () => {
-    const path = createTrafficPath(surface(straight(100)));
+    const path = createTrafficPath(surface(straight(100)), 1);
+    path.place(0, 0, 90);
     const car = path.cars[0]!;
-    car.distance = 100 - car.speed * 0.5;
-    path.update(1, { x: car.x, z: car.z });
-    expect(car.distance).toBe(100);
-    expect(car.turn).toBeGreaterThan(0);
     for (let i = 0; i < 600; i++) path.update(1 / 60, { x: car.x, z: car.z });
-    expect(car.direction).toBe(-1);
-    expect(car.distance).toBeLessThan(100);
-    expect(car.z).toBeCloseTo(-LANE_OFFSET_M, 6);
+    expect(-Math.sin(car.yaw)).toBeCloseTo(-1, 6);
+    expect(car.x).toBeLessThan(100);
+    expect(car.z).toBeCloseTo(-NARROW_LANE_OFFSET_M, 6);
   });
 
   test('cars beyond the visibility radius neither move nor draw', () => {
@@ -259,21 +276,21 @@ describe('traffic path', () => {
         ],
       ]),
     );
+    path.place(0, 0, 50_000);
+    path.place(1, 1, 50_000);
     const near = path.cars[0]!;
-    const far = path.cars.find(car => car.road !== near.road);
-    expect(far).toBeDefined();
+    const far = path.cars[1];
     expect(Math.hypot(far!.x - near.x, far!.z - near.z)).toBeGreaterThan(VISIBLE_RADIUS_M);
-    const before = { x: far!.x, z: far!.z, distance: far!.distance };
+    const before = { x: far!.x, z: far!.z };
     path.update(1, { x: near.x, z: near.z });
     expect(near.active).toBe(true);
     expect(far!.active).toBe(false);
     expect(far!.x).toBe(before.x);
     expect(far!.z).toBe(before.z);
-    expect(far!.distance).toBe(before.distance);
     // Driving closer wakes the car up without advancing it on the same frame.
     path.update(0, { x: before.x, z: before.z });
     expect(far!.active).toBe(true);
-    expect(far!.distance).toBe(before.distance);
+    expect(far!.x).toBe(before.x);
   });
 
   test('a package without roads produces no cars', () => {

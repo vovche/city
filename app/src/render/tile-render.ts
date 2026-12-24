@@ -245,7 +245,7 @@ export async function importBinaryTile(scene: Scene, buffer: ArrayBuffer, source
     for (const [row, part] of parts.entries()) {
       const batch = rows?.get(row);
       if (batch) {
-        if (row === batch.rows[0]) bindPreparedBatch(scene, batch, part, meshes, prepared);
+        if (row === batch.rows[0]) bindPreparedBatch(scene, batch, part, meshes, prepared, parts);
         continue;
       }
       const m = bySurface.get(part.surface)!;

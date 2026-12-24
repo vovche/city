@@ -9,7 +9,6 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import type { Scene } from '@babylonjs/core/scene';
-import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import {
   LAYER_IDS,
   MESH_LAYER_IDS,
@@ -173,7 +172,6 @@ export function attachLayers(scene: Scene, options: LayerOptions = {}): LayerCon
   const fallbacks = new Set<string>();
   const listeners = new Set<(state: Readonly<LayerState>) => void>();
   const pending = new Set<AbstractMesh>(scene.meshes);
-  let shadowsDirty = true;
 
   const applyCameraMask = (camera: Camera): void => {
     camera.layerMask = cameraMaskFor(state);
@@ -199,29 +197,6 @@ export function attachLayers(scene: Scene, options: LayerOptions = {}): LayerCon
     if (!verdict.known) fallbacks.add(probe.materials[0] ?? probe.name);
   };
 
-  /**
-   * Shadow maps render from a caster list, which Babylon does not mask by default: a hidden
-   * building would still cast its shadow. Force the check (it uses the active camera's mask).
-   */
-  const syncShadowMaps = (): void => {
-    for (const light of scene.lights) {
-      const generators = light.getShadowGenerators?.();
-      if (!generators) continue;
-      for (const generator of generators.values()) {
-        const map = generator.getShadowMap?.();
-        if (!map) continue;
-        if (!map.forceLayerMaskCheck) map.forceLayerMaskCheck = true;
-        if (shadowsDirty) {
-          // Static (render-once) maps would keep the old casters until asked again.
-          if (map.refreshRate === RenderTargetTexture.REFRESHRATE_RENDER_ONCE) {
-            map.resetRefreshCounter();
-          }
-        }
-      }
-    }
-    shadowsDirty = false;
-  };
-
   const meshAdded = scene.onNewMeshAddedObservable.add(mesh => pending.add(mesh));
   const cameraAdded = scene.onNewCameraAddedObservable.add(applyCameraMask);
   const beforeRender = scene.onBeforeRenderObservable.add(() => {
@@ -232,7 +207,6 @@ export function attachLayers(scene: Scene, options: LayerOptions = {}): LayerCon
     // Cameras can be re-created or reset by modes; keep the mask honest (cheap integer check).
     const mask = cameraMaskFor(state);
     for (const camera of scene.cameras) if (camera.layerMask !== mask) camera.layerMask = mask;
-    syncShadowMaps();
   });
 
   applyAllCameras();
@@ -245,7 +219,6 @@ export function attachLayers(scene: Scene, options: LayerOptions = {}): LayerCon
       state[id] = on;
       applyAllCameras();
       setHeightfieldLayers(scene, heightfieldLayersFor(state));
-      shadowsDirty = true;
       for (const listener of listeners) listener({ ...state });
     },
     unclassified: () => [...fallbacks].sort(),

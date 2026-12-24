@@ -7,7 +7,6 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { loadDriveData } from '../drive/drive-data';
 import { extractLegacyTrees, hideLegacyTrees } from '../render/legacy-trees';
-import type { Lighting } from '../render/lighting';
 import type { Quality } from '../render/quality-levels';
 import {
   createCityTreeSystem,
@@ -95,9 +94,11 @@ export interface ZpTreeManager {
   ): Promise<void>;
   /** Undo only during synchronous publication, before any subsequent commit. */
   onChunk(meshes: readonly AbstractMesh[], chunkId?: string): void | (() => void);
-  setQuality(quality: Quality, shadows: boolean): void;
+  setQuality(quality: Quality): void;
   updateCamera(x: number, z: number): void;
   count(): number;
+  /** Rows x, y, z, scale, species, yaw of the trees that stand in a rectangle. */
+  treesInBox(minX: number, minZ: number, maxX: number, maxZ: number): TreesManifest['trees'];
   mode(): 'off' | 'manifest' | 'runtime';
   dispose(): void;
 }
@@ -131,14 +132,12 @@ async function warmTreeMaterials(system: CityTreeSystem): Promise<void> {
   for (const mesh of warm) mesh.dispose(false, false);
 }
 
-export function createZpTreeManager(options: { scene: Scene; lighting: Lighting }): ZpTreeManager {
-  const { scene, lighting } = options;
+export function createZpTreeManager(options: { scene: Scene }): ZpTreeManager {
+  const { scene } = options;
   let treeSystem: CityTreeSystem | null = null;
   let mode: 'off' | 'manifest' | 'runtime' = 'off';
   let treeCount = 0;
   let quality: Quality = 'high';
-  let shadowsOn = false;
-  let treeShadowMeshes: readonly AbstractMesh[] = [];
   let lastX = Number.NaN;
   let lastZ = Number.NaN;
   let disposed = false;
@@ -156,20 +155,6 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
       fresh.push(row);
     }
     return fresh;
-  };
-
-  const syncShadows = (): void => {
-    const list = treeSystem?.shadowCasters() ?? [];
-    if (shadowsOn && list.length > 0) {
-      // Remember even a partially attached list if the lighting adapter throws.
-      treeShadowMeshes = list;
-      lighting.setShadows(true, list, list);
-      return;
-    }
-    if (treeShadowMeshes.length > 0) {
-      lighting.removeShadows(treeShadowMeshes);
-      treeShadowMeshes = [];
-    }
   };
 
   const manager: ZpTreeManager = {
@@ -234,25 +219,14 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
         for (const id of added) treeKeys.delete(id);
         treeCount = previousCount;
         if (!added.length) return;
-        try {
-          if (treeShadowMeshes.length) lighting.removeShadows(treeShadowMeshes);
-        } finally {
-          treeShadowMeshes = [];
-          undoRows?.();
-          syncShadows();
-        }
+        undoRows?.();
       };
       processedChunks.add(key);
       try {
         const rows = uniqueRows(extraction.trees, added);
         if (!rows.length) return undo;
-        if (treeShadowMeshes.length) {
-          lighting.removeShadows(treeShadowMeshes);
-          treeShadowMeshes = [];
-        }
         undoRows = treeSystem.addTrees(rows);
         treeCount += rows.length;
-        syncShadows();
         return undo;
       } catch (error) {
         undo();
@@ -260,11 +234,9 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
       }
     },
 
-    setQuality(q, shadows): void {
+    setQuality(q): void {
       quality = q;
-      shadowsOn = shadows;
       treeSystem?.setQuality(q);
-      syncShadows();
     },
 
     updateCamera(x, z): void {
@@ -282,6 +254,8 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
       return treeCount;
     },
 
+    treesInBox: (minX, minZ, maxX, maxZ) => treeSystem?.rowsInBox(minX, minZ, maxX, maxZ) ?? [],
+
     mode(): 'off' | 'manifest' | 'runtime' {
       return mode;
     },
@@ -289,8 +263,6 @@ export function createZpTreeManager(options: { scene: Scene; lighting: Lighting 
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      if (treeShadowMeshes.length > 0) lighting.removeShadows(treeShadowMeshes);
-      treeShadowMeshes = [];
       treeSystem?.dispose();
       treeSystem = null;
       treeCount = 0;

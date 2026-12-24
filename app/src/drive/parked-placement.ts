@@ -16,11 +16,9 @@ import {
  * sidewalk/shoulder plane at 0.09 m above the terrain and 0.01 m keeps tyres off z-fighting.
  */
 export const PARKED_LIFT_M = 0.1;
-/** Rows closer than this use the full licensed model, m. */
-export const PARKED_NEAR_RADIUS_M = 60;
-/** Rows closer than this are drawn (near full model, far cheap proxy), m. */
+/** Rows closer than this are drawn, m. */
 export const PARKED_FAR_RADIUS_M = 250;
-/** Recompute the instance matrices only after the camera moved this far, m. */
+/** Choose the drawn rows again only after the camera moved this far, m. */
 export const PARKED_UPDATE_STEP_M = 24;
 
 export interface ParkedPlacement {
@@ -143,7 +141,7 @@ export function parkedInRange(
   placement: ParkedPlacement,
   x: number,
   z: number,
-  radius = PARKED_NEAR_RADIUS_M,
+  radius: number,
 ): boolean {
   const dx = placement.x - x;
   const dz = placement.z - z;

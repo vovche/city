@@ -14,7 +14,7 @@ import { makeTilePacket } from '../../src/render/tile-pack';
 import { readBinaryTile } from '../../src/render/tile-binary';
 import { planTileBatches } from '../../src/render/tile-batches';
 import { importBinaryTile } from '../../src/render/tile-render';
-import { citySurface } from '../../src/render/okh-art/surfaces';
+import { citySurface, LAWN_NAMES } from '../../src/render/okh-art/surfaces';
 import { bindCitySurface } from '../../src/render/okh-art/surface-plugin';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 
@@ -279,5 +279,23 @@ test('tone-keeping surfaces leave the light clamp its classic input', async () =
   expect(own).toContain('diffuseColor = vec3(1.0);');
   expect(kept).toContain('baseColor.rgb *= detail;');
   expect(kept).not.toContain('diffuseColor');
-  expect(code.match(/diffuseColor = /g)).toHaveLength(1);
+  // Only a surface with a tone of its own (lawns, asphalt) sets the light response elsewhere.
+  const [toned, rest] = code.split('if (bellSurfaceInfo.x > 0.0) {');
+  expect(toned).toContain('if (bellSurfaceTone.a > 0.0) {');
+  expect(toned!.match(/diffuseColor = /g)).toHaveLength(1);
+  expect(rest!.match(/diffuseColor = /g)).toHaveLength(1);
+});
+
+test('lawns are green and asphalt is a mid grey, whatever tint the map exported', () => {
+  for (const name of LAWN_NAMES) {
+    const [r, g, b] = citySurface(name)!.tone!;
+    expect(g).toBeGreaterThan(r * 1.1);
+    expect(g).toBeGreaterThan(b * 1.8);
+  }
+  for (const name of ['road_major', 'road_minor', 'road_service', 'asphalt_plain']) {
+    const tone = citySurface(name)!.tone!;
+    expect(Math.max(...tone) - Math.min(...tone)).toBeLessThan(0.05);
+    expect(tone[1]).toBeGreaterThan(0.4);
+    expect(tone[1]).toBeLessThan(0.6);
+  }
 });

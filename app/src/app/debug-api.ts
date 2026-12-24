@@ -181,6 +181,9 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
         ) => stepDrivenCar(s, car, dt, throttle, steer, boost, handbrake),
       };
     },
+    get destruction() {
+      return s.destruction?.state();
+    },
     get crossings() {
       return s.crossings?.debug;
     },

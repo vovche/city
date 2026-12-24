@@ -1,8 +1,6 @@
 import type { Engine } from '@babylonjs/core/Engines/engine';
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { setCityGradeAllowed } from './classic-look';
-import type { Lighting } from './lighting';
 import {
   CITY_LINEAR_FOG_START_FRACTION,
   CITY_MAX_Z_M,
@@ -22,15 +20,12 @@ export interface QualityControl {
   viewDistance(): number;
 }
 
-/** Switches quality in place: resolution, fog, shadows and texture filtering. No scene reload. */
+/** Switches quality in place: resolution, fog and texture filtering. No scene reload. */
 export function createQualityControl(
   engine: Engine,
   scene: Scene,
-  lighting: Lighting,
   getWorld: () => LoadedWorld | null,
   initial: Quality,
-  /** Optional limit on shadow casters. */
-  shadowCasters?: (meshes: readonly AbstractMesh[]) => readonly AbstractMesh[],
   /** Optional notification fired after the quality has been fully applied. */
   onQualityChange?: (quality: Quality) => void,
 ): QualityControl {
@@ -50,16 +45,6 @@ export function createQualityControl(
     for (const t of scene.textures) t.anisotropicFilteringLevel = s.anisotropy;
     // the city grade (tone mapping, haze, sky) is a quality feature: classic look on `low`
     setCityGradeAllowed(scene, current !== 'low', world ? c => world.reconfigure(c) : undefined);
-    if (typeof lighting.setShadowQuality === 'function') lighting.setShadowQuality(current);
-    if (world) {
-      world.reconfigure(() =>
-        lighting.setShadows(
-          s.shadows,
-          world.staticMeshes,
-          shadowCasters?.(world.staticMeshes) ?? world.staticMeshes,
-        ),
-      );
-    }
     onQualityChange?.(current);
   };
   return {

@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { ensureCitySky, getCitySkyState } from '../render/city-sky';
 import { createSkyEnvironment, type SkyEnvironment } from '../render/pbr-env';
 import { getGroundPbrTextures, type GroundPbrTextures } from '../render/city-ground-pbr';
+import { refreshHeightfieldSurfaces } from '../render/heightfield-plugin';
 import type { Lighting } from '../render/lighting';
 import type { CityTime } from '../render/okh-art/city-time';
 import type { Quality } from '../render/quality-levels';
@@ -17,6 +18,8 @@ import { didTileWorkThisFrame } from '../render/tile-budget';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import { registerZpGroundPlugin, setZpGroundState } from '../render/zp-ground-plugin';
 import { createZpPostProcess, type ZpPostProcess } from '../render/zp-postprocess';
+import { createStreetLamps, LAMP_LEVEL, type StreetLamps } from '../render/lamps/street-lamps';
+import { createSunShadows, type SunShadows } from '../render/sun/sun-shadows';
 import { createZpTreeManager, type ZpTreeManager } from './zp-trees';
 
 export interface ZpFeatures {
@@ -51,7 +54,7 @@ export function zpFeatures(enabled: boolean, quality: Quality): ZpFeatures {
       ground: true,
       windowAtlas: true,
       trees: true,
-      shadows: false,
+      shadows: true,
     };
   }
   return {
@@ -102,6 +105,8 @@ export interface ZpLook {
     chunkId?: string,
   ): void | (() => void);
   setQuality(q: Quality): void;
+  /** Trees that stand in a rectangle, see `ZpTreeManager`. */
+  treesInBox: ZpTreeManager['treesInBox'];
   update(): void;
   state(): {
     supported: boolean;
@@ -125,6 +130,8 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
   let probe: StreetProbe | null = null;
   let groundTextures: GroundPbrTextures | null = null;
   let trees: ZpTreeManager | null = null;
+  let sunShadows: SunShadows | null = null;
+  let lamps: StreetLamps | null = null;
   let lastCamera: Camera | null = null;
   let lastNight = false;
   let probeSourceCount = -1;
@@ -211,10 +218,13 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       restoreEnvironment();
       resetProbeSources();
     }
-    // City tree shadows are dropped from CSM: thousands of thin-instance sectors make every
-    // moving shadow refresh cost far more than the 20% high-quality frame budget allows, while
-    // the city's heightfield already shades buildings and trees do not cast heightfield shadows.
-    trees?.setQuality(quality, false);
+    sunShadows ??= createSunShadows(scene, lighting.sun);
+    const shadowsChanged = sunShadows.setQuality(features.shadows ? quality : 'low');
+    lamps ??= createStreetLamps(scene);
+    const lampsChanged = lamps.setLevel(quality === 'low' ? 0 : LAMP_LEVEL[options.time ?? 'day']);
+    if (shadowsChanged || lampsChanged)
+      getWorld()?.reconfigure(() => refreshHeightfieldSurfaces(scene));
+    trees?.setQuality(quality);
   };
 
   const refreshProbeSources = (world: LoadedWorld, stationary: boolean): boolean => {
@@ -310,14 +320,8 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       }
     }
     trees?.updateCamera(pos.x, pos.z);
-    const camAny = camera as { rotation?: { y?: number } } | null;
-    const world = getWorld();
-    lighting.updateShadowCache(
-      pos,
-      camAny?.rotation?.y ?? 0,
-      false,
-      world ? world.outdoorRevision + world.meshRevision : 0,
-    );
+    sunShadows?.update(pos);
+    lamps?.update(pos);
   };
 
   const look: ZpLook = {
@@ -346,7 +350,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
         }
       }
       if (features.trees) {
-        trees = createZpTreeManager({ scene, lighting });
+        trees = createZpTreeManager({ scene });
         await trees.loadInitial(world, source);
       }
       applyFeatures();
@@ -354,7 +358,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
 
     async stageTrees(world, source) {
       if (!trees || disposed || !features.trees) return;
-      const next = createZpTreeManager({ scene, lighting });
+      const next = createZpTreeManager({ scene });
       try {
         await next.loadInitial(world, source, true);
       } catch (error) {
@@ -369,7 +373,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
           const old = trees;
           trees = next;
           try {
-            trees.setQuality(quality, false);
+            trees.setQuality(quality);
           } finally {
             old?.dispose();
           }
@@ -399,6 +403,8 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       }
     },
 
+    treesInBox: (minX, minZ, maxX, maxZ) => trees?.treesInBox(minX, minZ, maxX, maxZ) ?? [],
+
     setQuality(q: Quality): void {
       quality = q;
       if (!enabled || disposed || !supported) return;
@@ -425,6 +431,10 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       sceneDisposeObserver.remove();
       trees?.dispose();
       trees = null;
+      sunShadows?.dispose();
+      sunShadows = null;
+      lamps?.dispose();
+      lamps = null;
       postProcess?.dispose();
       postProcess = null;
       restoreEnvironment();

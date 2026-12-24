@@ -137,7 +137,7 @@ anchor('road_service yard_asphalt asphalt_plain', 0.16, [
   [POTHOLE, 2],
 ]);
 
-const OBSTACLES: ReadonlySet<MeshLayerId> = new Set([
+export const OBSTACLES: ReadonlySet<MeshLayerId> = new Set([
   'buildings',
   'roads',
   'water',
@@ -161,8 +161,11 @@ export interface Placement {
   rank: number;
 }
 
+/** Soil that is drawn over lawns and grows nothing, but hides the grass under it. */
+const BARE_SOIL = 'ground_sand';
+
 export function relevant(material: string, layer: MeshLayerId) {
-  return OBSTACLES.has(layer) || anchors.has(material);
+  return OBSTACLES.has(layer) || anchors.has(material) || material === BARE_SOIL;
 }
 
 function hash(x: number, z: number, salt: number) {

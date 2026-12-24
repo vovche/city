@@ -98,6 +98,7 @@ function harness(timeOrigin = 1100, clocks?: { page: number[]; worker: number[] 
     self: scope,
     isBinaryTile,
     readBinaryTile: () => [],
+    repairTileBuffer: (glb: ArrayBuffer) => glb,
     planTileBatches: () => {
       const attributes = new ArrayBuffer(40);
       return [

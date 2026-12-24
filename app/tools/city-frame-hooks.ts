@@ -82,8 +82,8 @@ export function cityTracePlugin(file = `${import.meta.dirname}/city-frame-trace.
       try { await ${call}; } finally { bench.wall(trace,'${name}',${name}At); }`,
       ]),
       [
-        'mesh => {\n            mesh.receiveShadows',
-        "bench.step(trace,'drawable',mesh => { mesh.receiveShadows",
+        'mesh => {\n            if (mesh.material) remember(mesh.material);\n            if (isBakedParkedMesh(mesh))',
+        "bench.step(trace,'drawable',mesh => { if (mesh.material) remember(mesh.material); if (isBakedParkedMesh(mesh))",
       ],
       ['drawable.push(mesh);\n          },', 'drawable.push(mesh); }, true),'],
       [

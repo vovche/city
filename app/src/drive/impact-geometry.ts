@@ -16,6 +16,10 @@ export interface ImpactPose extends ImpactPoint {
 }
 
 export interface MovingBody {
+  /** Which traffic car this is, when the traffic lists its cars. */
+  index?: number;
+  /** Nobody drives it any more. */
+  wrecked?: boolean;
   from: ImpactPose;
   to: ImpactPose;
   length: number;

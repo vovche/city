@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
@@ -78,6 +80,44 @@ function bodies(traffic: Traffic): MovingBody[] {
   traffic.forEachMovingCar(body => list.push(structuredClone(body)));
   return list;
 }
+
+test('every car near the camera is listed; the frustum alone decides which are drawn', async () => {
+  const traffic = await makeTraffic();
+  const scene = engines.at(-1)!.scenes[0]!;
+  scene.useRightHandedSystem = true;
+  const eye = new FreeCamera('eye', new Vector3(300, 2, 0), scene);
+  const drawn = (): number => {
+    scene.onBeforeActiveMeshesEvaluationObservable.notifyObservers(scene);
+    return scene.meshes.reduce(
+      (sum, mesh) =>
+        sum +
+        (/^(traffic|cars)\/.*(cars-|far-)/.test(mesh.name) && mesh.isEnabled()
+          ? (mesh as Mesh).thinInstanceCount
+          : 0),
+      0,
+    );
+  };
+  // Both looks are level; together they cover the street, each of them only a part of it.
+  const look = (x: number): number => {
+    eye.setTarget(new Vector3(x, 2, 0));
+    eye.computeWorldMatrix();
+    traffic.update(0, eye.position);
+    return traffic.count();
+  };
+  const count = look(600);
+  expect(count).toBeGreaterThan(10);
+  // Without planes nothing is culled: all cars got as far as the renderer.
+  expect(drawn()).toBe(count);
+  scene.updateTransformMatrix();
+  const east = drawn();
+  look(0);
+  scene.updateTransformMatrix();
+  const west = drawn();
+  expect(east).toBeGreaterThan(0);
+  expect(west).toBeGreaterThan(0);
+  expect(east).toBeLessThan(count);
+  expect(west).toBeLessThan(count);
+});
 
 describe('moving traffic bodies', () => {
   test('sweeps every moving car with model dimensions', async () => {

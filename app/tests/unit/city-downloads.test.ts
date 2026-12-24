@@ -9,7 +9,6 @@ import { loadDriveData } from '../../src/drive/drive-data';
 import { placeParkedCars } from '../../src/drive/parked-placement';
 import { createStreetLocator } from '../../src/drive/street-locator';
 import { loadCityHeightfield } from '../../src/render/city-heightfield';
-import type { Lighting } from '../../src/render/lighting';
 import { buildSidewalkNetwork } from '../../src/render/pedestrian-network';
 import type { PedestrianSurface } from '../../src/render/pedestrian-surface';
 import type { WorldSource } from '../../src/render/world';
@@ -68,8 +67,7 @@ const trees = {
 
 function manager() {
   const scene = new Scene(new NullEngine());
-  const lighting = { setShadows() {}, removeShadows() {} } as unknown as Lighting;
-  const zp = createZpTreeManager({ scene, lighting });
+  const zp = createZpTreeManager({ scene });
   return {
     zp,
     load: (cityRoot: string, staged = false) =>

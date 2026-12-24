@@ -3,7 +3,6 @@
 Run inside Blender:
   blender -b --python tools/people/build_bodies.py -- <mh_system_dir> <out_dir> [ids...]
 Writes bodies/body-XX.glb (one skinned mesh + 7 hair meshes, 23-joint rig),
-crowd/crowd-XXa.glb and crowd-XXb.glb (single-material vertex-colour LOD),
 plus manifest.json and people-variants.ts. No textures are embedded; the
 renderer applies the tintable WebP maps from public/people/tex.
 """
@@ -15,19 +14,14 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from variants import HAIR_ASSETS, VARIANTS, HAIR_COLORS  # noqa: E402
+from variants import HAIR_ASSETS, VARIANTS  # noqa: E402
 from rig_bones import KEEP_BONES  # noqa: E402
 
 KEEP_SET = set(KEEP_BONES)
 FINGER_PREFIXES = ("index_", "middle_", "pinky_", "ring_", "thumb_")
 
-TRI_BUDGET = {"body": 1500, "outfit": 1800, "shoes": 210, "hair": 140, "crowd": 300}
+TRI_BUDGET = {"body": 1500, "outfit": 1800, "shoes": 210, "hair": 140}
 # Protocol palettes (keep in sync with @bell/protocol APPEARANCE_* arrays; offline input only).
-SHIRTS = ["#2b6cb0", "#e53e3e", "#ed8936", "#ecc94b", "#38a169", "#319795",
-          "#805ad5", "#d53f8c", "#edf2f7", "#1a202c"]
-PANTS = ["#2d3748", "#2b6cb0", "#4a5568", "#744210", "#276749", "#9c4221", "#e2c9a2", "#111111"]
-SKINS = ["#f2c89b", "#ffe0bd", "#e8b08a", "#c68642", "#8d5524", "#5c3a21"]
-SHOES_COLOR = "#20242b"
 
 
 def dynamic_import(suffix, key):
@@ -35,12 +29,6 @@ def dynamic_import(suffix, key):
         if name.endswith(suffix):
             return getattr(importlib.import_module(name), key)
     raise RuntimeError(f"MPFB module {suffix} not loaded")
-
-
-def srgb_hex_to_linear(hex_color):
-    h = hex_color.lstrip("#")
-    rgb = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
-    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
 
 
 def tri_count(mesh):
@@ -210,7 +198,7 @@ def split_outfit(obj, outfit, body, mats):
             poly.material_index = 1 if use_pants else 0
 
 
-def export_glb(objs, rig, path, vertex_colors=False):
+def export_glb(objs, rig, path):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objs:
         obj.select_set(True)
@@ -221,82 +209,9 @@ def export_glb(objs, rig, path, vertex_colors=False):
         export_yup=True, export_apply=False, export_animations=False,
         export_skins=True, export_normals=True, export_texcoords=True,
         export_materials='EXPORT', export_tangents=False, export_extras=False,
-        export_vertex_color='ACTIVE' if vertex_colors else 'NONE',
-        export_all_vertex_colors=bool(vertex_colors),
+        export_vertex_color='NONE',
     )
     bpy.ops.export_scene.gltf(**kwargs)
-
-
-def crowd_color_for_slot(slot, variant, look):
-    palette = variant["npc"] if look == "a" else variant["alt"]
-    hair_name = variant["hairColor"] if look == "a" else variant["alt"]["hair"]
-    if slot == "skin":
-        return srgb_hex_to_linear(SKINS[palette["skin"]])
-    if slot.startswith("shirt:"):
-        return srgb_hex_to_linear(SHIRTS[palette["shirt"]])
-    if slot.startswith("pants:"):
-        return srgb_hex_to_linear(PANTS[palette["pants"]])
-    if slot == "shoes":
-        return srgb_hex_to_linear(SHOES_COLOR)
-    if slot == "eye":
-        return [0.82, 0.81, 0.78]
-    if slot == "brow":
-        return srgb_hex_to_linear(HAIR_COLORS[hair_name])
-    if slot == "hair:fedora":
-        return srgb_hex_to_linear(SHIRTS[palette["shirt"]])
-    if slot.startswith("hair:"):
-        return srgb_hex_to_linear(HAIR_COLORS[hair_name])
-    return [0.8, 0.8, 0.8]
-
-
-def bake_crowd(body, hair_src, rig, variant, look, crowd_mat, out_path):
-    crowd = body.copy()
-    crowd.data = body.data.copy()
-    bpy.context.scene.collection.objects.link(crowd)
-    hair_copy = hair_src.copy()
-    hair_copy.data = hair_src.data.copy()
-    bpy.context.scene.collection.objects.link(hair_copy)
-    add_armature(crowd, rig)
-    add_armature(hair_copy, rig)
-    bpy.ops.object.select_all(action='DESELECT')
-    crowd.select_set(True)
-    hair_copy.select_set(True)
-    bpy.context.view_layer.objects.active = crowd
-    bpy.ops.object.join()
-    # Per-vertex baked palette colour from the material slot of each face.
-    slots = [s.material.name if s.material else "" for s in crowd.material_slots]
-    colors = [crowd_color_for_slot(name, variant, look) for name in slots]
-    attr = crowd.data.color_attributes.new(name="Col", type='FLOAT_COLOR', domain='POINT')
-    for poly in crowd.data.polygons:
-        c = colors[poly.material_index] if poly.material_index < len(colors) else [0.8, 0.8, 0.8]
-        for vi in poly.vertices:
-            attr.data[vi].color = (c[0], c[1], c[2], 1.0)
-    decimate(crowd, TRI_BUDGET["crowd"])
-    crowd.data.materials.clear()
-    crowd.data.materials.append(crowd_mat)
-    for poly in crowd.data.polygons:
-        poly.material_index = 0
-    crowd.data.color_attributes.active_color = crowd.data.color_attributes.get("Col")
-    crowd.name = f"crowd-{look}"
-    export_glb([crowd], rig, out_path, vertex_colors=True)
-    tris = tri_count(crowd.data)
-    bpy.data.objects.remove(crowd, do_unlink=True)
-    return tris
-
-
-def make_crowd_material():
-    mat = bpy.data.materials.new("crowd")
-    mat.use_nodes = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.9
-    vcol = nt.nodes.new("ShaderNodeVertexColor")
-    vcol.layer_name = "Col"
-    nt.links.new(vcol.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
 
 
 def build_variant(idx, variant, assets_dir, out_dir):
@@ -377,21 +292,11 @@ def build_variant(idx, variant, assets_dir, out_dir):
     body_max = max(v.co.z for v in body.data.vertices)
     rel_dir = Path(out_dir)
     (rel_dir / "bodies").mkdir(parents=True, exist_ok=True)
-    (rel_dir / "crowd").mkdir(parents=True, exist_ok=True)
     export_glb([body] + hair_list, rig, rel_dir / "bodies" / f"body-{idx:02d}.glb")
-    crowd_mat = make_crowd_material()
     style_names = [n for n, _ in hair_dirs if n is not None]
-    # Select the configured default hair style (or first if none configured).
-    wanted = HAIR_ASSETS[variant["hairStyle"]][0]
-    hair_src = hair_objs.get(wanted, hair_list[0])
-    crowd_tris = {}
-    for look in ("a", "b"):
-        crowd_tris[look] = bake_crowd(
-            body, hair_src, rig, variant, look, crowd_mat,
-            rel_dir / "crowd" / f"crowd-{idx:02d}{look}.glb")
     print(f"VARIANT {idx:02d} {variant['category']} body={tri_count(body.data)} "
           f"hair={tri_count(hair_list[0].data)} visible={near_visible} "
-          f"crowd={crowd_tris} height={body_max - body_min:.3f}", flush=True)
+          f"height={body_max - body_min:.3f}", flush=True)
     return {
         "id": idx, "category": variant["category"], "gender": variant["gender"],
         "heightM": round(body_max - body_min, 3), "nearTris": near_tris,

@@ -7,14 +7,6 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { DEFAULT_TUNING, capTuningToViewDistance, parseRadius } from '../../src/app/stream-policy';
 import { applyClassicLook } from '../../src/render/classic-look';
-import type { Lighting } from '../../src/render/lighting';
-
-/** NullEngine has no cascaded shadow maps; quality only calls `setShadows` (and
- * `setShadowProfile`, present on the lighting in newer branches) on the lighting. */
-const stubLighting = {
-  setShadows: () => undefined,
-  setShadowProfile: () => undefined,
-} as unknown as Lighting;
 import {
   CITY_LINEAR_FOG_START_FRACTION,
   CITY_MAX_Z_M,
@@ -42,13 +34,7 @@ function build(exporter: string) {
   const mesh = new Mesh('m', scene);
   mesh.material = new PBRMaterial('p', scene);
   applyClassicLook(scene, world);
-  const control = createQualityControl(
-    scene.getEngine() as never,
-    scene,
-    stubLighting,
-    () => world,
-    'high',
-  );
+  const control = createQualityControl(scene.getEngine() as never, scene, () => world, 'high');
   const g = globalThis as { window?: unknown };
   g.window = { devicePixelRatio: 1 };
   return {

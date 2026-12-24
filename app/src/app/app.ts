@@ -7,6 +7,7 @@ import { captureErrors, collectStats } from '../debug/bell-debug';
 import { installClassicFog } from '../render/classic-fog';
 import { createEngine, markWebGpuBoot, resolveBackendWish } from '../render/gpu-backend';
 import { createLighting } from '../render/lighting';
+import { isCityGraded } from '../render/classic-look';
 import { applyCityTime } from '../render/okh-art/city-time';
 import { createHeadlights } from '../render/okh-art/headlights';
 import { cityArt } from '../render/okh-art/textures';
@@ -14,6 +15,7 @@ import { createQualityControl } from '../render/quality';
 import { resolveDefaultQuality } from '../render/quality-levels';
 import { createRenderContext, wantsAntialias } from '../render/scene';
 import { installShaderGuard } from '../render/shader-guard';
+import { TRAFFIC_LIMIT } from '../traffic/traffic';
 import { createDiagnostics } from '../ui/diagnostics';
 import { createLocate } from '../ui/diag-locate';
 import { loadDiagSettings, saveDiagSettings } from '../ui/diag-settings';
@@ -26,7 +28,7 @@ import { createFrame, type Frame } from './frame';
 import { createLayerControls } from './layer-controls';
 import { loadCity } from './load-city';
 import { parseParams } from './params';
-import { cityShadowCasters, Session } from './session';
+import { Session } from './session';
 import { createZpLook } from './zp-look';
 
 /** Rendering this long under WebGPU marks the backend as working (gpu-backend.ts guard). */
@@ -152,14 +154,16 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   s.quality = createQualityControl(
     engine,
     scene,
-    s.lighting,
     () => s.world,
     initialQuality,
-    cityShadowCasters,
     quality => {
       cityArt(scene)?.setQuality(quality);
+      s.traffic?.setCarLimit(TRAFFIC_LIMIT[quality]);
       // The quality switch re-applies the day grade's sky: paint the chosen hour again.
-      if (s.worldSource) applyCityTime(scene, s.lighting, params.time);
+      if (s.worldSource) {
+        s.lighting.setDay(isCityGraded(scene));
+        applyCityTime(scene, s.lighting, params.time);
+      }
       s.zp.setQuality(quality);
     },
   );

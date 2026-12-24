@@ -1,14 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { Scene } from '@babylonjs/core/scene';
 import type { CityCollision } from '../../src/drive/city-collision';
 import { hitsPerson, type MovingBody } from '../../src/drive/impact-geometry';
+import { rotate } from '../../src/render/avatars/crowd-math';
 import { fallAmount, IMMUNE_S, KNOCKDOWN_S } from '../../src/render/pedestrian-impact';
 import type { PedestrianSurface } from '../../src/render/pedestrian-network';
 import { createPedestrianSim, type SimPed } from '../../src/render/pedestrian-sim';
-import { placePedestrian } from '../../src/render/pedestrian-visual';
+import { placePedestrian } from '../../src/render/pedestrian-place';
 
 const STEP_S = 1 / 30;
 const collision = { walkHeight: () => 0, isClear: () => true } as unknown as CityCollision;
@@ -178,34 +175,37 @@ describe('stopped player car', () => {
 });
 
 describe('fallen pedestrian placement', () => {
-  const scene = new Scene(new NullEngine());
-  const root = new TransformNode('ped', scene);
+  const placed = { root: [0, 0, 0, 1], x: 0, y: 0, z: 0 };
   const feet = { x: 3, y: 2, z: -4 };
   const height = 1.7;
-  const worldOf = (localY: number): Vector3 => {
-    root.computeWorldMatrix(true);
-    return Vector3.TransformCoordinates(new Vector3(0, localY, 0), root.getWorldMatrix());
+  /** World place of a point of the body: (x, y, z) in its own space, soles at 0. */
+  const worldOf = (x: number, y: number, z: number): number[] => {
+    const out = [0, 0, 0];
+    rotate(placed.root, 0, x, y, z, out, 0);
+    return [out[0]! + placed.x, out[1]! + placed.y, out[2]! + placed.z];
   };
 
   test('lies along the impact direction, resting on the ground, pivoting at the feet', () => {
     for (const yaw of [0, 1.2, -2.5]) {
-      placePedestrian(root, feet, yaw, height, { elapsedS: 1, dirX: 0.6, dirZ: -0.8 });
-      const foot = worldOf(-height / 2);
-      const head = worldOf(height / 2);
-      expect(head.x - foot.x).toBeCloseTo(0.6 * height, 2);
-      expect(head.z - foot.z).toBeCloseTo(-0.8 * height, 2);
-      expect(head.y).toBeCloseTo(foot.y, 2);
-      expect(Math.hypot(foot.x - feet.x, foot.z - feet.z)).toBeLessThan(0.01);
-      expect(foot.y - feet.y).toBeGreaterThan(0.08);
-      expect(foot.y - feet.y).toBeLessThan(0.25);
+      placePedestrian(placed, feet, yaw, { elapsedS: 1, dirX: 0.6, dirZ: -0.8 });
+      const [footX, footY, footZ] = worldOf(0, 0, 0) as [number, number, number];
+      const [headX, headY, headZ] = worldOf(0, height, 0) as [number, number, number];
+      expect(headX - footX).toBeCloseTo(0.6 * height, 2);
+      expect(headZ - footZ).toBeCloseTo(-0.8 * height, 2);
+      expect(headY).toBeCloseTo(footY, 2);
+      expect(Math.hypot(footX - feet.x, footZ - feet.z)).toBeLessThan(0.01);
+      expect(footY - feet.y).toBeGreaterThan(0.08);
+      expect(footY - feet.y).toBeLessThan(0.25);
     }
   });
 
-  test('stands upright again once the knockdown ends', () => {
-    placePedestrian(root, feet, 0.5, height, { elapsedS: 1, dirX: 1, dirZ: 0 });
-    placePedestrian(root, feet, 0.5, height, null);
-    expect(root.rotationQuaternion).toBeNull();
-    expect(worldOf(-height / 2).y).toBeCloseTo(feet.y, 5);
-    expect(worldOf(height / 2).y).toBeCloseTo(feet.y + height, 5);
+  test('stands upright again once the knockdown ends, looking along its yaw', () => {
+    placePedestrian(placed, feet, 0.5, { elapsedS: 1, dirX: 1, dirZ: 0 });
+    placePedestrian(placed, feet, 0.5, null);
+    expect(worldOf(0, 0, 0)).toEqual([feet.x, feet.y, feet.z]);
+    expect(worldOf(0, height, 0)[1]).toBeCloseTo(feet.y + height, 5);
+    const [noseX, , noseZ] = worldOf(0, 0, 1) as [number, number, number];
+    expect(noseX - feet.x).toBeCloseTo(-Math.sin(0.5), 5);
+    expect(noseZ - feet.z).toBeCloseTo(-Math.cos(0.5), 5);
   });
 });

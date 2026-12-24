@@ -84,6 +84,16 @@ export function getHeightfieldState(scene: Scene): HeightfieldState | undefined 
   return stateByScene.get(scene);
 }
 
+/** Terrain height of the scene's map at world (x, z), m; null outside the map or without one. */
+export function heightfieldGroundAt(scene: Scene, x: number, z: number): number | null {
+  const state = stateByScene.get(scene);
+  if (!state) return null;
+  const { meta, rgba } = state;
+  if (x < meta.x0 || z < meta.z0 || x > meta.x0 + meta.width || z > meta.z0 + meta.depth)
+    return null;
+  return meta.groundMin + (sampleChannel(meta, rgba, x, z, 1) / 255) * meta.groundRange;
+}
+
 function finitePositive(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }

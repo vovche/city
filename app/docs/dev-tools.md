@@ -8,6 +8,7 @@ Use one only when its answer helps with the current question.
 | Missing nodes, wrong transforms, materials, lights in the live scene? | Babylon Inspector: `?inspector=1`, or `?inspector=cli` + `bun run inspector`     |
 | Shaders, GPU state, draw calls of one frame?                          | Spector: `bun run spector:capture -- --url 'http://localhost:41060/drive'`       |
 | What makes a tile heavy?                                              | `bun run glb:breakdown <file.glb>`                                               |
+| New or changed car model?                                             | `bun tools/cars/build.ts <folder with the original GLBs> [id…]` (needs ffmpeg)   |
 | Frame time on routes through the city?                                | `bun run bench:city`, see [city-bench.md](city-bench.md)                         |
 
 The Inspector and Spector load only in dev or on request; the production bundle has neither.

@@ -125,8 +125,6 @@ test('city swaps validate layers separately and restore exact owners without geo
       surfaceIndex: ground,
       warmupBudgetMs: () => 4,
       quality: () => 'medium',
-      lighting: { removeShadows() {}, setShadows() {} },
-      shadowCasters: m => m,
       treesActive: () => false,
       drive: () => ({ waterField: activeWater, parkedMask: null, parkedCars: null }),
       onChunkMeshes() {

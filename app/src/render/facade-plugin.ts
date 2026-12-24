@@ -58,6 +58,9 @@ export function facadeKind(material: Material): number {
   return 0;
 }
 
+/** One-storey houses: no rows of sills for the rain to run from. */
+const COTTAGE = /^house[-_]/;
+
 export class FacadePlugin extends MaterialPluginBase implements PerMeshPlugin {
   constructor(material: Material) {
     super(material, FACADE_PLUGIN_NAME, 215, { [FACADE_DEFINE]: false });
@@ -83,7 +86,7 @@ export class FacadePlugin extends MaterialPluginBase implements PerMeshPlugin {
 
   /**
    * Frozen materials are shared by many meshes: the ground height, wall family and night flag
-   * must be bound on every draw. x = base Y, y = wall family (0/1/2), z = night, w = unused.
+   * must be bound on every draw. x = base Y, y = wall family (0/1/2), z = night, w = 1 on a cottage.
    */
   override hardBindForSubMesh(
     ubo: UniformBuffer,
@@ -106,7 +109,7 @@ export class FacadePlugin extends MaterialPluginBase implements PerMeshPlugin {
       base,
       facadeKind(this._material),
       isWindowNight(scene) ? 1 : 0,
-      0,
+      COTTAGE.test(this._material.name ?? '') ? 1 : 0,
     );
   }
 
@@ -158,20 +161,21 @@ float bellFaNoise(vec2 p) {
       float bevel = max(1.0 - smoothstep(0.03, 0.10 + aa, du), 1.0 - smoothstep(0.03, 0.10 + aa, dv));
       tone *= 1.0 - 0.36 * seam + 0.07 * (bevel - seam);
     }
-    // brick blocks: per-storey tone drift so courses don't read as one flat slab
-    if (fkind > 0.5 && fkind < 1.5) {
-      float fl = floor((fy - bellFacade.x - 1.4) / 3.0);
-      tone *= 0.93 + 0.14 * bellFaHash(vec2(fl, floor(fs / 7.0) + 9.3));
-    }
+    // brick blocks: soft drift along the courses so they don't read as one flat slab
+    if (fkind > 0.5 && fkind < 1.5) tone *= 0.95 + 0.10 * bellFaNoise(vec2(fs / 5.0, fy / 1.7 + 9.3));
     // rain streaks: narrow columns, strongest under each floor's sill line, plus long washes
     float colId = floor(fs * 1.6 + 31.0);
     float colR = bellFaHash(vec2(colId, 3.7));
     float colR2 = fract(colR * 7.13 + 0.37);
     float phase = fract((fy - bellFacade.x) / 3.0);
     float underSill = smoothstep(0.12, 0.28, phase) * (1.0 - smoothstep(0.43, 0.47, phase));
-    float wash = smoothstep(0.60, 0.95, colR) * underSill * (0.45 + 0.55 * colR2);
-    float washLong = smoothstep(0.68, 0.97, bellFaHash(vec2(floor(fs * 0.7 + 3.0), 1.3)))
-                   * (0.35 + 0.65 * smoothstep(0.0, 10.0, fh));
+    float wash = smoothstep(0.60, 0.95, colR) * underSill * (0.45 + 0.55 * colR2)
+               * (1.0 - bellFacade.w);
+    // long washes have soft sides: hard columns turned white gables into deck chairs
+    float washAt = fs * 0.9 + 3.0;
+    float washCol = mix(bellFaHash(vec2(floor(washAt), 1.3)), bellFaHash(vec2(floor(washAt) + 1.0, 1.3)),
+                        smoothstep(0.0, 1.0, fract(washAt)));
+    float washLong = smoothstep(0.62, 0.97, washCol) * (0.10 + 0.90 * smoothstep(4.0, 12.0, fh));
     float gr = clamp((wash + washLong * 0.5) * wallK * mix(0.55, 1.0, step(0.5, fkind)), 0.0, 0.8);
     // plinth band on brick/panel blocks: darker first metre above the ground line
     float plinth = (1.0 - smoothstep(0.75, 1.15, fh)) * wallK * step(0.5, fkind);

@@ -8,10 +8,13 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import { bindCityAtlas } from './atlas-plugin';
-import { citySurface, type Surface } from './surfaces';
+import { citySurface, type Surface, TONE_LIGHT } from './surfaces';
 import { cityArt } from './textures';
 
 const AXIS = 'bellSleeperAxis';
+const ROAD_BLUR_MIPS = 3.5;
+/** The grade of medium and high lifts greys: asphalt is painted darker there, or it looks like concrete. */
+const GRADED_ASPHALT = 0.82;
 const bindings = new WeakMap<StandardMaterial, string>();
 
 export function surfaceName(material: StandardMaterial) {
@@ -97,13 +100,25 @@ class SurfacePlugin extends MaterialPluginBase {
   }
   override getUniforms() {
     return {
-      ubo: [{ name: 'bellSurfaceInfo', size: 4, type: 'vec4' }],
-      fragment: 'uniform vec4 bellSurfaceInfo;',
+      ubo: [
+        { name: 'bellSurfaceInfo', size: 4, type: 'vec4' },
+        { name: 'bellSurfaceTone', size: 4, type: 'vec4' },
+      ],
+      fragment: 'uniform vec4 bellSurfaceInfo;\nuniform vec4 bellSurfaceTone;',
     };
   }
-  override hardBindForSubMesh(ubo: UniformBuffer) {
-    const { projection, albedo, detile, flatBase } = this.role;
+  override hardBindForSubMesh(ubo: UniformBuffer, scene: Scene) {
+    const { projection, albedo, detile, flatBase, tone } = this.role;
     const mode = projection === 'ground' ? 0 : projection === 'slate' ? 2 : 1;
+    const graded = scene.imageProcessingConfiguration.toneMappingEnabled;
+    const lift = flatBase && graded ? GRADED_ASPHALT : 1;
+    ubo.updateFloat4(
+      'bellSurfaceTone',
+      (tone?.[0] ?? 0) * lift,
+      (tone?.[1] ?? 0) * lift,
+      (tone?.[2] ?? 0) * lift,
+      tone ? 1 : 0,
+    );
     ubo.setTexture('bellCityTile', this.texture ?? null);
     ubo.updateFloat4(
       'bellSurfaceInfo',
@@ -137,6 +152,11 @@ varying vec2 vBellSleeperAxis;
 #endif`,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
 #ifdef BELL_CITY_SURFACE
+if (bellSurfaceTone.a > 0.0) {
+  // Holds while the texture is still loading: lawns must not flash beige.
+  baseColor.rgb = bellSurfaceTone.rgb;
+  diffuseColor = vec3(${TONE_LIGHT.toFixed(2)});
+}
 if (bellSurfaceInfo.x > 0.0) {
   vec2 coords = vPositionW.xz;
 #ifdef BELL_SLEEPER
@@ -156,15 +176,17 @@ if (bellSurfaceInfo.x > 0.0) {
 #endif
   vec2 tileUV = coords / bellSurfaceInfo.x;
   vec3 tile = texture2D(bellCityTile,tileUV).rgb;
+  vec2 otherUV = tileUV.yx+vec2(0.37,0.61);
+  float blend = 0.0;
   if (mod(bellSurfaceInfo.w, 2.0) > 0.5) {
     // Two crossed triangle waves (about 8 and 11 m): soft patches without trig.
     vec2 wave = abs(fract(vec2(dot(coords,vec2(0.113,0.071)), dot(coords,vec2(-0.047,0.083))))*2.0-1.0);
-    float blend = smoothstep(0.1, 0.9, 0.5*(wave.x+wave.y));
-    tile = mix(tile,texture2D(bellCityTile,tileUV.yx+vec2(0.37,0.61)).rgb,blend);
+    blend = smoothstep(0.1, 0.9, 0.5*(wave.x+wave.y));
+    tile = mix(tile,texture2D(bellCityTile,otherUV).rgb,blend);
   }
 #ifdef DIFFUSE
   // The old 4 m road tile shows as stripes under local tone: keep only its mean.
-  if (bellSurfaceInfo.w > 1.5) {
+  if (bellSurfaceInfo.w > 1.5 && bellSurfaceTone.a <= 0.0) {
     baseColor.rgb = texture2D(diffuseSampler,vDiffuseUV,12.0).rgb * vDiffuseInfos.y;
 #if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
     baseColor.rgb *= vColor.rgb;
@@ -173,7 +195,13 @@ if (bellSurfaceInfo.x > 0.0) {
 #endif
   vec3 detail = vec3(1.0);
   if (bellSurfaceInfo.y < 0.5) {
-    vec3 average = texture2D(bellCityTile,tileUV,12.0).rgb;
+    vec3 average;
+    if (bellSurfaceInfo.w > 1.5) {
+      // Road tiles have half-metre stains that read as camouflage from a car. Dividing by the
+      // neighbourhood (${ROAD_BLUR_MIPS} mips up) leaves the aggregate.
+      average = mix(texture2D(bellCityTile,tileUV,${ROAD_BLUR_MIPS.toFixed(1)}).rgb,
+        texture2D(bellCityTile,otherUV,${ROAD_BLUR_MIPS.toFixed(1)}).rgb,blend);
+    } else average = texture2D(bellCityTile,tileUV,12.0).rgb;
     detail = clamp(tile / max(average, vec3(0.06)),vec3(0.55),vec3(1.55));
   }
   if (bellSurfaceInfo.y > 0.0) {

@@ -19,6 +19,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { CITY_FULL_SUN } from './city-sky';
 import { cityArt } from './okh-art/textures';
 import type { Quality } from './quality-levels';
 import { TreeFogPlugin, type TreeRangeState } from './tree-fog-plugin';
@@ -924,8 +925,10 @@ const TREE_WIND_GLSL = /* glsl */ `
 {
   float bellTreeH = max(positionUpdated.y, 0.0);
   float bellTreePhase = finalWorld[3].x * 0.07 + finalWorld[3].z * 0.05;
-  float bellTreeSway = sin(bellTreeTime.x * 1.35 + bellTreePhase) * 0.011
-                     + sin(bellTreeTime.x * 2.85 + bellTreePhase * 1.6 + positionUpdated.y * 0.35) * 0.004;
+  // Gusts cross the town slowly; between them the crowns barely move.
+  float bellTreeGust = 0.75 + 0.55 * sin(bellTreeTime.x * 0.31 - bellTreePhase * 0.35);
+  float bellTreeSway = bellTreeGust * (sin(bellTreeTime.x * 1.35 + bellTreePhase) * 0.011
+                     + sin(bellTreeTime.x * 2.85 + bellTreePhase * 1.6 + positionUpdated.y * 0.35) * 0.004);
   worldPos.x += bellTreeSway * bellTreeH;
   worldPos.z += bellTreeSway * 0.45 * bellTreeH;
   vPositionW = vec3(worldPos);
@@ -998,8 +1001,11 @@ const TREE_NORMAL_GLSL = /* glsl */ `
 const TREE_SSS_GLSL = /* glsl */ `
 #ifdef ${TREE_FOLIAGE_DEFINE}
 {
-  finalColor.rgb += vec3(0.92, 1.0, 0.52)
-    * (0.10 + 0.26 * pow(max(dot(normalize(vPositionW - vEyePosition.xyz), bellTreeSun.xyz), 0.0), 4.0))
+  // The sky reaches the top of a crown and hardly its inside: lighter, warmer tops over cool feet.
+  float bellCrownTop = abs(vNormalW.y) > 0.9 ? 1.0 : smoothstep(0.12, 0.80, vAlbedoUV.y);
+  finalColor.rgb *= mix(vec3(0.62, 0.70, 0.74), vec3(1.26, 1.20, 1.00), bellCrownTop);
+  finalColor.rgb += vec3(0.92, 1.0, 0.42) * (0.55 + 0.45 * bellCrownTop)
+    * (0.12 + 0.40 * pow(max(dot(normalize(vPositionW - vEyePosition.xyz), bellTreeSun.xyz), 0.0), 4.0))
     * bellTreeSun.w * surfaceAlbedo;
 }
 #endif
@@ -1383,7 +1389,7 @@ export function createCityTreeSystem(
     const d = sun.direction;
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     state.sunDir = [-d.x / len, -d.y / len, -d.z / len];
-    state.sunIntensity = clamp(sun.intensity / 1.6, 0, 1);
+    state.sunIntensity = clamp(sun.intensity / CITY_FULL_SUN, 0, 1);
   };
   syncState();
   const observer = scene.onBeforeRenderObservable.add(syncState);

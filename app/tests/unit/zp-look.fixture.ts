@@ -63,6 +63,8 @@ export function boxMesh(
 }
 
 export function build(meshes: Mesh[] = [], engine = new NullEngine()) {
+  // As on every GPU that can render into half-float textures.
+  engine.getCaps().colorBufferHalfFloat = true;
   const scene = new Scene(engine);
   const camera = new FreeCamera('cam', new Vector3(0, 3, 0), scene);
   scene.activeCamera = camera;

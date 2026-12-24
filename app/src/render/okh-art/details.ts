@@ -1,10 +1,11 @@
-/** Camera-local weeds and road wear over the streamed city. See detail-field.ts for placement. */
+/** Camera-local weeds, road wear and (meadow.ts) dense grass over the streamed city. See detail-field.ts for placement. */
 import type { Scene } from '@babylonjs/core/scene';
 import type { Quality } from '../quality-levels';
 import type { LoadedWorld } from '../world';
 import { createDetailBatches, type Patch } from './detail-batches';
 import { PATCH_M, patchKey, samplePatch, type TileIndex } from './detail-field';
 import { indexTile, overlaps, scanTiles, tilesRemoved, type Tile } from './detail-tiles';
+import { createMeadow } from './meadow';
 import type { CityArt } from './textures';
 
 const PROFILE: Record<Quality, { radius: number; keep: number }> = {
@@ -29,6 +30,7 @@ export function createCityDetails(
   const tiles = new Map<string, Tile>();
   const patches = new Map<number, Patch>();
   const batches = createDetailBatches(scene, art);
+  const meadow = createMeadow(scene);
   let job: { tile: Tile; index: TileIndex; steps: Generator<void> } | undefined;
   let world: LoadedWorld | null = null;
   let revision = '';
@@ -40,7 +42,10 @@ export function createCityDetails(
   /** Removed geometry takes its details with it immediately. */
   function forget(tile: Tile) {
     if (job?.tile === tile) job = undefined;
-    for (const key of tile.keys) if (patches.delete(key)) dirty = true;
+    for (const key of tile.keys) {
+      if (patches.delete(key)) dirty = true;
+      meadow.replant(key);
+    }
   }
 
   function clear() {
@@ -48,6 +53,7 @@ export function createCityDetails(
     tiles.clear();
     patches.clear();
     batches.clear();
+    meadow.clear();
     revision = '';
     committed = undefined;
   }
@@ -95,6 +101,7 @@ export function createCityDetails(
         for (const key of job.index.buckets.keys()) {
           job.tile.keys.add(key);
           patches.delete(key);
+          meadow.replant(key);
         }
         job = undefined;
         dirty = true;
@@ -139,6 +146,9 @@ export function createCityDetails(
       committed = { x, z };
       dirty = false;
     }
+
+    // 3. The dense grass takes what is left of the budget, once the ground is known.
+    if (!job) meadow.update(indexed, camera.globalPosition, quality, deadline);
   }
 
   const observer = scene.onBeforeRenderObservable.add(update);
@@ -147,6 +157,7 @@ export function createCityDetails(
     scene.onBeforeRenderObservable.remove(observer);
     scene.onDisposeObservable.remove(onDispose);
     clear();
+    meadow.dispose();
     world = null;
   }
   return { dispose };

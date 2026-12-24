@@ -7,7 +7,11 @@ import { Scene } from '@babylonjs/core/scene';
 import type { CarModelSpec } from '../../src/traffic/car-catalog';
 import type { CarLibrary } from '../../src/traffic/car-library';
 import { createParkedCars } from '../../src/drive/parked-cars';
-import { placeParkedCars, writeParkedMatrix } from '../../src/drive/parked-placement';
+import {
+  PARKED_FAR_RADIUS_M,
+  placeParkedCars,
+  writeParkedMatrix,
+} from '../../src/drive/parked-placement';
 import { hideBakedParkedCars, isBakedParkedMesh } from '../../src/drive/parked-mask';
 
 const SHA = 'd'.repeat(64);
@@ -75,6 +79,11 @@ function stubLibrary(scene: Scene): CarLibrary {
   };
 }
 
+/** What the renderer does at the start of every frame. */
+function showCars(scene: Scene): void {
+  scene.onBeforeActiveMeshesEvaluationObservable.notifyObservers(scene);
+}
+
 describe('parked placement from drive.json rows', () => {
   test('maps footprint, yaw, ground height and model scale', () => {
     const heightAt = () => 12.5;
@@ -140,6 +149,7 @@ describe('parked car layer', () => {
     const layer = createParkedCars(scene, { cars }, library, { baseHeight: () => 0 });
     expect(layer.count()).toBe(2);
     layer.update({ x: 0, z: 0 });
+    showCars(scene);
     expect(layer.visibleCount()).toBe(1);
     const meshes = scene.meshes.filter(m => m.name.startsWith('parked/'));
     expect(meshes.length).toBeGreaterThan(0);
@@ -155,29 +165,37 @@ describe('parked car layer', () => {
     layer.dispose();
   });
 
-  test('rows between 60 m and 250 m use the shared far proxy, beyond 250 m are hidden', () => {
+  test('far rows share one silhouette mesh, rows beyond the radius are not drawn', () => {
     const scene = sceneFor();
-    const library = stubLibrary(scene);
     const cars = [
       [0, 0, 0, 1, 4.52, 1.78],
       [150, 0, 0, 1, 4.52, 1.78],
-      [300, 0, 0, 1, 4.52, 1.78],
+      [PARKED_FAR_RADIUS_M + 50, 0, 0, 1, 4.52, 1.78],
     ];
-    const layer = createParkedCars(scene, { cars }, library, { baseHeight: () => 0 });
+    const layer = createParkedCars(scene, { cars }, stubLibrary(scene), { baseHeight: () => 0 });
     layer.update({ x: 0, z: 0 });
-    // Near full model + one far proxy; the 300 m car stays culled.
+    showCars(scene);
     expect(layer.visibleCount()).toBe(2);
-    const near = scene.meshes.filter(
-      m => m.name.startsWith('parked/') && !m.name.startsWith('parked/far/'),
-    );
-    const far = scene.meshes.filter(m => m.name.startsWith('parked/far/'));
-    expect(far.length).toBe(3); // one shared proxy mesh per body kind
-    expect(far.filter(m => m.isEnabled()).length).toBe(1);
-    expect(near.filter(m => m.isEnabled()).length).toBeGreaterThan(0);
+    const drawn = scene.meshes.filter(m => /^(parked|cars)\//.test(m.name) && m.isEnabled());
+    const far = drawn.filter(m => m.name.startsWith('cars/far-')) as Mesh[];
+    expect(far.map(m => m.thinInstanceCount)).toEqual([1]);
     expect(far[0]!.getTotalIndices()).toBeLessThan(700);
-    layer.markTaken(1);
+    expect(drawn.some(m => m.name.startsWith('parked/'))).toBe(true);
+    layer.dispose();
+    expect(scene.meshes.filter(m => /^(parked|cars)\//.test(m.name))).toHaveLength(0);
+  });
+
+  test('a shoved car is drawn at its new place with its damage', () => {
+    const scene = sceneFor();
+    const cars = [[5, 0, 0, 1, 4.52, 1.78]];
+    const layer = createParkedCars(scene, { cars }, stubLibrary(scene), { baseHeight: () => 2 });
     layer.update({ x: 0, z: 0 });
-    expect(layer.visibleCount()).toBe(1);
+    layer.shove(0, { x: 8, z: -3, yaw: 1 }, 0.5);
+    layer.update({ x: 0, z: 0 });
+    showCars(scene);
+    const mesh = scene.meshes.find(m => m.name.startsWith('parked/') && m.isEnabled()) as Mesh;
+    const matrix = mesh.thinInstanceGetWorldMatrices()[0]!.m;
+    expect([matrix[12], matrix[14]]).toEqual([8, -3]);
     layer.dispose();
   });
 
