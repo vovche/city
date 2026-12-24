@@ -16,13 +16,23 @@ const PARTS: Record<string, string> = {
 
 type Lock = Record<string, { release: string; archive: string; sha256: string; content: string }>;
 
+/** Windows writes `\` where the rest of the world writes `/`, and the pinned hashes hold `/`. */
+const portable = (path: string): string => path.replaceAll('\\', '/');
+
 /** One hash over every path and file body: independent of timestamps and tar metadata. */
 function contentHash(dir: string): string | null {
   if (!existsSync(dir)) return null;
   const list = files(dir)
-    .map(f => `${relative(dir, f)}\0${sha(readFileSync(f))}`)
+    .map(f => `${portable(relative(dir, f))}\0${sha(readFileSync(f))}`)
     .sort();
   return sha(list.join('\n'));
+}
+
+/** Every version that was ever pinned. A local map that equals one of them is old, not somebody's work. */
+function everPinned(): Set<string> {
+  if (!Bun.which('git')) return new Set();
+  const log = Bun.spawnSync(['git', 'log', '-p', '--format=', '--', 'map.lock.json'], { cwd: ROOT });
+  return new Set([...log.stdout.toString().matchAll(/"content": "(\w+)"/g)].map(match => match[1]!));
 }
 
 const readLock = (): Lock => (existsSync(LOCK) ? JSON.parse(readFileSync(LOCK, 'utf8')) : {});
@@ -36,8 +46,8 @@ async function pull(): Promise<void> {
     const current = contentHash(dir);
     if (current === entry.content) continue;
     // Never overwrite a map somebody rebuilt locally and has not published yet. `--keep-local`
-    // (used by `bun run dev`) skips the changed part but still downloads missing ones.
-    if (current !== null && !process.argv.includes('--force')) {
+    // (used by `bun run dev`) skips the changed part but still downloads missing and outdated ones.
+    if (current !== null && !process.argv.includes('--force') && !everPinned().has(current)) {
       if (process.argv.includes('--keep-local')) {
         console.log(`map: keeping local ${name} (differs from map.lock.json)`);
         continue;
@@ -50,7 +60,8 @@ async function pull(): Promise<void> {
     const staging = `${dir}.new`;
     rmSync(staging, { recursive: true, force: true });
     mkdirSync(staging, { recursive: true });
-    run(['tar', '-xf', archive, '-C', staging]);
+    // Relative: GNU tar takes the `C:` of a Windows path for the name of another computer.
+    run(['tar', '-xf', portable(relative(ROOT, archive)), '-C', portable(relative(ROOT, staging))]);
     if (contentHash(staging) !== entry.content) throw new Error(`${name}: unpacked content differs`);
     rmSync(dir, { recursive: true, force: true });
     renameSync(staging, dir);
@@ -70,7 +81,7 @@ function publish(): void {
     if (content === null) throw new Error(`${path} is missing`);
     if (lock[name]?.content === content) continue;
     const archive = `okhtyrka-${name}-${content.slice(0, 12)}.tar`;
-    run(['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-cf', join(CACHE, archive), '-C', dir, '.']);
+    run(['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-cf', portable(relative(ROOT, join(CACHE, archive))), '-C', portable(relative(ROOT, dir)), '.']);
     lock[name] = { release, archive, sha256: sha(readFileSync(join(CACHE, archive))), content };
     changed.push(join(CACHE, archive));
   }
