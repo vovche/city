@@ -1,0 +1,15 @@
+Pictures of grass, herbs, flowers, bushes, hedge and ivy, drawn by our own scripts
+(packed with app/tools/pack-plants.py) from scans under
+CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/):
+
+ambientCG, Lennart Demes
+- Foliage002, Foliage003, Foliage006: https://ambientcg.com/a/Foliage002 (…003, …006)
+- LeafSet002, LeafSet004, LeafSet010, LeafSet016, LeafSet024, LeafSet026: https://ambientcg.com/a/LeafSet002 (…)
+
+Poly Haven
+- dandelion_01, celandine_01, nettle_plant, weed_plant_02, shrub_sorrel_01: Rob Tuytel, Rico Cilliers
+- grass_medium_02: Rico Cilliers
+- periwinkle_plant: Amal Kumar
+  https://polyhaven.com/a/<name>
+
+Petals, discs, stems and seed heads: our own drawings.
