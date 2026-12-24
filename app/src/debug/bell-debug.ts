@@ -6,6 +6,7 @@ import type { Quality } from '../render/quality-levels';
 import type { PlayerInput, PlayerState } from '../game/state';
 import type { DriveMotion } from '../drive/drive';
 import type { CrossingDebug } from '../drive/crossing-dynamics';
+import type { DestructionState } from '../destruction/destruction';
 import type { HeroState } from '../render/hero-lod';
 import type { ShaderErrorEntry } from '../render/shader-guard';
 import type { ZpLook } from '../app/zp-look';
@@ -114,6 +115,8 @@ export interface BellDebug {
     /** Tyres: travel speed, angle between nose and travel, drift share, front wheels. */
     motion(): DriveMotion;
   };
+  /** What the driven car has broken; present once the car exists. */
+  destruction?: DestructionState;
   /** Okhtyrka on-foot/vehicle session state . */
   city?: () => {
     mode: 'driving' | 'onfoot' | 'other';

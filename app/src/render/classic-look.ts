@@ -16,6 +16,7 @@ import { registerRoofPlugin } from './roof-plugin';
 import { registerGroundPlugin } from './ground-plugin';
 import type { LoadedChunk, LoadedWorld } from './world';
 import {
+  CITY_FULL_SUN,
   CITY_SKY,
   advanceCitySky,
   configureCitySky,
@@ -31,16 +32,16 @@ const OKHTYRKA_EXPORTER_PREFIX = 'osm-okhtyrka';
 /** Baked grass clumps live under this node prefix (see hideBakedGrassClumps). */
 const VEGETATION_MESH_PREFIX = 'static/vegetation/';
 /**
- * City grade preset, taken from tools/realism-lab/main.ts (mode `grade`): ACES, exposure 1.25,
- * contrast 1.15. Night values are the lab's night colours; exposure drops below 1 so emissive
- * windows are not burnt out by ACES. Haze inputs are working-space colours; the horizon the sky
+ * City grade preset, grown out of tools/realism-lab/main.ts (mode `grade`): ACES tone curve,
+ * exposure and contrast. The night contrast below 1 lifts the shade: streets stay readable by
+ * moonlight. Haze inputs are working-space colours; the horizon the sky
  * and clear colour use is their tone-mapped output (city-sky.ts).
  */
 export const CITY_GRADE = {
-  exposure: 1.25,
-  contrast: 1.15,
-  nightExposure: 0.85,
-  nightContrast: 1.0,
+  exposure: 2.1,
+  contrast: 1.1,
+  nightExposure: 1.9,
+  nightContrast: 0.94,
   hazeColor: CITY_SKY.day.hazeInput,
   nightHazeColor: CITY_SKY.night.hazeInput,
   /** exponential-squared haze: 1 - exp(-K^2) of fog at the view distance, ground level */
@@ -49,10 +50,15 @@ export const CITY_GRADE = {
   hazeScaleHeightM: 3000,
   /** never thinner than this fraction: the far edge must still dissolve into the horizon */
   minHazeFactor: 0.65,
-  /** sun intensity the lab used for the graded look (app.ts sets 0.9 for the ungraded city) */
-  sunIntensity: 1.6,
-  /** sky light for the graded city: lifts walls turned away from the sun */
-  hemiIntensity: 0.75,
+  /**
+   * Sun and sky light of the graded city. StandardMaterial clamps their sum at 1: a brighter
+   * pair paints every lit surface the same and looks flat, so the brightness comes from exposure.
+   */
+  sunIntensity: CITY_FULL_SUN,
+  hemiIntensity: 0.78,
+  sunColor: '#ffe9c4',
+  skyColor: '#cfe2ff',
+  groundColor: '#a89a88',
   /** towards the ground, unnormalised: about 35° above the horizon */
   sunDirection: [-10, -9.5, -8],
 } as const;

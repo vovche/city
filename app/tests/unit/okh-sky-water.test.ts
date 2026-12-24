@@ -6,7 +6,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
-import { applyClassicLook } from '../../src/render/classic-look';
+import { applyClassicLook, CITY_GRADE } from '../../src/render/classic-look';
 import {
   CITY_SKY,
   CitySkyPlugin,
@@ -70,8 +70,7 @@ describe('shared sky/water noise tile', () => {
 
 describe('city sky palette and cloud shader', () => {
   test('graded horizon is the tone-mapped fog colour; low uses the raw haze colour', () => {
-    const exposure = 1.25;
-    const contrast = 1.15;
+    const { exposure, contrast } = CITY_GRADE;
     const display = toneMapDisplay(CITY_SKY.day.hazeInput, exposure, contrast);
     // Tone mapping shifts the working haze input: pale blue-grey, lighter than it, not white.
     expect(display[0]).toBeGreaterThan(CITY_SKY.day.hazeInput[0]);
@@ -91,7 +90,7 @@ describe('city sky palette and cloud shader', () => {
       expect(low.fogColor).toEqual(CITY_SKY.day.hazeInput);
       expect(low.waterDeepGreen).toEqual(CITY_SKY.waterDisplay.dayDeepGreen);
       const night = configureCitySky(scene, { graded: true, night: true, exposure, contrast });
-      expect(night.horizon[2]).toBeLessThan(0.2);
+      expect(night.horizon[2]).toBeLessThan(0.3);
       expect(night.waterDeepBlue).toEqual(CITY_SKY.waterGraded.nightDeepBlue);
     } finally {
       scene.dispose();
@@ -124,6 +123,8 @@ describe('city sky palette and cloud shader', () => {
         'bellSkyC',
         'bellSkyD',
         'bellSkyE',
+        'bellSkyF',
+        'bellSkyG',
       ]);
 
       const sky = ensureCitySky(scene);

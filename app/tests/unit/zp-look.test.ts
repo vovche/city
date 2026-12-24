@@ -38,7 +38,7 @@ describe('ZP feature gating', () => {
       ground: true,
       windowAtlas: true,
       trees: true,
-      shadows: false,
+      shadows: true,
     });
     expect(zpFeatures(true, 'high')).toEqual({
       postProcess: true,

@@ -62,11 +62,9 @@ test('parked mask failure rolls back runtime trees and allows the same tile and 
     const load = createCityTileLoader({
       scene,
       loaded: world,
-      lighting,
       surfaceIndex: createSurfaceIndex(),
       warmupBudgetMs: () => 4,
       quality: () => 'low',
-      shadowCasters: meshes => meshes,
       treesActive: () => zp.state().features.trees,
       onChunkMeshes: (meshes, id) => zp.onChunkMeshes(world, meshes, id),
       drive: () => ({

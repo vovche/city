@@ -21,7 +21,7 @@ The built map (about 0.9 GB with the art library) is not in git: `map.lock.json`
 | Landmark model                                         | `map/assets/<group>/<id>/` ([assets.md](map/assets.md), [CONTRIBUTING.md](CONTRIBUTING.md)) | `python3 map/generator/assets.py --check`                    |
 | NB3 materials and models, photo wall tiles            | [map/art-sources.md](map/art-sources.md)                          | repack and compare with `map.lock.json`                      |
 | How houses, roads, trees are generated                 | `map/generator/stages/NN_*.py`                                    | `bun run map:check`, then `map:build` and look               |
-| Driving, walking, traffic, streaming                   | `app/src/drive`, `game`, `traffic`, `app`                         | `bun run check`, then `/drive`                               |
+| Driving, walking, traffic, streaming                   | `app/src/drive`, `game`, `traffic`, `destruction`, `app`          | `bun run check`, then `/drive`                               |
 | Look: materials, light, sky, LOD                       | `app/src/render`                                                  | `check` + a screenshot (`bun run --cwd app shots`), look     |
 | Map editor                                             | `app/src/build` ([city-builder.md](app/docs/city-builder.md))     | `check` + `bun test ./tests/browser/city-builder.test.ts`    |
 | Start screen, loading screen                           | `app/src/start`, `app/src/ui/overlay.ts`                          | `check` + `bun test ./tests/browser/modes.test.ts`           |

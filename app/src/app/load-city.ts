@@ -1,11 +1,6 @@
 // Loads the map behind the loading screen, starts the chosen mode, then streams the rest.
 import type { BuildMode } from '../build/editor-types';
-import {
-  applyClassicLook,
-  CITY_GRADE,
-  isCityGraded,
-  setCityGradeAllowed,
-} from '../render/classic-look';
+import { applyClassicLook, isCityGraded, setCityGradeAllowed } from '../render/classic-look';
 import { setupCityHeightfield } from '../render/heightfield-plugin';
 import { createHorizon, readHorizon } from '../render/horizon';
 import { attachLayers, type LayerState } from '../render/layers';
@@ -27,9 +22,6 @@ import { CITY_ROOT, type Session } from './session';
 import { startStreaming } from './streaming';
 import { resolveWorldSource } from './world-source';
 
-/** Sun and sky while the city grade is off (low quality). */
-const PLAIN_SUN_INTENSITY = 0.9;
-const PLAIN_SKY_INTENSITY = 0.55;
 /** Where the fly page and the editor start: above the centre, looking down at it. */
 const FLY_START = { x: 580, y: 480, z: 1250, yaw: 0, pitch: -0.38 };
 
@@ -74,11 +66,8 @@ function openEditor(
 /** Sun, sky and horizon of the chosen hour; quality must have been applied before. */
 function lightCity(s: Session, horizonData: unknown): void {
   const { scene, lighting } = s;
-  const graded = isCityGraded(scene);
-  lighting.sun.intensity = graded ? CITY_GRADE.sunIntensity : PLAIN_SUN_INTENSITY;
-  lighting.hemi.intensity = graded ? CITY_GRADE.hemiIntensity : PLAIN_SKY_INTENSITY;
   // A lower afternoon sun (~35°) gives shadows long enough to tell where it stands.
-  if (graded) lighting.sun.direction.copyFromFloats(...CITY_GRADE.sunDirection).normalize();
+  lighting.setDay(isCityGraded(scene));
   applyCityTime(scene, lighting, s.params.time);
   // Beyond the map the border heights continue into the fog instead of ending in the sky.
   const horizon = readHorizon(horizonData);

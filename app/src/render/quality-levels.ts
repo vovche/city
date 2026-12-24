@@ -1,10 +1,6 @@
 export const QUALITIES = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITIES)[number];
 
-export function usesHighQuality(quality: Quality): boolean {
-  return quality === 'high';
-}
-
 export function isQuality(value: string): value is Quality {
   return (QUALITIES as readonly string[]).includes(value);
 }
@@ -18,7 +14,6 @@ export function parseQuality(value: string | null): Quality | null {
 export interface QualitySettings {
   /** render resolution divisor relative to CSS pixels (Babylon hardwareScalingLevel) */
   scaling: (devicePixelRatio: number) => number;
-  shadows: boolean;
   anisotropy: number;
 }
 
@@ -57,17 +52,15 @@ export function resolveDefaultQuality(explicit: Quality | null, coarsePointer: b
 
 const HIGH_SETTINGS: QualitySettings = {
   scaling: dpr => 1 / Math.min(Math.max(dpr, 1), 2),
-  shadows: true,
   anisotropy: 8,
 };
 
 export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
-  low: { scaling: () => 1.5, shadows: false, anisotropy: 1 },
+  low: { scaling: () => 1.5, anisotropy: 1 },
   // Capped at 2x like high: uncapped medium rendered at native DPR (up to 3x on phones),
   // which made the "cheaper" level the most expensive one in pixels.
   medium: {
     scaling: dpr => 1 / Math.min(Math.max(dpr, 1), 2),
-    shadows: false,
     anisotropy: 4,
   },
   high: HIGH_SETTINGS,

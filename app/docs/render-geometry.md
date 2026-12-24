@@ -39,6 +39,14 @@ counter-clockwise lose every outside face to `backFaceCulling`. Regression test:
    their data, and the world lists point at the batches. If lost: duplicate
    geometry stays in memory and in the culling set.
 
+## Repairs in the tile worker
+
+`tile-repair.ts` mends decoded tiles in place, before anything is planned from them. The exporter
+(`add_tiled_wall`) winds brick and panel blocks by their map outline, so about half of them are
+inside out: those shells are turned and step back 0.14 m, because their windows were set out on the
+wrong side too. Church domes get smooth normals. When the generator is fixed, blocks with outward
+walls pass through unchanged and the repair can go.
+
 ## Testing
 
 - Unit: snapshot each source through the production boundary (real NullEngine

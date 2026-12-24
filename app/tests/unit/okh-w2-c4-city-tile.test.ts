@@ -78,10 +78,9 @@ test('city services switch with ready owners, even when the replacement lacks gr
     const waterField = createWaterField();
     let driveActive = true;
     const near = createNearProbe(chunks, world.chunkVariants);
-    const registered = new Set<AbstractMesh>();
     const events: string[] = [];
     let quality: 'high' | 'medium' = 'high';
-    type Fault = 'add' | 'remove' | 'zp';
+    type Fault = 'cars' | 'zp';
     let fault: Fault | undefined;
     let failRecovery = false;
     const load = createCityTileLoader({
@@ -90,28 +89,6 @@ test('city services switch with ready owners, even when the replacement lacks gr
       surfaceIndex,
       warmupBudgetMs: () => 4,
       quality: () => quality,
-      lighting: {
-        removeShadows(meshes) {
-          for (const m of meshes) {
-            registered.delete(m);
-            if (fault === 'remove') {
-              fault = undefined;
-              throw Error('partial removal');
-            }
-          }
-        },
-        setShadows(_, meshes, casters) {
-          if (casters !== meshes) throw Error('missing caster selection');
-          for (const m of meshes) {
-            registered.add(m);
-            if (fault === 'add') {
-              fault = undefined;
-              throw Error('partial registration');
-            }
-          }
-        },
-      },
-      shadowCasters: meshes => meshes,
       treesActive: () => true,
       onChunkMeshes() {
         events.push('zp');
@@ -124,6 +101,10 @@ test('city services switch with ready owners, even when the replacement lacks gr
         waterField: driveActive ? waterField : null,
         parkedCars: {
           applyTile(meshes) {
+            if (fault === 'cars') {
+              fault = undefined;
+              throw Error('parked cars');
+            }
             events.push(
               // Baked cars leave the tile before it is merged and published.
               meshes.some(m => /car_red|parked-parts/.test(m.name)) ? 'baked cars' : 'cars',
@@ -156,13 +137,11 @@ test('city services switch with ready owners, even when the replacement lacks gr
       expect(world.chunkMeshes.get('a')).toBe(owner);
       expect(owner?.map(m => m.isVisible)).toEqual(visibility);
       expect(incoming.every(m => m.isDisposed())).toBe(true);
-      expect(registered.size).toBe(owner?.length ?? 0);
-      expect(owner?.every(m => registered.has(m)) ?? true).toBe(true);
       expect(events.slice(start)).toContain('bounds');
       expect(events.at(-1)).toBe('mask');
       events.length = start;
     };
-    await rejectSwap('far', 'add');
+    await rejectSwap('far', 'cars');
     await rejectSwap('far', 'zp');
     expect(world.chunkVariants.has('a')).toBe(false);
     expect(near(0, 0)).toBe(false);
@@ -173,16 +152,16 @@ test('city services switch with ready owners, even when the replacement lacks gr
     const checkFar = () => {
       expect(near(0, 0)).toBe(false);
       expect(world.chunkMeshes.get('a')).toBe(far);
-      expect(far.every(m => m.isVisible && !m.isDisposed() && registered.has(m))).toBe(true);
+      expect(far.every(m => m.isVisible && !m.isDisposed())).toBe(true);
       expect(surfaceIndex.heightAt(0, 0)).toBeCloseTo(1);
       expect(waterField.surfaceAt(0, 0)).toBeCloseTo(2);
       expect(events).toEqual(['cars', 'bounds', 'zp', 'mask']);
     };
     checkFar();
-    await rejectSwap('near', 'add');
+    await rejectSwap('near', 'cars');
     checkFar();
     failRecovery = true;
-    await rejectSwap('near', 'remove');
+    await rejectSwap('near', 'zp');
     failRecovery = false;
     expect(problems.some(message => message.includes('refit failed'))).toBe(true);
     checkFar();
@@ -233,13 +212,12 @@ test('city services switch with ready owners, even when the replacement lacks gr
     expect(near(0, 0)).toBe(true);
     expect(surfaceIndex.heightAt(0, 0)).toBeNull();
     expect(waterField.surfaceAt(0, 0)).toBeNull();
-    expect(far.every(m => m.isDisposed() && !registered.has(m))).toBe(true);
-    expect([...registered]).toEqual(world.chunkMeshes.get('a')!);
+    expect(far.every(m => m.isDisposed())).toBe(true);
     expect(events.slice(4)).toEqual(['cars', 'bounds', 'zp', 'mask']);
     const car = incoming.find(m => m.name.endsWith('/car_red'))!;
     expect(car.isDisposed()).toBe(true);
     expect(scene.materials).not.toContain(car.material!);
-    await rejectSwap('far', 'remove');
+    await rejectSwap('far', 'cars');
     expect(near(0, 0)).toBe(true);
     expect(surfaceIndex.heightAt(0, 0)).toBeNull();
     expect(waterField.surfaceAt(0, 0)).toBeNull();
@@ -258,7 +236,6 @@ test('city services switch with ready owners, even when the replacement lacks gr
     ready = true;
     expect(await downgrade).toBe(true);
     expect(near(0, 0)).toBe(false);
-    expect(registered.size).toBe(0);
     expect(surfaceIndex.heightAt(0, 0)).toBeCloseTo(1);
     expect(waterField.surfaceAt(0, 0)).toBeCloseTo(2);
   } finally {

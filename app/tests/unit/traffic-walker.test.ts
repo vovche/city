@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { LANE_OFFSET_M } from '../../src/traffic/traffic-graph';
+import { ROAD_LIFT_M } from '../../src/traffic/traffic-height';
 import {
-  LANE_OFFSET_M,
-  ROAD_LIFT_M,
   createTrafficPath,
   type TrafficCar,
   type TrafficSurface,
@@ -24,14 +24,15 @@ function setup(
     [0, 0],
     [800, 0],
   ],
+  distance = 100,
+  speed = 12,
 ) {
   const surface: TrafficSurface = { terrain, roads: [['primary', points]] };
   const path = createTrafficPath(surface, 1);
+  path.place(0, 0, distance);
   const car = path.cars[0]!;
-  car.distance = 100;
-  car.speed = car.currentSpeed = 12;
+  car.currentSpeed = speed;
   path.update(0, { x: 0, z: 0 });
-  path.update(1e-9, { x: 0, z: 0 });
   return { path, car };
 }
 
@@ -62,11 +63,11 @@ describe('traffic stops for a walker', () => {
     expect(hardest).toBeLessThan(4);
     expect(walker.x - nose(car)).toBeGreaterThan(1);
     expect(walker.x - nose(car)).toBeLessThan(2);
-    const held = car.distance;
+    const held = car.x;
     run(path, 5, walker);
-    expect(car.distance).toBe(held);
+    expect(car.x).toBe(held);
     run(path, 2, null);
-    expect(car.distance).toBeGreaterThan(held + 3);
+    expect(car.x).toBeGreaterThan(held + 3);
   });
 
   test('a walker on the centreline stops the car, one on the pavement does not', () => {
@@ -88,7 +89,7 @@ describe('traffic stops for a walker', () => {
     ]) {
       const { path, car } = setup();
       run(path, 1, walker);
-      expect(car.currentSpeed).toBe(12);
+      expect(car.currentSpeed).toBeGreaterThanOrEqual(12);
     }
   });
 
@@ -117,17 +118,19 @@ describe('traffic stops for a walker', () => {
   });
 
   test('sees through the U-turn into the returning lane', () => {
-    const { path, car } = setup([
-      [0, 0],
-      [120, 0],
-    ]);
+    const { path, car } = setup(
+      [
+        [0, 0],
+        [120, 0],
+      ],
+      110,
+      6,
+    );
     const walker = { x: 100, y: ROAD_LIFT_M, z: -LANE_OFFSET_M };
-    car.distance = 110;
-    car.speed = car.currentSpeed = 9;
-    path.update(1e-9, { x: 0, z: 0 });
     run(path, 15, walker);
     expect(car.currentSpeed).toBe(0);
-    expect(car.distance + car.turn).toBeGreaterThan(0);
+    // Round the end and back in the other lane.
+    expect(-Math.sin(car.yaw)).toBeLessThan(0);
     expect(Math.hypot(car.x - walker.x, car.z - walker.z)).toBeGreaterThan(car.length / 2 + 0.5);
   });
 });

@@ -1,7 +1,6 @@
-// Street-level ground look for the Okhtyrka city: stochastic rotated asphalt tiling with lane
-// wheel tracks, patches, cracks and faded markings; paving slabs with a light concrete kerb;
-// dirt shoulders; and world-space detail noise on ground zones so flat zone colours do not
-// smear up close. Injected into StandardMaterial (classic look) from world position and the mesh
+// Street-level ground look for the Okhtyrka city: asphalt with faint wear, repairs and a sheen
+// towards the horizon; clean road paint; paving slabs with a light concrete kerb; dirt shoulders;
+// green lawns; and world-space detail noise on the other zones so flat colours do not smear. Injected into StandardMaterial (classic look) from world position and the mesh
 // UVs written by build_data.py.
 import type { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
@@ -9,6 +8,7 @@ import { RegisterMaterialPlugin } from '@babylonjs/core/Materials/materialPlugin
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 
 import { groundFamily, type GroundFamily } from './ground-family';
+import { GROUND_NOISE_GLSL, LAWN_TINT_GLSL } from './lawn-look';
 
 export { groundFamily, type GroundFamily } from './ground-family';
 
@@ -19,6 +19,10 @@ export const GROUND_PAVING_DEFINE = 'BELL_GROUND_PAVING';
 export const GROUND_DIRT_DEFINE = 'BELL_GROUND_DIRT';
 export const GROUND_MARKING_DEFINE = 'BELL_GROUND_MARKING';
 export const GROUND_ZONE_DEFINE = 'BELL_GROUND_ZONE';
+export const GROUND_LAWN_DEFINE = 'BELL_GROUND_LAWN';
+
+/** Zones that are grass; fields, sand and banks keep their own soil look. */
+const LAWN_ZONE = /(^|\/)(ground_grass_\d|green_[a-z_]+)(\/|$)/;
 
 function textureLabel(material: Material): string {
   const texture = (material as StandardMaterial).diffuseTexture as
@@ -32,34 +36,23 @@ export function materialGroundFamily(material: Material): GroundFamily {
   return groundFamily(material.name ?? '', textureLabel(material));
 }
 
-const NOISE_GLSL = /* glsl */ `
-float bellGroundHash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-float bellGroundNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = bellGroundHash(i);
-  float b = bellGroundHash(i + vec2(1.0, 0.0));
-  float c = bellGroundHash(i + vec2(0.0, 1.0));
-  float d = bellGroundHash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-`;
+/** Repair patches lie in cells of one lane by this length, m. */
+const PATCH_LENGTH_M = 13;
+const LANE_M = 3.5;
+/** Share of the cells that hold a patch. */
+const PATCH_SHARE = 0.16;
+/** Road UVs are metres / 4 in the road frame: x along it, y across from the centre line. */
+const ROAD_UV_M = 4;
 
 const SHADER_GLSL = /* glsl */ `
 #if defined(${GROUND_ASPHALT_DEFINE})
 {
-  vec2 auv = vDiffuseUV;
 #ifdef BELL_CITY_SURFACE
   if (bellSurfaceInfo.x <= 0.0)
 #endif
   {
-  vec2 cell = floor(auv);
-  vec2 f = fract(auv);
+  vec2 cell = floor(vDiffuseUV);
+  vec2 f = fract(vDiffuseUV);
   float r = bellGroundHash(cell + vec2(17.0, 5.0));
   if (r > 0.5) f = f.yx;
   if (fract(r * 7.31) > 0.5) f.x = 1.0 - f.x;
@@ -71,26 +64,30 @@ const SHADER_GLSL = /* glsl */ `
   baseColor.rgb *= texRotated / max(texOriginal, vec3(0.15));
   }
   vec2 wp = vPositionW.xz;
-  float dist = length(vEyePosition.xyz - vPositionW);
-  float near = 1.0 - smoothstep(28.0, 95.0, dist);
-  float patches = bellGroundNoise(wp * 0.115) * 0.62 + bellGroundNoise(wp * 0.31 + 3.1) * 0.38;
-  float patchMask = smoothstep(0.60, 0.76, patches);
-  baseColor.rgb *= mix(1.0, 0.87, patchMask);
-  // Sparse hairline cracks: a thin ridged contour, masked to a few zones and faded with distance.
-  float crackField = bellGroundNoise(wp * 1.25 + 8.2);
-  float crack = smoothstep(0.012, 0.0, abs(crackField - 0.5));
-  crack *= smoothstep(0.70, 0.86, bellGroundNoise(wp * 0.11 + 1.3)) * (0.30 + 0.70 * near);
-  baseColor.rgb *= 1.0 - 0.34 * crack;
-  baseColor.rgb *= 1.0 + near * (bellGroundNoise(wp * 3.7) - 0.5) * 0.20;
+  // Sun-bleached and oily stretches, tens of metres long and faint.
+  float drift = bellGroundNoise(wp * 0.052 + 7.0) * 0.6 + bellGroundNoise(wp * 0.23 + 3.1) * 0.4;
+  baseColor.rgb *= 0.90 + 0.20 * drift;
 #ifdef ${GROUND_TRACKS_DEFINE}
-  // vDiffuseUV.y = lateral metres / 4 in the road frame; lanes repeat every 3.5 m.
-  float lat = auv.y * 4.0;
-  float lane = abs(fract((lat - 1.75) / 3.5 + 0.5) - 0.5) * 3.5;
-  float track = smoothstep(0.34, 0.10, abs(lane - 0.82));
-  track *= 0.62 + 0.38 * bellGroundNoise(vec2(auv.x * 1.9, auv.y * 1.4));
-  baseColor.rgb *= mix(1.0, 0.82, track);
-  float centre = smoothstep(0.42, 0.0, abs(lat));
-  baseColor.rgb *= mix(1.0, 0.93, centre * 0.55);
+  vec2 road = vDiffuseUV.xy * ${ROAD_UV_M.toFixed(1)};
+  vec2 blur = max(fwidth(road), vec2(0.004));
+  // Tyres polish two broad, barely darker paths per lane.
+  float lane = abs(fract(road.y / ${LANE_M.toFixed(1)}) - 0.5) * ${LANE_M.toFixed(1)};
+  baseColor.rgb *= 1.0 - 0.05 * drift * smoothstep(0.55, 0.0, abs(lane - 0.82));
+  // Rectangular repairs with a sealed edge.
+  vec2 slab = vec2(${PATCH_LENGTH_M.toFixed(1)}, ${LANE_M.toFixed(1)});
+  vec2 slabId = floor(road / slab);
+  float pick = bellGroundHash(slabId + 3.7);
+  if (pick < ${PATCH_SHARE.toFixed(2)}) {
+    float size = bellGroundHash(slabId + 11.9);
+    vec2 halfSize = vec2(1.0 + 3.6 * size, 0.55 + 0.85 * fract(size * 7.7));
+    vec2 centre = slab * 0.5 + (slab * 0.5 - halfSize - 0.15) * (2.0 * fract(size * vec2(17.3, 31.1)) - 1.0);
+    vec2 q = abs(road - slabId * slab - centre) - halfSize;
+    float d = max(q.x, q.y);
+    float w = max(blur.x, blur.y);
+    float inside = 1.0 - smoothstep(-w, w, d);
+    float edge = (1.0 - smoothstep(0.02, 0.05 + w, abs(d))) * min(1.0, 0.05 / w);
+    baseColor.rgb *= 1.0 + inside * (pick < ${(PATCH_SHARE / 3).toFixed(3)} ? 0.09 : -0.12) - 0.18 * edge;
+  }
 #endif
 }
 #endif
@@ -124,11 +121,14 @@ const SHADER_GLSL = /* glsl */ `
 #endif
 #if defined(${GROUND_MARKING_DEFINE})
 {
+  // The exported paint is torn into blobs: its mean colour with light wear reads as a road.
   vec2 wp = vPositionW.xz;
-  float fade = bellGroundNoise(wp * 0.21 + 4.4) * 0.6 + bellGroundNoise(wp * 0.83) * 0.4;
-  float worn = mix(0.66, 1.08, smoothstep(0.30, 0.68, fade));
-  float chip = smoothstep(0.58, 0.78, bellGroundNoise(wp * 4.4 + 1.9));
-  baseColor.rgb *= worn * mix(1.0, 0.62, chip * 0.65);
+  vec3 paint = texture2D(diffuseSampler, vDiffuseUV, 12.0).rgb;
+  baseColor.rgb *= mix(paint / max(texture2D(diffuseSampler, vDiffuseUV).rgb, vec3(0.02)), vec3(1.0), 0.04);
+  float close = 1.0 - smoothstep(18.0, 45.0, length(vEyePosition.xyz - vPositionW));
+  float worn = bellGroundNoise(wp * 0.7 + 4.4);
+  float grit = close * bellGroundNoise(wp * 23.0 + 1.9);
+  baseColor.rgb *= (0.92 + 0.10 * worn) * (1.0 - 0.14 * grit * worn);
 }
 #endif
 #if defined(${GROUND_ZONE_DEFINE})
@@ -136,12 +136,26 @@ const SHADER_GLSL = /* glsl */ `
   vec2 wp = vPositionW.xz;
   float dist = length(vEyePosition.xyz - vPositionW);
   float near = 1.0 - smoothstep(16.0, 75.0, dist);
+  float fine = bellGroundNoise(wp * 2.9 + 2.2) * 0.6 + bellGroundNoise(wp * 7.7 + 5.5) * 0.4;
+#ifdef ${GROUND_LAWN_DEFINE}
+  baseColor.rgb *= bellLawnTint(wp) * mix(1.0, 0.84 + 0.32 * fine, near);
+#else
   float gMacro = bellGroundNoise(wp * 0.072 + 4.3) * 0.58 + bellGroundNoise(wp * 0.19 + 1.7) * 0.42;
   float med = bellGroundNoise(wp * 0.58 + 9.1);
-  float fine = bellGroundNoise(wp * 2.9 + 2.2) * 0.6 + bellGroundNoise(wp * 7.7 + 5.5) * 0.4;
   baseColor.rgb *= 0.80 + 0.40 * gMacro;
   baseColor.rgb *= 0.86 + 0.28 * med;
   baseColor.rgb *= mix(1.0, 0.74 + 0.52 * fine, near);
+#endif
+}
+#endif
+`;
+
+/** Asphalt catches the sky at a grazing angle, so a street brightens towards the horizon. */
+const SHEEN_GLSL = /* glsl */ `
+#if defined(${GROUND_ASPHALT_DEFINE})
+{
+  float grazing = 1.0 - clamp(viewDirectionW.y, 0.0, 1.0);
+  color.rgb += vec3(0.60, 0.68, 0.78) * min(diffuseBase * 0.6, vec3(1.0)) * 0.16 * pow(grazing, 8.0);
 }
 #endif
 `;
@@ -155,6 +169,7 @@ export class GroundPlugin extends MaterialPluginBase {
       [GROUND_DIRT_DEFINE]: false,
       [GROUND_MARKING_DEFINE]: false,
       [GROUND_ZONE_DEFINE]: false,
+      [GROUND_LAWN_DEFINE]: false,
     });
     this._enable(true);
   }
@@ -167,6 +182,7 @@ export class GroundPlugin extends MaterialPluginBase {
     defines[GROUND_DIRT_DEFINE] = family === 'dirt';
     defines[GROUND_MARKING_DEFINE] = family === 'marking';
     defines[GROUND_ZONE_DEFINE] = family === 'zone';
+    defines[GROUND_LAWN_DEFINE] = family === 'zone' && LAWN_ZONE.test(this._material.name ?? '');
   }
 
   override getClassName(): string {
@@ -176,8 +192,9 @@ export class GroundPlugin extends MaterialPluginBase {
   override getCustomCode(shaderType: string): Record<string, string> | null {
     if (shaderType !== 'fragment') return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: NOISE_GLSL,
+      CUSTOM_FRAGMENT_DEFINITIONS: GROUND_NOISE_GLSL + LAWN_TINT_GLSL,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: SHADER_GLSL,
+      CUSTOM_FRAGMENT_BEFORE_FOG: SHEEN_GLSL,
     };
   }
 }

@@ -6,7 +6,7 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
-import type { Material } from '@babylonjs/core/Materials/material';
+import { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { RegisterMaterialPlugin } from '@babylonjs/core/Materials/materialPluginManager';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -15,7 +15,19 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { attachHeightfield, getHeightfieldState, loadCityHeightfield } from './city-heightfield';
 import type { CityHeightfield } from './city-heightfield';
+import { getCitySkyState } from './city-sky';
+import {
+  bindLamps,
+  LAMP_DEFINE,
+  LAMP_GLSL,
+  LAMP_UNIFORM,
+  lampsLit,
+  LIT_LAMPS,
+} from './lamps/lamp-light';
+import { SUN_HAZE_GLSL } from './sky-shader';
 import { compiledWith } from './fast-draws';
+import { sunMapState } from './sun/sun-map';
+import { bindSunMap, SUN_MAP_DEFINE, SUN_MAP_GLSL, SUN_MAP_UNIFORMS } from './sun/sun-shader';
 
 export const HEIGHTFIELD_PLUGIN_NAME = 'BellHeightfield';
 export const HEIGHTFIELD_DEFINE = 'BELL_HEIGHTFIELD';
@@ -29,13 +41,13 @@ export const HF_SHADOW_STEPS = 14;
 export const HF_BIAS_M = 1;
 /** Penumbra width (m of blocker height over the ray). */
 export const HF_SOFT_M = 2.5;
-/** Light kept inside a shadow (the ambient share) and the strength of the sky-visibility term. */
-export const HF_SHADOW_FLOOR = 0.55;
+/** Light kept inside a shadow: the sky's share, so shade is cooler than the sunny side. */
+export const HF_SHADOW_FLOOR = [0.55, 0.6, 0.69] as const;
 /** Ground materials read the baked shade channels: sky visibility from A, wetness from B. */
-export const HF_GROUND_AO_STRENGTH = 0.85;
+export const HF_GROUND_AO_STRENGTH = 0.5;
 /** Floor so dense tree cover never turns the ground black (a multiplier, not sky visibility). */
-export const HF_GROUND_AO_FLOOR = 0.38;
-export const HF_WET_STRENGTH = 0.78;
+export const HF_GROUND_AO_FLOOR = 0.5;
+export const HF_WET_STRENGTH = 0.4;
 /** Wet bank tint (linear multiplier): darker, slightly warmer soil/grass along the water. */
 export const HF_WET_TINT = [0.6, 0.56, 0.48] as const;
 /**
@@ -52,6 +64,9 @@ export const HF_FULL_SUN_INTENSITY = 0.9;
 const SKIPPED = /sky|cloud|water|glass|horizon|star|moon/i;
 /** Flat ground materials that take the baked wet band and ground sky visibility (B/A channels). */
 const GROUND = /^(ground_|green_|road_|sidewalk$|path$|terrain)/i;
+
+const vec3 = (rgb: readonly number[]): string =>
+  `vec3(${rgb.map(channel => channel.toFixed(2)).join(', ')})`;
 
 interface SunSource {
   direction: DirectionalLight['direction'];
@@ -72,7 +87,13 @@ export function setHeightfieldLayers(scene: Scene, layers: HeightfieldLayers): v
 
 export class HeightfieldPlugin extends MaterialPluginBase {
   constructor(material: Material) {
-    super(material, HEIGHTFIELD_PLUGIN_NAME, 220, { [HEIGHTFIELD_DEFINE]: false });
+    // Babylon writes into the shader only the defines named here.
+    super(material, HEIGHTFIELD_PLUGIN_NAME, 220, {
+      [HEIGHTFIELD_DEFINE]: false,
+      [HEIGHTFIELD_GROUND_DEFINE]: false,
+      [SUN_MAP_DEFINE]: false,
+      [LAMP_DEFINE]: false,
+    });
     this.registerForExtraEvents = true; // hardBindForSubMesh
     this._enable(true);
   }
@@ -88,6 +109,8 @@ export class HeightfieldPlugin extends MaterialPluginBase {
       getHeightfieldState(this.scene) !== undefined && material.alpha >= 1 && !SKIPPED.test(name);
     defines[HEIGHTFIELD_DEFINE] = on;
     defines[HEIGHTFIELD_GROUND_DEFINE] = on && GROUND.test(name);
+    defines[SUN_MAP_DEFINE] = on && sunMapState(this.scene)?.retired === false;
+    defines[LAMP_DEFINE] = on && lampsLit(this.scene);
   }
 
   override isReadyForSubMesh(): boolean {
@@ -100,7 +123,7 @@ export class HeightfieldPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push('bellHfTex');
+    samplers.push('bellHfTex', 'bellSunTex');
   }
 
   override getUniforms() {
@@ -110,9 +133,15 @@ export class HeightfieldPlugin extends MaterialPluginBase {
         { name: 'bellHfB', size: 4, type: 'vec4' },
         { name: 'bellHfSun', size: 4, type: 'vec4' },
         { name: 'bellHfLayer', size: 4, type: 'vec4' },
+        { name: 'bellHfHaze', size: 4, type: 'vec4' },
+        ...SUN_MAP_UNIFORMS,
+        LAMP_UNIFORM,
       ],
-      fragment:
-        'uniform vec4 bellHfA;\nuniform vec4 bellHfB;\nuniform vec4 bellHfSun;\nuniform vec4 bellHfLayer;',
+      fragment: ['bellHfA', 'bellHfB', 'bellHfSun', 'bellHfLayer', 'bellHfHaze']
+        .concat(SUN_MAP_UNIFORMS.map(({ name }) => name))
+        .map(name => `uniform vec4 ${name};`)
+        .concat(`uniform vec4 ${LAMP_UNIFORM.name}[${LIT_LAMPS}];`)
+        .join('\n'),
     };
   }
 
@@ -132,6 +161,13 @@ export class HeightfieldPlugin extends MaterialPluginBase {
     ubo.updateFloat4('bellHfB', meta.heightScale * 255, meta.groundMin, meta.groundRange, 0);
     const layers = layersByScene.get(scene);
     ubo.updateFloat4('bellHfLayer', layers?.shadow ?? 1, layers?.occlusion ?? 1, 0, 0);
+    // Not asked by the defines: they change at once, the shader in use only when the next is ready.
+    if (sunMapState(scene)) {
+      bindSunMap(ubo, scene);
+      const haze = getCitySkyState(scene)?.sunHaze;
+      ubo.updateFloat4('bellHfHaze', haze?.[0] ?? 0, haze?.[1] ?? 0, haze?.[2] ?? 0, 0);
+    }
+    if (compiledWith(subMesh, LAMP_DEFINE)) bindLamps(ubo, scene);
     const sun = sunByScene.get(scene);
     if (!sun) {
       ubo.updateFloat4('bellHfSun', 0, 1, 0, 0);
@@ -154,7 +190,12 @@ uniform sampler2D bellHfTex;
 float bellHfTop(vec2 xz) {
   vec2 uv = (xz - bellHfA.xy) * bellHfA.zw;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return -1.0e4;
+#ifdef ${SUN_MAP_DEFINE}
+  // An explicit level: a fetch with derivatives makes D3D run both sides of the branches below.
+  vec4 s = textureLod(bellHfTex, uv, 0.0);
+#else
   vec4 s = texture2D(bellHfTex, uv);
+#endif
   return bellHfB.y + s.g * bellHfB.z + s.r * bellHfB.x;
 }
 // Sun visibility 0..1: march towards the sun, blocked where a roof rises above the ray.
@@ -171,6 +212,9 @@ float bellHfShadow(vec3 P, vec3 L, vec3 N) {
   }
   return lit;
 }
+${SUN_MAP_GLSL}
+${SUN_HAZE_GLSL}
+${LAMP_GLSL}
 // Ground shade channels: A = baked sky visibility around buildings/trees, B = wet bank band.
 float bellHfWet(vec4 shade) { return smoothstep(0.05, 0.72, shade.b); }
 #endif
@@ -186,9 +230,20 @@ float bellHfWet(vec4 shade) { return smoothstep(0.05, 0.72, shade.b); }
 #endif
     vec3 hfP = vPositionW + hfN * 0.05;
     float hfFacing = clamp(dot(hfN, bellHfSun.xyz) * 4.0, 0.0, 1.0) * bellHfSun.w;
-    float hfLit = hfFacing > 0.0 ? bellHfShadow(hfP, bellHfSun.xyz, hfN) : 1.0;
-    color.rgb *= mix(1.0, mix(${HF_SHADOW_FLOOR.toFixed(2)}, 1.0, hfLit), hfFacing * bellHfLayer.x);
+    float hfLit = 1.0;
+    if (hfFacing > 0.0) {
+#ifdef ${SUN_MAP_DEFINE}
+      // Near the player the drawn map is exact; the height map serves what lies beyond it.
+      float hfNear = bellSunReach(hfP);
+      if (hfNear < 1.0) hfLit = bellHfShadow(hfP, bellHfSun.xyz, hfN);
+      if (hfNear > 0.0) hfLit = mix(hfLit, bellSunLit(hfP, hfN), hfNear);
+#else
+      hfLit = bellHfShadow(hfP, bellHfSun.xyz, hfN);
+#endif
+    }
+    color.rgb *= mix(vec3(1.0), mix(${vec3(HF_SHADOW_FLOOR)}, vec3(1.0), hfLit), hfFacing * bellHfLayer.x);
 #ifdef ${HEIGHTFIELD_GROUND_DEFINE}
+#ifdef ${SUN_MAP_DEFINE}
     {
       vec2 hfGuv = (hfP.xz - bellHfA.xy) * bellHfA.zw;
       if (hfGuv.x > 0.0 && hfGuv.y > 0.0 && hfGuv.x < 1.0 && hfGuv.y < 1.0) {
@@ -199,11 +254,31 @@ float bellHfWet(vec4 shade) { return smoothstep(0.05, 0.72, shade.b); }
       }
     }
 #endif
+#endif
+#ifdef ${LAMP_DEFINE}
+    color.rgb *= 1.0 + bellLampLight(vPositionW, hfN);
+#endif
   }
+#endif
+`,
+      // After tone mapping, in display colours like the sky: what the fog swallows takes the glow of
+      // the horizon behind it.
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: /* glsl */ `
+#if defined(${SUN_MAP_DEFINE}) && defined(FOG)
+  if (fog < 0.985)
+    color.rgb += bellHfHaze.rgb * (1.0 - fog)
+               * bellSunHaze(normalize(vPositionW - vEyePosition.xyz), bellHfSun.xyz);
 #endif
 `,
     };
   }
+}
+
+/** The sun shadow map appeared or went away: every surface that reads shadows compiles again. */
+export function refreshHeightfieldSurfaces(scene: Scene): void {
+  for (const material of scene.materials)
+    if (material.pluginManager?.getPlugin(HEIGHTFIELD_PLUGIN_NAME))
+      material.markAsDirty(Material.MiscDirtyFlag);
 }
 
 /**

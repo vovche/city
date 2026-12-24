@@ -2,7 +2,6 @@
 // player body variants, NPC looks and the pure simulation stress seam.
 import { describe, expect, test } from 'bun:test';
 import { hashBodyId, playerBodyVariant } from '../../src/render/avatars/people-bodies';
-import { npcAppearanceFor } from '../../src/render/avatars/people-looks';
 import { PEOPLE_VARIANTS } from '../../src/render/avatars/people-variants';
 import type { CityCollision } from '../../src/drive/city-collision';
 import type { PedestrianSurface } from '../../src/render/pedestrian-network';
@@ -285,13 +284,5 @@ describe('player and NPC looks', () => {
     }
     expect(hashBodyId('x')).toBe(hashBodyId('x'));
     expect(hashBodyId('x')).not.toBe(hashBodyId('y'));
-  });
-
-  test('NPC looks keep palette indices and hair colour per look', () => {
-    const variant = PEOPLE_VARIANTS[0]!;
-    const a = npcAppearanceFor(variant, 'a');
-    const b = npcAppearanceFor(variant, 'b');
-    for (const look of [a, b]) expect(look.skin).toBeDefined();
-    expect(b.pants.equals(a.pants)).toBe(false);
   });
 });

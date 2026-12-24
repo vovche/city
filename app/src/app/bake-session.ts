@@ -4,7 +4,6 @@ import { createCityCollision } from '../drive/city-collision';
 import { hideBakedParkedCars } from '../drive/parked-mask';
 import { createWaterField } from '../drive/water-field';
 import { applyClassicLook } from '../render/classic-look';
-import { usesHighQuality } from '../render/quality-levels';
 import { warmupMaterialsIncremental } from '../render/warmup';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import type { BuildMode } from '../build/editor-types';
@@ -12,7 +11,7 @@ import { attachParkedCars, registerLoadedTiles } from './city-ground';
 import { startPedestrians, startTraffic } from './city-life';
 import type { CityStreamer } from './city-streamer';
 import { stageChangedCitySurfaces } from './city-surfaces';
-import { CITY_ROOT, cityShadowCasters, type Session } from './session';
+import { CITY_ROOT, type Session } from './session';
 import { createHeroes, warmupBudgetMs } from './streaming';
 
 export function connectBakeSession(
@@ -68,8 +67,6 @@ export function connectBakeSession(
           finishSwap(() => hideBakedParkedCars(meshes));
           finishSwap(() => s.zp.onChunkMeshes(loaded, meshes, id));
           finishSwap(() => loaded.registerChunkMeshes(id, meshes));
-          if (usesHighQuality(s.quality.get()))
-            finishSwap(() => s.lighting.setShadows(true, meshes, cityShadowCasters()));
         }
         finishSwap(() => attachParkedCars(s));
         finishSwap(() => startTraffic(s));

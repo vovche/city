@@ -1,16 +1,14 @@
 // What a drift leaves behind: rubber on the road, smoke from the rear tyres and their squeal.
 // One mesh for all marks and one for all smoke, both with fixed buffers: nothing is allocated while
 // driving, and both leave the scene when there is nothing to show.
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Scene } from '@babylonjs/core/scene';
 import type { AudioEngine } from '../audio/engine';
 import { noiseBurst } from '../audio/synth';
 import type { DriveMotion } from './drive';
+import { effectMaterial, effectMesh } from './effect-mesh';
+import { createPuffs, type PuffLook } from './puffs';
 
 /** Rear tyre contacts of the player's car in its own axes, m. */
 const TYRE_SIDE_M = 0.78;
@@ -29,12 +27,14 @@ const MARKS_VISIBLE_M = 250;
 /** Pulls the marks in front of the asphalt overlays, which use offsets down to −6. */
 const MARK_DEPTH_OFFSET = -8;
 
-const PUFF_SIDES = 8;
-const PUFF_LIFE_S = 0.9;
-const PUFF_FROM_M = 0.35;
-const PUFF_TO_M = 1.7;
-const PUFF_ALPHA = 0.32;
-const PUFF_RISE_MPS = 0.4;
+const TYRE_SMOKE: PuffLook = {
+  color: [0.86, 0.87, 0.88],
+  lifeS: 0.9,
+  fromM: 0.35,
+  toM: 1.7,
+  alpha: 0.32,
+  riseMps: 0.4,
+};
 const PUFFS_PER_S = 22;
 
 /** Sideways speed at which the tyres smoke and squeal fully, m/s. */
@@ -65,32 +65,8 @@ export interface DriftEffectsOptions {
   roadAt(x: number, z: number): number | null;
   /** Smoke puffs alive at once: fewer on phones. */
   puffs: number;
-}
-
-/** Unlit, vertex-coloured, see-through: the cheapest material the city has. */
-function effectMaterial(scene: Scene, name: string, color: Color3): StandardMaterial {
-  const material = new StandardMaterial(name, scene);
-  material.disableLighting = true;
-  material.emissiveColor = color;
-  material.specularColor = Color3.Black();
-  material.backFaceCulling = false;
-  return material;
-}
-
-function effectMesh(scene: Scene, name: string, vertices: number, indices: number[]): Mesh {
-  const mesh = new Mesh(name, scene);
-  const data = new VertexData();
-  data.positions = new Float32Array(vertices * 3);
-  data.colors = new Float32Array(vertices * 4).fill(0);
-  data.normals = new Float32Array(vertices * 3).map((_, i) => (i % 3 === 1 ? 1 : 0));
-  data.indices = indices;
-  data.applyToMesh(mesh, true);
-  mesh.hasVertexAlpha = true;
-  mesh.isPickable = false;
-  mesh.alwaysSelectAsActiveMesh = true;
-  mesh.doNotSyncBoundingInfo = true;
-  mesh.setEnabled(false);
-  return mesh;
+  /** 0…1 daylight on the smoke. */
+  light: number;
 }
 
 function createMarks(scene: Scene, roadAt: DriftEffectsOptions['roadAt']) {
@@ -166,100 +142,14 @@ function createMarks(scene: Scene, roadAt: DriftEffectsOptions['roadAt']) {
   };
 }
 
-interface Puff {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vz: number;
-  age: number;
-  alpha: number;
-}
-
-function createSmoke(scene: Scene, count: number) {
-  const ring = PUFF_SIDES + 1;
-  const positions = new Float32Array(count * ring * 3);
-  const colors = new Float32Array(count * ring * 4).fill(1);
-  const indices: number[] = [];
-  for (let i = 0; i < count; i++)
-    for (let k = 0; k < PUFF_SIDES; k++)
-      indices.push(i * ring, i * ring + 1 + k, i * ring + 1 + ((k + 1) % PUFF_SIDES));
-  const mesh = effectMesh(scene, 'drift/smoke', count * ring, indices);
-  const material = effectMaterial(scene, 'drift/smoke', new Color3(0.86, 0.87, 0.88));
-  material.disableDepthWrite = true;
-  mesh.material = material;
-  const puffs: Puff[] = Array.from({ length: count }, () => ({
-    x: 0,
-    y: 0,
-    z: 0,
-    vx: 0,
-    vz: 0,
-    age: PUFF_LIFE_S,
-    alpha: 0,
-  }));
-  const right = new Vector3();
-  const up = new Vector3();
-  const rim = Array.from({ length: PUFF_SIDES }, (_, k) => {
-    const angle = (2 * Math.PI * k) / PUFF_SIDES;
-    return [Math.cos(angle), Math.sin(angle)] as const;
-  });
-  let next = 0;
-
-  return {
-    mesh,
-    material,
-    emit(x: number, y: number, z: number, vx: number, vz: number, alpha: number): void {
-      Object.assign(puffs[next]!, { x, y, z, vx, vz, alpha, age: 0 });
-      next = (next + 1) % count;
-    },
-    update(dt: number): void {
-      let alive = false;
-      const camera = scene.activeCamera;
-      if (camera) {
-        camera.getDirectionToRef(Vector3.RightReadOnly, right);
-        camera.getDirectionToRef(Vector3.UpReadOnly, up);
-      }
-      for (let i = 0; i < count; i++) {
-        const puff = puffs[i]!;
-        const was = puff.age < PUFF_LIFE_S;
-        puff.age += dt;
-        const live = puff.age < PUFF_LIFE_S;
-        if (!live && !was) continue;
-        alive ||= live;
-        const t = Math.min(1, puff.age / PUFF_LIFE_S);
-        const size = live ? PUFF_FROM_M + (PUFF_TO_M - PUFF_FROM_M) * Math.sqrt(t) : 0;
-        puff.x += puff.vx * dt;
-        puff.y += PUFF_RISE_MPS * dt;
-        puff.z += puff.vz * dt;
-        // The disc grows upwards from the road: cutting into it would draw a hard line.
-        const y = puff.y + size;
-        let p = i * ring * 3;
-        positions[p++] = puff.x;
-        positions[p++] = y;
-        positions[p++] = puff.z;
-        for (const [cos, sin] of rim) {
-          positions[p++] = puff.x + (right.x * cos + up.x * sin) * size;
-          positions[p++] = y + (right.y * cos + up.y * sin) * size;
-          positions[p++] = puff.z + (right.z * cos + up.z * sin) * size;
-        }
-        const alpha = i * ring * 4 + 3;
-        colors[alpha] = puff.alpha * PUFF_ALPHA * (1 - t);
-        for (let k = 1; k < ring; k++) colors[alpha + k * 4] = 0;
-      }
-      if (alive || mesh.isEnabled()) {
-        mesh.updateVerticesData(VertexBuffer.PositionKind, positions);
-        mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
-      }
-      if (mesh.isEnabled() !== alive) mesh.setEnabled(alive);
-    },
-  };
-}
-
 export function createDriftEffects(scene: Scene, options: DriftEffectsOptions): DriftEffects {
   const marks = createMarks(scene, options.roadAt);
-  const smoke = createSmoke(scene, options.puffs);
+  const smoke = createPuffs(scene, 'drift/smoke', options.puffs);
   // Compiled now, not in the middle of the first drift.
   for (const { mesh, material } of [marks, smoke]) material.forceCompilation(mesh);
+  const [r, g, b] = TYRE_SMOKE.color;
+  const { light } = options;
+  const puff: PuffLook = { ...TYRE_SMOKE, color: [r * light, g * light, b * light] };
   let owedPuffs = 0;
   let squealIn = 0;
 
@@ -291,7 +181,7 @@ export function createDriftEffects(scene: Scene, options: DriftEffectsOptions): 
         if (marks.draw(tyre, wx, y, wz, scrub)) drawn = true;
         if (owedPuffs >= 1) {
           owedPuffs -= 1;
-          smoke.emit(wx, y, wz, Math.random() - 0.5, Math.random() - 0.5, scrub);
+          smoke.emit(puff, wx, y, wz, Math.random() - 0.5, Math.random() - 0.5, scrub);
         }
       }
       if (drawn) marks.flush(x, z);

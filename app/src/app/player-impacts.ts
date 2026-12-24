@@ -97,7 +97,12 @@ export function updateImpacts(
     active: s.walker !== null && s.walk && s.editor === null,
     walker: walker ? { from: walkerFrom ?? walker, to: walker } : null,
     car,
-    traffic: s.traffic,
+    traffic: {
+      forEachMovingCar(visit) {
+        s.traffic?.forEachMovingCar(visit);
+        s.destruction?.forEachMovingCar(visit);
+      },
+    },
     crossings: s.crossings,
   });
 }

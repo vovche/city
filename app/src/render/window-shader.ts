@@ -223,12 +223,14 @@ export function windowBeforeFog(o: WindowShaderOptions): string {
       vec3 bLight = mix(vec3(0.60, 0.62, 0.66), warm * 1.05, lit);
       col = mix(col, bcol * mix(bLight, darkLight * 0.8, night), blind);
     }
-    // restrained sky reflection: never a pure mirror
-    float fres = 0.03 + 0.30 * pow(1.0 - max(dot(-wv, wn), 0.0), 5.0);
-    vec3 rd = reflect(wv, wn);
-    vec3 sky = mix(vec3(0.30, 0.33, 0.36), vec3(0.54, 0.64, 0.78), smoothstep(-0.05, 0.30, rd.y));
-    sky *= 1.0 - 0.94 * night;
-    col += sky * fres * 0.55;
+    // The street glass mirrors: ground, bright horizon, blue sky. The pane replaces the room by
+    // the mirrored share, strongest at a flat angle, and each pane leans a little its own way.
+    float facingGlass = 1.0 - max(dot(-wv, wn), 0.0);
+    float fres = 0.14 + 0.66 * facingGlass * facingGlass * facingGlass;
+    float lean = reflect(wv, wn).y + (wr - 0.5) * 0.16 + (guv.x - 0.5) * 0.05;
+    vec3 sky = mix(vec3(0.86, 0.90, 0.94), vec3(0.36, 0.55, 0.84), smoothstep(0.06, 0.62, lean));
+    sky = mix(vec3(0.27, 0.30, 0.27), sky, smoothstep(-0.05, 0.05, lean));
+    col = mix(col, sky, fres * (1.0 - 0.95 * night) * (1.0 - 0.45 * lit));
     color.rgb = mix(color.rgb, col, clamp(bellWinM, 0.0, 1.0));
   }
 #endif

@@ -5,6 +5,7 @@ import type { PreparedBatch } from './tile-batches';
 import { planTileBatches, preparedBatchBuffers } from './tile-batches';
 import { isBinaryTile, readBinaryTile } from './tile-binary';
 import { decodeMeshoptGlb } from './tile-decode';
+import { repairTileBuffer } from './tile-repair-buffer';
 import { planTileSurfaces, tileSurfaceBuffers, type PreparedTileSurfaces } from './tile-surfaces';
 
 export type TileWorkerRequest =
@@ -39,7 +40,7 @@ async function decode(request: TileWorkerRequest): Promise<ArrayBuffer> {
 self.onmessage = async (event: MessageEvent<TileWorkerRequest>) => {
   const { id } = event.data;
   try {
-    const glb = await decode(event.data);
+    const glb = repairTileBuffer(await decode(event.data));
     if ('url' in event.data && event.data.binary === true && isBinaryTile(glb)) {
       try {
         const parts = readBinaryTile(glb);

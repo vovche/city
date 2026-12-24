@@ -7,6 +7,7 @@ import { createOutdoorCulling } from '../render/outdoor-culling';
 import { installStaticTiles } from '../render/static-tiles';
 import { flyKeyboardHintVisible, hasFinePointer } from '../ui/hud';
 import type { PedestrianTraffic } from './city-impacts';
+import { updateTraffic } from './city-life';
 import { stepDrivenCar, syncDrivenVisual, updateDriftEffects, type Driving } from './driving';
 import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
@@ -127,7 +128,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.crossings?.update(dt);
     const eye = scene.activeCamera?.globalPosition;
     if (eye) {
-      s.traffic?.update(dt, eye, s.walkerOnRoad());
+      updateTraffic(s, dt, eye);
       s.parkedCars?.update(eye);
     }
     updatePedestrians(dt, updateImpacts(s, dt, walkerFrom));

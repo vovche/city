@@ -6,9 +6,8 @@ import type { SurfaceIndex } from '../drive/surface-index';
 import { waterTrianglesFromMeshes, type WaterField } from '../drive/water-field';
 import { applyClassicLook } from '../render/classic-look';
 import { isLegacyTreeMesh } from '../render/legacy-trees';
-import type { Lighting } from '../render/lighting';
 import { mergeOutdoorBatchesIncremental } from '../render/outdoor-batches';
-import { usesHighQuality, type Quality } from '../render/quality-levels';
+import type { Quality } from '../render/quality-levels';
 import { runBudgeted, TileBudget } from '../render/tile-budget';
 import { warmupMaterialsIncremental } from '../render/warmup';
 import type { LoadedWorld } from '../render/world';
@@ -25,8 +24,6 @@ interface CityServices {
   surfaceIndex: SurfaceIndex;
   warmupBudgetMs(): number;
   quality(): Quality;
-  lighting: Pick<Lighting, 'removeShadows' | 'setShadows'>;
-  shadowCasters(meshes: readonly AbstractMesh[]): readonly AbstractMesh[];
   treesActive(): boolean;
   onChunkMeshes(meshes: AbstractMesh[], id: string): void | (() => void);
   drive(): {
@@ -51,7 +48,7 @@ export function createCityHeroPrepare(
 }
 
 export function createCityTileLoader(services: CityServices): CityStreamerOptions['load'] {
-  const { scene, loaded, lighting, surfaceIndex, warmupBudgetMs } = services;
+  const { scene, loaded, surfaceIndex, warmupBudgetMs } = services;
   return (id, variant, isCurrent) => {
     const preset = services.quality();
     let surfaces: Awaited<ReturnType<typeof stageCitySurfaces>> | undefined;
@@ -60,16 +57,11 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
       isCurrent() &&
       (!surfaces || services.drive().waterField === surfaces.field);
     let drive: ReturnType<CityServices['drive']> | undefined;
-    let removingOld = false;
     let undoChunk: void | (() => void);
     return loaded.loadCityChunk!(id, variant, {
       budget: new TileBudget(scene, warmupBudgetMs),
       isCurrent: current,
-      removeOld(meshes) {
-        removingOld = true;
-        lighting.removeShadows(meshes);
-      },
-      rollback(old, replacement) {
+      rollback(old) {
         // World can fail before publish. Only repair services touched by this handoff.
         if (!drive) return;
         if (old) forgetTile(old);
@@ -83,7 +75,6 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
           }
         }
         if (undoChunk) repair(undoChunk);
-        repair(() => lighting.removeShadows(replacement));
         const rejected = repair(() => surfaceIndex.removeTile(id));
         const restoreGround = surfaces?.ground.restore;
         const restored = restoreGround
@@ -97,8 +88,6 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
         if (rejected) repair(() => parkedCars?.refreshBounds(rejected));
         if (restored) repair(() => parkedCars?.refreshBounds(restored));
         repair(() => parkedMask?.applyTile(id));
-        if (removingOld && old && usesHighQuality(preset))
-          repair(() => lighting.setShadows(true, old, services.shadowCasters(old)));
         if (errors.length) throw new AggregateError(errors, errors.map(String).join(', '));
       },
       async prepare({ tile, intended, budget, remember, preparedSurfaces }) {
@@ -128,7 +117,6 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
         await runBudgeted(
           meshes,
           mesh => {
-            mesh.receiveShadows = usesHighQuality(preset);
             if (mesh.material) remember(mesh.material);
             if (isBakedParkedMesh(mesh)) {
               mesh.setEnabled(false);
@@ -185,8 +173,6 @@ export function createCityTileLoader(services: CityServices): CityStreamerOption
           parkedCars?.applyTile(owned);
           if (previous) parkedCars?.refreshBounds(previous);
           if (next) parkedCars?.refreshBounds(next);
-          if (usesHighQuality(preset))
-            lighting.setShadows(true, owned, services.shadowCasters(owned));
           undoChunk = services.onChunkMeshes(owned, id);
           parkedMask?.applyTile(id);
           rememberTile(owned, { ground: surfaceIndex, water: staged.field, mask: parkedMask });

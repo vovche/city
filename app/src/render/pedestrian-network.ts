@@ -270,10 +270,10 @@ export function densityNear(network: SidewalkNetwork, x: number, z: number): num
   return count;
 }
 
-/** District density -> number of active pedestrians (4 in villages, 32 in dense centre). */
-export function targetPedestrianCount(buildingCount: number): number {
+/** District density -> number of active pedestrians: 4 in villages, `most` in the dense centre. */
+export function targetPedestrianCount(buildingCount: number, most = MAX_PEDESTRIANS): number {
   const ratio = Math.min(1, Math.max(0, buildingCount / DENSITY_FULL_COUNT));
-  return Math.round(MIN_PEDESTRIANS + (MAX_PEDESTRIANS - MIN_PEDESTRIANS) * ratio);
+  return Math.round(MIN_PEDESTRIANS + (most - MIN_PEDESTRIANS) * ratio);
 }
 
 /** Samples a point and unit tangent at arc length `s` along a path. */

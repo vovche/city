@@ -9,6 +9,7 @@ import {
   validPreparedBatches,
 } from '../../src/render/tile-batches';
 import { isBinaryTile, readBinaryTile } from '../../src/render/tile-binary';
+import { repairTileBuffer } from '../../src/render/tile-repair-buffer';
 import type { TileWorkerReply } from '../../src/render/tile-worker';
 import { triangle, glbOf, tilePacket } from './tile-binary-fixture';
 import { HttpError } from '../../src/app/world-cache';
@@ -215,6 +216,7 @@ async function workerBoundary(
     MeshoptDecoder,
     decodeMeshoptGlb: transform,
     readBinaryTile,
+    repairTileBuffer,
     planTileBatches: plan,
     preparedBatchBuffers,
     planTileSurfaces: surfaces,

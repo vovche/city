@@ -21,6 +21,7 @@ import { isFacadeMaterial } from './facade-plugin';
 import { materialGroundFamily, type GroundFamily } from './ground-plugin';
 import { isTreeCanopyMesh } from './lighting';
 import { batchKey, batchLayer, exporterTile, fallbackTile, parkedPart } from './batch-family';
+import { batchParts, rememberBatchParts } from './batch-parts';
 import type { MeshLayerId } from './layer-families';
 import { copyPacked, packedPair, type PackedPair, type UniformTransform } from './packed-batch';
 import { rememberZoneBatch } from './surface-match';
@@ -343,6 +344,13 @@ function buildBatch(scene: Scene, group: Group, outputs: BatchOutputs): void {
     ...(group.canopy ? { treeCanopy: true } : {}),
     ...(group.parked ? { parkedParts } : {}),
   };
+  rememberBatchParts(
+    batch,
+    parts.flatMap(({ mesh, vertices }) => {
+      const material = mesh.material?.name ?? '';
+      return batchParts(mesh) ?? [{ material, indices: vertices.indices?.length ?? 0 }];
+    }),
+  );
   batch.sideOrientation = group.sideOrientation;
   batch.material = batchMaterial(scene, group, outputs);
   if (

@@ -11,9 +11,13 @@ export interface Surface {
   detile?: boolean;
   /** Replace the old tiled diffuse with its mean: the new grain supersedes it. */
   flatBase?: boolean;
+  /** Sunlit colour of the surface (sRGB, 0..1). Replaces the exported tint and old texture. */
+  tone?: Tone;
 }
 
-type Policy = Pick<Surface, 'detile' | 'flatBase'>;
+export type Tone = readonly [r: number, g: number, b: number];
+
+type Policy = Pick<Surface, 'detile' | 'flatBase' | 'tone'>;
 
 const roles = new Map<string, Surface>();
 function add(
@@ -36,14 +40,35 @@ function crop(key: string, names: string, policy?: Policy) {
   add(key, names, 'ground', 0.76, policy);
 }
 const DETILE: Policy = { detile: true };
-const ASPHALT: Policy = { detile: true, flatBase: true };
+/** The exported road tints are close to black once the city grade is applied. */
+const asphalt = (tone: Tone): Policy => ({ detile: true, flatBase: true, tone });
+/** The exported greens are the colour of dry sand: summer lawns get their own. World-space
+ * noise (lawn-look.ts) varies them, so neighbouring zones only differ a little. */
+const lawn = (tone: Tone): Policy => ({ detile: true, tone });
+export const LAWN_TONE: Tone = [0.4, 0.5, 0.2];
+/** Zones where the dense grass of meadow.ts grows. */
+export const LAWN_NAMES: ReadonlySet<string> = new Set([
+  'ground_grass_0',
+  'ground_grass_1',
+  'ground_grass_2',
+  'green_grass',
+  'green_park',
+  'green_meadow_a',
+  'green_meadow_b',
+  'green_meadow_c',
+  'green_cemetery',
+  'green_forest',
+]);
+/** Light response of a toned surface (the light times this is clamped to 1): full at noon, and
+ * enough left at dusk for a lawn not to turn black. */
+export const TONE_LIGHT = 0.8;
 
 // Keep the kerb and wheel-track masks in the original road coordinate system.
 // World XZ makes the aggregate continuous across junctions and tile seams.
-ground('mat-coarse-wearing-course', 'road_major region_road_major', ASPHALT);
-ground('mat-oxidised-chip-seal', 'road_minor region_road_minor', ASPHALT);
-ground('mat-ravelling-pavement', 'road_service yard_asphalt', ASPHALT);
-ground('mat-fatigue-cracking', 'asphalt_plain', ASPHALT);
+ground('mat-coarse-wearing-course', 'road_major region_road_major', asphalt([0.5, 0.51, 0.53]));
+ground('mat-oxidised-chip-seal', 'road_minor region_road_minor', asphalt([0.52, 0.52, 0.52]));
+ground('mat-ravelling-pavement', 'road_service yard_asphalt', asphalt([0.53, 0.52, 0.5]));
+ground('mat-fatigue-cracking', 'asphalt_plain', asphalt([0.53, 0.53, 0.54]));
 ground('mat-broomed-road-cement', 'road_concrete');
 ground('17-packed-earth', 'road_dirt', DETILE);
 ground('mat-dry-clay-road', 'region_road_service', DETILE);
@@ -64,13 +89,12 @@ crop('mat-tilled-chernozem', 'ground_field_0');
 crop('mat-winter-wheat', 'ground_field_1');
 crop('mat-sunflower-seedlings', 'ground_field_2');
 crop('mat-dry-bunchgrass', 'ground_field_3', DETILE);
-ground('mat-dry-bunchgrass', 'ground_grass_1 green_meadow_a', DETILE);
-ground('mat-lush-broad-grass', 'ground_grass_2 green_meadow_b', DETILE);
-ground('mat-park-fescue', 'ground_grass_0 green_park', DETILE);
-ground('18-verge', 'green_grass', DETILE);
-ground('mat-woodland-duff', 'green_forest', DETILE);
-ground('mat-moss-cushions', 'green_cemetery', DETILE);
-ground('mat-sedge-mat', 'green_meadow_c', DETILE);
+ground('mat-lush-broad-grass', 'ground_grass_1 ground_grass_2', lawn(LAWN_TONE));
+ground('mat-lush-broad-grass', 'green_meadow_a green_meadow_b', lawn([0.37, 0.48, 0.19]));
+ground('mat-park-fescue', 'ground_grass_0 green_park green_grass', lawn(LAWN_TONE));
+ground('mat-woodland-duff', 'green_forest', lawn([0.34, 0.39, 0.2]));
+ground('mat-moss-cushions', 'green_cemetery', lawn([0.36, 0.46, 0.2]));
+ground('mat-sedge-mat', 'green_meadow_c', lawn([0.36, 0.45, 0.2]));
 ground('mat-wet-silt', 'ground_wet_bank');
 ground('mat-alluvial-sand', 'ground_sand');
 ground('mat-tilled-chernozem', 'terrain');

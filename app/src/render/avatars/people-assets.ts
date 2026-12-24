@@ -1,4 +1,4 @@
-// On-demand loader for the baked MakeHuman people assets (bodies, crowd LODs).
+// On-demand loader for the baked MakeHuman people assets (the bodies of players).
 // Raw bytes are cached process-wide; per-scene AssetContainers are parsed once
 // and cloned for every avatar. The renderer stays synchronous: callers get a
 // root node immediately and the skinned meshes attach when the variant arrives.
@@ -8,7 +8,6 @@ import type { Scene } from '@babylonjs/core/scene';
 import '../babylon-side-effects';
 
 export type PeopleAssetLoader = (relativePath: string) => Promise<Uint8Array>;
-export type CrowdLook = 'a' | 'b';
 
 /** Browser default: static files under public/people/. */
 const DEFAULT_BASE = '/people/';
@@ -21,7 +20,8 @@ export function configurePeopleAssetLoader(loader: PeopleAssetLoader | null): vo
   rawCache.clear();
 }
 
-async function readBytes(relativePath: string): Promise<Uint8Array> {
+/** One file under public/people, cached for the whole page. */
+export async function readPeopleFile(relativePath: string): Promise<Uint8Array> {
   const key = relativePath;
   const cached = rawCache.get(key);
   if (cached) return cached;
@@ -40,19 +40,13 @@ export function bodyAssetPath(variantId: number): string {
   return `bodies/body-${String(variantId).padStart(2, '0')}.glb`;
 }
 
-export function crowdAssetPath(variantId: number, look: CrowdLook): string {
-  return `crowd/crowd-${String(variantId).padStart(2, '0')}${look}.glb`;
-}
-
 export function peopleTextureUrl(name: string): string {
   return `${DEFAULT_BASE}tex/${name}.webp`;
 }
 
 interface SceneAssetCache {
   bodies: Map<number, Promise<AssetContainer>>;
-  crowds: Map<string, Promise<AssetContainer>>;
   bodiesReady: Map<number, AssetContainer>;
-  crowdsReady: Map<string, AssetContainer>;
   containers: AssetContainer[];
 }
 
@@ -63,9 +57,7 @@ function cacheFor(scene: Scene): SceneAssetCache {
   if (cache) return cache;
   const created: SceneAssetCache = {
     bodies: new Map(),
-    crowds: new Map(),
     bodiesReady: new Map(),
-    crowdsReady: new Map(),
     containers: [],
   };
   sceneCaches.set(scene, created);
@@ -80,16 +72,14 @@ function cacheFor(scene: Scene): SceneAssetCache {
     }
     created.containers.length = 0;
     created.bodies.clear();
-    created.crowds.clear();
     created.bodiesReady.clear();
-    created.crowdsReady.clear();
   });
   return created;
 }
 
 async function loadContainer(scene: Scene, relativePath: string): Promise<AssetContainer> {
   const cache = cacheFor(scene);
-  const bytes = await readBytes(relativePath);
+  const bytes = await readPeopleFile(relativePath);
   if (scene.isDisposed) throw new Error('scene disposed before people asset loaded');
   const container = await LoadAssetContainerAsync(bytes, scene, {
     pluginExtension: '.glb',
@@ -117,34 +107,6 @@ export function loadBodyTemplate(scene: Scene, variantId: number): Promise<Asset
 /** Synchronous cache hit so preloaded variants attach in buildHumanoid itself. */
 export function bodyTemplateIfReady(scene: Scene, variantId: number): AssetContainer | null {
   return sceneCaches.get(scene)?.bodiesReady.get(variantId) ?? null;
-}
-
-/** Parses (once per scene) a vertex-colour crowd LOD template. */
-export function loadCrowdTemplate(
-  scene: Scene,
-  variantId: number,
-  look: CrowdLook,
-): Promise<AssetContainer> {
-  const cache = cacheFor(scene);
-  const key = `${variantId}${look}`;
-  let pending = cache.crowds.get(key);
-  if (!pending) {
-    pending = loadContainer(scene, crowdAssetPath(variantId, look)).then(container => {
-      cache.crowdsReady.set(key, container);
-      return container;
-    });
-    cache.crowds.set(key, pending);
-    pending.catch(() => cache.crowds.delete(key));
-  }
-  return pending;
-}
-
-export function crowdTemplateIfReady(
-  scene: Scene,
-  variantId: number,
-  look: CrowdLook,
-): AssetContainer | null {
-  return sceneCaches.get(scene)?.crowdsReady.get(`${variantId}${look}`) ?? null;
 }
 
 /** Await a body template before buildHumanoid (tests and first-frame preload). */

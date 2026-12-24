@@ -7,6 +7,11 @@ interface BridgeSpan {
   xs: number[];
   zs: number[];
   hs: number[];
+  /** Ground the deck can cover: most queries are nowhere near a bridge. */
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
 }
 
 /** A deck counts as under the car this far beyond its nominal half width, m. */
@@ -29,7 +34,17 @@ export function readBridges(value: unknown): BridgeProfile {
       const nested: unknown = row[1];
       const flat: unknown[] = Array.isArray(nested) ? nested : row;
       const start = Array.isArray(nested) ? 0 : 1;
-      const span: BridgeSpan = { halfWidth: row[0], xs: [], zs: [], hs: [] };
+      const span: BridgeSpan = {
+        halfWidth: row[0],
+        xs: [],
+        zs: [],
+        hs: [],
+        minX: Infinity,
+        maxX: -Infinity,
+        minZ: Infinity,
+        maxZ: -Infinity,
+      };
+      const reach = span.halfWidth + DECK_MARGIN_M;
       for (let i = start; i + 2 < flat.length; i += 3) {
         const x = flat[i];
         const z = flat[i + 1];
@@ -39,6 +54,10 @@ export function readBridges(value: unknown): BridgeProfile {
         span.xs.push(x);
         span.zs.push(z);
         span.hs.push(h);
+        span.minX = Math.min(span.minX, x - reach);
+        span.maxX = Math.max(span.maxX, x + reach);
+        span.minZ = Math.min(span.minZ, z - reach);
+        span.maxZ = Math.max(span.maxZ, z + reach);
       }
       if (span.xs.length >= 2) spans.push(span);
     }
@@ -47,6 +66,7 @@ export function readBridges(value: unknown): BridgeProfile {
     heightAt(x, z) {
       let best: number | null = null;
       for (const span of spans) {
+        if (x < span.minX || x > span.maxX || z < span.minZ || z > span.maxZ) continue;
         const limit = span.halfWidth + DECK_MARGIN_M;
         for (let i = 1; i < span.xs.length; i++) {
           const ax = span.xs[i - 1]!;

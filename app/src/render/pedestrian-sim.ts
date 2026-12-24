@@ -2,9 +2,9 @@
 // selection around the viewer, sidewalk path walking, recycling and the small
 // stress/perf seam. No Babylon imports; visuals are driven by city-pedestrians.
 import type { CityCollision } from '../drive/city-collision';
-import { hitsPerson, PERSON_RADIUS, type MovingBody } from '../drive/impact-geometry';
+import { hitsPerson, type MovingBody } from '../drive/impact-geometry';
 import { hashBodyId } from './avatars/people-bodies';
-import { PEOPLE_VARIANTS } from './avatars/people-variants';
+import { PEOPLE_VARIANTS, type PeopleCategory } from './avatars/people-variants';
 import type { NpcLook } from './avatars/people-looks';
 import {
   buildSidewalkNetwork,
@@ -21,7 +21,21 @@ import {
   type SidewalkCandidate,
   type SidewalkPath,
 } from './pedestrian-network';
-import { advanceKnockdown, detectKnockdown, type Knockdown } from './pedestrian-impact';
+import {
+  CHAT_M,
+  companyOf,
+  createMood,
+  friendOf,
+  interrupt,
+  pauseAtEnd,
+  startAlone,
+  stepMood,
+  talkTogether,
+  walkTogether,
+  type Mood,
+} from './pedestrian-behaviour';
+import { createRecovery } from './pedestrian-recovery';
+import { detectKnockdown, type Knockdown } from './pedestrian-impact';
 import {
   buildForcedSidewalkPool,
   pickSidewalkSpawn,
@@ -36,12 +50,11 @@ const RECYCLE_MOVE_M = 24;
 const DESPAWN_RADIUS_M = 120;
 const BEHIND_RECYCLE_DIST_M = 46;
 const TURN_DAMPING = 7;
-/** A walker pinned by parked scenery this long crawls out along the sidewalk. */
-const CRAWL_AFTER_S = 2;
-const CRAWL_SPEED = 0.6;
-const CRAWL_SEARCH_STEP_M = 0.5;
-const CRAWL_MAX_M = 6;
+/** Rows of the crowd renderer less some for dogs. */
+const MAX_FORCED = 100;
 const COLLISION_EVERY_S = 0.45;
+/** Somebody left behind hurries after their friend, times the usual speed. */
+const CATCH_UP = 1.6;
 const SPEED_BY_CATEGORY: Record<string, [number, number]> = {
   girl: [1.0, 1.45],
   boy: [1.05, 1.55],
@@ -73,6 +86,12 @@ export interface SimPed {
   collisionTimer: number;
   knock: Knockdown | null;
   immuneS: number;
+  /** Unit tangent of the lane at `s`. */
+  laneX: number;
+  laneZ: number;
+  /** Took a step in the last update. */
+  walking: boolean;
+  mood: Mood;
 }
 
 export interface PedestrianSimInfo {
@@ -121,10 +140,12 @@ export function createPedestrianSim(
   surface: PedestrianSurface,
   isWalkableGround?: GroundWalkability,
   surfaceYAt?: (x: number, z: number) => number | null,
+  /** People in a dense district; fewer elsewhere. */
+  mostPeople: () => number = () => MAX_PEDESTRIANS,
 ): PedestrianSim {
   const network = buildSidewalkNetwork(surface);
   const peds = new Map<number, SimPed>();
-  const viewer = { x: 0, z: 0, yaw: 0 };
+  const viewer = { x: 0, z: 0, yaw: 0, speed: 0 };
   const sampleScratch = { x: 0, z: 0, tx: 0, tz: 0 };
   const stepFrom = { x: 0, y: 0, z: 0 };
   const groundAt = (x: number, z: number): number => {
@@ -148,12 +169,14 @@ export function createPedestrianSim(
   const isValidAt = (x: number, z: number): boolean =>
     isSidewalkPoint(network, x, z, isWalkableGround);
 
-  const pickKey = (pedId: number, attempt: number): number => {
+  const pickKey = (pedId: number, attempt: number, category?: PeopleCategory): number => {
+    const fits = (key: number): boolean =>
+      !used.has(key) && (!category || PEOPLE_VARIANTS[Math.floor(key / 2)]!.category === category);
     const total = PEOPLE_VARIANTS.length * 2;
     const used = new Set<number>();
     for (const other of peds.values()) used.add(other.key);
     let key = hashBodyId(`ped-${pedId}-${attempt}`) % total;
-    for (let i = 0; i < total && used.has(key); i++) key = (key + 1) % total;
+    for (let i = 0; i < total && !fits(key); i++) key = (key + 1) % total;
     return key;
   };
 
@@ -168,9 +191,10 @@ export function createPedestrianSim(
     tx: number,
     tz: number,
     forcedPed: boolean,
+    category?: PeopleCategory,
   ): SimPed => {
     const id = nextId++;
-    const key = pickKey(id, seed);
+    const key = pickKey(id, seed, category);
     const variantId = Math.floor(key / 2);
     const look: NpcLook = key % 2 === 1 ? 'b' : 'a';
     const variant = PEOPLE_VARIANTS[variantId]!;
@@ -202,11 +226,48 @@ export function createPedestrianSim(
       collisionTimer: 0.2 + (id % 7) * 0.07,
       knock: null,
       immuneS: 0,
+      laneX: tx,
+      laneZ: tz,
+      walking: true,
+      mood: createMood(),
     };
     ped.targetYaw = ped.yaw;
     ped.y = groundAt(x, z);
     peds.set(id, ped);
     return ped;
+  };
+
+  /** Brings a friend to somebody who just appeared; they stand on the same checked place. */
+  const addCompany = (first: SimPed, seed: number, placement: SpawnPlacement): void => {
+    const { path, s, dir, x, z, tx, tz } = placement;
+    const laneYaw = Math.atan2(-tx, -tz);
+    const company = peds.size < target ? companyOf(first.id, first.running) : 'none';
+    if (company === 'none') {
+      startAlone(first.id, first.mood, laneYaw, first.running);
+      return;
+    }
+    const talk = company === 'chat';
+    const category = friendOf(first.id, PEOPLE_VARIANTS[first.variantId]!.category);
+    const friend = makePed(
+      seed,
+      mulberry32(first.id * 7919),
+      path,
+      talk && s + CHAT_M < path.total ? s + CHAT_M : s,
+      dir,
+      x,
+      z,
+      tx,
+      tz,
+      true,
+      category,
+    );
+    if (talk) {
+      talkTogether(first, friend, laneYaw);
+      friend.dir = dir === 1 ? -1 : 1;
+    } else {
+      walkTogether(first, friend);
+      first.speed = friend.speed = Math.min(first.speed, friend.speed);
+    }
   };
 
   /** `candidates` are ignored for forced pedestrians. */
@@ -247,7 +308,7 @@ export function createPedestrianSim(
       if (!chosen) return false;
       placement = chosen;
     }
-    makePed(
+    const first = makePed(
       seed,
       rng,
       placement.path,
@@ -259,6 +320,7 @@ export function createPedestrianSim(
       placement.tz,
       placement.forced,
     );
+    addCompany(first, seed, placement);
     return true;
   };
 
@@ -279,7 +341,7 @@ export function createPedestrianSim(
       forcedSlot = 0;
     }
     density = densityNear(network, px, pz);
-    target = forced ?? targetPedestrianCount(density);
+    target = forced ?? targetPedestrianCount(density, mostPeople());
     if (recycle) {
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
@@ -319,14 +381,54 @@ export function createPedestrianSim(
     }
   };
 
+  /** Puts them on their lane, beside its middle by what `mood` says, and turns them. */
+  const settle = (ped: SimPed, dt: number): void => {
+    samplePathAt(ped.path, ped.s, sampleScratch);
+    const { x, z, tx, tz } = sampleScratch;
+    ped.laneX = tx;
+    ped.laneZ = tz;
+    ped.x = x - tz * ped.mood.sideM;
+    ped.z = z + tx * ped.mood.sideM;
+    const standing = ped.mood.waitS > 0 ? ped.mood.faceYaw : null;
+    ped.targetYaw = standing ?? Math.atan2(-tx * ped.dir, -tz * ped.dir);
+    ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
+    ped.y = groundAt(ped.x, ped.z);
+  };
+
+  /** Keeps beside the person they came with. */
+  const follow = (ped: SimPed, leader: SimPed, dt: number): void => {
+    const reach = leader.speed * CATCH_UP * dt;
+    const step = Math.max(-reach, Math.min(reach, leader.s - ped.s));
+    ped.s += step;
+    ped.dir = leader.dir;
+    ped.mood.waitS = leader.mood.waitS;
+    ped.walking = Math.abs(step) > 0.05 * reach;
+    ped.distanceWalked += Math.abs(step);
+    settle(ped, dt);
+  };
+
   const updatePed = (ped: SimPed, dt: number): void => {
-    const path = ped.path;
+    const { path, mood } = ped;
+    const partner = peds.get(mood.partner);
+    if (mood.follows) {
+      if (partner && !partner.knock && partner.path === path) {
+        follow(ped, partner, dt);
+        return;
+      }
+      if (!partner) mood.follows = false;
+    }
+    ped.walking = mood.waitS <= 0;
+    if (!ped.walking) {
+      settle(ped, dt);
+      return;
+    }
     const nextS = ped.s + ped.dir * ped.speed * dt;
     let blockAhead = nextS >= path.total - 0.2 || nextS <= 0.2;
     if (!blockAhead) {
       samplePathAt(path, nextS, sampleScratch);
       if (!isValidAt(sampleScratch.x, sampleScratch.z)) blockAhead = true;
     }
+    if (blockAhead) pauseAtEnd(ped.id, mood);
     if (nextS >= path.total - 0.2) {
       ped.s = path.total - 0.2;
       ped.dir = -1;
@@ -338,13 +440,8 @@ export function createPedestrianSim(
     } else {
       ped.s = nextS;
     }
-    samplePathAt(path, ped.s, sampleScratch);
-    ped.x = sampleScratch.x;
-    ped.z = sampleScratch.z;
     ped.distanceWalked += ped.speed * dt;
-    ped.targetYaw = Math.atan2(-sampleScratch.tx * ped.dir, -sampleScratch.tz * ped.dir);
-    ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
-    ped.y = groundAt(ped.x, ped.z);
+    settle(ped, dt);
     ped.collisionTimer -= dt;
     if (ped.collisionTimer <= 0) {
       ped.collisionTimer = COLLISION_EVERY_S + (ped.id % 5) * 0.05;
@@ -371,70 +468,13 @@ export function createPedestrianSim(
     ped.dir = dir === 1 ? -1 : 1;
   };
 
-  /** True when the car covers any of the ground the fallen body would rise from. */
-  const carPins = (ped: SimPed, feet: { x: number; z: number }, car: MovingBody): boolean => {
-    const height = heightOf(ped);
-    const y = groundAt(feet.x, feet.z);
-    const head = {
-      x: feet.x + ped.knock!.dirX * height,
-      y,
-      z: feet.z + ped.knock!.dirZ * height,
-    };
-    return hitsPerson(car, { x: feet.x, y, z: feet.z }, head, undefined, height);
-  };
-
-  const sceneryPins = (ped: SimPed, feet: { x: number; z: number }): boolean => {
-    const height = heightOf(ped);
-    return [0, 0.5, 1].some(
-      part =>
-        !collision.isClear(
-          feet.x + ped.knock!.dirX * height * part,
-          feet.z + ped.knock!.dirZ * height * part,
-          PERSON_RADIUS,
-        ),
-    );
-  };
-
-  /** Nearest path position, within reach, with room to get up; null when there is none. */
-  const crawlTarget = (ped: SimPed, car: MovingBody | null): number | null => {
-    for (let d = CRAWL_SEARCH_STEP_M; d <= CRAWL_MAX_M; d += CRAWL_SEARCH_STEP_M) {
-      for (const s of [ped.s - ped.dir * d, ped.s + ped.dir * d]) {
-        if (s < 0.2 || s > ped.path.total - 0.2) continue;
-        samplePathAt(ped.path, s, sampleScratch);
-        if (!isValidAt(sampleScratch.x, sampleScratch.z)) continue;
-        if (car && carPins(ped, sampleScratch, car)) continue;
-        if (!sceneryPins(ped, sampleScratch)) return s;
-      }
-    }
-    return null;
-  };
-
-  /** Holds a fallen person down while pinned; true while they must not walk. */
-  const stayDown = (ped: SimPed, dt: number, car: MovingBody | null): boolean => {
-    if (!ped.knock) return advanceKnockdown(ped, dt);
-    let pinned = car !== null && carPins(ped, ped, car);
-    // Parked scenery never leaves on its own, unlike a car with its driver still inside.
-    if (sceneryPins(ped, ped)) {
-      const target = crawlTarget(ped, car);
-      if (target !== null) {
-        pinned = true;
-        if ((ped.knock.blockedS ?? 0) >= CRAWL_AFTER_S) {
-          const reach = CRAWL_SPEED * dt;
-          ped.s += Math.max(-reach, Math.min(reach, target - ped.s));
-          samplePathAt(ped.path, ped.s, sampleScratch);
-          ped.x = sampleScratch.x;
-          ped.z = sampleScratch.z;
-          ped.y = groundAt(ped.x, ped.z);
-        }
-      }
-    }
-    return advanceKnockdown(ped, dt, pinned);
-  };
+  const stayDown = createRecovery({ collision, groundAt, isValidAt, heightOf });
 
   return {
     update(dt, viewerX, viewerZ, viewerYaw, vehicles, stoppedCar = null): void {
       if (disposed) return;
       const step = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+      if (step > 0) viewer.speed = Math.hypot(viewerX - viewer.x, viewerZ - viewer.z) / step;
       viewer.x = viewerX;
       viewer.z = viewerZ;
       viewer.yaw = viewerYaw;
@@ -451,10 +491,14 @@ export function createPedestrianSim(
         stepFrom.y = ped.y;
         stepFrom.z = ped.z;
         // A paused step changes nothing.
-        if (step > 0 && !stayDown(ped, step, stoppedCar)) walkAround(ped, step, stoppedCar);
+        if (step > 0 && !stayDown(ped, step, stoppedCar)) {
+          stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
+          walkAround(ped, step, stoppedCar);
+        }
         // A paused step carries no motion, so it cannot knock anyone down.
         if (step > 0 && vehicles?.length) {
           detectKnockdown(ped, stepFrom, ped, heightOf(ped), vehicles);
+          if (ped.knock) interrupt(ped.mood);
         }
       }
     },
@@ -470,7 +514,7 @@ export function createPedestrianSim(
         anchorX = NaN;
         return;
       }
-      forced = Math.max(0, Math.min(MAX_PEDESTRIANS + 8, Math.round(count)));
+      forced = Math.max(0, Math.min(MAX_FORCED, Math.round(count)));
       forcedSlot = 0;
       forcedPool = null;
       clearAll();

@@ -12,52 +12,63 @@ import type { Mood } from './model-material';
 export type CityTime = Mood;
 
 export const CITY_DUSK = {
-  hazeInput: [0.55, 0.4, 0.42] as Rgb,
-  zenith: [0.17, 0.2, 0.42] as Rgb,
-  cloudLight: [0.96, 0.62, 0.44] as Rgb,
-  cloudShadow: [0.34, 0.27, 0.4] as Rgb,
+  /** The light is a third of the day's: a longer exposure keeps the shaded streets readable. */
+  exposure: 2,
+  contrast: 0.9,
+  hazeInput: [0.465, 0.37, 0.42] as Rgb,
+  zenith: [0.16, 0.2, 0.45] as Rgb,
+  cloudLight: [1, 0.66, 0.46] as Rgb,
+  cloudShadow: [0.4, 0.32, 0.47] as Rgb,
   coverage: 0.75,
+  sunHaze: [0.34, 0.1, -0.12] as Rgb,
+  sunGlow: [1, 0.62, 0.3] as Rgb,
+  sunDisc: 0.9,
   waterDeepGreen: [0.16, 0.15, 0.14] as Rgb,
   waterDeepBlue: [0.13, 0.15, 0.22] as Rgb,
 };
 
 /**
- * Tree crowns are PBR (linear lighting), so the lights that make the gamma-space city readable
- * would leave them glowing next to it; their share is cut per material.
+ * Tree crowns are PBR (linear lighting), so the lights that make the gamma-space city right leave
+ * them too dark by day and glowing in the evening; their share is set per material.
  */
 export const CITY_FOLIAGE_LIGHT = {
+  day: { direct: 1.05, environment: 0.85 },
   dusk: { direct: 0.4, environment: 0.7 },
   night: { direct: 0.2, environment: 0.5 },
 };
 const FOLIAGE_MATERIAL = /^tree_(foliage|sprig)_/;
-const foliageTimes = new WeakMap<Scene, 'dusk' | 'night'>();
+const foliageTimes = new WeakMap<Scene, CityTime>();
 
-function dimFoliage(material: Material, time: 'dusk' | 'night'): void {
+function lightFoliage(material: Material, time: CityTime): void {
   if (!(material instanceof PBRMaterial) || !FOLIAGE_MATERIAL.test(material.name)) return;
   material.directIntensity = CITY_FOLIAGE_LIGHT[time].direct;
   material.environmentIntensity = CITY_FOLIAGE_LIGHT[time].environment;
 }
 
 /** Covers crowns that exist now and those that stream in later. */
-function applyFoliageTime(scene: Scene, time: 'dusk' | 'night'): void {
+function applyFoliageTime(scene: Scene, time: CityTime): void {
   if (!foliageTimes.has(scene)) {
     // Notified after the constructor, so the PBR field defaults are already in place.
     scene.onNewMaterialAddedObservable.add(material =>
-      dimFoliage(material, foliageTimes.get(scene)!),
+      lightFoliage(material, foliageTimes.get(scene)!),
     );
   }
   foliageTimes.set(scene, time);
-  for (const material of scene.materials) dimFoliage(material, time);
+  for (const material of scene.materials) lightFoliage(material, time);
 }
 
-/** Idempotent; call again after anything that re-applies the city grade. Day changes nothing. */
+/** Idempotent; call again after anything that re-applies the city grade. Day keeps its lights. */
 export function applyCityTime(scene: Scene, lighting: Lighting, time: CityTime): void {
+  applyFoliageTime(scene, time);
   if (time === 'day') return;
   lighting.setEvening(time);
-  applyFoliageTime(scene, time);
   const sky = time === 'dusk' ? getCitySkyState(scene) : undefined;
   if (!sky) return;
-  const { exposure, contrast } = scene.imageProcessingConfiguration;
+  const { exposure, contrast } = CITY_DUSK;
+  if (sky.graded) {
+    scene.imageProcessingConfiguration.exposure = exposure;
+    scene.imageProcessingConfiguration.contrast = contrast;
+  }
   sky.horizon = sky.graded
     ? toneMapDisplay(CITY_DUSK.hazeInput, exposure, contrast)
     : CITY_DUSK.hazeInput;
@@ -66,6 +77,9 @@ export function applyCityTime(scene: Scene, lighting: Lighting, time: CityTime):
   sky.cloudLight = CITY_DUSK.cloudLight;
   sky.cloudShadow = CITY_DUSK.cloudShadow;
   sky.coverage = CITY_DUSK.coverage;
+  sky.sunHaze = CITY_DUSK.sunHaze;
+  sky.sunGlow = CITY_DUSK.sunGlow;
+  sky.sunDisc = CITY_DUSK.sunDisc;
   sky.waterHorizon = sky.fogColor;
   sky.waterZenith = CITY_DUSK.zenith;
   sky.waterDeepGreen = CITY_DUSK.waterDeepGreen;

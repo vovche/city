@@ -12,7 +12,7 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
-import { getCitySkyState } from './city-sky';
+import { CITY_FULL_SUN, getCitySkyState } from './city-sky';
 import { skyNoiseTexture } from './sky-noise';
 import { WATER_MASK_ALPHA } from './zp-postprocess';
 
@@ -136,7 +136,7 @@ function bindWaterUniforms(ubo: UniformBuffer, scene: Scene): void {
       -d.x / len,
       -d.y / len,
       -d.z / len,
-      Math.min(Math.max(sun.intensity / 1.6, 0), 1),
+      Math.min(Math.max(sun.intensity / CITY_FULL_SUN, 0), 1),
     );
   } else {
     ubo.updateFloat4('bellWaterB', 0.45, 0.56, 0.36, 0.4);

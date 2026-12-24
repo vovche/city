@@ -4,7 +4,7 @@ import { HeroLodManager } from '../render/hero-lod';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import { CityStreamer } from './city-streamer';
 import { createCityHeroPrepare, createCityTileLoader } from './city-tile';
-import { cityShadowCasters, type Session } from './session';
+import type { Session } from './session';
 import { cityStreamTuning, streamFocusXZ } from './stream-policy';
 
 /** Per-frame material compile budget while a city tile streams in, ms. */
@@ -67,8 +67,6 @@ export function startStreaming(
       loaded,
       surfaceIndex: s.surfaceIndex,
       warmupBudgetMs: () => warmupBudgetMs(s),
-      lighting: s.lighting,
-      shadowCasters: cityShadowCasters,
       quality: () => s.quality.get(),
       treesActive: () => s.zp.state().mode !== 'off',
       onChunkMeshes: (meshes, id) => s.zp.onChunkMeshes(loaded, meshes, id),
@@ -79,8 +77,6 @@ export function startStreaming(
       }),
     }),
     unload: id => {
-      const meshes = loaded.chunkMeshes.get(id) ?? [];
-      s.lighting.removeShadows(meshes);
       s.water?.removeTile(id);
       s.parkedCars?.refreshBounds(s.surfaceIndex.removeTile(id));
       loaded.unloadChunk(id);

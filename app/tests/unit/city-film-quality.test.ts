@@ -18,7 +18,6 @@ test('the top quality level is High and the old film URL alias maps to it', () =
   expect(QUALITY_LABELS.high).toBe('Висока');
   expect(QUALITY_SETTINGS.high).toEqual({
     scaling: expect.any(Function),
-    shadows: true,
     anisotropy: 8,
   });
   expect(resolveDefaultQuality('high', true)).toBe('high');

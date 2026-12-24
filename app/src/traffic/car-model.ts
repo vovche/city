@@ -1,9 +1,9 @@
 // Procedural low-poly traffic cars: a side profile extruded across the car width, plus 8-sided
-// wheels, lamps, plates and a shadow blob, all in one vertex-coloured geometry (nose at −z).
-// Vertex colours are multiplied by the per-instance paint colour (thin-instance 'color' buffer),
-// so paint-neutral parts are white and everything else is a dark/bright tint of it.
+// wheels, lamps and plates, all in one vertex-coloured geometry (nose at −z).
+// It is the distant look of every car; the vertex colour alpha is the part class of car-parts.ts.
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { partClassByte, type PartClass } from './car-parts';
 
 export type CarKind = 'sedan' | 'hatchback' | 'van';
 export const CAR_KINDS: readonly CarKind[] = ['sedan', 'hatchback', 'van'];
@@ -21,6 +21,26 @@ export const CAR_PAINTS: readonly Color3[] = [
   new Color3(0.1, 0.26, 0.14),
   new Color3(0.6, 0.55, 0.42),
   new Color3(0.27, 0.14, 0.075),
+];
+
+/** The same palette as gloss lacquer in the city's gamma-space light, sRGB 0…1. */
+export const CAR_LACQUERS: readonly (readonly [number, number, number])[] = [
+  [0.9, 0.9, 0.88],
+  [0.62, 0.65, 0.68],
+  [0.13, 0.14, 0.16],
+  [0.7, 0.07, 0.06],
+  [0.08, 0.22, 0.54],
+  [0.07, 0.36, 0.2],
+  [0.78, 0.7, 0.5],
+  [0.38, 0.19, 0.1],
+];
+
+/** Buses are never black or graphite: white, yellow, sky blue and cream instead. */
+export const BUS_LACQUERS: typeof CAR_LACQUERS = [
+  [0.9, 0.9, 0.88],
+  [0.93, 0.7, 0.12],
+  [0.32, 0.6, 0.82],
+  [0.88, 0.82, 0.64],
 ];
 
 /** Deterministic paint of the n-th car of a body kind (0…CAR_PAINTS.length − 1). */
@@ -48,18 +68,19 @@ type Rgb = readonly [number, number, number];
 type P2 = readonly [number, number]; // (z, y) of the side profile
 type P3 = readonly [number, number, number];
 
-/** Multiplied by paint: 1 keeps the paint, lower values darken it. */
-const BODY: Rgb = [1, 1, 1];
-const GLASS: Rgb = [0.3, 0.34, 0.4];
-const TYRE: Rgb = [0.06, 0.06, 0.065];
-const DISC: Rgb = [0.3, 0.3, 0.32];
-const BUMPER: Rgb = [0.2, 0.2, 0.2];
-const WELL: Rgb = [0.05, 0.05, 0.05];
-/** Lamps are over-bright so they stay readable after multiplying by dark paint. */
-const HEADLAMP: Rgb = [4.2, 3.9, 2.8];
-const TAILLAMP: Rgb = [3.4, 0.35, 0.3];
-const PLATE: Rgb = [3.5, 3.5, 3.2];
-const SHADOW: Rgb = [0.1, 0.1, 0.1];
+interface Look {
+  part: PartClass;
+  colour: Rgb;
+}
+const BODY: Look = { part: 'body', colour: [1, 1, 1] };
+const GLASS: Look = { part: 'glass', colour: [0.055, 0.055, 0.055] };
+const TYRE: Look = { part: 'tyre', colour: [0.09, 0.09, 0.1] };
+const DISC: Look = { part: 'rim', colour: [0.6, 0.61, 0.63] };
+const BUMPER: Look = { part: 'trim', colour: [0.12, 0.12, 0.13] };
+const WELL: Look = { part: 'trim', colour: [0.04, 0.04, 0.04] };
+const HEADLAMP: Look = { part: 'frontLamp', colour: [0.86, 0.9, 0.92] };
+const TAILLAMP: Look = { part: 'rearLamp', colour: [0.72, 0.05, 0.04] };
+const PLATE: Look = { part: 'plate', colour: [0.88, 0.88, 0.88] };
 
 const WHEEL_RADIUS_M = 0.33;
 const WHEEL_WIDTH_M = 0.22;
@@ -67,7 +88,6 @@ const WHEEL_SIDES = 8;
 const ARCH_RADIUS_M = 0.4;
 const ARCH_STEPS = 4;
 const GROUND_CLEARANCE_M = 0.3;
-const SHADOW_LIFT_M = 0.03;
 const CABIN_INSET_M = 0.09;
 
 interface CarSpec {
@@ -168,7 +188,7 @@ class Soup {
   readonly indices: number[] = [];
 
   /** Adds a triangle wound so that its Babylon face normal agrees with `outward`. */
-  tri(a: P3, b: P3, c: P3, outward: P3, color: Rgb): void {
+  tri(a: P3, b: P3, c: P3, outward: P3, { part, colour }: Look): void {
     // Babylon face normal: (p1 − p2) × (p3 − p2).
     const ux = a[0] - b[0];
     const uy = a[1] - b[1];
@@ -185,12 +205,12 @@ class Soup {
     for (const p of order) {
       this.positions.push(p[0], p[1], p[2]);
       this.normals.push(outward[0], outward[1], outward[2]);
-      this.colors.push(color[0], color[1], color[2], 1);
+      this.colors.push(...colour, partClassByte(part) / 255);
     }
     this.indices.push(base, base + 1, base + 2);
   }
 
-  quad(a: P3, b: P3, c: P3, d: P3, outward: P3, color: Rgb): void {
+  quad(a: P3, b: P3, c: P3, d: P3, outward: P3, color: Look): void {
     this.tri(a, b, c, outward, color);
     this.tri(a, c, d, outward, color);
   }
@@ -242,8 +262,8 @@ function extrude(
   soup: Soup,
   outline: readonly P2[],
   halfWidth: number,
-  capColor: Rgb,
-  edgeColor: (index: number, ny: number, nz: number) => Rgb,
+  capColor: Look,
+  edgeColor: (index: number, ny: number, nz: number) => Look,
 ): void {
   const last = outline.length - 1;
   const ccw = [...outline].reverse();
@@ -386,25 +406,6 @@ export function buildCarGeometry(kind: CarKind): CarGeometry {
       [0, 0, nz],
       PLATE,
     );
-  }
-
-  // Dark contact patch under the car: an octagon that reads as a soft shadow.
-  const sx = half + 0.12;
-  const sz = (spec.tailZ - spec.noseZ) / 2 + 0.1;
-  const mz = (spec.tailZ + spec.noseZ) / 2;
-  const cut = 0.35;
-  const shadow: P3[] = [
-    [-sx + cut, SHADOW_LIFT_M, mz - sz],
-    [sx - cut, SHADOW_LIFT_M, mz - sz],
-    [sx, SHADOW_LIFT_M, mz - sz + cut],
-    [sx, SHADOW_LIFT_M, mz + sz - cut],
-    [sx - cut, SHADOW_LIFT_M, mz + sz],
-    [-sx + cut, SHADOW_LIFT_M, mz + sz],
-    [-sx, SHADOW_LIFT_M, mz + sz - cut],
-    [-sx, SHADOW_LIFT_M, mz - sz + cut],
-  ];
-  for (let i = 1; i < shadow.length - 1; i++) {
-    soup.tri(shadow[0]!, shadow[i]!, shadow[i + 1]!, [0, 1, 0], SHADOW);
   }
 
   return soup;

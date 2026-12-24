@@ -14,6 +14,7 @@ import {
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { SURFACE_CLEARANCE_M } from './car-ground';
 import type { SurfaceHeightSource } from './surface-index';
+import { createCameraShake } from '../camera/shake';
 import { createChaseCamera } from './chase-camera';
 import { createArmCollision, type DynamicObstacles } from './drive-arms';
 import {
@@ -28,6 +29,7 @@ import {
   MAX_ACCEL_MPS2,
   type VehicleInput,
 } from './vehicle-dynamics';
+import type { VehicleContacts } from './vehicle-contacts';
 
 export { createNearProbe, type NearProbe };
 export type { ArmVisitor, DynamicObstacles } from './drive-arms';
@@ -88,6 +90,8 @@ export interface DriveMode {
   setNearProbe(probe: NearProbe | null): void;
   /** Puts the car on the ground at an arbitrary point (boarded car pose). */
   place(x: number, z: number, yaw: number): void;
+  /** Shakes the chase camera after a knock: trauma 0…1, upward kick in radians. */
+  jolt(trauma: number, kickRad: number): void;
   setActive(active: boolean): void;
   dispose(): void;
 }
@@ -141,6 +145,8 @@ interface DriveOptions {
   hud?: boolean;
   /** Rejects a resolved substep before its position and heading are committed. */
   canMove?: (x: number, z: number, yaw: number) => boolean;
+  /** Cars and street furniture that give way when they are hit; without it cars are walls. */
+  contacts?: VehicleContacts;
 }
 
 export function createDriveMode(
@@ -149,7 +155,7 @@ export function createDriveMode(
   sharedCollision?: CityCollision,
   hudOptions?: DriveHudOptions,
   groundSurface: SurfaceHeightSource | null = null,
-  { hud: showHud = true, canMove }: DriveOptions = {},
+  { hud: showHud = true, canMove, contacts }: DriveOptions = {},
 ): DriveMode {
   const collision = sharedCollision ?? createCityCollision(surface);
   const heightAt = (x: number, z: number): number => collision.heightAt(x, z);
@@ -209,7 +215,11 @@ export function createDriveMode(
   const input: VehicleInput = { throttle: 0, steer: 0, boost: false, handbrake: false };
   const velocity = { x: 0, z: 0 };
   const motion: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
-  const chase = createChaseCamera(heightAt);
+  const inHouse = (x: number, z: number, radius: number): boolean =>
+    collision.collideCircle(x, z, radius, undefined, true).hit;
+  const chase = createChaseCamera(heightAt, inHouse);
+  const shake = createCameraShake();
+  const at = { x: 0, z: 0 };
   let y = supportAt(x, z);
   let active = false;
 
@@ -243,14 +253,21 @@ export function createDriveMode(
     worldVelocity(car, velocity);
     const toX = x + velocity.x * dt;
     const toZ = z + velocity.z * dt;
-    const pushed = collision.collideCircle(toX, toZ, CAR_RADIUS);
+    const pushed = collision.collideCircle(toX, toZ, CAR_RADIUS, undefined, !!contacts);
     if (pushed.hit) {
-      const nx = pushed.x - toX;
-      const nz = pushed.z - toZ;
-      const depth = Math.hypot(nx, nz);
-      if (depth > 1e-9) hitWall(car, nx / depth, nz / depth, dt);
+      const depth = Math.hypot(pushed.x - toX, pushed.z - toZ);
+      if (depth > 1e-9) {
+        const nx = (pushed.x - toX) / depth;
+        const nz = (pushed.z - toZ) / depth;
+        const into = -(velocity.x * nx + velocity.z * nz);
+        contacts?.wall(pushed.x - nx * CAR_RADIUS, pushed.z - nz * CAR_RADIUS, nx, nz, into);
+        hitWall(car, nx, nz, dt);
+      }
     }
-    const arms = arm.collide(x, z, pushed.x, pushed.z);
+    at.x = pushed.x;
+    at.z = pushed.z;
+    contacts?.resolve(at, car, dt);
+    const arms = arm.collide(x, z, at.x, at.z);
     // Only the part of the speed that pushes into the arm is lost; reversing stays free.
     if (arms.stopped) scaleVelocity(car, travelSpeed(car) < ARM_STOP_MPS ? 0 : ARM_KEEP);
     if (canMove && !canMove(arms.x, arms.z, car.yaw)) {
@@ -276,13 +293,23 @@ export function createDriveMode(
       input.handbrake = handbrake;
       const fastest = travelSpeed(car) + MAX_ACCEL_MPS2 * step;
       const substeps = Math.ceil(Math.max(step / MAX_STEP_S, (fastest * step) / MAX_STEP_M));
+      contacts?.begin(x, z, fastest * step);
       for (let i = 0; i < substeps; i++) if (!move(step / substeps)) break;
+      contacts?.end();
       const targetY = bridgeHeightAt(x, z) ?? supportAt(x, z);
       y += (targetY - y) * (1 - Math.exp(-HEIGHT_FOLLOW_PER_S * step));
       hud?.update(x, z, car.yaw);
     },
     applyCamera(camera, dt) {
       chase.apply(camera, dt, x, y, z, car.yaw, slipAngle(car) * car.slide);
+      const nudge = shake.step(dt);
+      camera.rotation.x -= nudge.pitch;
+      camera.rotation.y += nudge.yaw;
+      camera.rotation.z += nudge.roll;
+    },
+    jolt(trauma, kickRad) {
+      shake.addTrauma(trauma);
+      shake.kick(kickRad);
     },
     setObstacles: arm.setObstacles,
     setNearProbe(probe) {

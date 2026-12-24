@@ -26,8 +26,6 @@ export interface TrafficObstacles {
 
 /** Arms are looked for this far ahead of the car, m (braking from 14 m/s needs ~25 m). */
 export const ARM_LOOKAHEAD_M = 40;
-/** The nose stops this far before the arm: half a car plus a gap, measured from the centre, m. */
-export const ARM_STOP_GAP_M = 4.5;
 /** A car half width extends each arm tip, m. */
 const ARM_TIP_MARGIN_M = 0.9;
 

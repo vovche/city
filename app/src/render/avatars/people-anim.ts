@@ -4,37 +4,14 @@
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { PEOPLE_BONES } from './people-bones';
 import { PEOPLE_CLIPS_B64 } from './people-clips';
 
-export const PEOPLE_BONE_COUNT = 23;
+export { PEOPLE_BONES } from './people-bones';
+
+export const PEOPLE_BONE_COUNT = PEOPLE_BONES.length;
 const QUATS_PER_FRAME = PEOPLE_BONE_COUNT * 4;
 // Packed block layout: all rotation frames (frames * 92 floats), then pelvis frames (frames * 3).
-
-export const PEOPLE_BONES = [
-  'Root',
-  'pelvis',
-  'spine_01',
-  'spine_02',
-  'spine_03',
-  'neck_01',
-  'head',
-  'clavicle_l',
-  'upperarm_l',
-  'lowerarm_l',
-  'hand_l',
-  'clavicle_r',
-  'upperarm_r',
-  'lowerarm_r',
-  'hand_r',
-  'thigh_l',
-  'calf_l',
-  'foot_l',
-  'ball_l',
-  'thigh_r',
-  'calf_r',
-  'foot_r',
-  'ball_r',
-] as const;
 
 export type ClipKey = 'idle' | 'walk' | 'run';
 
@@ -99,7 +76,7 @@ export function sampleClipRotations(key: ClipKey, timeS: number, out: Float32Arr
     let y = ay + (by - ay) * alpha;
     let z = az + (bz - az) * alpha;
     let w = aw + (bw - aw) * alpha;
-    const len = Math.hypot(x, y, z, w) || 1;
+    const len = Math.sqrt(x * x + y * y + z * z + w * w) || 1;
     x /= len;
     y /= len;
     z /= len;
@@ -111,7 +88,8 @@ export function sampleClipRotations(key: ClipKey, timeS: number, out: Float32Arr
   }
 }
 
-function pelvisAt(key: ClipKey, timeS: number): [number, number, number] {
+/** Adds the pelvis shift of one clip, times `weight`, to `out`. */
+function addPelvis(key: ClipKey, timeS: number, weight: number, out: Float32Array): void {
   const data = clipData()[key];
   const { frames, durationS } = CLIP_INFO[key];
   let t = timeS % durationS;
@@ -119,19 +97,37 @@ function pelvisAt(key: ClipKey, timeS: number): [number, number, number] {
   const pos = (t / durationS) * (frames - 1);
   const i0 = Math.min(frames - 2, Math.floor(pos));
   const alpha = pos - i0;
-  const pelvisBase = frames * QUATS_PER_FRAME;
-  const a = pelvisBase + i0 * 3;
-  const b = pelvisBase + (i0 + 1) * 3;
-  return [
-    data[a]! + (data[b]! - data[a]!) * alpha,
-    data[a + 1]! + (data[b + 1]! - data[a + 1]!) * alpha,
-    data[a + 2]! + (data[b + 2]! - data[a + 2]!) * alpha,
-  ];
+  const a = frames * QUATS_PER_FRAME + i0 * 3;
+  for (let i = 0; i < 3; i++)
+    out[i]! += (data[a + i]! + (data[a + 3 + i]! - data[a + i]!) * alpha) * weight;
 }
 
-const scratchIdle = new Float32Array(QUATS_PER_FRAME);
-const scratchWalk = new Float32Array(QUATS_PER_FRAME);
-const scratchRun = new Float32Array(QUATS_PER_FRAME);
+const scratchClip = new Float32Array(QUATS_PER_FRAME);
+
+/** Adds one clip, times `weight`, to the sums in `rot`, each joint turned the shorter way. */
+function addClip(
+  key: ClipKey,
+  timeS: number,
+  weight: number,
+  rot: Float32Array,
+  pelvis: Float32Array,
+): void {
+  if (weight <= 0) return;
+  sampleClipRotations(key, timeS, scratchClip);
+  addPelvis(key, timeS, weight, pelvis);
+  for (let k = 0; k < QUATS_PER_FRAME; k += 4) {
+    const x = scratchClip[k]!;
+    const y = scratchClip[k + 1]!;
+    const z = scratchClip[k + 2]!;
+    const w = scratchClip[k + 3]!;
+    const near = rot[k]! * x + rot[k + 1]! * y + rot[k + 2]! * z + rot[k + 3]! * w;
+    const share = near < 0 ? -weight : weight;
+    rot[k]! += x * share;
+    rot[k + 1]! += y * share;
+    rot[k + 2]! += z * share;
+    rot[k + 3]! += w * share;
+  }
+}
 
 /**
  * Blends idle, walk and run clips by weights (walkWeight + runWeight <= 1) into
@@ -151,53 +147,21 @@ export function sampleLocomotion(
   const walkW = Math.min(1, Math.max(0, walkWeight));
   const runW = Math.min(1 - walkW, Math.max(0, runWeight));
   const idleW = 1 - walkW - runW;
-  sampleClipRotations('idle', idleTimeS, scratchIdle);
-  if (walkW > 0) sampleClipRotations(walkKey, walkTimeS, scratchWalk);
-  if (runW > 0) sampleClipRotations(runKey, runTimeS, scratchRun);
-  const idlePelvis = pelvisAt('idle', idleTimeS);
-  const walkPelvis = walkW > 0 ? pelvisAt(walkKey, walkTimeS) : idlePelvis;
-  const runPelvis = runW > 0 ? pelvisAt(runKey, runTimeS) : idlePelvis;
+  outRot.fill(0);
+  outPelvis.fill(0);
+  addClip('idle', idleTimeS, idleW, outRot, outPelvis);
+  addClip(walkKey, walkTimeS, walkW, outRot, outPelvis);
+  addClip(runKey, runTimeS, runW, outRot, outPelvis);
   for (let k = 0; k < QUATS_PER_FRAME; k += 4) {
-    let x = scratchIdle[k]! * idleW;
-    let y = scratchIdle[k + 1]! * idleW;
-    let z = scratchIdle[k + 2]! * idleW;
-    let w = scratchIdle[k + 3]! * idleW;
-    if (walkW > 0) {
-      const sign =
-        x * scratchWalk[k]! +
-          y * scratchWalk[k + 1]! +
-          z * scratchWalk[k + 2]! +
-          w * scratchWalk[k + 3]! <
-        0
-          ? -1
-          : 1;
-      x += scratchWalk[k]! * walkW * sign;
-      y += scratchWalk[k + 1]! * walkW * sign;
-      z += scratchWalk[k + 2]! * walkW * sign;
-      w += scratchWalk[k + 3]! * walkW * sign;
-    }
-    if (runW > 0) {
-      const sign =
-        x * scratchRun[k]! +
-          y * scratchRun[k + 1]! +
-          z * scratchRun[k + 2]! +
-          w * scratchRun[k + 3]! <
-        0
-          ? -1
-          : 1;
-      x += scratchRun[k]! * runW * sign;
-      y += scratchRun[k + 1]! * runW * sign;
-      z += scratchRun[k + 2]! * runW * sign;
-      w += scratchRun[k + 3]! * runW * sign;
-    }
-    const len = Math.hypot(x, y, z, w) || 1;
-    outRot[k] = x / len;
-    outRot[k + 1] = y / len;
-    outRot[k + 2] = z / len;
-    outRot[k + 3] = w / len;
-  }
-  for (let i = 0; i < 3; i++) {
-    outPelvis[i] = idlePelvis[i]! * idleW + walkPelvis[i]! * walkW + runPelvis[i]! * runW;
+    const x = outRot[k]!;
+    const y = outRot[k + 1]!;
+    const z = outRot[k + 2]!;
+    const w = outRot[k + 3]!;
+    const scale = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1);
+    outRot[k] = x * scale;
+    outRot[k + 1] = y * scale;
+    outRot[k + 2] = z * scale;
+    outRot[k + 3] = w * scale;
   }
 }
 

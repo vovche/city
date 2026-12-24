@@ -11,6 +11,7 @@ import { fallbackParkedPaint } from '../drive/parked-mask';
 import { carModelForFleet } from '../traffic/car-catalog';
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import { ensureCityGround } from './city-ground';
+import { createCrashes, EFFECT_LIGHT } from './crashes';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { START_CAR_KEY, type DrivenCar, type Session } from './session';
 
@@ -30,11 +31,13 @@ export function syncDrivenVisual(s: Session): void {
 
 const STANDING: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
 
-/** Every frame, also on foot and knocked out: smoke in the air fades whatever the player does. */
+/** Every frame, also on foot and knocked out: smoke fades and debris falls whatever happens. */
 export function updateDriftEffects(s: Session, dt: number): void {
   if (!s.drive) return;
   const rolling = s.driveActive && !s.impacts.kind();
-  s.drift?.update(dt, s.drive.pose(), rolling ? s.drive.motion() : STANDING);
+  const pose = s.drive.pose();
+  s.drift?.update(dt, pose, rolling ? s.drive.motion() : STANDING);
+  s.destruction?.update(dt, (!s.driveActive && s.walker?.get()) || pose, s.driveActive);
 }
 
 export function drivenPose(car: DriveMode): ImpactPose {
@@ -101,12 +104,17 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const ensureDrive = async (): Promise<DriveMode> => {
     if (s.drive) return s.drive;
     const { surface } = await ensureCityGround(s);
+    // The city collision exists from here on; without it cars stay walls.
+    const crashes = s.collision ? createCrashes(s) : null;
+    s.destruction = crashes;
+    s.onDispose(() => crashes?.dispose());
     const car = createDriveMode(
       s.scene,
       surface,
       s.collision ?? undefined,
       { onOpenMap: options.openMap },
       s.surfaceIndex,
+      crashes ? { contacts: crashes.contacts } : {},
     );
     // Crossings may have loaded first; otherwise they attach themselves when they arrive.
     car.setObstacles(s.crossings?.obstacles ?? null);
@@ -116,6 +124,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       audio: s.audio,
       roadAt: (x, z) => s.surfaceIndex.heightAt(x, z),
       puffs: PUFFS[s.quality.get()],
+      light: EFFECT_LIGHT[s.params.time],
     });
     s.onDispose(() => s.drift?.dispose());
     return car;
@@ -129,6 +138,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     car.setActive(true);
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
     s.driveActive = true;
+    s.destruction?.board(driven.mesh, drivenSize(s));
     s.walk = true;
     s.scene.activeCamera = s.playerCamera.camera;
     s.playerCamera.setBodyVisible(false);
@@ -162,7 +172,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (candidate.source === 'parked') {
       const info = candidate.info;
       kind = info.kind;
-      paint = fallbackParkedPaint(info.x, info.z);
+      // The licensed car keeps its colour; a baked box may be all there is before it loads.
+      paint = s.parkedCars?.paintOf(candidate.index) ?? fallbackParkedPaint(info.x, info.z);
       model =
         s.parkedCars?.modelOf(candidate.index)?.id ??
         carModelForFleet(s.carLibrary?.specs ?? [], kind, paint)?.id;

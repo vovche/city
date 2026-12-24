@@ -42,8 +42,9 @@ fictional, generic and child-friendly; no real people, names or likenesses are i
 
 - `bodies/body-00.glb` … `body-27.glb` — near skinned bodies (one limb/clothing mesh plus seven
   hair-style meshes each, 23 joints, no embedded textures, ≤ ~4k visible triangles).
-- `crowd/crowd-00a.glb` … `crowd-27b.glb` — cheap vertex-colour crowd LODs (~290 triangles,
-  single material, two baked colour looks per body).
+- `crowd/crowd.bin`, `crowd/crowd-near.bin` — the passers-by: three levels of detail of every body
+  (packed from `bodies/`) with hair, hats, clothes, things to carry and dogs modelled in code by
+  `tools/people/crowd/`. Rebuild with `bun tools/people/crowd/bake.ts`; needs no Blender.
 - `tex/*.webp` — tintable 512 px (eye 256 px) WebP detail maps derived from the system assets.
 - `manifest.json` — variant table generated from `tools/people/variants.py`.
 

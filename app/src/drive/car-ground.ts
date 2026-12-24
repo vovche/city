@@ -137,14 +137,16 @@ export function computeCarPose(
   return { y: y + SURFACE_CLEARANCE_M, pitch, roll };
 }
 
-/** Writes a car thin-instance matrix (row vectors: scale, tilt, yaw, translation) into `target`. */
+/** Writes a car thin-instance matrix (row vectors: scale, tilt, yaw, translation) into `target`,
+ * where each car takes `stride` numbers. */
 export function writeCarMatrix(
   target: Float32Array,
   slot: number,
   car: CarTransform | null,
   active = true,
+  stride = 16,
 ): void {
-  const offset = slot * 16;
+  const offset = slot * stride;
   if (!car || !active) {
     target.fill(0, offset, offset + 16);
     // Last row's w keeps the degenerate matrix finite; zero scale hides the instance.

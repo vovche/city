@@ -1,4 +1,4 @@
-// Shared PBR materials for baked MakeHuman bodies and crowd LODs. Materials are
+// Shared PBR materials for baked MakeHuman bodies. Materials are
 // cached per scene by texture slot (outfit/skin group/hair style) and alpha
 // state; per-person colours live in per-mesh vertex colours, so spawning new
 // pedestrians never creates materials or triggers scene-wide material work.
@@ -43,7 +43,6 @@ interface MeshRoleMeta {
 
 interface SharedMaterialSet {
   materials: Map<string, PBRMaterial>;
-  crowd: PBRMaterial;
 }
 
 const SHARED = new WeakMap<Scene, SharedMaterialSet>();
@@ -179,12 +178,7 @@ function sharedFor(scene: Scene): SharedMaterialSet {
       materials.set(`${key}@${alpha}`, buildMaterial(scene, key, alpha));
     }
   }
-  const crowd = new PBRMaterial('people-crowd', scene);
-  crowd.metallic = 0;
-  crowd.roughness = 0.9;
-  crowd.albedoColor = Color3.White();
-  crowd.backFaceCulling = true;
-  const set: SharedMaterialSet = { materials, crowd };
+  const set: SharedMaterialSet = { materials };
   SHARED.set(scene, set);
   scene.onDisposeObservable.addOnce(() => SHARED.delete(scene));
   return set;
@@ -259,11 +253,6 @@ export function prepareBodyTemplateMaterials(
     };
     mesh.material = materialFor(scene, shared, peopleKey, 1);
   }
-}
-
-/** Single vertex-colour material shared by every crowd LOD mesh in the scene. */
-export function sharedCrowdMaterial(scene: Scene): PBRMaterial {
-  return sharedFor(scene).crowd;
 }
 
 function roleColor(role: PeopleRole, style: string | undefined, tint: TintSet): Color3 {
