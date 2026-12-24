@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { CityLayer } from '../../src/render/city/city-layer';
+import { createLateProgram, type CityLayer } from '../../src/render/city/city-layer';
 import { fakeGl } from './city-fake-gl';
 import { fakePass, PAGES, textures } from './city-pass-fixture';
 
@@ -66,4 +66,16 @@ test('walls know their outer side, whatever was drawn before the town', () => {
     made.draw(view, textures);
   }
   expect([...seen]).toEqual(['counter-clockwise']);
+});
+
+test('a late program is linked when it is first asked, and the start does not wait for it', () => {
+  let linked = 0;
+  const { context } = fakePass(fakeGl({ linkProgram: () => void linked++ }));
+  const [before, waited] = [linked, context.programs.length];
+  const late = createLateProgram(context, { name: 'late', vertex: '', fragment: '' });
+  expect(linked).toBe(before);
+  expect(late.ready()).toBe(true);
+  expect(late.program).toBe(late.program);
+  expect(linked).toBe(before + 1);
+  expect(context.programs).toHaveLength(waited);
 });

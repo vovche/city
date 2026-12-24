@@ -42,11 +42,33 @@ export interface CityContext {
  * A program that reads the frame block and the shared maps. `units` names the samplers of its own,
  * from `FIRST_LAYER_UNIT` on.
  */
-export const createCityProgram = (
-  { gl, frame, lean, scans, programs }: CityContext,
+export const createCityProgram = (context: CityContext, source: ProgramSource): GlProgram => {
+  const program = linkCityProgram(context, source);
+  context.programs.push(program);
+  return program;
+};
+
+/**
+ * A program that the first picture can do without. It is linked from the first `ready()` on, which
+ * its layer hears when the town is drawn: the loading screen does not wait for it.
+ */
+export function createLateProgram(context: CityContext, source: ProgramSource): GlProgram {
+  let own: GlProgram | null = null;
+  const made = (): GlProgram => (own ??= linkCityProgram(context, source));
+  return {
+    get program() {
+      return made().program;
+    },
+    ready: () => made().ready(),
+    uniform: name => made().uniform(name),
+  };
+}
+
+const linkCityProgram = (
+  { gl, frame, lean, scans }: CityContext,
   source: ProgramSource,
-): GlProgram => {
-  const program = createProgram(
+): GlProgram =>
+  createProgram(
     gl,
     {
       ...source,
@@ -55,9 +77,6 @@ export const createCityProgram = (
     },
     frame.connect,
   );
-  programs.push(program);
-  return program;
-};
 
 /** Camera of the near sun map: everything inside `planes` may cast a shadow. */
 export type SunView = CullView & { readonly projection: Float32Array };

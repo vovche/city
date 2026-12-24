@@ -211,7 +211,10 @@ export function createHeroes(options: HeroesOptions): Heroes {
   const fades = (hero: Hero): boolean => hero.share > 0 && hero.share < 1;
 
   const layer: CityLayer = {
-    ready: () => true,
+    ready() {
+      fade.ready();
+      return true;
+    },
     prepare(view) {
       const time = now();
       const elapsed = Math.min(time - lastFrame, FADE_MS / 4);

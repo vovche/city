@@ -3,7 +3,7 @@
 // buffer and program exists before the first crash.
 import type { DebrisBody } from '../../../destruction/prop-stage';
 import { VERTEX } from '../../../destruction/shards';
-import { createCityProgram, type CityContext, type CityLayer } from '../city-layer';
+import { createLateProgram, type CityContext, type CityLayer } from '../city-layer';
 import type { GlProgram } from '../gl-program';
 import { LOOSE, LOOSE_BYTES } from '../loose-format';
 import { ATTRIBUTE, DEPTH_FRAGMENT, LOOSE_POSES, PAGE_VERTEX } from '../shaders/page-vertex';
@@ -62,13 +62,13 @@ export function createDebrisLayer(context: CityContext, options: DebrisLayerOpti
   const multi = (gl as { getExtension(name: string): unknown }).getExtension(
     'WEBGL_multi_draw',
   ) as MultiDrawArrays | null;
-  const colour = createCityProgram(context, {
+  const colour = createLateProgram(context, {
     name: 'debris',
     vertex: PAGE_VERTEX,
     fragment: WALL_FRAGMENT,
     defines: ['SUN_MAP', 'CUT', 'LOOSE'],
   });
-  const depth = createCityProgram(context, {
+  const depth = createLateProgram(context, {
     name: 'debris depth',
     vertex: PAGE_VERTEX,
     fragment: DEPTH_FRAGMENT,
@@ -267,7 +267,7 @@ export function createDebrisLayer(context: CityContext, options: DebrisLayerOpti
     },
     dispose() {
       for (const row of rows.values()) context.looks.remove(row, 1);
-      for (const { program } of [colour, depth]) gl.deleteProgram(program);
+      if (linked) for (const { program } of [colour, depth]) gl.deleteProgram(program);
       gl.deleteVertexArray(vertices);
       gl.deleteBuffer(corners);
       gl.deleteBuffer(block);

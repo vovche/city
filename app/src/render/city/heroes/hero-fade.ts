@@ -2,7 +2,7 @@
 // exactly one of them. Neither a hole nor a double picture can come of it.
 import { DEPTH_FRAGMENT, PAGE_VERTEX } from '../shaders/page-vertex';
 import { WALL_FRAGMENT } from '../shaders/wall-fragment';
-import { createCityProgram, type CityContext } from '../city-layer';
+import { createLateProgram, type CityContext } from '../city-layer';
 import type { GlProgram } from '../gl-program';
 import type { StoredPage } from '../page-store';
 
@@ -29,13 +29,13 @@ export interface HeroFade {
 
 export function createHeroFade(context: CityContext): HeroFade {
   const { gl } = context;
-  const colour = createCityProgram(context, {
+  const colour = createLateProgram(context, {
     name: 'hero-fade',
     vertex: PAGE_VERTEX,
     fragment: fadeFragment(),
     defines: ['SUN_MAP'],
   });
-  const depth = createCityProgram(context, {
+  const depth = createLateProgram(context, {
     name: 'hero-depth',
     vertex: PAGE_VERTEX,
     fragment: DEPTH_FRAGMENT,
