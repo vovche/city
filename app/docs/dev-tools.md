@@ -33,7 +33,7 @@ is what the map generator would choose: centre and long axis of the OSM outline,
 of `asset.json`, on the ground of `drive.json`. In the tile the bodies that stand on the outline go, the
 light model comes in as the node `hero_lod_<id>`; the full one goes to `heroes/` and `heroes.json`. Unchanged
 files are hard links, so the copy is small and quick (25 s for 70 models), and only edited files are
-written. Serve the copy as `/okhtyrka/` and open `/drive?city=pages`.
+written. Serve the copy as `/okhtyrka/` and open `/drive`.
 
 - `__bell.heroes()` tells which full models are loaded and shown and how far they are.
 - The printed `slope` is the fall of the ground along the walls. `under the highest ground` means that the

@@ -5,7 +5,7 @@ import { readMachine } from '../render/pace/machine-look';
 import { pickTier, tierFor } from '../render/pace/machine-tier';
 import { noteEvent } from '../render/city/city-log';
 import { resolveDefaultQuality } from '../render/quality-levels';
-import { pageProblem, refusedPages } from './page-support';
+import { pageProblem, refusedPages, softwareProblem } from './page-support';
 import { takeResume } from './resume';
 import { tabStorage } from './restart';
 import type { Session } from './session';
@@ -20,15 +20,19 @@ export function startPace(s: Session, touch: boolean): void {
   s.resume = takeResume(storage, Date.now(), wasDiscarded === true);
   s.autoQuality = resolveDefaultQuality(null, touch);
   if (!params.pages) return;
-  s.classicReason = pageProblem(engine) ?? refusedPages(storage);
+  const { _gl: gl } = engine as unknown as { _gl: WebGL2RenderingContext };
+  const machine = readMachine(gl, touch);
+  s.classicReason =
+    pageProblem(engine) ??
+    (params.pagesAsked ? null : softwareProblem(machine.gpu)) ??
+    refusedPages(storage);
   if (s.classicReason) {
     params.pages = false;
     s.classicReason = `Класичне місто: ${s.classicReason}`;
     console.warn(s.classicReason);
     return;
   }
-  const gl = (engine as unknown as { _gl: WebGL2RenderingContext })._gl;
-  const own = pickTier(readMachine(gl, touch));
+  const own = pickTier(machine);
   s.autoQuality = own.quality;
   s.pace = createPace({
     engine,

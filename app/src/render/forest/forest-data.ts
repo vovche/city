@@ -3,7 +3,7 @@ import { planYardTrees } from '../yard-trees';
 import { drawCrownMap, shadePlants, type CrownMapFrame } from './crown-map';
 import { packFar, type FarRecords } from './far-records';
 import { blockYards, groundReader, roadMarks, tendedPlaces, type DriveMap } from './old-map';
-import { plantsOfOldPackage, type OldRow } from './old-package';
+import { plantsOfOldPackage, type OldRow, type TreeSites } from './old-package';
 import { LOOK_TENDED, sortPlants, type PlantRow, type Plants } from './plants';
 import { readVegetation } from './vegetation-file';
 
@@ -16,7 +16,7 @@ export interface ForestData {
 
 export interface OldFiles {
   world: string;
-  trees: { species: string[]; trees: OldRow[] };
+  trees: { species: string[]; trees: OldRow[]; sites?: TreeSites };
 }
 
 /** Mapped trees up to here keep the yard trees at a distance, m. */
@@ -33,6 +33,7 @@ export function rowsOfOldFiles({ world, trees }: OldFiles, map: DriveMap): Plant
   return plantsOfOldPackage({
     world,
     trees: trees.trees,
+    sites: trees.sites,
     yards,
     groundAt: groundReader(map),
     onRoad: roadMarks(map),

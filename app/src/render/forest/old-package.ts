@@ -10,23 +10,31 @@ export type OldRow = readonly number[];
 type Site = 'town' | 'wood' | 'edge' | 'belt' | 'river' | 'yard' | 'region';
 
 /**
- * Rows of the package in the order its generator wrote them. The edge of the woods, the field belts
+ * Rows of `trees.json` in the order the generator wrote them. The edge of the woods, the field belts
  * and the far river are all spruces in the file; none of them is one.
  */
-interface Ledger {
+export interface TreeSites {
   readonly river: readonly [number, number];
   readonly edge: readonly [number, number];
   readonly belt: readonly [number, number];
   readonly wood: readonly [number, number];
   readonly region: number;
 }
-const LEDGERS: Readonly<Record<string, Ledger>> = {
+/** Maps from before the generator wrote the `sites` into the file itself. */
+const LEDGERS: Readonly<Record<string, TreeSites>> = {
   'osm-okhtyrka-19bde3d952': {
     edge: [7060, 15223],
     wood: [15223, 75752],
     belt: [75752, 85286],
     river: [88721, 103916],
     region: 106342,
+  },
+  'osm-okhtyrka-57660c979c': {
+    edge: [7073, 15282],
+    wood: [15282, 78117],
+    belt: [78117, 85313],
+    river: [88764, 103951],
+    region: 106384,
   },
 };
 
@@ -122,7 +130,7 @@ function pick(mix: Mix, r: number): Mix[number] {
 
 const within = (i: number, [from, to]: readonly [number, number]): boolean => i >= from && i < to;
 
-function siteOf(ledger: Ledger | undefined, i: number, x: number, z: number): Site {
+function siteOf(ledger: TreeSites | undefined, i: number, x: number, z: number): Site {
   if (Math.max(Math.abs(x), Math.abs(z)) > 4650 && !(ledger && within(i, ledger.river)))
     return 'region';
   if (!ledger) return 'town';
@@ -169,6 +177,8 @@ const YOUNG_HEIGHT = [0.5, 0.85] as const;
 export interface OldPackage {
   /** Name of the package, for the ledger of its faults. */
   world: string;
+  /** What the file says about its rows; it wins over the ledger. */
+  sites?: TreeSites | undefined;
   trees: readonly OldRow[];
   /** Trees the client plans around the houses, same shape. */
   yards: readonly OldRow[];
@@ -180,7 +190,7 @@ export interface OldPackage {
 }
 
 export function plantsOfOldPackage(source: OldPackage): PlantRow[] {
-  const ledger = LEDGERS[source.world];
+  const ledger = source.sites ?? LEDGERS[source.world];
   const out: PlantRow[] = [];
   source.trees.forEach((row, i) => {
     const [x, , z] = row as readonly [number, number, number];

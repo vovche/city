@@ -1,5 +1,5 @@
 // The town as pages: asks the workers for tiles, shows them, and keeps the ground under the
-// player and the list of loaded tiles in step. Replaces the world of meshes on `?city=pages`.
+// player and the list of loaded tiles in step. Replaces the world of meshes.
 import type { CityRenderer } from '../render/city/city-renderer';
 import { GROUND_KIND, kindAt, type GroundKind } from '../render/city/ground-kinds';
 import type { BuiltPage } from '../render/city/page-build';

@@ -31,6 +31,12 @@ export function pageProblem(engine: Engine): string | null {
   return null;
 }
 
+/** Drawing by the processor, where the classic town is more than twice as fast. */
+const SOFTWARE = /swiftshader|llvmpipe|basic render|software/i;
+
+export const softwareProblem = (gpu: string): string | null =>
+  SOFTWARE.test(gpu) ? 'немає відеокарти' : null;
+
 /** Remembers for this tab that pages failed after the start. */
 export function refusePages(storage: PageStorage, reason: string): void {
   try {

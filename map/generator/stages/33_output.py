@@ -94,6 +94,7 @@ trees_doc = {
     'version': 1,
     'species': list(TREE_SPECIES),
     'trees': instanced_trees,
+    'sites': tree_row_ranges,
 }
 if not validate_trees_doc(trees_doc):
     raise SystemExit('trees.json failed schema validation: '

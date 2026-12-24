@@ -97,6 +97,16 @@ def test_record_instanced_tree_and_schema_validation():
         assert not validate(bad) and errors(bad), bad
 
 
+def test_row_ranges_tell_kinds_of_place_apart():
+    ns = _build_data_ns('instanced_trees', 'tree_row_ranges', 'note_tree_rows')
+    rows, note = ns['instanced_trees'], ns['note_tree_rows']
+    rows.extend([[0.0] * 6] * 5)
+    assert note('edge', 2) == 5
+    rows.extend([[0.0] * 6] * 3)
+    assert note('wood', 5) == 8
+    assert ns['tree_row_ranges'] == {'edge': [2, 5], 'wood': [5, 8]}
+
+
 def _valley_input(out, *, trees=None):
     half, grid = 4600.0, 28
     cell = 2 * half / grid
@@ -199,6 +209,7 @@ if __name__ == '__main__':
     test_tree_kind_to_species_mapping()
     test_instanced_tree_yaw_is_deterministic()
     test_record_instanced_tree_and_schema_validation()
+    test_row_ranges_tell_kinds_of_place_apart()
     test_river_valley_instanced_export()
     test_region_tree_rows_and_build_data_canopy_wiring()
     print('test_instanced_trees: OK')

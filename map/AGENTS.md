@@ -88,4 +88,6 @@ outer region terrain tiles carry Sentinel-2 textures. Override inputs with `MAP_
   the stage it belongs to. Pure functions with tests go to a module beside `build_data.py`.
 - To prove that a refactoring changes nothing, run the `data` step before and after and compare
   `data.json`, `trees.json`, `assets.json`.
+- `trees.json` calls most trees of woods, field belts and rivers spruces. `sites` in the file tells the game which
+  rows stand where (`note_tree_rows`); a stage that adds such rows must note them.
 - Hand-made facts belong to `sources/`, never to code.

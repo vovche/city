@@ -170,7 +170,10 @@ for (const mode of MODES) {
     expect(await page.locator('#bell-loading').count()).toBe(0);
     if (mode === 'build') await page.waitForFunction(() => window.__bell!.build !== undefined);
     await shot(page, `mode-${mode}`);
-    expect(await page.evaluate(() => window.__bell!.stats().meshes)).toBeGreaterThan(50);
+    const stats = await page.evaluate(() => window.__bell!.stats());
+    // The pages of the town are no meshes; there the tiles in memory say that it stands.
+    if (mode === 'build') expect(stats.meshes).toBeGreaterThan(50);
+    else expect(stats.tiles!.loaded).toBeGreaterThan(5);
     expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);
     expect(failures).toEqual([]);
     await page.close();
