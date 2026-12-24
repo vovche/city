@@ -45,7 +45,8 @@ bun run map:build     # a heavy job: one at a time per machine; replaces app/pub
 bun run dev           # look at the changed places
 bun run map:publish   # owner's word only
 (cd app && bun tools/things/plan-street.ts)   # benches, bins and kiosks of the streets
-git add map.lock.json app/src/build/tile-budget-index.json app/public/assets/things/street.json && git commit
+# far land with roads and roofs: app/tools/horizon/compose-land.py, then LAND_WORLD in land-files.ts
+git add map.lock.json app/src app/public/assets && git commit
 ```
 
 `map/build.sh` is the list of steps: `--from tiles` resumes, `--only data` runs one, `--to verify` leaves the

@@ -23,6 +23,8 @@ const WINDOWS = {
 const SHARES = ['seen', 'water', 'forest', 'house', 'road'] as const;
 /** Pictures of walls and signs, seen from above: what a dusty roof reflects. */
 const PICTURE_TONE = [0.3, 0.29, 0.27];
+/** The look rules leave water to its own shader. */
+const WATER_TONE = [0.02, 0.03, 0.02];
 
 const [root, out] = process.argv.slice(2) as [string, string];
 const { surfaces } = JSON.parse(
@@ -44,15 +46,17 @@ function materialOf(look: PageLook): number {
   const before = known.get(key);
   if (before !== undefined) return before;
   const rule = lookRule(look);
-  const tone =
-    rule.kind === LOOK_KIND.picture
-      ? PICTURE_TONE
-      : rule.tone === 'scan'
-        ? means.get(rule.surface)!
-        : rule.tone === 'paint'
-          ? look.colour.slice(0, 3)
-          : rule.tone;
   const bucket = bucketOf(look.name);
+  const tone =
+    bucket === BUCKET.water
+      ? WATER_TONE
+      : rule.kind === LOOK_KIND.picture
+        ? PICTURE_TONE
+        : rule.tone === 'scan'
+          ? means.get(rule.surface)!
+          : rule.tone === 'paint'
+            ? look.colour.slice(0, 3)
+            : rule.tone;
   const kind = groundKindOf(look.name);
   const share =
     bucket === BUCKET.water
