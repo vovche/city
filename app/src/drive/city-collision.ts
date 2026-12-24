@@ -3,14 +3,9 @@
 // parked-car rows and terrain grid.
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
+import { terrainHeight, type TerrainGrid } from './terrain-grid';
 
-export interface TerrainGrid {
-  x0: number;
-  z0: number;
-  cell: number;
-  n: number;
-  heights: number[][];
-}
+export { terrainHeight, type TerrainGrid };
 
 /** Whatever a city collision query needs from drive.json. */
 export interface CollisionSurface {
@@ -62,22 +57,6 @@ export function createNearProbe(
     }
     return best !== null && variants.get(best) === 'near';
   };
-}
-
-/** Bilinear terrain height, clamped to the grid; a malformed grid reads as 0. */
-export function terrainHeight(terrain: TerrainGrid, x: number, z: number): number {
-  const gx = (x - terrain.x0) / terrain.cell;
-  const gz = (z - terrain.z0) / terrain.cell;
-  const ix = Math.min(Math.max(Math.floor(gx), 0), terrain.n - 1);
-  const iz = Math.min(Math.max(Math.floor(gz), 0), terrain.n - 1);
-  const fx = Math.min(Math.max(gx - ix, 0), 1);
-  const fz = Math.min(Math.max(gz - iz, 0), 1);
-  const row0 = terrain.heights[iz]!;
-  const row1 = terrain.heights[iz + 1]!;
-  const h =
-    (row0[ix]! * (1 - fx) + row0[ix + 1]! * fx) * (1 - fz) +
-    (row1[ix]! * (1 - fx) + row1[ix + 1]! * fx) * fz;
-  return Number.isFinite(h) ? h : 0;
 }
 
 /** Terrain gradient (rise per metre along +x and +z) around a point. */
@@ -242,6 +221,8 @@ export interface CityCollision {
   takeParked(index: number): void;
   releaseParked(index: number): void;
   isParkedTaken(index: number): boolean;
+  /** A solid thing that is not in drive.json (render/city/things). */
+  addSolid(box: GroundBox): void;
   addRuntime(id: number, box: GroundBox): void;
   setRuntime(id: number, box: GroundBox): void;
   removeRuntime(id: number): void;
@@ -628,6 +609,10 @@ export function createCityCollision(
       taken.delete(index);
     },
     isParkedTaken: index => taken.has(index),
+    addSolid(box) {
+      const solid = { kind: 'box', ...box, parked: false, carIndex: -1, gated: false } as const;
+      addToBuckets(colliders.push(solid) - 1, box, MAX_RADIUS);
+    },
     addRuntime(id, box) {
       runtimeBoxes.set(id, box);
     },

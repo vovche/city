@@ -14,6 +14,7 @@ import type { CrossingDynamics } from '../drive/crossing-dynamics';
 import type { DriveMode, DriveSurface } from '../drive/drive';
 import type { DriftEffects } from '../drive/drift-effects';
 import type { Destruction } from '../destruction/destruction';
+import type { PropTown } from '../destruction/prop-stage';
 import type { CityWalker } from '../drive/onfoot';
 import type { ParkedCars } from '../drive/parked-cars';
 import type { ParkedMask } from '../drive/parked-mask';
@@ -23,10 +24,12 @@ import type { WaterField } from '../drive/water-field';
 import type { PlayerState } from '../game/state';
 import type { createPlayerInput } from '../input/player-input';
 import type { CityPedestrians } from '../render/city-pedestrians';
-import type { HeroLodManager } from '../render/hero-lod';
+import type { HeroLodManager, HeroState } from '../render/hero-lod';
 import type { LayerController, LayerState } from '../render/layers';
 import type { Lighting } from '../render/lighting';
+import type { Pace } from '../render/pace/pace';
 import type { QualityControl } from '../render/quality';
+import type { Quality } from '../render/quality-levels';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import type { CarLibrary } from '../traffic/car-library';
 import type { CarKind } from '../traffic/car-model';
@@ -36,8 +39,11 @@ import type { Hud } from '../ui/hud';
 import type { Dashboard } from '../ui/dashboard/dashboard';
 import type { TouchControls } from '../ui/touch-controls';
 import type { CityImpacts } from './city-impacts';
-import type { CityStreamer } from './city-streamer';
+import type { PageCity } from './page-city';
+import type { TileStreamer } from './page-streamer';
 import type { AppParams } from './params';
+import type { Restart } from './restart';
+import type { Resume } from './resume';
 import type { ZpLook } from './zp-look';
 
 export const CITY_ROOT = '/okhtyrka';
@@ -83,6 +89,16 @@ export class Session {
   layerControls!: LayerControls;
   zp!: ZpLook;
 
+  /** Frame times and what the picture gives up for them; null on the classic path. */
+  pace: Pace | null = null;
+  restart!: Restart;
+  /** The place the page left a moment ago, see `restart.ts`. */
+  resume: Resume | null = null;
+  /** The level for «Авто». */
+  autoQuality: Quality = 'medium';
+  /** Why the classic renderer draws although pages were asked for. */
+  classicReason: string | null = null;
+
   diagnostics: Diagnostics | null = null;
   layers: LayerController | null = null;
 
@@ -101,6 +117,8 @@ export class Session {
 
   // City
   world: LoadedWorld | null = null;
+  /** The town as pages (`?city=pages`); null on the classic path. */
+  city: PageCity | null = null;
   worldSource: WorldSource | null = null;
   cityRoot = CITY_ROOT;
   surface: DriveSurface | null = null;
@@ -110,9 +128,11 @@ export class Session {
   streetLocator: StreetLocator | null = null;
   /** Rendered ground/road/track surfaces of the loaded tiles, shared by parked and traffic cars. */
   readonly surfaceIndex = createSurfaceIndex();
-  streamer: CityStreamer | null = null;
+  streamer: TileStreamer | null = null;
   /** Lazy full hero models swapped against tile LODs; null when the package has no heroes. */
   heroes: HeroLodManager | null = null;
+  /** The same models on the pages of `?city=pages`, for the debug API. */
+  heroStates: (() => HeroState[]) | null = null;
   /** Which city tiles are drawn in full detail; gates parked-car and speed-bump colliders. */
   nearProbe: NearProbe | null = null;
   /** Streams the respawn area instead of the knocked-out player's surroundings. */
@@ -125,6 +145,8 @@ export class Session {
   drift: DriftEffects | null = null;
   /** What the driven car breaks and pushes; exists as long as the car does. */
   destruction: Destruction | null = null;
+  /** Street furniture of the pages; null on the classic path, whose meshes tell. */
+  breakables: PropTown | null = null;
   fleet: CarFleet | null = null;
   /** Licensed car models (public/assets/cars) shared by traffic, parked cars and the fleet. */
   carLibrary: CarLibrary | null = null;

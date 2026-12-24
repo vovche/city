@@ -31,7 +31,8 @@ export interface CarDamage {
 
 export interface CarBodies {
   /** Makes a mesh of the car shader a car of its own. */
-  adopt(mesh: Mesh, size: CarBodySize, paint: number): void;
+  /** `model`: of the car library, or `hero/<kind>`. */
+  adopt(mesh: Mesh, size: CarBodySize, paint: number, model: string): void;
   /** Places a car (y = ground contact); wheels, lamps and springs follow from the way it moved. */
   setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number, wheels?: number): void;
   /** `amount` 0…1 is the whole damage, (localX, localZ) the last blow in car axes. */
@@ -53,6 +54,8 @@ const VECTOR_FLOATS = 4;
 
 export function createCarBodies(scene: Scene): CarBodies {
   const rigs = new Map<Mesh, Rig>();
+  /** The renderer has the geometry; the meshes are only places in the world. */
+  let hollow = false;
 
   const showLook = (mesh: Mesh, { motion, lean, body }: Rig): void => {
     const { spin, steer, pitch, roll, heave, brake } = motion.state;
@@ -63,12 +66,13 @@ export function createCarBodies(scene: Scene): CarBodies {
     lean[0] = pitch;
     lean[1] = roll;
     lean[2] = heave;
+    if (hollow) return;
     mesh.thinInstanceBufferUpdated(LOOK_ATTRIBUTE);
     mesh.thinInstanceBufferUpdated(LEAN_ATTRIBUTE);
   };
 
   return {
-    adopt(mesh, size, paint) {
+    adopt(mesh, size, paint, model) {
       const look = new Float32Array([
         packPaint(lacquerOf(paint, size.role)),
         0,
@@ -76,19 +80,20 @@ export function createCarBodies(scene: Scene): CarBodies {
         packLamps(true, 0, 0),
       ]);
       const dent = new Float32Array([0, 0, 0, paint + 1]);
-      const body: CarBody = { mesh, size, look, dent, lights: true };
-      const rig: Rig = {
-        body,
-        motion: createCarMotion(size.wheelRadius, size.wheelbase),
-        lean: new Float32Array(VECTOR_FLOATS),
-      };
-      mesh.thinInstanceEnablePicking = false;
-      mesh.thinInstanceSetBuffer('matrix', Float32Array.from(Matrix.IdentityReadOnly.m), 16, true);
-      mesh.thinInstanceSetBuffer(LOOK_ATTRIBUTE, look, VECTOR_FLOATS, false);
-      mesh.thinInstanceSetBuffer(DENT_ATTRIBUTE, dent, VECTOR_FLOATS, false);
-      mesh.thinInstanceSetBuffer(LEAN_ATTRIBUTE, rig.lean, VECTOR_FLOATS, false);
-      rigs.set(mesh, rig);
       const renderer = carRenderer(scene);
+      hollow = renderer.hollowBodies === true;
+      const lean = new Float32Array(VECTOR_FLOATS);
+      const body: CarBody = { mesh, size, look, dent, lean, lights: true, model };
+      const rig: Rig = { body, motion: createCarMotion(size.wheelRadius, size.wheelbase), lean };
+      if (!hollow) {
+        mesh.thinInstanceEnablePicking = false;
+        const matrix = Float32Array.from(Matrix.IdentityReadOnly.m);
+        mesh.thinInstanceSetBuffer('matrix', matrix, 16, true);
+        mesh.thinInstanceSetBuffer(LOOK_ATTRIBUTE, look, VECTOR_FLOATS, false);
+        mesh.thinInstanceSetBuffer(DENT_ATTRIBUTE, dent, VECTOR_FLOATS, false);
+        mesh.thinInstanceSetBuffer(LEAN_ATTRIBUTE, lean, VECTOR_FLOATS, false);
+      }
+      rigs.set(mesh, rig);
       renderer.addBody(body);
       mesh.onDisposeObservable.addOnce(() => {
         rigs.delete(mesh);
@@ -110,7 +115,7 @@ export function createCarBodies(scene: Scene): CarBodies {
       dent[0] = localX;
       dent[1] = localZ;
       dent[2] = Math.min(1, Math.max(0, amount));
-      mesh.thinInstanceBufferUpdated(DENT_ATTRIBUTE);
+      if (!hollow) mesh.thinInstanceBufferUpdated(DENT_ATTRIBUTE);
     },
     getDamage(mesh) {
       const dent = rigs.get(mesh)?.body.dent;

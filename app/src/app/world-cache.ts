@@ -184,7 +184,7 @@ export async function fetchCached(url: string, init?: RequestInit): Promise<Resp
  */
 export async function fetchCachedText(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const res = await fetch(url, { cache: 'no-cache', priority: 'high' });
     if (res.ok) {
       const text = await res.text();
       if (text.trimStart().startsWith('{')) {

@@ -261,6 +261,7 @@ export function createTraffic(
     drawn.dentX = car.dentX;
     drawn.dentZ = car.dentZ;
     drawn.paint = trafficPaintIndex(car.color, index);
+    drawn.seed = index;
     batch.add(drawn);
   };
 

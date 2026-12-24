@@ -26,6 +26,8 @@ export interface CarInstance extends CarTransform {
   dentZ?: number;
   /** Index in CAR_LACQUERS (buses have their own); without it the colour of the original model. */
   paint?: number;
+  /** Tells this car from others with the same paint: its dust, its plate, its creases. */
+  seed?: number;
   /** Headlamps and tail lamps after dusk; a car with rolling wheels has them on. */
   lights?: boolean;
 }
@@ -42,6 +44,8 @@ export interface CarBatch {
 }
 
 const DEFAULT_PAINT = [0.62, 0.64, 0.66] as const;
+/** Seeds stay small: the shaders put them into sines. */
+const SEEDS = 97;
 const FULL_TURN = Math.PI * 2;
 
 /** The lacquer of a paint slot, wrapped into the palette of cars or buses. */
@@ -91,7 +95,7 @@ export function createCarBatch(
       next[at + DENT_OFFSET] = car.dentX ?? spec.width * 0.4;
       next[at + DENT_OFFSET + 1] = car.dentZ ?? spec.length * -0.44;
       next[at + DENT_OFFSET + 2] = damage;
-      next[at + DENT_OFFSET + 3] = (paint ?? 0) + 1;
+      next[at + DENT_OFFSET + 3] = ((car.seed ?? paint ?? 0) % SEEDS) + 1;
       used++;
     },
     end() {

@@ -4,6 +4,7 @@
 // The drive car treats a lowered arm as a dynamic obstacle through `obstacles` (see drive.ts).
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { groundShades } from '../render/light/page-light-state';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -475,6 +476,11 @@ export function createCrossingDynamics(
     trains.map(train => train.cars),
     CARS.map(length => ({ length: length - CAR_END_INSET, width: CAR_WIDTH, height: CAR_HEIGHT })),
   );
+  const shades = groundShades(scene);
+  for (const { cars } of trains)
+    cars.forEach((car, i) =>
+      shades?.follow(car, { width: CAR_WIDTH, length: CARS[i]!, height: CAR_HEIGHT }),
+    );
   let paused = false;
   let clock = 0;
   /** Index of the train that holds the shared track, -1 when it is free. */

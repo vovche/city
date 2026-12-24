@@ -6,25 +6,28 @@ import { glbOf, triangle } from './tile-binary-fixture';
 const SIDE_M = 10;
 const RECESS_M = 0.14;
 
-/** Four walls of a block, each a quad with its own vertices; `inward` winds them inside out. */
-function block(inward: boolean): RepairPart {
-  const ring = [
-    [0, 0],
-    [0, SIDE_M],
-    [SIDE_M, SIDE_M],
-    [SIDE_M, 0],
-  ] as const;
+type Corner = readonly [x: number, z: number];
+const SQUARE: readonly Corner[] = [
+  [0, 0],
+  [0, SIDE_M],
+  [SIDE_M, SIDE_M],
+  [SIDE_M, 0],
+];
+
+/** Walls of a block, each a quad with its own vertices; `inward` winds them inside out. */
+function block(inward: boolean, ring = SQUARE, walls = ring.length): RepairPart {
   const positions: number[] = [],
     normals: number[] = [],
     indices: number[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < walls; i++) {
     const [ax, az] = ring[i]!,
-      [bx, bz] = ring[(i + 1) % 4]!;
+      [bx, bz] = ring[(i + 1) % ring.length]!;
     const first = positions.length / 3;
     positions.push(ax, 0, az, bx, 0, bz, bx, SIDE_M, bz, ax, SIDE_M, az);
     const sign = inward ? -1 : 1;
-    const nx = (-(bz - az) / SIDE_M) * sign,
-      nz = ((bx - ax) / SIDE_M) * sign;
+    const length = Math.hypot(bx - ax, bz - az);
+    const nx = (-(bz - az) / length) * sign,
+      nz = ((bx - ax) / length) * sign;
     for (let k = 0; k < 4; k++) normals.push(nx, 0, nz);
     for (const [a, b, c] of [
       [0, 1, 2],
@@ -55,6 +58,32 @@ test('a block that is inside out is turned and steps back behind its windows', (
   // Every wall kept its corners: only the two recessed coordinates are left.
   expect(new Set(xz.map(v => v.toFixed(3))).size).toBe(2);
   expect(turnInvertedWalls(wrong)).toBe(0);
+});
+
+test('a house cut by the rim of its tile stays there and does not wrap round to the other rim', () => {
+  // Two slanted walls that run out of the tile: stepping back moves their ends over its rim.
+  const cut = block(
+    true,
+    [
+      [SIDE_M, 0],
+      [0, SIDE_M / 2],
+      [SIDE_M, SIDE_M],
+    ],
+    2,
+  );
+  // The way of a packed tile: whole numbers of its box, four per corner, the rim at the last one.
+  const rim = 32767;
+  const half = SIDE_M / 2;
+  const packed = new Int16Array((cut.positions.length / 3) * 4);
+  for (let v = 0; v < packed.length / 4; v++)
+    for (let axis = 0; axis < 3; axis++)
+      packed[v * 4 + axis] = Math.round((cut.positions[v * 3 + axis]! / half - 1) * rim);
+  const before = packed.slice();
+  const part = { ...cut, positions: packed, values: [half, half, half, half, half, half] };
+  expect(turnInvertedWalls(part)).toBe(1);
+  const moved = [...packed].map((value, i) => (Math.abs(value - before[i]!) / rim) * half);
+  expect(Math.max(...moved)).toBeGreaterThan(RECESS_M / 2);
+  expect(Math.max(...moved)).toBeLessThan(3 * RECESS_M);
 });
 
 test('a dome is rounded, its flat neighbours are not', () => {

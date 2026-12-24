@@ -48,6 +48,36 @@ Most of a frame is Babylon preparing draws, not the GPU. Two modules shorten tha
   colour and depth; `render/post/` makes contact shade, river reflections, glow and grade out of the two. Never
   add Babylon's DepthRenderer: it draws the whole city a second time.
 
+## The town as pages (`?city=pages`)
+
+A second renderer of the town, off by default: `PAGES_BY_DEFAULT` in `app/params.ts`; `?city=pages` and
+`?city=classic` always win, the editor stays classic. Its code and pictures are loaded only when it is wanted
+(`app/load-pages.ts`). `render/city/city-renderer.ts` draws with WebGL 2 directly inside the frame of Babylon, which
+keeps people, trains, dust and the camera. A browser that cannot do it gets the classic town, and the
+diagnostics say why (`app/page-support.ts`).
+
+- **Pages.** A worker turns a tile file into one vertex and one index buffer (`page-build.ts`, the layout is in
+  `page-format.ts`) and repairs known faults of the map on the way. `page-cull.ts` picks the runs of a page the
+  camera sees, `city-pass.ts` draws them with one multi-draw per page and program.
+- **Looks.** The material name of the map becomes a row of one table (`look-rules-*.ts`): scanned surface, colour,
+  wear. The scans are texture arrays that the GPU compresses while the game runs (`city/blocks/`). Windows, doors
+  and the rooms behind them are arithmetic (`city/shaders/wall-*.ts`), so a wall needs no picture of its own.
+- **Light.** One model for everything (`render/light/light-glsl.ts`): photographed sky, sun, air, tone curve, with
+  the numbers of a frame in one uniform block (`frame-block.ts`). `near-sun-map.ts` holds the shadows around the
+  player and is drawn again only after some metres of travel or when the town has changed; `light-map.ts` is baked
+  once for the whole town. `babylon-light*.ts` puts what Babylon draws into the same light.
+- **Layers.** `app/page-layers.ts` lists them: trees (`render/forest`), grass and bushes (`render/cover`), yards
+  (`city/ground-map`), water, street things, debris, landmarks (`city/heroes`), the land up to the horizon, lamps
+  and headlights (`city/night`), cars (`render/cars`). They load behind the game and join when they are ready;
+  one that throws is taken out and the town goes on.
+- **Pace.** `render/pace/` measures the frames and takes resolution, features and in the end frame rate away until
+  the machine keeps up, and gives them back later. `memory-ledger.ts` knows who holds how much GPU memory.
+- **State of WebGL.** Between two frames it belongs to Babylon: work outside the pass goes through `raw()`, which
+  makes Babylon forget what it remembers, and the pass sets everything it relies on itself (`setState`).
+- When the browser takes the GPU away, `app/restart.ts` starts the page again at the same place.
+- For comparisons: `?zpOff=forest,cover,lamps` leaves layers out, `?gov=0` stops the governor, and
+  `?debug=colour|normal|shade|sun|…` shows one ingredient of the picture (`SHOW_MODES` in `city-pass.ts`).
+
 ## People and vehicles
 
 - `drive/vehicle-dynamics.ts` is the car: pure physics with speed along and across the body. The handbrake
@@ -62,11 +92,34 @@ Most of a frame is Babylon preparing draws, not the GPU. Two modules shorten tha
   broken thing loses its triangles in the tile's index buffer (`piece-switch.ts`), flies as `debris.ts` and
   stands again after 40 s out of view. Nothing here changes the saved game. `__bell.destruction` shows the
   state. Pushed cars are told to the traffic by `traffic/standing-cars.ts`, so drivers stop for them.
+- On `?city=pages` the same destruction runs on another stage (`prop-stage.ts` is the seam). The page worker
+  finds the things (`render/city/page-prop-find.ts`, kiosks by `page-kiosks.ts`) and ships them as plain arrays
+  with a small copy of their corners (`page-props.ts`). A hit names the thing to the page store, which leaves a
+  hole in the index runs for as long as it is told, also while the tile is away; wires are things of their own
+  and hang again with the last of their poles. The pieces lie in one buffer that `render/city/debris/` draws with
+  the shader of the walls (`LOOSE` in `shaders/page-vertex.ts`): a frame of flight uploads poses only, and a piece
+  enters the sun map once it lies still. Everything is created and rehearsed before the first crash.
+- Things (`render/city/things/`: sheds, greenhouses, benches, swings, stops) are one library
+  (`public/assets/things`, made by `tools/things/build_things.py` in Blender) in one vertex buffer and one draw
+  call for all of them, with a close and a far model each. `app/page-things.ts` stands them up: streets from a
+  list (`things` of `world.json`, else `street.json`, planned by `tools/things/plan-street.ts`), yards from the
+  plots of the ground map when they come near. The seed chooses paint and age. Solid ones get a wall in the
+  collision; the others fly or tip as themselves (`thing-town.ts`, joined to the tiles by `join-towns.ts`).
 - Cars are drawn by `traffic/car-renderer.ts`: traffic and parked cars keep lists (`car-batch.ts`), once a
   frame the visible ones go into one instanced mesh per model and level of detail (three levels in the GLB,
   shared silhouettes beyond them). `car-ground-marks.ts` draws the shadow and the headlamp pool under all of
   them in one call. `car-paint-shader.ts` tells lacquer, glass, chrome and lamps apart by the part class in
   the vertex colour alpha (`car-parts.ts`); wheels, dents and lamps are per-car attributes.
+- With the pages of the town (`?city=pages`) `render/cars/` draws all of them instead, the player's car
+  included: `page-cars.ts` takes the place of the car renderer and of the car library. `car-worker.ts` reads
+  the models, `car-stock.ts` keeps all levels of all models in one vertex and one index buffer, and
+  `car-layer.ts` copies the visible cars of a frame into rows of one float texture (`car-rows.ts`), so a street
+  of cars is two or three `multiDraw` calls. `car-levels.ts` picks levels by size on the screen, cross-fades
+  them and makes all of them coarser when the triangle budget is reached. Standing cars cast into the near sun
+  map (`car-standing.ts` asks for a new map when one comes to rest or leaves); driven ones get a box shadow in
+  `shaders/car-marks-shader.ts`, which also darkens the ground under every car and draws lamp light. What a new
+  car file may hold (levels, own wheels, an inside) is at the top of `car-file.ts`. `&cars=meshes` brings the
+  Babylon cars back for comparisons.
 - Cars the player drives are meshes of their own with the same shader (`drive/car-bodies.ts`);
   `drive/car-motion.ts` turns their poses into rolling wheels, brake lamps and a leaning body, picture only.
 - Traffic is a simulation without Babylon (`traffic/traffic-path.ts`) drawn by `traffic/traffic.ts`.

@@ -12,6 +12,8 @@ export interface Overlay {
   /** Real progress of one loading stage (fraction 0..1); see load-progress.ts. */
   setStage(stage: LoadStage, fraction: number): void;
   hideLoading(): void;
+  /** The loading screen again, before the page starts anew. */
+  showLoading(): void;
   /** Failure text plus a «Повторити» button that calls `onRetry`. */
   showError(text: string, onRetry: () => void): void;
 }
@@ -59,6 +61,9 @@ export function createOverlay(): Overlay {
     },
     hideLoading() {
       loading.remove();
+    },
+    showLoading() {
+      if (!loading.isConnected) document.body.append(loading);
     },
     showError(text, onRetry) {
       panel.classList.add('bell-load__panel--error');

@@ -77,6 +77,7 @@ function lightCity(s: Session, horizonData: unknown): void {
 export async function loadCity(s: Session, options: LoadCityOptions): Promise<void> {
   const { scene, params } = s;
   const { overlay } = options;
+  if (params.pages) return (await import('./load-pages')).loadPages(s, options, FLY_START);
   const downloads = { trees: params.zp };
   // Only a development server can answer with another package than the published one.
   if (!import.meta.env?.DEV) startCityDownloads(CITY_ROOT, downloads);
@@ -134,18 +135,18 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   overlay.setStage('city', 0.85);
 
   s.playerCamera.setHeight(source.json.player.height);
-  s.free.set(params.freecam ?? FLY_START);
+  s.free.set(s.resume?.pose ?? params.freecam ?? FLY_START);
   s.quality.set(s.quality.get());
   lightCity(s, source.json.horizon);
 
-  const { spawn } = source.json;
+  const spawn = s.resume ?? source.json.spawn;
   const { walker } = await ensureCityGround(s);
   walker.place(spawn.x, spawn.z, spawn.yaw);
   s.snapToWalker();
   s.input.setLook(spawn.yaw, 0);
   optional('traffic', () => startTraffic(s));
   optional('pedestrians', () => startPedestrians(s));
-  if (params.startInCar) void options.driving.start();
+  if (params.startInCar && s.resume?.kind !== 'foot') void options.driving.start();
   options.panels.open();
   console.info(`world: okhtyrka ${source.hash ?? ''}`);
 

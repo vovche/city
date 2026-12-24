@@ -10,6 +10,7 @@ export type PropKind =
   | 'bin'
   | 'bench'
   | 'shelter'
+  | 'kiosk'
   | 'fence'
   | 'masonry';
 
@@ -32,6 +33,7 @@ export const PROP_FEEL: Record<PropKind, PropFeel> = {
   bin: { breakMps: 1.2, loseMps: 0.5, hit: 'metal', falls: 'fly' },
   bench: { breakMps: 2, loseMps: 1, hit: 'wood', falls: 'fly' },
   shelter: { breakMps: 6, loseMps: 4, hit: 'glass', falls: 'apart' },
+  kiosk: { breakMps: 6, loseMps: 5, hit: 'glass', falls: 'apart' },
   fence: { breakMps: 2.5, loseMps: 0.9, hit: 'wood', falls: 'apart' },
   masonry: { breakMps: 5, loseMps: 3, hit: 'stone', falls: 'apart' },
 };
@@ -85,7 +87,7 @@ export function kindByShape(length: number, height: number): PropKind {
   return length < BENCH_LENGTH_M ? 'bench' : 'fence';
 }
 
-/** The fence atlas has nine strips, the first at the top (map/generator/stages/28_plots.py). */
+/** The fence atlas has nine strips, the first at the top (map/generator/stages/28_fences.py). */
 const FENCE_STRIPS = 9;
 const SHEET_STRIPS = [4, 5, 6];
 const FIRST_MASONRY_STRIP = 7;

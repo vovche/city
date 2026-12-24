@@ -1,19 +1,18 @@
 // Broken street furniture from the hit until it stands again: what lies around, what is missing in
 // the tiles, and when it comes back.
 import type { Scene } from '@babylonjs/core/scene';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { GroundBox } from '../drive/city-collision';
 import type { Quality } from '../render/quality-levels';
 import type { CrashEffects } from './crash-effects';
-import { createDebrisMeshes, type DebrisBody } from './debris';
-import { createPieceSwitch } from './piece-switch';
+import { createMeshStage } from './mesh-stage';
 import { breakUp, type Blow } from './prop-bodies';
-import type { PropObject } from './prop-objects';
+import type { PropKind } from './prop-families';
+import type { DebrisBody, Place, Prop, PropStage } from './prop-stage';
 import { stepRigidBody, throwBody } from './rigid-body';
 import type { Walls } from './slide';
 
 /** Bodies lying around at once; the oldest makes room. */
-const BODIES: Record<Quality, number> = { low: 16, medium: 48, high: 96 };
+export const BODIES: Record<Quality, number> = { low: 16, medium: 48, high: 96 };
 /** Width of the planks a fence falls into, m. */
 const PLANK_M: Record<Quality, number> = { low: 1.6, medium: 0.8, high: 0.5 };
 const STEP_S = 1 / 90;
@@ -33,23 +32,22 @@ const KICK_REACH_M = 9;
 /** Points along the longest side of a body that the car can meet: a pole lies across the bonnet. */
 const KICK_POINTS = [0, -0.5, 0.5, -0.95, 0.95];
 
-/** The generator draws every lamp head as a small box of this material. */
-const LAMP_HEAD = 'lamp_head';
+/** What carries a light at night: when it falls, the light goes out. */
+const LIT: ReadonlySet<PropKind> = new Set(['lamp', 'concretePole', 'trafficLight', 'shelter']);
 
 /** The lamp `key` fell and its heads at these places went dark; null: it stands again. */
-export type LampDown = (
-  key: string,
-  heads: readonly { x: number; y: number; z: number }[] | null,
-) => void;
+export type LampDown = (key: string, heads: readonly Place[] | null) => void;
 
 interface Broken {
-  thing: PropObject<Mesh>;
+  thing: Prop;
   /** Seconds since it broke. */
   age: number;
 }
 
 export interface BrokenPropsOptions {
   scene: Scene;
+  /** Who draws the town; without one its merged meshes do. */
+  stage?: PropStage | undefined;
   quality: Quality;
   effects: CrashEffects;
   walls: Walls;
@@ -60,36 +58,30 @@ export interface BrokenPropsOptions {
   lampDown?: LampDown;
 }
 
-/** Middles of the shining parts of a lamp, in the world. */
-const headsOf = ({ parts }: PropObject<Mesh>): { x: number; y: number; z: number }[] =>
-  parts
-    .filter(({ source }) => source.material === LAMP_HEAD)
-    .map(({ piece }) => ({
-      x: (piece.minX + piece.maxX) / 2,
-      y: (piece.minY + piece.maxY) / 2,
-      z: (piece.minZ + piece.maxZ) / 2,
-    }));
-
 export interface BrokenProps {
-  has(thing: PropObject<Mesh>): boolean;
-  break(thing: PropObject<Mesh>, blow: Blow): void;
+  has(thing: Prop): boolean;
+  break(thing: Prop, blow: Blow): void;
   /** A tile came (back): what is broken in it is taken out again. */
-  welcome(things: readonly PropObject<Mesh>[]): void;
+  welcome(things: readonly Prop[]): void;
   /** The car drives through what lies around. */
   kick(box: GroundBox, vx: number, vz: number, ground: number): void;
   update(dt: number, player: { x: number; z: number }): void;
   count(): { broken: number; bodies: number };
+  /** Where the pieces are, for tests and scripted runs. */
+  pieces(): (Place & { key: string; sleeping: boolean })[];
+  /** The longest a hit has taken to break its thing up, ms. */
+  slowestHitMs(): number;
   dispose(): void;
 }
 
 export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
   const { scene, quality, effects, terrainAt } = options;
-  const pieces = createPieceSwitch(scene);
-  const meshes = createDebrisMeshes(scene);
+  const stage: PropStage = options.stage ?? createMeshStage(scene);
   const broken = new Map<string, Broken>();
   let bodies: DebrisBody[] = [];
   let repack = false;
   let awake = false;
+  let slowestHit = 0;
   let checkIn = CHECK_EVERY_S;
   /** Drawn ground above the terrain under the body that is being moved, m. */
   let lift = 0;
@@ -102,15 +94,18 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
     repack = true;
   };
 
-  const takeOut = (thing: PropObject<Mesh>): void => {
-    for (const part of [...thing.parts, ...thing.wires]) pieces.hide(part);
-    if (thing.kind === 'lamp') options.lampDown?.(thing.key, headsOf(thing));
+  const takeOut = (thing: Prop): void => {
+    stage.takeOut(thing);
+    if (!LIT.has(thing.kind)) return;
+    const { box, maxY } = thing;
+    const heads = thing.kind === 'lamp' ? stage.lampHeads(thing) : [];
+    options.lampDown?.(thing.key, heads.length ? heads : [{ x: box.cx, y: maxY, z: box.cz }]);
   };
 
   const restore = ({ thing }: Broken): void => {
     broken.delete(thing.key);
-    for (const part of [...thing.parts, ...thing.wires]) pieces.show(part);
-    if (thing.kind === 'lamp') options.lampDown?.(thing.key, null);
+    stage.putBack(thing);
+    if (LIT.has(thing.kind)) options.lampDown?.(thing.key, null);
     drop(body => body.key === thing.key);
   };
 
@@ -161,13 +156,15 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
   return {
     has: thing => broken.has(thing.key),
     break(thing, blow) {
+      const started = performance.now();
       broken.set(thing.key, { thing, age: 0 });
-      bodies.push(...breakUp(thing, blow, PLANK_M[quality]));
+      bodies.push(...breakUp(thing, stage.read(thing), blow, PLANK_M[quality]));
       if (bodies.length > BODIES[quality]) bodies = bodies.slice(-BODIES[quality]);
       repack = true;
       awake = true;
       takeOut(thing);
-      if (!thing.wires.length) return;
+      slowestHit = Math.max(slowestHit, performance.now() - started);
+      if (!stage.wired(thing)) return;
       const { cx, cz } = thing.box;
       effects.zap(cx, thing.maxY, cz, groundAt(cx, cz));
     },
@@ -201,7 +198,7 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
           move(body, dt);
           awake ||= !body.sleeping;
         }
-        meshes.draw(bodies, repack);
+        stage.draw(bodies, repack);
         repack = false;
       }
       for (const entry of broken.values()) entry.age += dt;
@@ -214,17 +211,19 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
           if (entry.age < RESTORE_AFTER_S || away < RESTORE_DISTANCE_M) continue;
           if (!options.inView(cx, cz)) restore(entry);
         }
-        if (repack) meshes.draw(bodies, true);
+        if (repack) stage.draw(bodies, true);
         repack = false;
       }
-      pieces.flush();
+      stage.flush();
     },
+    pieces: () => bodies.map(({ x, y, z, key, sleeping }) => ({ x, y, z, key, sleeping })),
+    slowestHitMs: () => slowestHit,
     count: () => ({ broken: broken.size, bodies: bodies.length }),
     dispose() {
       for (const entry of [...broken.values()]) restore(entry);
-      pieces.flush();
+      stage.flush();
       bodies = [];
-      meshes.dispose();
+      stage.dispose();
     },
   };
 }

@@ -3,8 +3,9 @@
 // From drive.json alone (building OBBs, road centre lines, the DEM) this plants fruit/garden trees
 // beside small houses and broken rows along apartment blocks, never over a building or a road.
 // Deterministic: the same package always grows the same trees.
-import { terrainHeight, type TerrainGrid } from '../drive/city-collision';
-import { TREE_SPECIES, type TreeSpecies, type TreesManifest } from './volumetric-trees';
+import { terrainHeight, type TerrainGrid } from '../drive/terrain-grid';
+import { OLD_SPECIES as TREE_SPECIES } from './forest/species';
+import type { TreeSpecies, TreesManifest } from './volumetric-trees';
 
 type TreeRow = TreesManifest['trees'][number];
 

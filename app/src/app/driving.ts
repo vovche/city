@@ -11,7 +11,7 @@ import { fallbackParkedPaint } from '../drive/parked-mask';
 import { carModelForFleet } from '../traffic/car-catalog';
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import { ensureCityGround } from './city-ground';
-import { createCrashes, EFFECT_LIGHT } from './crashes';
+import { createCrashes, effectLight } from './crashes';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { START_CAR_KEY, type DrivenCar, type Session } from './session';
 
@@ -124,7 +124,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       audio: s.audio,
       roadAt: (x, z) => s.surfaceIndex.heightAt(x, z),
       puffs: PUFFS[s.quality.get()],
-      light: EFFECT_LIGHT[s.params.time],
+      light: effectLight(s),
     });
     s.onDispose(() => s.drift?.dispose());
     return car;

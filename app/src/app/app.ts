@@ -12,7 +12,6 @@ import { applyCityTime } from '../render/okh-art/city-time';
 import { createHeadlights } from '../render/okh-art/headlights';
 import { cityArt } from '../render/okh-art/textures';
 import { createQualityControl } from '../render/quality';
-import { resolveDefaultQuality } from '../render/quality-levels';
 import { createRenderContext, wantsAntialias } from '../render/scene';
 import { installShaderGuard } from '../render/shader-guard';
 import { TRAFFIC_LIMIT } from '../traffic/traffic';
@@ -28,6 +27,8 @@ import { createFrame, type Frame } from './frame';
 import { createLayerControls } from './layer-controls';
 import { loadCity } from './load-city';
 import { parseParams } from './params';
+import { startPace, townRows } from './page-pace';
+import { createRestart, followLostContext } from './restart';
 import { Session } from './session';
 import { createZpLook } from './zp-look';
 
@@ -98,9 +99,12 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   s.scene = scene;
   s.lighting = createLighting(scene);
   s.audio = getAudioEngine();
+  s.restart = createRestart(s, overlay);
+  startPace(s, hasCoarsePointer());
+  if (s.pace) followLostContext(s, overlay, s.restart);
 
   // Cameras
-  s.walk = params.mode === 'drive' && params.freecam === null;
+  s.walk = params.mode === 'drive' && params.freecam === null && s.resume?.kind !== 'air';
   s.free = createFreeCamera(scene, canvas);
   if (!s.walk) s.free.setSpeeds(FLY_SPEED_MPS, FLY_BOOST_FACTOR);
   // Touch flight cruises far slower so a small stick stays precise near buildings; holding the
@@ -114,7 +118,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   if (!s.walk) scene.activeCamera = s.free.camera;
 
   // Look
-  const initialQuality = resolveDefaultQuality(params.quality, hasCoarsePointer());
+  const initialQuality = s.resume?.quality ?? params.quality ?? s.autoQuality;
   const layers = createLayerControls(s, storage, location.search);
   s.layerControls = layers.controls;
   const { driving, panels, carRadio } = installControls(s, {
@@ -139,14 +143,16 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     scene,
     lighting: s.lighting,
     enabled: params.zp,
+    pages: params.pages,
     quality: initialQuality,
     time: params.time,
+    lamps: !params.pages,
     getWorld: () => s.world,
     onProblem: s.problem,
   });
   // Before any city material compiles: the headlights must be part of every shader from the start.
   const headlights =
-    params.time === 'day'
+    params.time === 'day' || params.pages
       ? null
       : createHeadlights(scene, params.time, () =>
           s.driveActive && s.drive ? s.drive.pose() : null,
@@ -165,6 +171,9 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
         applyCityTime(scene, s.lighting, params.time);
       }
       s.zp.setQuality(quality);
+      s.pace?.applyPixels();
+      // Shaders and pictures of the town are made for one level.
+      if (s.city && quality !== s.city.quality) s.restart.now('інша якість', { quality });
     },
   );
   const diagnostics = createDiagnostics({
@@ -173,7 +182,8 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     getStats: () => collectStats(engine, scene, s.streamer?.stats()),
     getShaderErrors: () => shaderGuard.getErrors(),
     initial: diag,
-    engineNote: created.note,
+    engineNote: created.note ?? s.classicReason,
+    getTown: () => townRows(s),
   });
   s.diagnostics = diagnostics;
   const locate = createLocate({
@@ -259,9 +269,12 @@ function runLoop(s: Session, frame: Frame): void {
   let last = performance.now();
   const loop = (): void => {
     const now = performance.now();
+    if (s.pace && !s.pace.due(now)) return;
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
+    s.pace?.begin();
     if (s.scene.activeCamera) frame.render(dt);
+    s.pace?.end();
   };
   const sync = (): void => {
     if (document.hidden) {

@@ -102,14 +102,26 @@ function wheelSoup({ radius: r, width }: WheelSpec, level: number): WheelSoup {
   return soup;
 }
 
-/** The body with its four wheels, each vertex knowing the axle it turns around. */
+/** A wheel around the origin, outer face towards +x. */
+interface Wheel {
+  readonly positions: ArrayLike<number>;
+  readonly normals: ArrayLike<number>;
+  readonly colours: ArrayLike<number>;
+  readonly indices: ArrayLike<number>;
+}
+
+/**
+ * The body with its four wheels, each vertex knowing the axle it turns around. `own`: the wheel
+ * of the model itself; without it one is turned on the lathe.
+ */
 export function withWheels(
   body: CarGeometryData,
   wheels: { front: WheelSpec; rear: WheelSpec },
   level: number,
+  own?: Pick<CarGeometryData, 'positions' | 'normals' | 'colours' | 'uvs' | 'indices'>,
 ): CarGeometryData {
   const pieces = [wheels.front, wheels.rear].flatMap((spec, axle) => {
-    const soup = wheelSoup(spec, level);
+    const soup: Wheel = own ?? wheelSoup(spec, level);
     return [1, -1].map(side => ({ spec, soup, side, front: axle === 0 }));
   });
   const bodyVertices = body.positions.length / 3;
@@ -148,7 +160,8 @@ export function withWheels(
       out.wheels[(vertex + i) * 4 + 3] = kind;
     }
     out.colours.set(colours, vertex * 4);
-    for (const id of indices) out.indices[index++] = id + vertex;
+    if (own?.uvs) out.uvs.set(own.uvs, vertex * 2);
+    for (let i = 0; i < indices.length; i++) out.indices[index++] = indices[i]! + vertex;
     vertex += count;
   }
   return out;

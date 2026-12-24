@@ -1,0 +1,65 @@
+// Words of the look tables, shared by the rules and the shaders.
+
+/** Branches of the colour shaders. */
+export const LOOK_KIND = {
+  surface: 0,
+  picture: 1,
+  glass: 2,
+  lawn: 3,
+  water: 4,
+  /** Polished: gold leaf, zinc, copper. */
+  metal: 5,
+  /** Windows by bays and floors (facade-contract.ts); its strength of the relief is the style. */
+  facade: 6,
+  /** The three painted sheets of old map packages; the shader draws them anew. */
+  kit: 7,
+  house: 8,
+  fence: 9,
+  // What lies on the ground (shaders/ground-fragment.ts); `lawn` belongs to them.
+  asphalt: 16,
+  paving: 17,
+  earth: 18,
+  marking: 19,
+  meadow: 20,
+  soil: 21,
+  mainRoad: 22,
+  gravel: 23,
+} as const;
+export type LookKind = (typeof LOOK_KIND)[keyof typeof LOOK_KIND];
+
+/** How a standing surface ages. Roofs first, then walls: the shader compares ranges. */
+export const SURFACE_TRAIT = {
+  plain: 0,
+  slate: 1,
+  seam: 2,
+  tiles: 3,
+  felt: 4,
+  brick: 5,
+  panel: 6,
+  plaster: 7,
+  leaf: 8,
+} as const;
+export type SurfaceTrait = (typeof SURFACE_TRAIT)[keyof typeof SURFACE_TRAIT];
+
+/** Average linear colour, or whose colour to keep: the scan's or the material's. */
+export type Tone = readonly [number, number, number] | 'scan' | 'paint';
+
+export interface LookRule {
+  kind: LookKind;
+  /** Name in the library of scanned surfaces. */
+  surface: string;
+  tone: Tone;
+  rough: number;
+  /** The model brings texture coordinates in metres: round parts keep their pattern. */
+  ownUv?: boolean;
+  trait?: SurfaceTrait;
+  /** Strength of the relief; what it means for glass and facades: see the rules. */
+  relief?: number;
+}
+export type RuleRow = readonly [
+  names: RegExp,
+  surface: string,
+  tone: Tone,
+  rough: number,
+  kind?: LookKind,
+];

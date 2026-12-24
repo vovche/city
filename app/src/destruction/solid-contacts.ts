@@ -1,13 +1,12 @@
 // The driven car against things that stand: street furniture that breaks when it is hit hard
 // enough and trees that never do. Slow contacts push the car out.
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { GroundBox } from '../drive/city-collision';
 import { boxContact, createContact } from './box-contact';
 import { moveBody, type DrivenBody } from './driven-body';
 import { exchangeMomentum, type CrashBody } from './impulse';
 import type { Blow } from './prop-bodies';
 import { PROP_FEEL } from './prop-families';
-import type { PropObject } from './prop-objects';
+import type { Prop } from './prop-stage';
 
 /** A car that keeps pushing for this long gets through: nobody stays locked in a yard, s. */
 const PUSH_THROUGH_S = 0.7;
@@ -25,12 +24,12 @@ export interface Trunk {
 }
 
 export interface SolidContactsOptions {
-  forEachThing(x: number, z: number, reach: number, visit: (thing: PropObject<Mesh>) => void): void;
+  forEachThing(x: number, z: number, reach: number, visit: (thing: Prop) => void): void;
   trunksNear(x: number, z: number, reach: number): readonly Trunk[];
   /** Broken already, or to be left alone (the signals of a level crossing). */
-  ignores(thing: PropObject<Mesh>): boolean;
+  ignores(thing: Prop): boolean;
   /** `driven` = the player's car went through, not one it shoved. */
-  onBreak(thing: PropObject<Mesh>, blow: Blow, driven: boolean): void;
+  onBreak(thing: Prop, blow: Blow, driven: boolean): void;
   /** The car ran into something that stayed. */
   onStop(material: 'tree' | 'prop', x: number, z: number, closing: number): void;
 }
@@ -57,11 +56,11 @@ const WALL: CrashBody = {
 
 export function createSolidContacts(options: SolidContactsOptions): SolidContacts {
   const contact = createContact();
-  const things: PropObject<Mesh>[] = [];
+  const things: Prop[] = [];
   let trunks: readonly Trunk[] = [];
   let pushed: { key: string; seconds: number } | null = null;
 
-  const add = (thing: PropObject<Mesh>): void => {
+  const add = (thing: Prop): void => {
     if (!options.ignores(thing)) things.push(thing);
   };
 
@@ -72,7 +71,7 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
     return closing;
   };
 
-  const goThrough = (me: CrashBody, thing: PropObject<Mesh>, driven = true): void => {
+  const goThrough = (me: CrashBody, thing: Prop, driven = true): void => {
     const mps = Math.hypot(me.vx, me.vz);
     const dx = mps > 0.1 ? me.vx / mps : -contact.nx;
     const dz = mps > 0.1 ? me.vz / mps : -contact.nz;
@@ -82,7 +81,7 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
     me.vz *= kept;
   };
 
-  const meet = (me: DrivenBody, thing: PropObject<Mesh>, dt: number): boolean => {
+  const meet = (me: DrivenBody, thing: Prop, dt: number): boolean => {
     const { breakMps } = PROP_FEEL[thing.kind];
     const into = -(me.vx * contact.nx + me.vz * contact.nz);
     if (into >= breakMps) {
@@ -103,7 +102,7 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
   return {
     sweep(car) {
       if (Math.hypot(car.vx, car.vz) < SWEEP_MPS) return;
-      const hit: PropObject<Mesh>[] = [];
+      const hit: Prop[] = [];
       options.forEachThing(car.x, car.z, car.length, thing => {
         if (!options.ignores(thing) && Math.hypot(car.vx, car.vz) >= PROP_FEEL[thing.kind].breakMps)
           hit.push(thing);

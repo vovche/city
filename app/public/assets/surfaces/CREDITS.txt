@@ -1,0 +1,35 @@
+Scanned surfaces of the game: source, author, licence. Changed by us: size, tone, blotches,
+strength of the relief (app/tools/surfaces/recipe.json).
+
+asphalt_old: ph:asphalt_04 by Jenelle van Heerden, Sergej Majboroda, CC0-1.0, https://polyhaven.com/a/asphalt_04
+asphalt_main: acg:Asphalt023L by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Asphalt023L
+grass_lawn: acg:Grass004 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Grass004
+paving_slabs: acg:PavingStones112 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/PavingStones112
+plaster_smooth: ph:painted_plaster_wall by Amal Kumar, CC0-1.0, https://polyhaven.com/a/painted_plaster_wall
+panel_concrete: ph:gravel_embedded_concrete by Charlotte Baglioni, CC0-1.0, https://polyhaven.com/a/gravel_embedded_concrete
+brick_silicate: acg:Bricks053 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Bricks053
+brick_red: acg:Bricks085 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Bricks085
+dirt_path: acg:Ground088 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Ground088
+roof_slate: ph:asbestos_sheet_02 by Amal Kumar, CC0-1.0, https://polyhaven.com/a/asbestos_sheet_02
+roof_seam: ph:blue_metal_plate by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/blue_metal_plate
+wood_planks: acg:Planks008 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Planks008
+metal_painted: ph:green_metal_rust by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/green_metal_rust
+concrete_raw: acg:Concrete047A by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Concrete047A
+grass_wild: acg:Grass003 + ph:sparse_grass + ph:forrest_ground_01 by Lennart Demes (Grass003); Amal Kumar (sparse_grass); Rob Tuytel (forrest_ground_01), CC0-1.0, https://ambientcg.com/a/Grass003 + https://polyhaven.com/a/sparse_grass + https://polyhaven.com/a/forrest_ground_01
+plaster_worn: ph:blue_plaster_weathered by Amal Kumar, CC0-1.0, https://polyhaven.com/a/blue_plaster_weathered
+roof_felt: ph:bitumen by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/bitumen
+concrete_ground: acg:Concrete047A by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Concrete047A
+metal_profiled: ph:box_profile_metal_sheet by Amal Kumar, CC0-1.0, https://polyhaven.com/a/box_profile_metal_sheet
+paving_pavers: acg:PavingStones109 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/PavingStones109
+dirt_road: acg:Gravel032 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Gravel032
+gravel: acg:Rocks006 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Rocks006
+brick_old: ph:medieval_red_brick by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/medieval_red_brick
+brick_painted: ph:painted_brick by Amal Kumar, CC0-1.0, https://polyhaven.com/a/painted_brick
+panel_tile: ph:rectangular_facade_tiles_02 by Charlotte Baglioni, CC0-1.0, https://polyhaven.com/a/rectangular_facade_tiles_02
+stone_plinth: ph:stone_tiles_02 by Charlotte Baglioni, CC0-1.0, https://polyhaven.com/a/stone_tiles_02
+wood_siding: ph:brown_planks_05 by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/brown_planks_05
+wood_raw: ph:brown_planks_03 by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/brown_planks_03
+roof_metal_tile: ph:green_metal_rust by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/green_metal_rust
+soil_garden: ph:farm_soil by Amal Kumar, CC0-1.0, https://polyhaven.com/a/farm_soil
+forest_floor: ph:forest_leaves_04 by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/forest_leaves_04
+sand: acg:Ground054 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Ground054

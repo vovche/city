@@ -105,6 +105,7 @@ export function createParkedCars(
     const drawn: CarInstance = {
       ...transformOf(placement),
       paint: parkedPaint(index),
+      seed: index,
       wheelSpin: hashIndex(index + WHEEL_TURNS_SALT) % 7,
       lights: false,
     };

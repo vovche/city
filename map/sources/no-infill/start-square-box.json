@@ -1,0 +1,11 @@
+{
+ "id": "start-square-box",
+ "reason": "Island of the main roundabout, where the game starts: a detected roof that is no house stands here in the footprint data.",
+ "everyHouse": true,
+ "poly": [
+  [536, 323],
+  [566, 323],
+  [566, 353],
+  [536, 353]
+ ]
+}

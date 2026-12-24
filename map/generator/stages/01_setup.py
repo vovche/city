@@ -19,6 +19,7 @@ import building_parts
 import house_textures
 import edits
 import infill_ids
+import near_segments
 import sources
 from sources import MEASURED
 import nb3_sites

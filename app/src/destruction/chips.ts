@@ -4,6 +4,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { hasPageLight, SPARK_SHINE } from '../render/light/page-light-state';
 import { effectMaterial, effectMesh, showEffect } from '../drive/effect-mesh';
 
 const GRAVITY_MPS2 = 9.8;
@@ -138,6 +139,9 @@ export interface Chips {
 
 const stray = (spread: number): number => (Math.random() * 2 - 1) * spread;
 
+/** On pages light has no upper end: a spark is brighter than any lit chip. */
+const sparkShine = (scene: Scene): number => (hasPageLight(scene) ? SPARK_SHINE : 1);
+
 /** `light` 0…1 darkens everything that does not glow by itself. */
 export function createChips(scene: Scene, capacity: number, light: number): Chips {
   const positions = new Float32Array(capacity * 12);
@@ -239,7 +243,7 @@ export function createChips(scene: Scene, capacity: number, light: number): Chip
     material,
     burst({ kind, count, x, y, z, vx, vy, vz, spread, ground }) {
       const look: ChipLook = CHIPS[kind];
-      const shine = look.streakS === undefined ? light : 1;
+      const shine = look.streakS === undefined ? light : sparkShine(scene);
       for (let n = 0; n < count; n++) {
         const chip: Chip = {
           look,

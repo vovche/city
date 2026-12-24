@@ -38,6 +38,7 @@ const BELL_PLUGIN_NAMES = [
   'BellTreeFog',
   'BellVolumetricFoliage',
   'BellCarPaint',
+  'BellPageLight',
 ] as const;
 
 const ERROR_WORD_PREFIX = /^(?:(?:Error|ERROR|WARNING)\s*:\s*)+/i;

@@ -1,0 +1,40 @@
+// Everything that is drawn together with the pages of the town, or that listens to its tiles. One
+// line per feature; a file of its own (`page-<feature>.ts`) does the work.
+import type { WorldSource } from '../render/world';
+import { addPageCars } from './page-cars';
+import type { PageCity } from './page-city';
+import { startCover } from './page-cover';
+import { growForest } from './page-forest';
+import { addHeroes } from './page-heroes';
+import { startProps } from './page-props';
+import { startFarLand } from './page-horizon';
+import { addPageNight } from './page-night';
+import { startSkyPicture } from './page-sky';
+import { showSwatches } from './page-swatches';
+import { startThings } from './page-things';
+import { startWater } from './page-water';
+import { startGroundMap } from './page-yards';
+import type { Session } from './session';
+
+/** Before the first tile. What takes long loads behind the game and joins when it is ready. */
+export async function addPageLayers(
+  s: Session,
+  city: PageCity,
+  source: WorldSource,
+): Promise<void> {
+  startSkyPicture(s, city);
+  // Before the ground of the town, which asks for the car models.
+  addPageCars(s, city);
+  const groundMap = startGroundMap(s, city);
+  startWater(s, city);
+  growForest(s, city);
+  startCover(s, city, source);
+  startProps(s, city);
+  // Sheds, benches, swings, stops: they join what the street furniture has begun to break.
+  startThings(s, city, groundMap);
+  // Landmarks: full models near the player instead of the light ones in the tiles.
+  addHeroes(s, city, source.heroes ?? []);
+  startFarLand(s, city);
+  addPageNight(s, city);
+  await showSwatches(s, city);
+}

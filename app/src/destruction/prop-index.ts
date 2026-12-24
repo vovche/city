@@ -4,6 +4,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { findProps, type PropObject, type PropSource } from './prop-objects';
 import { propMeshes, readPropSources } from './prop-sources';
+import type { Prop, PropIndexOptions } from './prop-stage';
 
 /** Tiles closer than this are prepared, m: about five seconds of driving. */
 const AHEAD_M = 110;
@@ -37,18 +38,15 @@ interface Prepared {
   cells: Cells;
 }
 
-export interface PropIndexOptions {
+export interface MeshIndexOptions extends PropIndexOptions<TileThing> {
   world(): TileProvider | null;
-  groundAt(x: number, z: number): number;
-  /** The things of a tile are known, for the first time or again after a reload. */
-  onTile(things: readonly TileThing[]): void;
 }
 
-export interface PropIndex {
+export interface PropIndex<T extends Prop = Prop> {
   /** Works for at most about `budgetMs` on the tiles near (x, z). */
   pump(x: number, z: number, budgetMs: number): void;
   /** Things that can touch a square of `reach` around (x, z). */
-  forEachNear(x: number, z: number, reach: number, visit: (thing: TileThing) => void): void;
+  forEachNear(x: number, z: number, reach: number, visit: (thing: T) => void): void;
   /** Tiles near the car that are not ready yet. */
   pending(): number;
   count(): number;
@@ -60,7 +58,7 @@ export interface PropIndex {
 const cellOf = (x: number, z: number): number =>
   Math.floor(x / CELL_M) * 2 ** 20 + Math.floor(z / CELL_M);
 
-export function createPropIndex(options: PropIndexOptions): PropIndex {
+export function createPropIndex(options: MeshIndexOptions): PropIndex<TileThing> {
   const tiles = new Map<string, Tile>();
   let waiting = 0;
   let slowest = 0;

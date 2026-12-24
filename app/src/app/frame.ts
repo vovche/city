@@ -136,6 +136,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.hud.setSpeed(speedKmh());
     s.hud.setAltitude(flightAltitude(s));
     panels.update();
+    s.city?.renderer.prepareFrame();
     s.zp.update();
     scene.render();
   };
