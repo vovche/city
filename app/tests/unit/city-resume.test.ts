@@ -150,7 +150,7 @@ describe('a lost graphics card', () => {
   );
 
   /** One life of the page: starts where the last one ended, loses the card, gets it back. */
-  function live(hidden: boolean): string | null {
+  function live(where: 'hidden' | 'just back' | 'in sight'): string | null {
     const canvas = new EventTarget();
     const pose = { x: 1, y: 2, z: 3, yaw: 0, pitch: 0 };
     const s = {
@@ -163,7 +163,8 @@ describe('a lost graphics card', () => {
     const overlay = { showLoading: () => undefined, showError: () => undefined };
     const restart = createRestart(s, overlay as never);
     followLostContext(s, overlay as never, restart);
-    page.hidden = hidden;
+    if (where === 'just back') page.dispatchEvent(new Event('visibilitychange'));
+    page.hidden = where === 'hidden';
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     page.hidden = false;
     canvas.dispatchEvent(new Event('webglcontextrestored'));
@@ -173,10 +174,13 @@ describe('a lost graphics card', () => {
   test('twice in a row in front of the player: the classic town', () => {
     const warn = console.warn;
     console.warn = () => undefined;
-    expect(live(true)).toBeNull();
-    expect(live(false)).toBeNull();
-    expect(live(false)).toContain('двічі');
+    expect(live('hidden')).toBeNull();
+    expect(live('in sight')).toBeNull();
+    expect(live('just back')).toBeNull();
     expect(starts).toBe(3);
+    sessionStorage.removeItem('bell.restarts');
+    expect(live('in sight')).toBeNull();
+    expect(live('in sight')).toContain('двічі');
     console.warn = warn;
   });
 });

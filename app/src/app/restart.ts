@@ -11,6 +11,8 @@ const LOST_WAIT_MS = 3000;
 const LOST = 'відеокарта зникла';
 /** A start after such a loss that ends this soon in the next one: the town is too much here, ms. */
 const TOO_MUCH_MS = 120_000;
+/** A phone may tell of a loss in the background only after the player came back, ms. */
+const BACK_MS = 5000;
 const MOST_LETTERS = 160;
 
 export function tabStorage(): PageStorage {
@@ -87,7 +89,9 @@ export function createRestart(
  */
 export function followLostContext(s: Session, overlay: Overlay, restart: Restart): void {
   const { canvas } = s;
+  let backAt = 0;
   const asleep = (): void => {
+    if (!document.hidden) backAt = Date.now();
     const place = document.hidden ? placeOf(s) : null;
     if (place)
       keepResume(tabStorage(), {
@@ -110,7 +114,7 @@ export function followLostContext(s: Session, overlay: Overlay, restart: Restart
   };
   const lost = (event: Event): void => {
     event.preventDefault();
-    inSight = !document.hidden;
+    inSight = !document.hidden && Date.now() - backAt > BACK_MS;
     // Before Babylon hears of it: it would build its own half of the town anew for nothing.
     event.stopImmediatePropagation();
     s.engine.stopRenderLoop();
