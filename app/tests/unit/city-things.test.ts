@@ -1,6 +1,6 @@
 // Where things stand, which of them a view shows, and how they go when a car hits them.
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DebrisBody } from '../../src/destruction/prop-stage';
 import { breakUp } from '../../src/destruction/prop-bodies';
@@ -199,6 +199,17 @@ test('a rotation survives as a quaternion', () => {
     const back = quaternionOf(r);
     expect(Math.abs(back.reduce((sum, v, i) => sum + v * q[i]!, 0))).toBeCloseTo(1, 5);
   }
+});
+
+test('the list of the streets was planned for the map that is there', () => {
+  const root = join(import.meta.dir, '../../public');
+  const map = join(root, 'okhtyrka/world.version');
+  if (!existsSync(map)) return;
+  const list = JSON.parse(readFileSync(join(root, 'assets/things/street.json'), 'utf8')) as {
+    world: string;
+  };
+  // Another map: run `bun tools/things/plan-street.ts`.
+  expect(list.world).toBe(readFileSync(map, 'utf8').trim());
 });
 
 test('the list of the streets names only things of the library', () => {
