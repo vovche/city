@@ -152,6 +152,7 @@ export function createBrawl(s: Session): Brawl {
       label('БУ!', at, 'hit');
       return;
     }
+    s.stats?.deed('fight');
     const { officer } = person;
     const result = s.pedestrians!.strike(target, hero, blow.heavy);
     if (result === 'missed' || result === 'dodged') return;

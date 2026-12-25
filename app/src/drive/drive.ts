@@ -31,6 +31,7 @@ import {
   type VehicleInput,
 } from './vehicle-dynamics';
 import type { VehicleContacts } from './vehicle-contacts';
+import type { StuckIn } from './bog';
 import { createHop, HOP_MIN_MPS, type Hop } from './stunts/hop';
 import { FLOAT_MAX_MPS, rideHeight } from './water-rules';
 import { createRoughRide } from './rough-ride';
@@ -185,6 +186,8 @@ interface DriveOptions {
   canMove?: (x: number, z: number, yaw: number) => boolean;
   /** Cars and street furniture that give way when they are hit; without it cars are walls. */
   contacts?: VehicleContacts;
+  /** The car has got stuck there, or is towed away from there. */
+  onStuck?: (what: StuckIn | 'tow', x: number, z: number) => void;
 }
 
 export function createDriveMode(
@@ -193,7 +196,7 @@ export function createDriveMode(
   sharedCollision?: CityCollision,
   hudOptions?: DriveHudOptions,
   groundSurface: SurfaceHeightSource | null = null,
-  { hud: showHud = true, canMove, contacts }: DriveOptions = {},
+  { hud: showHud = true, canMove, contacts, onStuck }: DriveOptions = {},
 ): DriveMode {
   const collision = sharedCollision ?? createCityCollision(surface);
   const heightAt = (x: number, z: number): number => collision.heightAt(x, z);
@@ -289,7 +292,9 @@ export function createDriveMode(
   /** Sets a stuck car down on the nearest street. */
   const tow = (): void => {
     const spot = ride.stuck ? nearestRoadSpot(roads, x, z) : null;
-    if (spot) mode.place(spot.x, spot.z, spot.yaw);
+    if (!spot) return;
+    onStuck?.('tow', x, z);
+    mode.place(spot.x, spot.z, spot.yaw);
   };
 
   const crossesBump = (): boolean => {
@@ -310,6 +315,7 @@ export function createDriveMode(
     const { throttle, boost, handbrake, nitro } = input;
     const paved = !!hop?.airborne || bridgeHeightAt(x, z) !== null;
     const event = ride.step(x, z, car, input, paved, dt);
+    if (event === 'stuck' && ride.stuck) onStuck?.(ride.stuck, x, z);
     if (event === 'jolt' || event === 'stuck') shake.addTrauma(0.35);
     if (event === 'swing' || event === 'freed') shake.addTrauma(0.2);
     stepVehicle(car, input, dt);

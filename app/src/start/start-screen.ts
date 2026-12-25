@@ -6,6 +6,7 @@ import { BUILD_LABEL } from '../ui/build-info';
 import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
 import { createSections } from '../ui/dashboard/sections';
 import { createStoredSettings, type SettingsPort } from '../ui/dashboard/settings-port';
+import { STATS_URL } from '../stats/address';
 import { createArt } from './art';
 
 export const GAME_TITLE = 'Місто-герой';
@@ -60,6 +61,8 @@ function createCredits(): HTMLElement {
   all.href = '/credits.txt';
   for (const link of [osm, esa, all]) link.target = '_blank';
   credits.append(osm, ' · ', esa, ' · ', all);
+  if (STATS_URL)
+    credits.append(' · Гра збирає анонімну статистику; вимкнути можна у вкладці «Гра».');
   return credits;
 }
 

@@ -102,5 +102,6 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     invertY: live(stored.invertY, applyDisplay),
     stunts: live(stored.stunts, applyDisplay),
     police: live(stored.police, applyDisplay),
+    stats: live(stored.stats, on => s.stats?.setOn(on)),
   };
 }

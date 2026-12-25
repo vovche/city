@@ -47,6 +47,7 @@ export interface SettingsPort {
   invertY: Binding<boolean>;
   stunts: Binding<boolean>;
   police: Binding<boolean>;
+  stats: Binding<boolean>;
 }
 
 export function readTouchChoice(storage: Storage | null): TouchChoice | null {
@@ -107,5 +108,6 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     invertY: preference('invertY'),
     stunts: preference('stunts'),
     police: preference('police'),
+    stats: preference('stats'),
   };
 }

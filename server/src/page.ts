@@ -68,9 +68,10 @@ a { color: var(--series); }
 'use strict';
 const $ = id => document.getElementById(id);
 const CELL = ${CELL_M}, ACROSS = ${CELLS_ACROSS}, FROM = ${CELLS_FROM_M}, MAP = ${JSON.stringify(MAP)}, GAME = '${GAME}';
-const WORDS = { foot: 'Пішки', car: 'Авто', heli: 'Гелікоптер', boat: 'Човен', glider: 'Дельтаплан', site: 'У будівлях',
+const WORDS = { foot: 'Пішки', car: 'Авто', heli: 'Гелікоптер', boat: 'Човен', glider: 'Дельтаплан', site: 'У будівлях', ride: 'Велосипед, самокат', fly: 'Вільний політ',
   push: 'не може рушити', under: 'упав під карту', again: 'повторне відновлення', field: 'загруз у полі', pothole: 'вибоїна', tow: 'буксир', stuck: 'застрягання', calm: 'нічого особливого', direct: 'напряму', other: 'інше',
-  arrest: 'арешт', wasted: 'WASTED', replay: 'реплей', emote: 'емоції', fight: 'бійка', map: 'перехід картою',
+  arrest: 'арешт', wasted: 'WASTED', replay: 'реплей', emote: 'емоції', fight: 'бійка', map: 'перехід картою', bang: 'зіткнення авто', hit: 'збило авто', fall: 'падіння з висоти', jump: 'стрибок на авто', chase: 'погоня', drift: 'дрифт', 'heli-crash': 'аварія гелікоптера',
+  shop: 'автомат з їжею', quiz: 'тест в школі', quest: 'завдання дня', look: 'зміна вигляду', script: 'помилка в коді', shader: 'помилка графіки', 'gpu-lost': 'відеокарта зникла', load: 'місто не завантажилось',
   touch: 'Телефон, планшет', desk: 'Комп’ютер', normal: 'звичайний вихід', crash: 'ймовірний збій' };
 const word = name => Object.hasOwn(WORDS, name) ? WORDS[name] : name;
 const number = (n, digits = 0) => n.toLocaleString('uk', { maximumFractionDigits: digits });

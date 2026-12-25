@@ -63,6 +63,7 @@ import type { TileStreamer } from './page-streamer';
 import type { TimeChoice } from './day-clock';
 import type { DayCycle } from './day-cycle';
 import type { AppParams } from './params';
+import type { PlayStats } from './play-stats';
 import type { Replays } from './replays';
 import type { Restart } from './restart';
 import type { Resume } from './resume';
@@ -167,6 +168,10 @@ export class Session {
   policeOn = true;
   /** Recording and showing the epic moments (replays.ts). */
   replays: Replays | null = null;
+  /** Anonymous statistics; null where nothing is counted (play-stats.ts). */
+  stats: PlayStats | null = null;
+  /** Materials whose shader did not compile, so far. */
+  shaderErrors: () => number = () => 0;
   pitch = 0;
   sequence = 0;
   /** Held on-screen fly buttons, read by the free camera every frame. */

@@ -56,6 +56,7 @@ export function createEmotes(s: Session): Emotes {
     if (!available()) return;
     shown = emote;
     age = 0;
+    s.stats?.deed('emote');
     playerCamera.body.act(emote.clip, { hold: emote.hold });
     if (playerCamera.mode !== 'orbit' && !facing) {
       facing = true;

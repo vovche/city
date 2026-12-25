@@ -70,7 +70,10 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
           const pose = s.editor ? { ...s.editor.position(), yaw: 0 } : cityPose(s);
           return pose ? { x: pose.x, z: pose.z, yaw: pose.yaw } : null;
         },
-        onTeleport: ({ x, z, yaw }) => void travelTo(s, { x, z, yaw }),
+        onTeleport({ x, z, yaw }) {
+          s.stats?.deed('map');
+          void travelTo(s, { x, z, yaw });
+        },
         onOpenChange: open => {
           if (open) {
             coordinates?.close();

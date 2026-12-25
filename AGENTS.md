@@ -1,13 +1,14 @@
 # city
 
-Browser game «Місто-герой»: the city of Okhtyrka to drive and walk, fly over, and edit. Babylon.js, no
-server. Live address: https://city.lyshenko.com. Rated 14+: action-game conflict is fine, no gore,
+Browser game «Місто-герой»: the city of Okhtyrka to drive and walk, fly over, and edit. Babylon.js,
+static files; the game never depends on `server/`. Live address: https://city.lyshenko.com. Rated 14+: action-game conflict is fine, no gore,
 no real people's names; child characters are never hurt.
 
 | Folder     | What                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------- |
 | `app/`     | the game and the map editor (Vite, TypeScript); rules in [app/AGENTS.md](app/AGENTS.md) |
 | `map/`     | what the map is made of and the generator; [map/AGENTS.md](map/AGENTS.md)               |
+| `server/`  | Cloudflare Worker, not deployed yet: anonymous statistics and rooms for friends          |
 | `scripts/` | `dev`, `check`, map download and upload                                                 |
 | `deploy/`  | release script and the Caddy site of the VPS; `deploy/fly/`: the copy on Fly.io         |
 
@@ -27,6 +28,7 @@ The built map (about 0.9 GB with the art library) is not in git: `map.lock.json`
 | Map editor                                             | `app/src/build` ([city-builder.md](app/docs/city-builder.md))     | `check` + `bun test ./tests/browser/city-builder.test.ts`    |
 | Start screen, loading screen                           | `app/src/start`, `app/src/ui/overlay.ts`                          | `check` + `bun test ./tests/browser/modes.test.ts`           |
 | Settings, Escape dashboard, HUD                        | `app/src/ui/dashboard`, `app/src/ui/hud-regions.ts`               | `check` + `bun test ./tests/browser/hud-layout.test.ts`      |
+| Statistics: what is counted, the report `/stats`       | `app/src/stats`, `app/src/app/play-stats.ts`, `server/src`        | `bun run check`; nothing is sent while `STATS_URL` is empty  |
 | Addresses, headers, release                            | `deploy/`, `app/vite.config.ts`                                   | `bun run deploy --dry-run`                                   |
 
 Browser tests run in `app/`.

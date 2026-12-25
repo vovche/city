@@ -158,7 +158,14 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.collision ?? undefined,
       { onOpenMap: options.openMap },
       s.surfaceIndex,
-      crashes ? { contacts: crashes.contacts } : {},
+      {
+        ...(crashes ? { contacts: crashes.contacts } : {}),
+        onStuck(what, x, z) {
+          if (what !== 'tow') return s.stats?.stuck(x, z, what);
+          s.stats?.deed('tow');
+          s.stats?.rescued(x, z);
+        },
+      },
     );
     // Crossings may have loaded first; otherwise they attach themselves when they arrive.
     car.setObstacles(s.crossings?.obstacles ?? null);

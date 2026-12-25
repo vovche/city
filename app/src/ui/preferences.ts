@@ -29,6 +29,8 @@ export interface Preferences {
   stunts: boolean;
   /** Police patrol the city and keep a wanted level. */
   police: boolean;
+  /** Anonymous statistics may be sent (stats/). */
+  stats: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
@@ -43,6 +45,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   invertY: false,
   stunts: false,
   police: true,
+  stats: true,
 };
 
 const oneOf = <T>(values: readonly T[], value: unknown, fallback: T): T =>
@@ -75,6 +78,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
     invertY: flag(saved.invertY, d.invertY),
     stunts: flag(saved.stunts, d.stunts),
     police: flag(saved.police, d.police),
+    stats: flag(saved.stats, d.stats),
   };
 }
 
