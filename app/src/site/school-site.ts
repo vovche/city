@@ -19,6 +19,7 @@ import {
   worldYToSchool,
   type SchoolWorld,
 } from './school-world';
+import { createSchoolSigns } from './school-signs';
 import { createSchoolSkirt } from './school-skirt';
 import { yardHeight } from './school-yard';
 import { createSchoolWalker, type SchoolWalker } from './school-walker';
@@ -45,6 +46,8 @@ const LAWN_MATERIAL = 'm58';
 export interface SchoolSite extends WalkSite {
   readonly world: SchoolWorld | null;
   readonly loaded: boolean;
+  /** Another time of day, live. */
+  setTime(time: SchoolTime): void;
 }
 
 export interface SchoolSiteOptions {
@@ -54,7 +57,8 @@ export interface SchoolSiteOptions {
   getRenderer(): Pick<CityRenderer, 'setHidden'> | null;
   isActive(): boolean;
   quality(): Quality;
-  time: SchoolTime;
+  /** The hour on screen now. */
+  time(): SchoolTime;
   /** Puts the yard's slope into the ground the city drives and walks on; null takes it out. */
   setGround(ground: ((x: number, z: number) => number | null) | null): void;
 }
@@ -124,6 +128,8 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
     for (const mesh of meshes) mesh.dispose(false, false);
     for (const root of roots) root.dispose(false, false);
     materials.dispose();
+    for (const sign of inner.getChildMeshes())
+      if (sign.name.startsWith('school-sign')) sign.dispose();
     inner.dispose(false, false);
     outer.dispose(false, false);
     model = null;
@@ -153,6 +159,7 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
       inner.parent = outer;
       inner.position.set(-SCHOOL_SITE.anchorX, -SCHOOL_SITE.groundY, -SCHOOL_SITE.anchorZ);
       for (const root of imported.roots) root.parent = inner;
+      createSchoolSigns(scene, inner);
       outer.computeWorldMatrix(true);
       inner.computeWorldMatrix(true);
       const toSchool = Matrix.Invert(inner.getWorldMatrix());
@@ -163,7 +170,7 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
         SCHOOL_SUN,
         quality === 'low' ? 2048 : 4096,
       );
-      const materials = createSchoolMaterials(scene, shadow, options.time);
+      const materials = createSchoolMaterials(scene, shadow, options.time());
       const meshes = imported.meshes.filter(mesh => mesh.getTotalVertices() > 0);
       const lawn = meshes.find(mesh => mesh.material?.name === LAWN_MATERIAL);
       materials.apply(meshes);
@@ -215,6 +222,8 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
         shadow,
         doors,
       };
+      // The hour may have changed while the shaders compiled.
+      materials.setTime(options.time());
       options.setGround(yardGround);
       setTownHidden(true);
     })()
@@ -240,6 +249,9 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
     get: () => walker?.get() ?? null,
     get loaded() {
       return model !== null && world !== null;
+    },
+    setTime(time) {
+      model?.materials.setTime(time);
     },
     tryEnter(state) {
       if (!walker || !world?.containsWorld(state.x, state.z)) return false;

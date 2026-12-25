@@ -3,6 +3,15 @@
 // Pure of Babylon and DOM so unit tests can drive it with synthetic surfaces.
 import { BUTTON, type PlayerInput, type PlayerState } from '../game/state';
 import { boxDistance, boxFromPose, type CityCollision, type GroundBox } from './city-collision';
+import {
+  CLIMB_SPEED_MPS,
+  climbLimit,
+  climbYaw,
+  deckOf,
+  dropOf,
+  footOf,
+  type Ladder,
+} from './climb';
 import type { WaterField } from './water-field';
 
 /** Walker capsule radius against buildings and cars, m (player radius 0.35 + margin). */
@@ -66,7 +75,47 @@ function blankState(): PlayerState {
   };
 }
 
+/** What a walker above the street stands on and runs into (roof-walk.ts). */
+export interface WalkerHeights {
+  /** Height of the roof under the feet, not above `limit`; null over open ground. */
+  floorAt(x: number, z: number, limit: number): number | null;
+  push(x: number, z: number, radius: number, y: number): { x: number; z: number };
+}
+
+/** Where a ride puts the walker after a tick. */
+export type Ride = (
+  input: PlayerInput,
+  dt: number,
+) => { x: number; y: number; z: number; yaw: number };
+
+/** A landing after being in the air. */
+export interface Fall {
+  /** How far under the place left the walker landed, m. */
+  drop: number;
+  /** Into water. */
+  wet: boolean;
+}
+
+/** A roof this far above the feet is stepped onto, m. */
+const ROOF_STEP_M = 0.4;
+/** Closer to the street than this, parked cars and walls stop a falling walker as usual, m. */
+const STREET_REACH_M = 1.5;
+
 export interface CityWalker {
+  /** Stands the walker on a roof at height `y`. */
+  placeAloft(x: number, y: number, z: number, yaw: number, heights: WalkerHeights): void;
+  /** Hands the walker to something that moves them; `onGround`: a ride that stays in the streets. */
+  mount(ride: Ride, onGround?: boolean): void;
+  riding(): boolean;
+  /** Takes hold of a fire ladder, at its foot or from its roof. */
+  climb(ladder: Ladder, from: 'foot' | 'top', heights: WalkerHeights): void;
+  climbing(): boolean;
+  /** Lets go of the ladder: the way down is a fall. */
+  letGo(): void;
+  /** On a roof, on a ladder or on the way down from one. */
+  aloft(): boolean;
+  /** The landing since the last call, once. */
+  takeFall(): Fall | null;
   /** Current state copy (what the camera, streamer and debug API read). */
   get(): PlayerState;
   /** Ground height with the walker's lift at (x, z). */
@@ -101,6 +150,14 @@ export function createCityWalker(
   let slideVz = 0;
   /** Last dry point before entering water; bounds wading to a few metres from the shore. */
   let waterEntry: { x: number; z: number } | null = null;
+  /** Set while the walker is above the street. */
+  let above: WalkerHeights | null = null;
+  /** Height at which the feet left the ground. */
+  let leftAt = 0;
+  let fall: Fall | null = null;
+  let ladder: Ladder | null = null;
+  let ride: Ride | null = null;
+  let rideOnGround = false;
 
   const groundAt = (x: number, z: number): number => {
     const surfaceY = surfaceYAt?.(x, z);
@@ -126,24 +183,98 @@ export function createCityWalker(
     slideVx = 0;
     slideVz = 0;
     waterEntry = null;
+    above = null;
+    ladder = null;
+    ride = null;
+    leftAt = state.y;
+    fall = null;
+  };
+
+  /** Stands the walker on something above the street. */
+  const standOn = (x: number, y: number, z: number, yaw: number, heights: WalkerHeights): void => {
+    placeWalker(x, z, yaw);
+    above = heights;
+    state.y = y + SOLE_SURFACE_LIFT_M;
+    leftAt = state.y;
+  };
+
+  const letGo = (): void => {
+    if (!ladder || !above) return;
+    const at = dropOf(ladder);
+    standOn(at.x, state.y - SOLE_SURFACE_LIFT_M, at.z, state.yaw, above);
+  };
+
+  /** One tick on the ladder: forward is up, back is down, jump lets go. */
+  const climbStep = (input: PlayerInput, dt: number): void => {
+    const held = ladder!;
+    if ((input.buttons & BUTTON.JUMP) !== 0 && (state.buttons & BUTTON.JUMP) === 0) {
+      letGo();
+      return;
+    }
+    const way = Math.max(-1, Math.min(1, input.forward));
+    const foot = footOf(held);
+    const bottom = groundAt(foot.x, foot.z);
+    state.y = Math.min(climbLimit(held), state.y + way * CLIMB_SPEED_MPS * dt);
+    state.yaw = climbYaw(held);
+    if (way < 0 && state.y <= bottom) placeWalker(foot.x, foot.z, state.yaw);
+    else if (way > 0 && held.flat && state.y >= climbLimit(held)) {
+      const deck = deckOf(held);
+      standOn(deck.x, held.top, deck.z, state.yaw, above!);
+    }
   };
 
   return {
     groundAt,
     get: () => ({ ...state }),
     place: placeWalker,
+    placeAloft: standOn,
+    climb(held, from, heights) {
+      const foot = footOf(held);
+      const y = from === 'foot' ? groundAt(foot.x, foot.z) + 0.05 : held.top;
+      placeWalker(foot.x, foot.z, climbYaw(held));
+      above = heights;
+      ladder = held;
+      state.y = y;
+      leftAt = y;
+    },
+    mount(next, onGround = false) {
+      ride = next;
+      rideOnGround = onGround;
+    },
+    riding: () => ride !== null,
+    climbing: () => ladder !== null,
+    letGo,
+    aloft: () => above !== null || (ride !== null && !rideOnGround),
+    takeFall() {
+      const landed = fall;
+      fall = null;
+      return landed;
+    },
     teleport(x, y, z, yaw) {
       placeWalker(x, z, yaw);
       if (Number.isFinite(y)) {
         const ground = groundAt(x, z);
         if (y > ground + SNAP_GROUND_M) {
           state.y = y;
+          leftAt = y;
           state.grounded = false;
         }
       }
     },
     step(input, dt) {
       const step = Math.min(Math.max(dt, 0), 0.05);
+      if (ride) {
+        Object.assign(state, ride(input, step));
+        state.buttons = input.buttons;
+        state.lastSeq = input.seq;
+        return { ...state };
+      }
+      if (ladder) {
+        climbStep(input, step);
+        state.buttons = input.buttons;
+        state.lastSeq = input.seq;
+        return { ...state };
+      }
       let forward = Math.max(-1, Math.min(1, input.forward));
       let strafe = Math.max(-1, Math.min(1, input.strafe));
       const len = Math.hypot(forward, strafe);
@@ -162,7 +293,7 @@ export function createCityWalker(
       // Slopes: cancel the uphill part of a step that is too steep to climb, and let steeper
       // bank slopes slide the walker downhill while grounded.
       const gradient = walkGradient(collision, state.x, state.z);
-      if (state.grounded && gradient.slope > 1e-4) {
+      if (!above && state.grounded && gradient.slope > 1e-4) {
         if (gradient.slope > MAX_CLIMB_TAN) {
           const uphill = dx * gradient.gx + dz * gradient.gz;
           if (uphill > 0) {
@@ -204,7 +335,7 @@ export function createCityWalker(
       };
       let moveX = dx;
       let moveZ = dz;
-      if (!canGo(state.x + moveX, state.z + moveZ)) {
+      if (!above && !canGo(state.x + moveX, state.z + moveZ)) {
         if (canGo(state.x + moveX, state.z)) moveZ = 0;
         else if (canGo(state.x, state.z + moveZ)) moveX = 0;
         else {
@@ -220,7 +351,17 @@ export function createCityWalker(
       const bounds = collision.bounds();
       nx = Math.min(Math.max(nx, bounds.minX + 1), bounds.maxX - 1);
       nz = Math.min(Math.max(nz, bounds.minZ + 1), bounds.maxZ - 1);
-      const resolved = collision.collideCircle(nx, nz, WALKER_RADIUS_M);
+      let resolved: { x: number; z: number };
+      if (!above) resolved = collision.collideCircle(nx, nz, WALKER_RADIUS_M);
+      else {
+        resolved = above.push(nx, nz, WALKER_RADIUS_M, state.y);
+        const street = groundAt(resolved.x, resolved.z);
+        if (
+          state.y - street < STREET_REACH_M &&
+          above.floorAt(resolved.x, resolved.z, state.y + ROOF_STEP_M) === null
+        )
+          resolved = collision.collideCircle(resolved.x, resolved.z, WALKER_RADIUS_M);
+      }
       state.x = resolved.x;
       state.z = resolved.z;
       if (depthAt(state.x, state.z) > 0) {
@@ -229,7 +370,12 @@ export function createCityWalker(
         waterEntry = null;
       }
 
-      const ground = groundAt(state.x, state.z);
+      const street = groundAt(state.x, state.z);
+      const roof = above?.floorAt(state.x, state.z, state.y + ROOF_STEP_M) ?? null;
+      const ground =
+        roof !== null && roof + SOLE_SURFACE_LIFT_M > street ? roof + SOLE_SURFACE_LIFT_M : street;
+      const wasGrounded = state.grounded;
+      const stoodAt = state.y;
       const jumpEdge = (input.buttons & BUTTON.JUMP) !== 0 && (state.buttons & BUTTON.JUMP) === 0;
       if (!state.grounded) state.windup = 0;
       else {
@@ -261,6 +407,12 @@ export function createCityWalker(
         }
       }
 
+      if (wasGrounded && !state.grounded) leftAt = stoodAt;
+      else if (!wasGrounded && state.grounded)
+        fall = { drop: leftAt - state.y, wet: depthAt(state.x, state.z) > 0 };
+      // Down on the street again: the ordinary rules take over.
+      if (state.grounded && ground === street) above = null;
+
       state.yaw = input.yaw;
       state.pitch = input.pitch ?? 0;
       state.buttons = input.buttons;
@@ -280,6 +432,7 @@ export function findExitPlacement(
   water: WaterField | null,
   car: CarFootprint,
   maxDistance = 5,
+  accept?: (x: number, z: number) => boolean,
 ): { x: number; z: number; yaw: number } | null {
   const carBox: GroundBox = boxFromPose(car.x, car.z, car.yaw, car.halfLength, car.halfWidth);
   const cos = Math.cos(car.yaw);
@@ -327,7 +480,7 @@ export function findExitPlacement(
       if (surface !== null && surface - collision.walkHeight(x, z) > EXIT_MAX_WATER_DEPTH_M)
         continue;
     }
-    if (!collision.isClear(x, z, radius)) continue;
+    if (!collision.isClear(x, z, radius) || (accept && !accept(x, z))) continue;
     return { x, z, yaw: car.yaw };
   }
   return null;

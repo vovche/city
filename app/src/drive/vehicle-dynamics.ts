@@ -2,6 +2,7 @@
 // The velocity lives in the car's own axes (`speed` along the nose, `slip` to the right), so the
 // body can point away from where it travels. Every rate is integrated in closed form or slewed
 // linearly: 30 and 144 frames per second give the same drive.
+import type { Traction } from './traction';
 
 export interface VehicleInput {
   /** −1…1: gas, or brake and reverse */
@@ -14,6 +15,8 @@ export interface VehicleInput {
   handbrake: boolean;
   /** Arcade nitro burns; absent while the arcade option is off. */
   nitro?: boolean;
+  /** What the ground allows; absent on dry asphalt. */
+  traction?: Traction;
 }
 
 export interface VehicleState {
@@ -46,6 +49,7 @@ export const NITRO_ACCEL_MPS2 = 34;
 export const MAX_ACCEL_MPS2 = BOOST_ACCEL_MPS2;
 const BRAKE_MPS2 = 18;
 const REVERSE_ACCEL_MPS2 = 5;
+const MAX_SOFT_SLOWING_MPS2 = 9;
 /** Below this forward speed the brake becomes reverse gear, m/s. */
 const REVERSE_BELOW_MPS = 0.2;
 /** Coasting loss, 1/s. */
@@ -134,24 +138,28 @@ export function scaleVelocity(s: VehicleState, factor: number): void {
 }
 
 function stepEngine(s: VehicleState, input: VehicleInput, dt: number): void {
-  const { boost, handbrake, nitro } = input;
+  const { boost, handbrake, nitro, traction } = input;
+  const brake = BRAKE_MPS2 * (traction?.brake ?? 1);
   // Nitro pushes without the gas key; the brake still wins.
   const throttle = nitro && input.throttle >= 0 ? 1 : input.throttle;
-  const top = nitro ? MAX_NITRO_MPS : boost ? MAX_BOOST_MPS : MAX_FORWARD_MPS;
+  const top =
+    (nitro ? MAX_NITRO_MPS : boost ? MAX_BOOST_MPS : MAX_FORWARD_MPS) * (traction?.top ?? 1);
   if (throttle > 0) {
     // Must cross zero: stopping exactly there lets the last sideways motion hold the car back.
-    if (s.speed < 0) s.speed += BRAKE_MPS2 * dt;
+    if (s.speed < 0) s.speed += brake * dt;
     else {
       // Past the top speed (nitro released) the same formula slows the car down smoothly.
       const engine = handbrake ? HANDBRAKE_ENGINE : 1;
       const pull = nitro ? NITRO_ACCEL_MPS2 : boost ? BOOST_ACCEL_MPS2 : ACCEL_MPS2;
-      const accel = throttle * pull * engine;
-      s.speed += accel * (1 - s.speed / top) * dt;
+      const accel = throttle * pull * engine * (traction?.accel ?? 1);
+      // Soft ground slows a fast car firmly, not like a wall.
+      s.speed += Math.max(accel * (1 - s.speed / top), -MAX_SOFT_SLOWING_MPS2) * dt;
     }
   } else if (throttle < 0) {
-    if (s.speed > REVERSE_BELOW_MPS) s.speed = Math.max(0, s.speed + throttle * BRAKE_MPS2 * dt);
+    if (s.speed > REVERSE_BELOW_MPS) s.speed = Math.max(0, s.speed + throttle * brake * dt);
     else if (!handbrake) s.speed = s.speed - REVERSE_ACCEL_MPS2 * dt;
   } else s.speed *= Math.exp(-DRAG_PER_S * dt);
+  if (traction) s.speed *= Math.exp(-traction.drag * dt);
   if (handbrake) s.speed = approach(s.speed, 0, HANDBRAKE_MPS2 * dt);
   // Above the everyday limit only nitro gets a car, and it may coast down from there.
   const most = nitro === undefined ? MAX_BOOST_MPS : MAX_NITRO_MPS;
@@ -184,11 +192,15 @@ export function stepVehicle(s: VehicleState, input: VehicleInput, dt: number): v
   s.steer = approach(s.steer, input.steer, (centring ? STEER_BACK_PER_S : STEER_IN_PER_S) * dt);
   stepSlide(s, input, dt);
 
+  const holds = input.traction?.grip ?? 1;
   const pressed = s.pressed > 0 && input.throttle > 0 && !input.handbrake;
   s.pressed = Math.max(0, s.pressed - dt);
   const along = Math.max(Math.abs(s.speed), pressed ? PRESSED_TURN_MPS : 0);
   const forwards = pressed ? 1 : Math.sign(s.speed);
-  const held = Math.min(TURN_RATE * Math.min(1, along / TURN_FULL_MPS), TURN_GRIP_MPS2 / along);
+  const held = Math.min(
+    TURN_RATE * Math.min(1, along / TURN_FULL_MPS),
+    (TURN_GRIP_MPS2 * holds) / along,
+  );
   const holdRate = along > 0 ? -s.steer * forwards * held : 0;
   const wide = clamp(SLIDE_FULL_MPS / Math.max(travelSpeed(s), 1), SLIDE_WIDEST, 1);
   const slideRate = -(s.steer * SLIDE_TURN_RATE + slipAngle(s) * SLIDE_ALIGN_PER_S) * wide;
@@ -204,7 +216,7 @@ export function stepVehicle(s: VehicleState, input: VehicleInput, dt: number): v
   s.yaw += turn;
 
   const slideGrip = SLIDE_GRIP_PER_S * wide + (input.throttle < 0 ? SLIDE_BRAKE_GRIP_PER_S : 0);
-  const grip = GRIP_PER_S + (slideGrip - GRIP_PER_S) * s.slide;
+  const grip = (GRIP_PER_S + (slideGrip - GRIP_PER_S) * s.slide) * holds;
   s.slip = slip * Math.exp(-grip * dt);
   const returned = 1 + (SLIDE_RETURN - 1) * s.slide;
   const energy = speed * speed + (slip * slip - s.slip * s.slip) * returned;

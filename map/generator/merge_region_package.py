@@ -293,7 +293,12 @@ def main():
 
     # --- drive.json ----------------------------------------------------------------------
     drive = json.loads((out / 'drive.json').read_text(encoding='utf-8'))
-    for key in ('regionTerrain', 'regionBuildings', 'regionRoads', 'regionStreets', 'map'):
+    # parts name rows of `buildings` + `regionBuildings` taken together
+    town_rows = len(drive.get('buildings', []))
+    drive['buildingParts'] = drive.get('buildingParts', []) + [
+        [town_rows + row[0], *row[1:]] for row in region_drive.get('regionBuildingParts', [])]
+    for key in ('regionTerrain', 'regionBuildings', 'regionRoads', 'regionStreets', 'regionFences',
+                'map'):
         if key in region_drive:
             drive[key] = region_drive[key]
     drive['bridges'] = drive.get('bridges', []) + region_drive.get('regionBridges', [])

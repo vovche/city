@@ -1,0 +1,25 @@
+.bell-chip.bell-wanted {
+  background: rgb(18 32 70 / 88%);
+  color: #fff;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.bell-wanted[hidden] {
+  display: none;
+}
+
+.bell-wanted__stars {
+  font-weight: 700;
+  color: #ffd84a;
+  letter-spacing: 0.06em;
+}
+
+.bell-wanted__note {
+  font-size: 0.8em;
+  opacity: 0.85;
+}
+
+.bell-wanted--seen {
+  box-shadow: 0 0 0 2px #4aa8ff;
+}

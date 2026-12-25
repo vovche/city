@@ -1,0 +1,62 @@
+#bell-custody,
+#bell-cell {
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgb(18 32 70 / 90%);
+  color: #fff;
+  font:
+    600 16px/1.4 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+#bell-custody[hidden],
+#bell-cell[hidden] {
+  display: none;
+}
+
+.bell-cell__time {
+  font-size: 22px;
+  color: #ffd84a;
+}
+
+.bell-cell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bell-cell__actions button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#bell-custody-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #0a101e;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#bell-custody-dark.bell-blink {
+  animation: bell-blink 1.2s ease-out;
+}
+
+@keyframes bell-blink {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

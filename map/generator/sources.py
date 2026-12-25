@@ -26,6 +26,7 @@ REQUIRED = {
     'no-infill': ('id', 'poly', 'reason'),
     'sports-grounds': ('id', 'parts'),
     'road-exceptions': ('x', 'z', 'radius', 'reason'),
+    'villages': ('id', 'name', 'x', 'z', 'radius', 'reason'),
     'embankments': ('id', 'wayIds', 'height', 'halfWidth', 'reason'),
 }
 # Field with the OSM-like id, per kind. Session edits and private houses refer to these ids.

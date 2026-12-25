@@ -1,6 +1,8 @@
 // People on the pavements around the viewer. The simulation says who stands where; here everybody
 // gets a row of the crowd renderer, a level of detail and a pose. The whole crowd is two draws:
 // figures and their soft shadows.
+import { BONE_FLOATS } from './avatars/crowd-pose';
+import { ANCHOR_BASE } from './avatars/crowd-format';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -9,7 +11,7 @@ import type { MovingBody } from '../drive/impact-geometry';
 import { parseCrowd, type CrowdData } from './avatars/crowd-data';
 import { CROWD_ROWS } from './avatars/crowd-material';
 import { createNearSteps } from './avatars/crowd-near';
-import { createCrowdRenderer, type CrowdRenderer } from './avatars/crowd-renderer';
+import { createCrowdRenderer, ROW_FLOATS, type CrowdRenderer } from './avatars/crowd-renderer';
 import { createCrowdRowPool } from './avatars/crowd-rows';
 import { readPeopleFile } from './avatars/people-assets';
 import type { PeopleClips } from './avatars/people-clips';
@@ -23,6 +25,7 @@ import {
   type Figure,
 } from './pedestrian-figure';
 import type { Guest } from './pedestrian-guests';
+import type { PedestrianSim } from './pedestrian-sim';
 import {
   nearestInFront,
   nearestOnRay,
@@ -59,13 +62,28 @@ export interface CityPedestrians {
   /** The nearest person within `reach` of the player and roughly in front of them. */
   inFront(from: Feet, yaw: number, reach: number): PersonHit | null;
   /** Where somebody is now; null when they have gone. */
-  personAt(id: number): { x: number; y: number; z: number } | null;
+  personAt(id: number): { x: number; y: number; z: number; officer: boolean } | null;
+  /** Everybody around, officers too. */
+  people(): IterableIterator<SimPed>;
+  /** Draws nobody until the next update. */
+  hide(): void;
+  addOfficer: PedestrianSim['addOfficer'];
+  panic: PedestrianSim['panic'];
+  casualties: PedestrianSim['casualties'];
+  carry: PedestrianSim['carry'];
+  take: PedestrianSim['take'];
+  /** Where the pointing hand of somebody drawn is, or null. */
+  handOf(id: number): { x: number; y: number; z: number } | null;
+  /** Everybody who fights the player gives up. */
+  calm(): void;
   /** The player hits somebody from there. */
   strike(id: number, from: Spot, heavy: boolean): StrikeResult;
   /** The player says boo: they jump and run off. */
   scare(id: number, from: Spot): void;
   /** The driver of a car, for the scene that takes it; null where nobody can appear. */
   addDriver(seed: number, x: number, z: number): Guest | null;
+  /** Another time of day: shadows at once, clothes for those who come from now on. */
+  setTime(time: PedestrianOptions['time']): void;
   dispose(): void;
 }
 
@@ -78,6 +96,10 @@ export interface PedestrianOptions {
   ground?: GroundProbe;
   /** A passer-by hits the player back. */
   onBlow?(from: Spot): void;
+  /** A vehicle has knocked somebody down. */
+  onKnock?(at: Spot, officer: boolean): void;
+  /** Water: nobody walks there. */
+  wet?(x: number, z: number): boolean;
 }
 const SHADOW_STRENGTH = { day: 1, dusk: 0.55, night: 0.2 };
 
@@ -106,13 +128,15 @@ export function createCityPedestrians(
         return figure ? placeInClip(figure, clip, timeS) : null;
       },
       onBlow: ped => options.onBlow?.(ped),
+      onKnock: ped => options.onKnock?.(ped, ped.officer),
+      ...(options.wet && { wet: options.wet }),
     },
   );
   const figures = new Map<number, Figure>();
   const rowPool = createCrowdRowPool(CROWD_ROWS);
   const ranked: Ranked[] = [];
   const used = { near: 0, mid: 0 };
-  const evening = options.time !== 'day';
+  let hour = options.time;
   let crowd: { data: CrowdData; clips: PeopleClips; renderer: CrowdRenderer } | null = null;
   let nearAsked = false;
   /** Unpacks the full bodies, one step per frame; null = nothing to do. */
@@ -130,7 +154,7 @@ export function createCityPedestrians(
     .then(([data, clips]) => {
       if (disposed || scene.isDisposed) return;
       const renderer = createCrowdRenderer(scene, data);
-      renderer.shadows.setSun(options.sun.direction, SHADOW_STRENGTH[options.time]);
+      renderer.shadows.setSun(options.sun.direction, SHADOW_STRENGTH[hour]);
       crowd = { data, clips, renderer };
       askForNear(crowd);
       void loadMoves(clips);
@@ -186,7 +210,7 @@ export function createCityPedestrians(
       let figure = figures.get(ped.id);
       if (!figure) {
         if (rowPool.free() < 2) continue;
-        figure = createFigure(ped, data, clips, renderer, rowPool.take, evening);
+        figure = createFigure(ped, data, clips, renderer, rowPool.take, hour !== 'day');
         figures.set(ped.id, figure);
       }
       const flat = Math.hypot(ped.x - viewerX, ped.z - viewerZ);
@@ -254,6 +278,34 @@ export function createCityPedestrians(
     strike: sim.strike,
     scare: sim.scare,
     addDriver: sim.addDriver,
+    addOfficer: sim.addOfficer,
+    panic: sim.panic,
+    casualties: sim.casualties,
+    carry: sim.carry,
+    take: sim.take,
+    handOf(id) {
+      const ped = sim.get(id);
+      const row = ped && figures.get(id)?.row;
+      if (!crowd || row === undefined) return null;
+      const at = row * ROW_FLOATS + ANCHOR_BASE * BONE_FLOATS + 4;
+      const { rows } = crowd.renderer;
+      return { x: rows[at]!, y: rows[at + 1]!, z: rows[at + 2]! };
+    },
+    calm: sim.calm,
+    people: () => sim.values(),
+    hide() {
+      if (!crowd) return;
+      crowd.renderer.beginList();
+      crowd.renderer.endList();
+      crowd.renderer.shadows.setRows(0);
+      for (const figure of figures.values()) figure.drawn = null;
+      listStale = true;
+      listAgeS = Infinity;
+    },
+    setTime(time): void {
+      hour = time;
+      crowd?.renderer.shadows.setSun(options.sun.direction, SHADOW_STRENGTH[time]);
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;

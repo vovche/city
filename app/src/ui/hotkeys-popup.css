@@ -1,0 +1,17 @@
+/* The F1 key list: the dashboard's list in a box of its own. */
+.keys-popup {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px 20px;
+  overflow: auto;
+  border: 3px solid #111;
+  background: #fff;
+  color: #111;
+}
+.keys-popup::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+.keys-popup button {
+  display: block;
+  margin: 14px auto 0;
+}

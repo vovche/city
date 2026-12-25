@@ -36,6 +36,7 @@ import {
 } from './pedestrian-behaviour';
 import {
   FLEE_MPS,
+  scene,
   startle,
   stepDeed,
   takeBlow,
@@ -45,6 +46,10 @@ import {
   type StrikeResult,
 } from './pedestrian-deeds';
 import { createGuest, driverKey, nearestLane, type Guest } from './pedestrian-guests';
+import { panicStep } from './pedestrian-panic';
+import { createOfficer, flinch, type Officer } from './pedestrian-officers';
+import { calm, resist } from './pedestrian-resistance';
+import { alarm, layDown } from './pedestrian-casualty';
 import { createRecovery } from './pedestrian-recovery';
 import { besideCar, detectKnockdown, type Knockdown } from './pedestrian-impact';
 import {
@@ -119,6 +124,12 @@ export interface SimPed {
   blows: number;
   /** Came out of a car and does not count among the passers-by. */
   guest: boolean;
+  /** A police officer: moved by police/, not by the pavement. */
+  officer: boolean;
+  /** An officer in the white of an ambulance. */
+  medic?: boolean;
+  /** Stands up to the player, see pedestrian-resistance.ts. */
+  brave: boolean;
 }
 
 export interface PedestrianSimInfo {
@@ -150,6 +161,17 @@ export interface PedestrianSim {
   /** The player says boo. */
   scare(id: number, from: Spot): void;
   addDriver(seed: number, x: number, z: number): Guest | null;
+  /** A police officer on the pavement nearest to (x, z). */
+  addOfficer(seed: number, x: number, z: number, role?: 'medic'): Officer | null;
+  /** Shooting at `at`: people round it panic; null when it is over. */
+  panic(at: Spot | null): void;
+  /** Who lies beaten. */
+  casualties(): SimPed[];
+  /** Moves a casualty on a stretcher, head towards (dirX, dirZ). */
+  carry(id: number, x: number, y: number, z: number, dirX: number, dirZ: number): void;
+  take(id: number): void;
+  /** Everybody who fights the player gives up. */
+  calm(): void;
   dispose(): void;
 }
 
@@ -177,7 +199,11 @@ export function createPedestrianSim(
   surfaceYAt?: (x: number, z: number) => number | null,
   /** People in a dense district; fewer elsewhere. */
   mostPeople: () => number = () => MAX_PEDESTRIANS,
-  deeds: Partial<Pick<DeedWorld, 'placeIn' | 'onBlow'>> = {},
+  deeds: Partial<Pick<DeedWorld, 'placeIn' | 'onBlow'>> & {
+    /** A vehicle has knocked somebody down. */
+    onKnock?(ped: SimPed): void;
+    wet?(x: number, z: number): boolean;
+  } = {},
 ): PedestrianSim {
   const network = buildSidewalkNetwork(surface);
   const peds = new Map<number, SimPed>();
@@ -206,13 +232,16 @@ export function createPedestrianSim(
     isSidewalkPoint(network, x, z, isWalkableGround);
 
   const pickKey = (pedId: number, attempt: number, category?: PeopleCategory): number => {
-    const fits = (key: number): boolean =>
-      !used.has(key) && (!category || PEOPLE_VARIANTS[Math.floor(key / 2)]!.category === category);
+    const ofKind = (key: number): boolean =>
+      !category || PEOPLE_VARIANTS[Math.floor(key / 2)]!.category === category;
+    const fits = (key: number): boolean => !used.has(key) && ofKind(key);
     const total = PEOPLE_VARIANTS.length * 2;
     const used = new Set<number>();
     for (const other of peds.values()) used.add(other.key);
     let key = hashBodyId(`ped-${pedId}-${attempt}`) % total;
     for (let i = 0; i < total && !fits(key); i++) key = (key + 1) % total;
+    // Every look of that kind is out already: two alike rather than a child for an officer.
+    for (let i = 0; i < total && !ofKind(key); i++) key = (key + 1) % total;
     return key;
   };
 
@@ -274,6 +303,8 @@ export function createPedestrianSim(
       hits: 0,
       blows: 0,
       guest: false,
+      officer: false,
+      brave: false,
     };
     ped.targetYaw = ped.yaw;
     ped.y = groundAt(x, z);
@@ -394,6 +425,7 @@ export function createPedestrianSim(
         const dz = ped.z - pz;
         const dist = Math.hypot(dx, dz);
         const behind = (dx * fx + dz * fz) / (dist || 1) < -0.1;
+        if (ped.officer || ped.knock?.held) continue;
         if (dist > DESPAWN_RADIUS_M || (behind && dist > BEHIND_RECYCLE_DIST_M)) {
           peds.delete(ped.id);
         }
@@ -435,6 +467,8 @@ export function createPedestrianSim(
     placeIn: deeds.placeIn ?? (() => null),
     onBlow: deeds.onBlow ?? (() => {}),
   };
+
+  let shootingAt: Spot | null = null;
 
   /** The car of the player while it stands. */
   let playerCar: MovingBody | null = null;
@@ -553,6 +587,8 @@ export function createPedestrianSim(
     }
   };
 
+  const categoryOf = (ped: SimPed): PeopleCategory => PEOPLE_VARIANTS[ped.variantId]!.category;
+
   const heightOf = (ped: SimPed): number =>
     PEOPLE_VARIANTS[ped.variantId]!.heightM * PEDESTRIAN_HEIGHT_SCALE;
 
@@ -592,8 +628,13 @@ export function createPedestrianSim(
         stepFrom.x = ped.x;
         stepFrom.y = ped.y;
         stepFrom.z = ped.z;
+        if (step > 0 && !ped.officer && !ped.knock) {
+          if (panicStep(ped, categoryOf(ped), shootingAt)) leaveLane(ped);
+        }
         // A paused step changes nothing.
-        if (step > 0 && ped.deed) {
+        if (step > 0 && ped.officer) {
+          stayDown(ped, step, stoppedCar);
+        } else if (step > 0 && ped.deed) {
           stepDeed(ped, step, groundDeeds);
           if (!ped.deed) leaveLane(ped);
         } else if (step > 0 && !stayDown(ped, step, stoppedCar)) {
@@ -601,9 +642,11 @@ export function createPedestrianSim(
           walkAround(ped, step, stoppedCar);
         }
         // A paused step carries no motion, so it cannot knock anyone down.
-        if (step > 0 && vehicles?.length && ped.deed?.kind !== 'scene') {
+        if (step > 0 && vehicles?.length && (ped.officer || ped.deed?.kind !== 'scene')) {
+          const stood = !ped.knock;
           detectKnockdown(ped, stepFrom, ped, heightOf(ped), vehicles);
-          if (ped.knock) {
+          if (stood && ped.knock) deeds.onKnock?.(ped);
+          if (ped.knock && !ped.officer) {
             interrupt(ped.mood);
             if (ped.deed) leaveLane(ped);
             ped.deed = null;
@@ -630,20 +673,33 @@ export function createPedestrianSim(
       refreshTimer = 0;
       anchorX = NaN;
     },
+    panic(at) {
+      shootingAt = at;
+    },
     setHero(at) {
       groundDeeds.hero = at;
     },
     strike(id, from, heavy) {
       const ped = peds.get(id);
       if (!ped) return 'missed';
+      if (ped.officer) {
+        if (ped.knock) return 'missed';
+        flinch(ped);
+        return 'staggered';
+      }
       const friend = ped.mood.company === 'none' ? undefined : peds.get(ped.mood.partner);
       const result = takeBlow(ped, PEOPLE_VARIANTS[ped.variantId]!.category, from, heavy);
+      if (result === 'staggered' || result === 'knocked') resist(ped, peds.values(), categoryOf);
+      if (result === 'knocked') {
+        layDown(ped, from);
+        alarm(ped, from, peds.values(), categoryOf);
+      }
       if (friend && result !== 'missed' && !friend.knock && !friend.deed) startle(friend, from);
       return result;
     },
     scare(id, from) {
       const ped = peds.get(id);
-      if (ped && !ped.knock && !ped.deed) startle(ped, from);
+      if (ped && !ped.officer && !ped.knock && !ped.deed) startle(ped, from);
     },
     addDriver(seed, x, z) {
       const lane = nearestLane(network, x, z);
@@ -656,6 +712,35 @@ export function createPedestrianSim(
       ped.variantId = Math.floor(ped.key / 2);
       ped.look = ped.key % 2 === 1 ? 'b' : 'a';
       return createGuest(ped, groundDeeds.placeIn);
+    },
+    calm: () => calm(peds.values()),
+    casualties: () => [...peds.values()].filter(ped => ped.knock?.held),
+    carry(id, x, y, z, dirX, dirZ) {
+      const ped = peds.get(id);
+      if (!ped?.knock?.held) return;
+      Object.assign(ped, { x, y, z });
+      Object.assign(ped.knock, { dirX, dirZ });
+    },
+    take(id) {
+      if (peds.get(id)?.knock?.held) peds.delete(id);
+    },
+    addOfficer(seed, x, z, role) {
+      const lane = nearestLane(network, x, z);
+      if (disposed || !lane) return null;
+      samplePathAt(lane.path, lane.s, sampleScratch);
+      const { x: px, z: pz, tx, tz } = sampleScratch;
+      const rng = mulberry32(seed);
+      const ped = makePed(seed, rng, lane.path, lane.s, 1, px, pz, tx, tz, true, 'man');
+      ped.guest = ped.officer = true;
+      ped.medic = role === 'medic';
+      ped.deed = scene();
+      return createOfficer(ped, {
+        network,
+        collision,
+        groundAt,
+        ...(deeds.wet && { wet: deeds.wet }),
+        remove: id => void peds.delete(id),
+      });
     },
     dispose(): void {
       disposed = true;

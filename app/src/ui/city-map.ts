@@ -1,4 +1,7 @@
 // Interactive Okhtyrka city & surrounding settlements fast-travel map + searchable menu.
+import MACHINES from '../drive/vending-spots.json';
+import { drawFoodPin, FOOD_ICON } from './food-pin';
+import { drawQuestPins, type QuestMapPin } from './quest-pin';
 import { localToLatLon } from '../app/geo';
 import {
   DEFAULT_CITY_MAP_BOUNDS,
@@ -30,6 +33,8 @@ export interface CityMapOptions {
   mapUrl?: string;
   toggleParent?: HTMLElement;
   getPose(): CityMapPose | null;
+  /** Places of the day's quest (calendar). */
+  questPins?(): readonly QuestMapPin[];
   onTeleport(target: CityMapTeleportRequest): void;
   onOpenChange?(open: boolean): void;
   onInputFocusChange?(focused: boolean): void;
@@ -57,6 +62,8 @@ const REGION_VIEW = { x: 0, z: 0, zoom: 1.02 };
 const DRAG_THRESHOLD_PX = 6;
 const PIN_HIT_RADIUS_PX = 16;
 const DRAW_INTERVAL_MS = 85;
+/** Zoomed out further than this the machines would cover the town. */
+const FOOD_ZOOM = 4;
 const SCALE_CANDIDATES_M = [10000, 5000, 2000, 1000, 500, 250, 100, 50];
 
 interface LabelRect {
@@ -194,7 +201,9 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const cursorCoords = document.createElement('div');
   cursorCoords.className = 'bell-map__coords';
   cursorCoords.textContent = 'Клікніть точку на карті для переходу';
-  stageInfo.append(scalePill, cursorCoords);
+  const legend = document.createElement('div');
+  legend.className = 'bell-map__coords';
+  stageInfo.append(scalePill, legend, cursorCoords);
 
   const zoomControls = document.createElement('div');
   zoomControls.className = 'bell-map__zoom-controls';
@@ -630,6 +639,16 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       ctx.fillStyle = forced ? '#ecfff2' : '#eef5f0';
       ctx.fillText(text, bx + 5, sy + 0.5);
     }
+
+    const food = view.zoom >= FOOD_ZOOM;
+    legend.textContent = `${FOOD_ICON} Автомат з їжею${food ? '' : ' (наблизьте карту)'}`;
+    for (const machine of food ? MACHINES : []) {
+      const { sx, sy } = worldToScreen(machine.x, machine.z);
+      if (sx < -12 || sx > viewW + 12 || sy < -12 || sy > viewH + 12) continue;
+      drawFoodPin(ctx, sx, sy, 9);
+    }
+
+    drawQuestPins(ctx, options.questPins?.() ?? [], worldToScreen, viewW, viewH);
 
     // Custom clicked point pin
     if (customPin) {

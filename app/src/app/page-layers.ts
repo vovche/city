@@ -1,6 +1,7 @@
 // Everything that is drawn together with the pages of the town, or that listens to its tiles. One
 // line per feature; a file of its own (`page-<feature>.ts`) does the work.
 import type { WorldSource } from '../render/world';
+import { createDayCycle } from './day-cycle';
 import { addPageCars } from './page-cars';
 import type { PageCity } from './page-city';
 import { startCover } from './page-cover';
@@ -22,7 +23,7 @@ export async function addPageLayers(
   city: PageCity,
   source: WorldSource,
 ): Promise<void> {
-  startSkyPicture(s, city);
+  const sky = startSkyPicture(s, city);
   // Before the ground of the town, which asks for the car models.
   addPageCars(s, city);
   const groundMap = startGroundMap(s, city);
@@ -35,6 +36,8 @@ export async function addPageLayers(
   // Landmarks: full models near the player instead of the light ones in the tiles.
   addHeroes(s, city, source.heroes ?? []);
   startFarLand(s, city);
-  addPageNight(s, city);
+  const night = addPageNight(s, city);
+  s.dayCycle = createDayCycle(s, city, sky, night);
+  s.onDispose(() => (s.dayCycle = null));
   await showSwatches(s, city);
 }

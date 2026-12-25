@@ -13,15 +13,19 @@ import {
   isGroundSurface,
   isPreparedSurface,
   surfaceHeightAt,
+  surfaceTopAt,
   type PreparedSurface,
   type SurfaceBounds,
   type SurfaceGeometry,
 } from './surface-arrays';
+import type { SurfaceKind } from './surface-kind';
 export { SURFACE_CELL_M, type SurfaceBounds } from './surface-arrays';
 
 export interface SurfaceHeightSource {
   /** Highest rendered ground surface at (x, z), or null when no surface tile covers it. */
   heightAt(x: number, z: number): number | null;
+  /** What the highest of them is made of; absent where nothing knows. */
+  kindAt?(x: number, z: number): SurfaceKind | null;
 }
 
 export interface SurfaceIndex extends SurfaceHeightSource {
@@ -53,7 +57,7 @@ function* geometry(meshes: readonly AbstractMesh[]): Generator<SurfaceGeometry> 
     const indices = mesh.getIndices();
     if (!indices || indices.length < 3) continue;
     mesh.computeWorldMatrix(true);
-    yield { positions, indices, world: mesh.getWorldMatrix().m };
+    yield { positions, indices, world: mesh.getWorldMatrix().m, material: material.name ?? '' };
   }
 }
 
@@ -92,6 +96,14 @@ export function createSurfaceIndex(): SurfaceIndex {
         if (y !== null && (best === null || y > best)) best = y;
       }
       return best;
+    },
+    kindAt(x, z) {
+      let best: { y: number; kind: SurfaceKind } | null = null;
+      for (const tile of tiles.values()) {
+        const top = surfaceTopAt(tile, x, z);
+        if (top && (!best || top.y > best.y)) best = top;
+      }
+      return best?.kind ?? null;
     },
     setOverlay(ground) {
       overlay = ground;

@@ -7,6 +7,7 @@ import type { BodyAhead, BodyTable } from './traffic-bodies';
 import { NO_BLOCKER, OTHER_BLOCKER, STANDING_MPS, type TrafficCar } from './traffic-car';
 import { readJunction, type JunctionWait } from './traffic-junction';
 import { junctionAt } from './traffic-route';
+import { PANIC_RADIUS_M } from '../police/panic';
 import { WALKER_BRAKE_MPS2, inBumperZone, walkerRoom } from './traffic-walker';
 
 const ACCEL_MPS2 = 2.6;
@@ -89,11 +90,16 @@ function turnSignal(car: TrafficCar): number {
   return 0;
 }
 
+/** A frightened driver drives this much faster than the street asks. */
+const GETAWAY_PACE = 1.5;
+
 export interface DriverWorld {
   cars: readonly TrafficCar[];
   bodies: BodyTable;
   obstacles: TrafficObstacles | null;
   walker: ImpactPoint | null;
+  /** Shooting nearby: every other driver stops, the rest get away faster. */
+  shooting?: { x: number; z: number } | null;
   /** Traffic clock, s. */
   now: number;
 }
@@ -142,6 +148,13 @@ export function createDriver() {
     car.speed = car.ribbon.limitAt(car.travel);
     let limit = car.speed;
     let blocker = NO_BLOCKER;
+    const { shooting } = world;
+    if (shooting && Math.hypot(car.x - shooting.x, car.z - shooting.z) <= PANIC_RADIUS_M) {
+      if (index % 2 === 0) {
+        limit = 0;
+        blocker = OTHER_BLOCKER;
+      } else limit *= GETAWAY_PACE;
+    }
     let contact = Number.POSITIVE_INFINITY;
 
     if (car.passingFor > 0) {

@@ -3,6 +3,8 @@
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
 const FALL_S = 0.3;
+/** The fall of somebody knocked out is slower, s. */
+const SLOW_FALL_S = 1.1;
 const RISE_S = 0.7;
 /** Matches the car knockdown of city-impacts: fall, rest and rise fit in it. */
 export const CAR_TOPPLE_S = 1.8;
@@ -18,9 +20,12 @@ export interface FallDirection {
 /** The body has turned into its fall by this share of the topple: 1 / TURN_RATE. */
 const TURN_RATE = 4;
 
+/** `beaten` and `lie` stay down until `standUp`, like `train`. */
+export type FallKind = 'car' | 'train' | 'beaten' | 'drowned' | 'lie';
+
 export interface Knockdown {
   /** `car` gets up by itself; `train` stays down until `standUp`. */
-  knockDown(kind: 'car' | 'train', direction?: FallDirection): void;
+  knockDown(kind: FallKind, direction?: FallDirection): void;
   /** Where the current fall goes; null means forward along the body's own heading. */
   readonly direction: FallDirection | null;
   standUp(): void;
@@ -31,6 +36,7 @@ export interface Knockdown {
 export function createKnockdown(): Knockdown {
   let elapsed = 0;
   let duration = 0;
+  let fallS = FALL_S;
   let fall: FallDirection | null = null;
   return {
     get direction() {
@@ -41,6 +47,7 @@ export function createKnockdown(): Knockdown {
       fall = direction ?? (duration === 0 ? null : fall);
       elapsed = 0;
       duration = kind === 'car' ? CAR_TOPPLE_S : Infinity;
+      fallS = kind === 'beaten' || kind === 'drowned' || kind === 'lie' ? SLOW_FALL_S : FALL_S;
     },
     standUp() {
       duration = 0;
@@ -52,7 +59,7 @@ export function createKnockdown(): Knockdown {
         duration = 0;
         return 0;
       }
-      if (elapsed < FALL_S) return (elapsed / FALL_S) ** 2;
+      if (elapsed < fallS) return (elapsed / fallS) ** 2;
       const rise = Math.max(0, (elapsed - (duration - RISE_S)) / RISE_S);
       return 1 - rise * rise * (3 - 2 * rise);
     },

@@ -1,10 +1,10 @@
-// The station name shown for a moment when the car radio starts to sound.
+// A line shown for a moment: the station name of the car radio, one-off hints.
 import { mountHud, unmountHud } from './hud-regions';
 
 const VISIBLE_MS = 2600;
 
 export interface StationToast {
-  show(text: string): void;
+  show(text: string, ms?: number): void;
   hide(): void;
   dispose(): void;
 }
@@ -22,11 +22,11 @@ export function createStationToast(): StationToast {
     element.hidden = true;
   };
   return {
-    show(text) {
+    show(text, ms = VISIBLE_MS) {
       hide();
       element.textContent = text;
       element.hidden = false;
-      timer = setTimeout(hide, VISIBLE_MS);
+      timer = setTimeout(hide, ms);
     },
     hide,
     dispose() {

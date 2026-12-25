@@ -2,6 +2,7 @@
 // Makes the cars of the page renderer away from the main thread: reads the files, adds the wheels,
 // packs the vertices, decodes the pictures, draws the number plates.
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { cybertruckGeometry, CYBERTRUCK_WHEEL } from '../../drive/hero/cybertruck-geometry';
 import { heroGeometry } from '../../drive/hero/hero-geometry';
 import { HERO_SPECS } from '../../drive/hero/hero-spec';
 import { WHEEL_KIND } from '../../traffic/car-parts';
@@ -16,7 +17,7 @@ export interface CarOrder {
   id: string;
   size: CarSize;
   url?: string;
-  hero?: 'sedan' | 'hatchback' | 'van';
+  hero?: 'sedan' | 'hatchback' | 'van' | 'cybertruck';
   wheels?: { front: WheelSpec; rear: WheelSpec };
 }
 
@@ -43,7 +44,7 @@ const HERO_LEVELS = [
 ] as const;
 
 async function heroLevels(kind: NonNullable<CarOrder['hero']>): Promise<CarGeometryData[]> {
-  const made = heroGeometry(kind);
+  const made = kind === 'cybertruck' ? cybertruckGeometry() : heroGeometry(kind);
   const full: CarGeometryData = {
     positions: new Float32Array(made.positions),
     normals: new Float32Array(made.normals),
@@ -129,7 +130,8 @@ async function make(
 ): Promise<{ packed: PackedCar; picture: ImageBitmap | null }> {
   if (hero) {
     const levels = (await heroLevels(hero)).slice(finest).map(compact);
-    const { wheelRadius } = HERO_SPECS[hero];
+    const wheelRadius =
+      hero === 'cybertruck' ? CYBERTRUCK_WHEEL.radius : HERO_SPECS[hero].wheelRadius;
     return { packed: packCar(levels, { id, size, wheelRadius: () => wheelRadius }), picture: null };
   }
   const response = await fetch(url!);

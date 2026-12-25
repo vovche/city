@@ -8,6 +8,8 @@ import type { CityCollision } from '../drive/city-collision';
 import type { MovingBody } from '../drive/impact-geometry';
 import type { VehicleContacts } from '../drive/vehicle-contacts';
 import type { Quality } from '../render/quality-levels';
+import { createBridgeBreaks } from './bridge-breaks';
+import type { BridgeRailings } from '../render/bridge-railings';
 import { createBrokenProps, type LampDown } from './broken-props';
 import { createCarContacts, type CarHit, type CrashTraffic } from './car-contacts';
 import { createCrashEffects, type HitMaterial } from './crash-effects';
@@ -29,6 +31,8 @@ const LOOK_AHEAD_S = 1.5;
 /** Knocks against the same wall or tree closer than this are one knock, s. */
 const KNOCK_PAUSE_S = 0.3;
 const LOUD_KNOCK_MPS = 2;
+/** A blow against a car that is more than a touch, m/s. */
+const RAM_MPS = 3;
 /** Chips fly off at this height of the bodywork, m. */
 const BUMPER_M = 0.6;
 /** Street signals this close to the hinge of a level-crossing arm belong to the crossing, m. */
@@ -44,6 +48,8 @@ export interface DestructionOptions {
   audio: Pick<AudioEngine, 'play'>;
   collision: CityCollision;
   traffic(): CrashTraffic | null;
+  /** The drawn bridge railings, once they exist. */
+  railings?(): BridgeRailings | null;
   world(): TileProvider | null;
   /** Where the breakable things come from; without it from the meshes of `world`. */
   town?: PropTown | undefined;
@@ -57,10 +63,15 @@ export interface DestructionOptions {
   /** The heads of a lamp went out with it, or null: it stands again. */
   lampDown?: LampDown;
   dent(mesh: Mesh, amount: number, localX: number, localZ: number): void;
+  /** The driven car has rammed another car, or broken a street thing. */
+  onRam?(): void;
+  onSmash?(): void;
   jolt(trauma: number, kickRad: number): void;
 }
 
 export interface Destruction {
+  /** Something hit the bodywork of the driven car at (x, z). */
+  shot(x: number, z: number, amount: number): void;
   readonly contacts: VehicleContacts;
   /** The player sat down in this car: it is as good as new. */
   board(mesh: Mesh, size: { length: number; width: number }): void;
@@ -155,6 +166,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
       chips('car', x, z, me.vx, me.vz, closing);
       effects.shake(closing);
       dent(x, z, amount);
+      if (closing >= RAM_MPS) options.onRam?.();
     },
   });
   const town: PropTown = options.town ?? createMeshTown(scene, options.world);
@@ -180,11 +192,19 @@ export function createDestruction(options: DestructionOptions): Destruction {
       props.break(thing, blow);
       chips(thing.hit, blow.x, blow.z, blow.dx * blow.mps, blow.dz * blow.mps, blow.mps);
       if (!driven) return;
+      options.onSmash?.();
       effects.shake(blow.mps * 0.6);
       dent(blow.x, blow.z, damageOf(blow.mps) * PROP_DENT);
     },
     onStop: (material, x, z, closing) =>
       knock(material === 'tree' ? 'tree' : 'wall', x, z, closing),
+  });
+
+  const bridges = createBridgeBreaks({
+    scene,
+    collision,
+    railings: () => options.railings?.() ?? null,
+    groundAt: roadAt,
   });
 
   const steam = (dt: number, { y }: { y: number }): void => {
@@ -201,6 +221,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
   };
 
   return {
+    shot: dent,
     contacts: {
       begin(x, z, reach) {
         cars.begin(x, z, reach);
@@ -216,6 +237,15 @@ export function createDestruction(options: DestructionOptions): Destruction {
         if (touched) writeDriven(me, at, car);
       },
       wall: (x, z, _nx, _nz, into) => knock('wall', x, z, into),
+      rails(broken, vx, vz) {
+        bridges.smash(broken, vx, vz);
+        const piece = broken[0]!;
+        const mps = Math.hypot(vx, vz);
+        chips('wall', piece.x, piece.z, vx, vz, mps);
+        effects.shake(mps * 0.6);
+        dent(piece.x, piece.z, damageOf(mps) * PROP_DENT);
+        options.onSmash?.();
+      },
       end() {
         cars.end();
         props.kick(me.box, me.vx, me.vz, terrainAt(me.x, me.z));
@@ -242,6 +272,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
       } else if (props.count().broken) index.pump(player.x, player.z, INDEX_BUDGET_MS);
       props.update(dt, player);
       if (damage.update(dt) && mesh) options.dent(mesh, 0, 0, 0);
+      bridges.update(dt, player);
       effects.update(dt);
     },
     forEachMovingCar: shoved.forEachMoving,
@@ -263,6 +294,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
       },
     }),
     dispose() {
+      bridges.dispose();
       props.dispose();
       index.clear();
       shoved.clear();

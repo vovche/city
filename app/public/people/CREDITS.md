@@ -32,3 +32,5 @@ modelled in code in `tools/people/crowd/`.
 
 Rebuild all of them with `HUMANS=<checkout of Humans> bun tools/people/crowd/bake.ts` (about two minutes; needs
 the Python environment of Humans, no Blender).
+
+- `rides/bicycle.glb`, `rides/scooter.glb` — the bicycle and the electric scooter of Humans, as they are.

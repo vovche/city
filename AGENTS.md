@@ -1,7 +1,8 @@
 # city
 
 Browser game «Місто-герой»: the city of Okhtyrka to drive and walk, fly over, and edit. Babylon.js, no
-server. Live address: https://city.lyshenko.com. Children play it: friendly content, no real people's names.
+server. Live address: https://city.lyshenko.com. Rated 14+: action-game conflict is fine, no gore,
+no real people's names; child characters are never hurt.
 
 | Folder     | What                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------- |

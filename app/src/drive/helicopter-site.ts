@@ -18,6 +18,11 @@ export const HELI_ENTER_DISTANCE_M = 4.5;
 /** How far from the middle of the pad the player stands after a crash, m. */
 export const HELI_RESPAWN_M = 5.5;
 
+/** A walker this far above or below the helicopter cannot climb in, m. */
+export const HELI_ENTER_HEIGHT_M = 1.5;
+/** A helicopter left on a roof returns to its pad once the player is this far, m. */
+export const HELI_ABANDON_M = 60;
+
 /** Footprint used for boarding, exiting and the parked collider, m. */
 export const HELI_HALF_LENGTH_M = 3.4;
 export const HELI_HALF_WIDTH_M = 1.6;

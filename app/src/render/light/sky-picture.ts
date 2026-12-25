@@ -23,21 +23,42 @@ export interface SkyPictureOptions {
   onProblem(message: string): void;
 }
 
+export interface SkyPicture extends CityLayer {
+  /** Brings the picture of another hour to the GPU, to be shown by `swap`. */
+  load(name: SkyPictureOptions['name'], hour: SkyHour): void;
+  /** Shows the picture asked for last, or the bare formula until it is there. */
+  swap(): void;
+  /** Share of the picture over the formula, 0..1. */
+  fade(share: number): void;
+}
+
+interface Picture {
+  name: SkyPictureOptions['name'];
+  hour: SkyHour;
+  texture: WebGLTexture;
+  width: number;
+  /** When it was complete; 0: still on its way. */
+  doneAt: number;
+  dropped: boolean;
+}
+
 const nextFrame = (): Promise<unknown> => new Promise(done => requestAnimationFrame(done));
 
-/** A layer without draws: it only turns the picture up. */
-export function createSkyPicture(options: SkyPictureOptions): CityLayer {
-  const { context, hour, name, phone, show, onProblem } = options;
+/** A layer without draws: it only turns the pictures up. */
+export function createSkyPicture(options: SkyPictureOptions): SkyPicture {
+  const { context, phone, show, onProblem } = options;
   const { gl, frame, raw } = context;
-  const texture = raw(() => {
-    const picture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, picture);
-    return picture;
-  });
-  let shownAt = 0;
   let disposed = false;
+  let strength = 1;
 
-  async function load(): Promise<void> {
+  const drop = (picture: Picture | null): void => {
+    if (!picture) return;
+    picture.dropped = true;
+    gl.deleteTexture(picture.texture);
+  };
+
+  async function fill(picture: Picture): Promise<void> {
+    const { name, texture } = picture;
     const response = await fetch(
       `${SKY_ROOT}/${name}-${phone || name === 'night' ? '2k' : '4k'}.webp`,
     );
@@ -48,7 +69,7 @@ export function createSkyPicture(options: SkyPictureOptions): CityLayer {
       premultiplyAlpha: 'none',
     });
     const { width, height } = whole;
-    if (disposed) return;
+    if (disposed || picture.dropped) return;
     raw(() => {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texStorage2D(gl.TEXTURE_2D, Math.log2(width) + 1, gl.SRGB8_ALPHA8, width, height);
@@ -60,7 +81,7 @@ export function createSkyPicture(options: SkyPictureOptions): CityLayer {
     for (let y = 0; y < height; y += SLICE_ROWS) {
       const slice = await createImageBitmap(whole, 0, y, width, SLICE_ROWS);
       await nextFrame();
-      if (disposed) return;
+      if (disposed || picture.dropped) return;
       raw(() => {
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -80,28 +101,69 @@ export function createSkyPicture(options: SkyPictureOptions): CityLayer {
       slice.close();
     }
     whole.close();
+    await nextFrame();
+    if (disposed || picture.dropped) return;
     raw(() => {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.generateMipmap(gl.TEXTURE_2D);
     });
+    picture.width = width;
+    picture.doneAt = performance.now();
+    if (picture === shown) put(picture);
+  }
+
+  function start(name: Picture['name'], hour: SkyHour): Picture {
+    const texture = raw(() => gl.createTexture());
+    const picture = { name, hour, texture, width: 0, doneAt: 0, dropped: false };
+    fill(picture).catch((error: unknown) => onProblem(`Небо: ${String(error)}`));
+    return picture;
+  }
+
+  function put({ hour, texture, width }: Picture): void {
+    up = true;
     show(texture);
+    raw(() => stale.splice(0).forEach(drop));
     const [x, , z] = hour.towards;
     frame.values[FRAME.sky] = 0.5 - Math.atan2(x, -z) / (2 * Math.PI);
     frame.values[FRAME.sky + 1] = ROUGHEST_LEVEL - Math.log2(4096 / width);
     frame.values[FRAME.sky + 3] = hour.disc;
-    shownAt = performance.now();
   }
-  load().catch((error: unknown) => onProblem(`Небо: ${String(error)}`));
+
+  /** The picture on the sky, and the one that waits for `swap`. */
+  let shown: Picture = start(options.name, options.hour);
+  let next: Picture | null = null;
+  const stale: Picture[] = [];
+  /** Some picture has been shown; from then on the layer works every frame. */
+  let up = false;
 
   return {
-    ready: () => shownAt > 0,
+    ready: () => up,
     prepare() {
-      const share = Math.min((performance.now() - shownAt) / 1000 / FADE_S, 1);
-      frame.values[FRAME.sky + 2] = share * share * (3 - 2 * share);
+      const share = shown.doneAt
+        ? Math.min((performance.now() - shown.doneAt) / 1000 / FADE_S, 1)
+        : 0;
+      frame.values[FRAME.sky + 2] = share * share * (3 - 2 * share) * strength;
     },
+    load(name, hour) {
+      drop(next);
+      next = name === shown.name ? null : start(name, hour);
+    },
+    swap() {
+      if (!next) return;
+      const old = shown;
+      shown = next;
+      next = null;
+      // Until the new one is put, the old texture stays in the map, unseen (share 0).
+      stale.push(old);
+      if (!shown.doneAt) return;
+      // Already there: the cycle fades it in, not the clock.
+      shown.doneAt = 1;
+      put(shown);
+    },
+    fade: share => void (strength = share),
     dispose() {
       disposed = true;
-      gl.deleteTexture(texture);
+      [shown, next, ...stale].forEach(drop);
     },
   };
 }

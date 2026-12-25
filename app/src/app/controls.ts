@@ -13,10 +13,15 @@ import { createTouchControls, type TouchMode } from '../ui/touch-controls';
 import { createBrawl } from './brawl';
 import { createCarRadio, type CarRadio } from './car-radio';
 import { createDriving, type Driving } from './driving';
+import { createEconomy } from './economy';
 import { createEmotes } from './emotes';
 import { createGameDashboard } from './game-dashboard';
 import { createGameSettings } from './game-settings';
+import { createHoliday } from './holiday';
+import { createLaw } from './law';
+import { createRescue } from './rescue';
 import { createPanels, type Panels } from './panels';
+import { createReplays } from './replays';
 import { installImpacts } from './player-impacts';
 import type { Session } from './session';
 
@@ -100,9 +105,14 @@ export function installControls(
     onFlyDown: down => (s.flyTouch.down = down),
     onFlyBoost: down => (s.flyTouch.boost = down),
   });
+  s.economy = createEconomy(s, storage);
+  s.holiday = createHoliday(s, storage);
   const driving = createDriving(s, { openMap: panels.openMap, onCar: carRadio.setCar });
   s.emotes = createEmotes(s);
   s.brawl = createBrawl(s);
+  s.law = createLaw(s, () => driving);
+  s.replays = createReplays(s);
+  s.rescue = createRescue(s);
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.code === 'KeyG' && !event.repeat && !s.keyboardOwned()) driving.toggle();
   };

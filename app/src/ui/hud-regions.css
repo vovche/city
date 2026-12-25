@@ -105,6 +105,7 @@ body.bell--hud-hidden .bell-hud__top,
 body.bell--hud-hidden .bell-hud__region > :not(.bell-hud-panel),
 body.bell--hud-hidden .bell-diag,
 body.bell--hud-hidden .bell-touch-root,
+body:has(.bell-impact[data-kind='beaten']:not([hidden])) .bell-hud__body,
 body:has(.bell-impact[data-kind='train']:not([hidden])) .bell-hud__body {
   display: none !important;
 }

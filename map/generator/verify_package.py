@@ -321,7 +321,8 @@ def check_building_parts(c: Checker, package: Path, build_dir):
     parts = drive.get('buildingParts')
     if not c.check(isinstance(parts, list), 'drive.json: buildingParts is not a list'):
         return
-    buildings = drive.get('buildings') or []
+    town = drive.get('buildings') or []
+    buildings = town + (drive.get('regionBuildings') or [])   # parts index the two together
     footprints = None
     if build_dir is None:
         candidate = package.parent / 'build'
@@ -365,7 +366,7 @@ def check_building_parts(c: Checker, package: Path, build_dir):
             continue
         c.check(part.area >= 0.999 * part.convex_hull.area,
                 f'buildingParts: building {index} part is not convex')
-        if footprints is not None:
+        if footprints is not None and index < len(town):   # the sidecar knows the town only
             footprint = footprints.get(index)
             if not c.check(footprint is not None,
                            f'buildingParts: building {index} has no footprint to verify'):

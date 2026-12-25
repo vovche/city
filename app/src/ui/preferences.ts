@@ -1,11 +1,12 @@
 // The player's saved choices that have no older storage key of their own. Read by the start
 // screen and by the game, so nothing here may import the engine.
-import type { CityTime } from '../render/okh-art/city-time';
+import type { TimeChoice } from '../app/day-clock';
 import { parseQuality, type Quality } from '../render/quality-levels';
 import type { StorageLike } from '../audio/settings';
+import { parseWeather, type WeatherChoice } from '../weather/state';
 
 export const PREFERENCES_KEY = 'bell.preferences';
-export const CITY_TIMES: readonly CityTime[] = ['day', 'dusk', 'night'];
+export const TIME_CHOICES: readonly TimeChoice[] = ['day', 'dusk', 'night', 'auto'];
 export const CAMERA_MODES = ['first', 'third', 'orbit'] as const;
 export type CameraChoice = (typeof CAMERA_MODES)[number];
 export const MOUSE_SPEED = { min: 0.4, max: 2.5, step: 0.1, default: 1 } as const;
@@ -13,7 +14,8 @@ export const MOUSE_SPEED = { min: 0.4, max: 2.5, step: 0.1, default: 1 } as cons
 export interface Preferences {
   /** null: chosen by the device. */
   quality: Quality | null;
-  time: CityTime;
+  time: TimeChoice;
+  weather: WeatherChoice;
   camera: CameraChoice;
   /** The car radio works at all. */
   radio: boolean;
@@ -25,11 +27,14 @@ export interface Preferences {
   invertY: boolean;
   /** Arcade stunts earn nitro. */
   stunts: boolean;
+  /** Police patrol the city and keep a wanted level. */
+  police: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   quality: null,
   time: 'day',
+  weather: 'clear',
   camera: 'first',
   radio: true,
   stationName: true,
@@ -37,6 +42,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   mouseSpeed: MOUSE_SPEED.default,
   invertY: false,
   stunts: false,
+  police: true,
 };
 
 const oneOf = <T>(values: readonly T[], value: unknown, fallback: T): T =>
@@ -57,7 +63,8 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
   const speed = Number(saved.mouseSpeed ?? d.mouseSpeed);
   return {
     quality: parseQuality(typeof saved.quality === 'string' ? saved.quality : null),
-    time: oneOf(CITY_TIMES, saved.time, d.time),
+    time: oneOf(TIME_CHOICES, saved.time, d.time),
+    weather: parseWeather(saved.weather) ?? d.weather,
     camera: oneOf(CAMERA_MODES, saved.camera, d.camera),
     radio: flag(saved.radio, d.radio),
     stationName: flag(saved.stationName, d.stationName),
@@ -67,6 +74,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
       : d.mouseSpeed,
     invertY: flag(saved.invertY, d.invertY),
     stunts: flag(saved.stunts, d.stunts),
+    police: flag(saved.police, d.police),
   };
 }
 

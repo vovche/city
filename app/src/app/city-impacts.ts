@@ -10,7 +10,8 @@ import {
   type MovingBody,
 } from '../drive/impact-geometry';
 
-export type ImpactKind = 'car' | 'train';
+/** `beaten`: passers-by have knocked the player out; `drowned`: the car went down with the player. */
+export type ImpactKind = 'car' | 'train' | 'beaten' | 'drowned';
 
 /** Unit horizontal direction the hitting car or train was moving in. */
 export interface ImpactDirection {
@@ -63,7 +64,7 @@ export interface CityImpactsOptions {
   /** The move back to the spawn after a train knockout; without it the player gets up in place. */
   respawn?: {
     /** The cover is up: start streaming the destination. */
-    prepare(): void;
+    prepare(kind: ImpactKind): void;
     /** The ground of the destination can be shown. */
     ready(): boolean;
     /** Moves the player there; called once per knockout. */
@@ -83,6 +84,10 @@ export interface CityImpacts {
   recordDrive(from: ImpactPose, to: ImpactPose, size: BodySize, dt: number): void;
   /** Resolves one frame and returns the vehicles for the pedestrians. */
   update(frame: ImpactFrame): PedestrianTraffic;
+  /** The passers-by have knocked the player out; `direction` is where they fall. */
+  beat(direction: ImpactDirection): void;
+  /** The river has the player and the car. */
+  drown(): void;
   dispose(): void;
 }
 
@@ -141,7 +146,7 @@ export function createCityImpacts(options: CityImpactsOptions): CityImpacts {
     left -= dt;
     if (!preparing && left <= PREPARE_S) {
       preparing = true;
-      options.respawn?.prepare();
+      options.respawn?.prepare(kind!);
     }
     show();
     if (left > 1e-6 || (options.respawn?.ready() === false && -left < RESPAWN_TIMEOUT_S)) return;
@@ -150,7 +155,7 @@ export function createCityImpacts(options: CityImpactsOptions): CityImpacts {
   };
   const down = (next: ImpactKind, direction?: ImpactDirection): void => {
     kind = next;
-    left = next === 'train' ? WASTED_S : CAR_DOWN_S;
+    left = next === 'car' ? CAR_DOWN_S : WASTED_S;
     shownKey = '';
     options.onDown(next, direction);
     show();
@@ -195,7 +200,7 @@ export function createCityImpacts(options: CityImpactsOptions): CityImpacts {
       };
       carGrace = Math.max(0, carGrace - dt);
       trainGrace = Math.max(0, trainGrace - dt);
-      if (kind === 'train') {
+      if (kind && kind !== 'car') {
         // Nothing can hit a knocked-out player, also not on the frame that reveals the spawn.
         recover(dt);
         return vehicles;
@@ -229,6 +234,12 @@ export function createCityImpacts(options: CityImpactsOptions): CityImpacts {
         if (hitter) down('car', directionOf(hitter));
       }
       return vehicles;
+    },
+    beat(direction) {
+      if (kind === null || kind === 'car') down('beaten', direction);
+    },
+    drown() {
+      if (kind === null || kind === 'car') down('drowned');
     },
     dispose() {
       sweeps = [];

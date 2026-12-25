@@ -65,7 +65,7 @@ export function createRecovery(world: RecoveryWorld): StayDown {
   };
 
   return (ped, dt, car) => {
-    if (!ped.knock) return advanceKnockdown(ped, dt);
+    if (!ped.knock || ped.knock.held) return advanceKnockdown(ped, dt);
     let pinned = car !== null && carPins(ped, ped, car);
     // Parked scenery never leaves on its own, unlike a car with its driver still inside.
     if (sceneryPins(ped, ped)) {

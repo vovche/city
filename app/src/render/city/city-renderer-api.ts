@@ -1,6 +1,7 @@
 // What the renderer of the town takes and offers; city-renderer.ts does it.
 import type { Scene } from '@babylonjs/core/scene';
 import type { SkyHour } from '../light/sky-model';
+import type { Weather } from '../../weather/state';
 import type { FeatureList } from '../pace/features';
 import type { CityContext, CityLayer } from './city-layer';
 import type { PassStats, ShowMode } from './city-pass';
@@ -58,6 +59,21 @@ export interface CityRenderer {
   remove(id: string): void;
   /** How far the town reaches without a hole, m: everything beyond is lost in haze. */
   setEdge(distance: number): void;
+  /** Rain and fog over the town; `wet`: how soaked the ground is, 0..1. */
+  setWeather(weather: Weather, wet: number): void;
+  /** Light and air of another hour, or one between two; the weather stays on top of it. */
+  setHour(hour: SkyHour): void;
+  /** Light of the town in the haze, added to the horizon. */
+  setTownHaze(rgb: readonly [number, number, number]): void;
+  /**
+   * Bakes the shadows of the town for another sun, a slice per frame; they are not used until
+   * `swapSun`. The answer tells whether they are done.
+   */
+  prepareSun(towards: SkyHour['towards']): () => boolean;
+  /** Takes the prepared shadows: the light map and the near sun map turn to that sun. */
+  swapSun(): void;
+  /** Called after every new light map, for what adds shade of its own to it. */
+  onLightBaked(hook: (lightMap: WebGLTexture, towards: SkyHour['towards']) => void): void;
   /** Land goes on behind the last tile from now on: no haze closes the view any more. */
   openEnd(): void;
   /** The loading screen is gone: from now on uploads leave the frames their time. */

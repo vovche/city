@@ -20,9 +20,14 @@ import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { createBridgeRailings } from '../render/bridge-railings';
+import { createLadders } from '../drive/climb';
+import LADDERS from '../drive/ladders.json';
+import { createFireLadders } from '../render/fire-ladders';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
 import { createCathedralSite } from '../site/cathedral/site';
+import { createPoliceCar } from '../police/police-car-mesh';
 import { createLyceumSite } from '../site/lyceum/site';
+import { createStationSite } from '../site/police/site';
 import { createSchoolSite } from '../site/school-site';
 import { effectLight } from './crashes';
 import { pageCars } from './page-cars';
@@ -69,9 +74,13 @@ export async function ensureCityGround(
   registerLoadedTiles(s);
   if (!railed.has(s)) {
     railed.add(s);
-    const railings = createBridgeRailings(s.scene, surface.railings ?? []);
+    const railings = (s.railings = createBridgeRailings(s.scene, surface.railings ?? []));
+    s.ladders = createLadders(LADDERS as number[][]);
+    const ladders = createFireLadders(s.scene, s.ladders.all, (x, z) => collision.heightAt(x, z));
     s.onDispose(() => {
+      ladders.dispose();
       railings.dispose();
+      s.railings = null;
       railed.delete(s);
     });
   }
@@ -103,7 +112,7 @@ export async function ensureCityGround(
       ownTrees: !s.city,
       isActive: () => s.site !== null && s.site === s.school,
       quality: () => s.quality.get(),
-      time: s.params.time,
+      time: () => s.params.time,
       setGround: ground => s.surfaceIndex.setOverlay(ground),
     });
     s.school = school;
@@ -140,6 +149,28 @@ export async function ensureCityGround(
     s.onDispose(() => {
       lyceum.dispose();
       if (s.lyceum === lyceum) s.lyceum = null;
+    });
+  }
+  if (!s.station && s.params.mode !== 'build') {
+    const station = createStationSite({
+      scene: s.scene,
+      groundAt: (x, z) => collision.heightAt(x, z),
+      isActive: () => s.site !== null && s.site === s.station,
+      quality: () => s.quality.get(),
+      setTownPaused: paused => s.city?.renderer.setPaused(paused),
+      setCameraClip: clip => s.playerCamera.setClip(clip),
+      addSolid: box => collision.addSolid(box),
+      detained: () => s.law?.detained() ?? false,
+      night: () => (s.dayCycle?.state().time ?? s.params.time) === 'night',
+      cars: {
+        createCar: () => s.fleet && createPoliceCar(s.scene, s.fleet, s.carLibrary?.specs ?? []),
+        placeCar: (car, x, y, z, yaw) => s.fleet!.setPose(car.mesh, x, y, z, yaw),
+      },
+    });
+    s.station = station;
+    s.onDispose(() => {
+      station.dispose();
+      if (s.station === station) s.station = null;
     });
   }
   return { surface, walker };

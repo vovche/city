@@ -46,7 +46,7 @@ layout(std140) uniform CityFrame {
   vec4 uZenith;    // sky overhead, clear-air loss per m on the way to the ground
   vec4 uHorizon;   // sky at the horizon, haze per m on the way to the ground (air.ts)
   vec4 uHalo;      // glow around the sun, wetness 0..1
-  vec4 uBounce;    // light from the sunlit ground, 0
+  vec4 uBounce;    // light from the sunlit ground, cloud cover 0..1
   vec4 uAmbient[9];
   vec4 uMap;       // light map: x0, z0, 1 / size, metres of ground height in blue
   vec4 uRight;     // camera right, depth of one pixel (see the ground levels)

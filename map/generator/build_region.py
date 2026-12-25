@@ -40,6 +40,8 @@ import school_site
 import embankment_build
 import embankments
 import village_signs
+import village_houses
+import village_yards
 import sources as map_sources
 import fetch_meta_canopy
 from PIL import Image, ImageDraw
@@ -180,6 +182,7 @@ SCHOOL_SINK_M = 0.15
 EMBANKMENT_MATERIALS = {'asphalt': 'region_road_major', 'shoulder': 'road_gravel', 'line': 'road_marking',
                        'white': 'road_marking', 'black': 'region_post_black', 'rail': 'region_rail_guard'}
 MATERIAL_DEFS = {
+    **village_houses.material_defs(hex_linear),
     'terrain': {'color': [1, 1, 1, 1], 'roughness': 1.0, 'metallic': 0.0, 'doubleSided': False, 'terrain_tex': True},
     'region_water': {'color': hex_linear('#2a6078'), 'roughness': 0.2, 'metallic': 0.05, 'doubleSided': True},
     'region_road_major': {'color': hex_linear('#34373b'), 'roughness': 0.95, 'metallic': 0.0, 'doubleSided': True},
@@ -1068,6 +1071,8 @@ def main():
             'corners': corners, 'ring': ring, 'cx': cx, 'cz': cz, 'base': base, 'top': top,
             'wall': wall_mat, 'roof': roof_mat, 'source': 'osm' if is_osm else 'microsoft',
         })
+    fruit_trees, village_fences = village_yards.dress(buildings, all_polys, osm_all, map_sources.entries('villages'),
+                         [(rec['pts'], rec['width']) for rec in roads], road_corridors + water_shapes, mesh_height)
     print(f'outer buildings: {len(buildings)} (OSM snapped {n_osm}, Microsoft aligned {len(ms_polys)})',
           flush=True)
 
@@ -1117,6 +1122,11 @@ def main():
             if heights:
                 canopy_stats['height_mean_m'] = round(sum(heights) / len(heights), 2)
             print('region canopy trees', canopy_stats, flush=True)
+    if OKH_INSTANCED_TREES:  # after the canopy heights: an orchard is not a forest
+        linden = TREE_SPECIES.index('linden')
+        base_h = fetch_meta_canopy.TREE_SPECIES_BASE_HEIGHT_M[linden]
+        region_trees += [[x, mesh_height(x, z), z, h / base_h, linden, instanced_tree_yaw(x, z)]
+                         for x, z, h in fruit_trees]
 
     # --- geotagged photos atlas + boards --------------------------------------------------
     photo_payload = json.loads((work / 'region-photos.json').read_text(encoding='utf-8'))
@@ -1529,6 +1539,12 @@ def main():
                         prev = (pl, pr)
             # buildings: actual OSM footprint rings or aligned Microsoft rotated rectangles
             for b in bucket['buildings']:
+                if 'village' in b:
+                    for material, triangles in b['village'].items():
+                        mesh = meshes.setdefault(material, MeshData())
+                        for p0, p1, p2, outward, uv in triangles:
+                            add_flat_tri(mesh, p0, p1, p2, outward, uv)
+                    continue
                 ring = b.get('ring') or b['corners']
                 base, top = b['base'], b['top']
                 wall_mesh = meshes.setdefault(b['wall'], MeshData())
@@ -1747,7 +1763,10 @@ def main():
 
     # --- region drive rows ----------------------------------------------------------------
     region_buildings_rows = []
+    region_parts = []          # [row, four corners]: tight colliders of the winged buildings
     for b in buildings:
+        region_parts += [[len(region_buildings_rows), *(round(v, 1) for p in part for v in p)]
+                         for part in b.get('parts', ())]
         row = []
         for x, z in b['corners']:
             row.extend((round(x, 1), round(z, 1)))
@@ -1761,6 +1780,8 @@ def main():
             'heights': [[round(v, 2) for v in row] for row in H],
         },
         'regionBuildings': region_buildings_rows,
+        'regionBuildingParts': region_parts,
+        'regionFences': [[round(v, 1) for v in row] for row in village_fences],
         'regionRoads': region_roads,
         'regionBridges': region_bridges,
         'regionStreets': region_streets,

@@ -269,6 +269,7 @@ describe('nearest car selection', () => {
       update() {},
       forEachMovingCar() {},
       setObstacles() {},
+      panic() {},
       nearest: () => car,
       take: () => car,
       snapshot: () => (car ? [car] : []),

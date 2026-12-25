@@ -5,10 +5,17 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { parseCrowd, rigOf } from './crowd-data';
-import { levelOf, type ShapePieces } from './crowd-format';
-import { createCrowdPose, createCrowdRig, writeCrowdPose, type CrowdRig } from './crowd-pose';
+import { ANCHOR_BASE, levelOf, type ShapePieces } from './crowd-format';
+import {
+  BONE_FLOATS,
+  createCrowdPose,
+  createCrowdRig,
+  writeCrowdPose,
+  type CrowdRig,
+} from './crowd-pose';
 import { createCrowdRenderer, type CrowdRenderer } from './crowd-renderer';
 import { readPeopleFile } from './people-assets';
+import { createHandcuffs, holdBehind, holdUp, type Handcuffs } from './handcuffs';
 import { clipPlace, hasClip, type ClipName, type ClipPlace } from './people-clips';
 import { loadClips, loadMoves } from './people-motion';
 import { DEFAULT_LOOK, type PlayerLook } from './player-look';
@@ -32,6 +39,10 @@ export interface PlayerFigure {
   setVisible(visible: boolean): void;
   /** Fetches the body although nobody sees it yet. */
   preload(): void;
+  /** Hands behind the back in handcuffs. */
+  setCuffs(on: boolean): void;
+  /** Hands up: gives up. */
+  setRaised(on: boolean): void;
   /** Moves the body and puts it where `root` stands; `groundY` is under the feet. */
   step(step: PlayerStep, groundY: number): void;
   /** Plays a move; see player-motion.ts. */
@@ -42,6 +53,10 @@ export interface PlayerFigure {
   hold(moment: { clip: ClipName; timeS: number } | null): void;
   /** Where a clip has the pelvis at a time, in metres of this body; null while it is not loaded. */
   placeIn(clip: ClipName, timeS: number): ClipPlace | null;
+  /** Height of the hips of this body standing, m; null while it is not loaded. */
+  hipM(): number | null;
+  /** Where the fist of the right (0) or left (1) hand was last drawn; null while unseen. */
+  handAt(hand: 0 | 1, out: Vector3): Vector3 | null;
   /** Whether the body is loaded and drawn. */
   ready(): boolean;
   dispose(): void;
@@ -67,6 +82,9 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
   const motion = createPlayerMotion();
   const turn = new Quaternion();
   let groundY = 0;
+  let cuffs: Handcuffs | null = null;
+  let cuffed = false;
+  let raised = false;
 
   const dress = ({ renderer, shape }: Loaded): void => {
     const outfit = outfitOf(look);
@@ -95,7 +113,10 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
     const feetY = root.position.y + down.y;
     turn.multiplyInPlace(TURNED);
     turn.toArray(pose.root);
+    if (cuffed) holdBehind(pose);
+    else if (raised) holdUp(pose);
     writeCrowdPose(rig, pose, renderer.rows, 0);
+    cuffs?.place(renderer.rows, visible && cuffed);
     const fade = Math.max(0, 1 - Math.max(0, feetY - groundY) / SHADOW_FADE_M);
     renderer.setGround(0, pose.x, groundY, pose.z, heightM * pose.scale * SHADOW_PER_M * fade);
     renderer.uploadRows(0, 1);
@@ -156,6 +177,19 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
       ensure();
     },
     preload: () => ensure(true),
+    setRaised(on) {
+      raised = on;
+      if (!on && !cuffed) pose.arms[0].weight = pose.arms[1].weight = 0;
+    },
+    setCuffs(on) {
+      cuffed = on;
+      if (on) cuffs ??= createHandcuffs(scene);
+      else {
+        cuffs?.dispose();
+        cuffs = null;
+        pose.arms[0].weight = pose.arms[1].weight = 0;
+      }
+    },
     step(step, ground) {
       groundY = ground;
       pose.y = 0;
@@ -174,10 +208,18 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
       const hipM = loaded.rig.hipM * (tall / TALLEST);
       return { x: x * hipM, y: y * hipM, z: z * hipM, yaw };
     },
+    hipM: () => (loaded ? loaded.rig.hipM * (tall / TALLEST) : null),
+    handAt(hand, out) {
+      if (!loaded || !visible) return null;
+      const at = (ANCHOR_BASE + hand) * BONE_FLOATS + 4;
+      const { rows } = loaded.renderer;
+      return out.set(rows[at]!, rows[at + 1]!, rows[at + 2]!);
+    },
     ready: () => loaded !== null && visible,
     dispose() {
       if (disposed) return;
       disposed = true;
+      cuffs?.dispose();
       loaded?.renderer.dispose();
       loaded = null;
       root.dispose();

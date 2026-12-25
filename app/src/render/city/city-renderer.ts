@@ -3,7 +3,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Scene } from '@babylonjs/core/scene';
 import { getHeightfieldState, heightfieldGroundAt } from '../city-heightfield';
 import { FRAME, createFrameBlock, writeVec4 } from '../light/frame-block';
-import { writeAir, writeHour } from '../light/hour-light';
+import { writeAir } from '../light/hour-light';
 import { bakeLightMap, LIGHT_MAP_PIXELS } from '../light/light-map';
 import { createNearSunMap } from '../light/near-sun-map';
 import { createBufferPool } from './buffer-pool';
@@ -23,6 +23,7 @@ import { createMemoryLedger } from './memory-ledger';
 import { createPageStore } from './page-store';
 import { createPageView, readCamera } from './page-view';
 import { createPictureLayers } from './picture-layers';
+import { createRendererHour } from './renderer-hour';
 import { offerSavings, weighMaps } from './renderer-savings';
 import { loadSurfaces } from './surface-library';
 import { ARRAY_MAPS, type OpenMap, type SharedMap } from './texture-units';
@@ -60,7 +61,7 @@ const glOf = (scene: Scene): WebGL2RenderingContext =>
 
 export async function createCityRenderer(options: CityRendererOptions): Promise<CityRenderer> {
   const { scene, hour } = options;
-  const sun = hour.towards;
+  let sun = hour.towards;
   const engine = scene.getEngine() as Engine;
   const gl = glOf(scene);
   const raw = <T>(work: () => T): T => {
@@ -126,7 +127,20 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   view.smallReach = options.smallReach;
 
   const { values } = frame;
-  writeHour(values, hour);
+  const hours = createRendererHour({
+    gl,
+    values,
+    raw,
+    hour,
+    heights,
+    meta: field.meta,
+    lightMap,
+    onSun(towards) {
+      sun = towards;
+      sunMap.setSun(towards);
+      sunRevision++;
+    },
+  });
   values.set(
     [field.meta.x0, field.meta.z0, 1 / field.meta.width, field.meta.groundRange],
     FRAME.map,
@@ -202,7 +216,8 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     values.set(view.viewProjection, FRAME.viewProjection);
     values.set(sunMap.projection, FRAME.sunProjection);
     writeVec4(values, FRAME.eye, view.eye, (performance.now() / 1000) % 1000);
-    writeAir(values, hour, view.eye[1]! - groundUnder());
+    writeAir(values, hours.air.hour, view.eye[1]! - groundUnder());
+    values[FRAME.horizon + 3]! += hours.air.murk;
     writeVec4(values, FRAME.right, view.right, view.depthPerPixel);
     writeVec4(values, FRAME.up, view.up, hiddenLayers);
     frame.upload();
@@ -277,6 +292,12 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     },
     remove: id => void store.remove(id),
     setEdge: distance => void (edge = distance),
+    setWeather: hours.setWeather,
+    setHour: hours.setHour,
+    setTownHaze: hours.setTownHaze,
+    prepareSun: hours.prepareSun,
+    swapSun: hours.swapSun,
+    onLightBaked: hours.onLightBaked,
     openEnd: () => void (isOpen = true),
     startPlay() {
       playing = true;
@@ -300,6 +321,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     },
     prepareFrame() {
       uploads.step();
+      hours.step();
       moveEdge();
       const camera = scene.activeCamera;
       if (paused || !camera || !canDraw()) return;
@@ -330,6 +352,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
       scene.onBeforeDrawPhaseObservable.remove(draw);
       for (const layer of pass.layers) layer.dispose();
       uploads.dispose();
+      hours.dispose();
       store.dispose();
       decoder.dispose();
       void opening.then(({ dispose }) => dispose());

@@ -9,6 +9,7 @@ import type { SettingsPort } from '../ui/dashboard/settings-port';
 import type { DiagKey, DiagSettings } from '../ui/diag-settings';
 import { escapeLayerOpen, installEscape, isTextField, pushEscapeLayer } from '../ui/escape';
 import { toggleFullscreen } from '../ui/fullscreen';
+import { createHotkeysPopup } from '../ui/hotkeys-popup';
 import { createLayerRows } from '../ui/layers-panel';
 import { createDiagRows } from '../ui/settings-diag';
 import type { Session } from './session';
@@ -42,6 +43,10 @@ export function createGameDashboard(s: Session, options: GameDashboardOptions): 
     options.openCoordinates();
   });
   coordinates.sync = () => void (coordinates.element.hidden = !options.hasCoordinates());
+  const replays = actionRow('bell-settings-replays', '🎬 Реплеї', () => {
+    dashboard.close();
+    s.replays?.open();
+  });
 
   let releaseEscape: (() => void) | null = null;
   const dashboard = createDashboard({
@@ -51,10 +56,18 @@ export function createGameDashboard(s: Session, options: GameDashboardOptions): 
     href: mode => `/${mode}`,
     sections: [
       ...createSections(port, {
-        game: s.params.mode === 'drive' ? [appearance, coordinates] : [coordinates],
+        game: s.params.mode === 'drive' ? [replays, appearance, coordinates] : [coordinates],
         sound: audioControlsShown(location.search),
-        restart: { needed: () => port.time.get() !== s.params.time, run: restartCity },
+        restart: {
+          // The classic town and the editor take another time of day only at a new start.
+          needed: () => {
+            const time = port.time.get();
+            return !s.params.pages && time !== 'auto' && time !== s.params.time;
+          },
+          run: restartCity,
+        },
       }),
+      ...(s.holiday ? [{ id: 'today', title: 'Сьогодні', rows: [s.holiday.card] }] : []),
       {
         id: 'more',
         title: 'Інше',
@@ -97,9 +110,19 @@ export function createGameDashboard(s: Session, options: GameDashboardOptions): 
     }),
     s.audio.onChange(dashboard.update),
   ];
+  let releaseKeys: (() => void) | null = null;
+  const keys = createHotkeysPopup(open => {
+    if (open) releaseKeys = pushEscapeLayer(() => keys.toggle(), true);
+    else releaseKeys?.();
+    s.setKeyboardOwner('settings', open || dashboard.isOpen);
+  });
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    if (event.code === 'F11') {
+    // The map editor has F1 for a camera preset of its own.
+    if (event.code === 'F1' && s.params.mode !== 'build') {
+      event.preventDefault();
+      if (!dashboard.isOpen && !document.getElementById('bell-loading')) keys.toggle();
+    } else if (event.code === 'F11') {
       event.preventDefault();
       void toggleFullscreen();
     } else if (event.code === 'Slash' && event.shiftKey && !isTextField(event.target))
@@ -121,6 +144,8 @@ export function createGameDashboard(s: Session, options: GameDashboardOptions): 
       document.removeEventListener('fullscreenchange', onFullscreen);
       document.removeEventListener('webkitfullscreenchange', onFullscreen);
       releaseEscape?.();
+      releaseKeys?.();
+      keys.dispose();
       button.remove();
       dashboard.dispose();
     },

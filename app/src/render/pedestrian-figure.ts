@@ -21,6 +21,7 @@ import {
 } from './avatars/crowd-pose';
 import { ROW_FLOATS, type CrowdRenderer } from './avatars/crowd-renderer';
 import { dress, type CrowdOutfit } from './avatars/crowd-wardrobe';
+import { uniform } from './avatars/crowd-uniform';
 import {
   clipPlace,
   hasClip,
@@ -93,7 +94,8 @@ export function createFigure(
   const { shapes, animals } = data.manifest;
   const shapeIndex = shapes.findIndex(({ key }) => key === variant.shape);
   const shape = shapes[shapeIndex]!;
-  const outfit = dress({ id, variant, look, habit, running, evening }, shape);
+  const person = { id, variant, look, habit, running, evening };
+  const outfit = ped.officer ? uniform(person, shape, ped.medic) : dress(person, shape);
   const row = takeRow();
   renderer.setLook(row, outfit, shape);
   const pose = createCrowdPose();

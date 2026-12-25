@@ -8,6 +8,8 @@ import {
 } from '../render/forest/species';
 import type { TreesInBox } from '../destruction/tree-trunks';
 import type { CollisionSurface } from './city-collision';
+import FLAT_ROOFS from './flat-roofs.json';
+import ROOF_ROOMS from './roof-rooms.json';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
 
 /** A surface this far above the skids is still landed on; anything higher is a wall, m. */
@@ -28,6 +30,15 @@ const RAISED_ROOFS = [
   { x: -1094.6, z: 477.5, height: 12.2 },
 ] as const;
 const RAISED_REACH_M = 1.5;
+/** The nine-storey blocks swapped in as hero models have flat roofs; their height tells them, m. */
+const HERO_BLOCK_M = 27.7;
+/** Their deck is drawn this much above the collider top, m. */
+const HERO_DECK_M = 0.15;
+/** A wall this far above a walker's feet stops them; a person is this tall, m. */
+const WALKER_STEP_M = 0.5;
+const WALKER_HEIGHT_M = 1.8;
+/** Height of a lift or stair room over its deck, at most, m. */
+const ROOM_HEIGHT_M = 2.9;
 /** Trees lower than this bend out of the way. */
 const SMALLEST_TREE_M = 4;
 /** Share of the crown radius and of the height that is solid: the outer twigs give way. */
@@ -70,6 +81,16 @@ export interface HelicopterWorld {
   floorAt(x: number, z: number, yaw: number, y: number): Floor;
   /** Pushes a circle out of everything that stands higher than the skids can step on. */
   push(x: number, z: number, radius: number, y: number): Push;
+  /** The highest roof under a point that is not above `limit`; null over open ground. */
+  roofAt(x: number, z: number, limit?: number): Roof | null;
+  /** Pushes a walker out of the walls that rise above their feet. */
+  walkPush(x: number, z: number, radius: number, y: number): { x: number; z: number };
+}
+
+export interface Roof {
+  top: number;
+  /** A deck that can be walked on. */
+  flat: boolean;
 }
 
 export interface HelicopterWorldOptions {
@@ -85,6 +106,7 @@ interface Block {
   quad: ConvexQuad;
   base: number;
   top: number;
+  flat: boolean;
 }
 
 interface Crown {
@@ -112,14 +134,21 @@ function insideQuad(quad: ConvexQuad, x: number, z: number): boolean {
   return true;
 }
 
-/** Height of the roof deck of a collider row above the sea of the map, m. */
-export function roofHeight(row: readonly number[]): number {
+const FLAT_UNDER_M = new Map(
+  (FLAT_ROOFS as number[][]).map(([x, z, under]) => [`${x},${z}`, under! / 100]),
+);
+
+/** Height of the roof of a collider row above the sea of the map, and whether it is a flat deck. */
+export function roofOf(row: readonly number[]): Roof {
   const base = row[8]!;
   const cx = (row[0]! + row[2]! + row[4]! + row[6]!) / 4;
   const cz = (row[1]! + row[3]! + row[5]! + row[7]!) / 4;
+  const under = FLAT_UNDER_M.get(`${Math.round(cx * 10)},${Math.round(cz * 10)}`);
+  if (under !== undefined) return { top: row[9]! - under, flat: true };
   const raised = RAISED_ROOFS.find(r => Math.hypot(r.x - cx, r.z - cz) < RAISED_REACH_M);
   const height = raised ? raised.height : row[9]! - base;
-  return base + (height >= PARAPET_FROM_M ? height - PARAPET_M : height);
+  if (Math.abs(height - HERO_BLOCK_M) < 0.05) return { top: row[9]! + HERO_DECK_M, flat: true };
+  return { top: base + (height >= PARAPET_FROM_M ? height - PARAPET_M : height), flat: false };
 }
 
 export function createHelicopterWorld(options: HelicopterWorldOptions): HelicopterWorld {
@@ -141,12 +170,19 @@ export function createHelicopterWorld(options: HelicopterWorldOptions): Helicopt
     : surface.buildings;
   rows.forEach((row, index) => {
     if (row.length < 10) return;
-    const top = roofHeight(row);
+    const { top, flat } = roofOf(row);
     const base = row[8]!;
     const own = parts.get(index);
     const whole = own?.length ? null : quadOfCorners(row);
-    for (const quad of own?.length ? own : whole ? [whole] : []) add({ quad, base, top });
+    for (const quad of own?.length ? own : whole ? [whole] : []) add({ quad, base, top, flat });
   });
+  // Lift and stair rooms on the decks have no collider in drive.json.
+  for (const room of ROOF_ROOMS as number[][]) {
+    const metres = room.map(v => v / 10);
+    const quad = quadOfCorners(metres);
+    const top = metres[8]!;
+    if (quad) add({ quad, base: top - ROOM_HEIGHT_M, top, flat: false });
+  }
 
   /** Blocks of the cells that a circle touches; one spanning cells comes up more than once. */
   const nearBlocks = (x: number, z: number, reach: number, visit: (b: Block) => void): void => {
@@ -189,6 +225,25 @@ export function createHelicopterWorld(options: HelicopterWorldOptions): Helicopt
 
   return {
     groundAt,
+    roofAt(x, z, limit = Infinity) {
+      let best: Roof | null = null;
+      nearBlocks(x, z, 0, block => {
+        if (block.top > limit || (best && block.top <= best.top)) return;
+        if (insideQuad(block.quad, x, z)) best = { top: block.top, flat: block.flat };
+      });
+      return best;
+    },
+    walkPush(startX, startZ, radius, y) {
+      const at = { x: startX, z: startZ };
+      const out = { x: 0, z: 0 };
+      nearBlocks(startX, startZ, radius, block => {
+        if (block.top <= y + WALKER_STEP_M || block.base >= y + WALKER_HEIGHT_M) return;
+        if (!resolveQuad(block.quad, at.x, at.z, radius, out)) return;
+        at.x = out.x;
+        at.z = out.z;
+      });
+      return at;
+    },
     floorAt(x, z, yaw, y) {
       const limit = y + STEP_UP_M;
       const floor: Floor = { height: groundAt(x, z), kind: 'ground' };

@@ -7,7 +7,46 @@ const BOTTOM_RAIL_M = 0.12;
 const MIDDLE_RAIL_M = 0.8;
 const DIAMOND_EVERY_M = 0.36;
 
-type Point = [number, number, number];
+export type Point = [number, number, number];
+
+/** A square bar of side `size` from a to b, without end caps. */
+export function addBar(
+  positions: number[],
+  indices: number[],
+  a: Point,
+  b: Point,
+  size: number,
+): void {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as Point;
+  const flat = Math.hypot(d[0], d[2]);
+  const u: Point = flat > 1e-6 ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0];
+  const v: Point = [
+    d[1] * u[2] - d[2] * u[1],
+    d[2] * u[0] - d[0] * u[2],
+    d[0] * u[1] - d[1] * u[0],
+  ];
+  const scale = size / 2 / Math.hypot(...v);
+  const half = size / 2;
+  const base = positions.length / 3;
+  for (const end of [a, b]) {
+    for (const [su, sv] of [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1],
+    ] as const) {
+      positions.push(
+        end[0] + u[0] * half * su + v[0] * scale * sv,
+        end[1] + u[1] * half * su + v[1] * scale * sv,
+        end[2] + u[2] * half * su + v[2] * scale * sv,
+      );
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    indices.push(base + i, base + j, base + 4 + j, base + i, base + 4 + j, base + 4 + i);
+  }
+}
 
 export function railingGeometry(run: number[]): { positions: number[]; indices: number[] } {
   const positions: number[] = [];
@@ -29,38 +68,7 @@ export function railingGeometry(run: number[]): { positions: number[]; indices: 
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + up, a[2] + (b[2] - a[2]) * t];
   };
 
-  /** A square bar of side `size` from a to b, without end caps. */
-  const bar = (a: Point, b: Point, size: number): void => {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as Point;
-    const flat = Math.hypot(d[0], d[2]);
-    const u: Point = flat > 1e-6 ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0];
-    const v: Point = [
-      d[1] * u[2] - d[2] * u[1],
-      d[2] * u[0] - d[0] * u[2],
-      d[0] * u[1] - d[1] * u[0],
-    ];
-    const scale = size / 2 / Math.hypot(...v);
-    const half = size / 2;
-    const base = positions.length / 3;
-    for (const end of [a, b]) {
-      for (const [su, sv] of [
-        [1, 1],
-        [-1, 1],
-        [-1, -1],
-        [1, -1],
-      ] as const) {
-        positions.push(
-          end[0] + u[0] * half * su + v[0] * scale * sv,
-          end[1] + u[1] * half * su + v[1] * scale * sv,
-          end[2] + u[2] * half * su + v[2] * scale * sv,
-        );
-      }
-    }
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      indices.push(base + i, base + j, base + 4 + j, base + i, base + 4 + j, base + 4 + i);
-    }
-  };
+  const bar = (a: Point, b: Point, size: number): void => addBar(positions, indices, a, b, size);
 
   if (points.length < 2 || total <= 0) return { positions, indices };
   for (let i = 0; i + 1 < points.length; i++) {

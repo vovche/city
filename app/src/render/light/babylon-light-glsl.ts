@@ -74,6 +74,8 @@ export const STANDARD_END = `
     float fold = vBellCrowdColor.a;
     color.rgb = litSurface(reflectance(bellCrowdAlbedo), ${ROUGH}, vec3(float(${LIGHT_DEFINES.f0}) * 0.001),
       pageV, normalW, ambientLight(normalW), pageSite, mix(0.3, 1.0, fold * fold));
+    // Lamps of a house the page light knows nothing of: black unless an interior sets it.
+    color.rgb += reflectance(bellCrowdAlbedo) * emissiveColor;
 #else${solidEnd('color', 'reflectance(baseColor.rgb * diffuseColor)', ROUGH, 'vec3(0.0)')}
 #endif
     color.rgb = display(throughAir(color.rgb, pageV));

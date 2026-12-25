@@ -44,7 +44,7 @@ const people = (...of: string[]): SimPed[] =>
 const beside = ({ x, y, z }: SimPed) => ({ x: x + 1, y, z });
 
 describe('a fight', () => {
-  test('grown people stagger, fall at the third blow, get up and walk on', () => {
+  test('grown people stagger, fall at the third blow and stay down', () => {
     const [ped] = people('man', 'woman');
     const hero = beside(ped!);
     expect(sim.strike(ped!.id, hero, false)).toBe('staggered');
@@ -55,11 +55,10 @@ describe('a fight', () => {
     expect(sim.strike(ped!.id, hero, false)).toBe('knocked');
     // Who lies on the ground is left alone.
     expect(sim.strike(ped!.id, hero, true)).toBe('missed');
-    step(60 * 20);
-    const { deed, x } = sim.get(ped!.id)!;
-    expect(deed).toBeNull();
-    step(120);
-    expect(sim.get(ped!.id)!.x).not.toBe(x);
+    step(60 * 30);
+    expect(sim.casualties().map(who => who.id)).toContain(ped!.id);
+    sim.take(ped!.id);
+    expect(sim.get(ped!.id)).toBeFalsy();
   });
   test('children, teenagers and old people are never hit: they run off', () => {
     const others = people('girl', 'boy', 'teenGirl', 'teenBoy', 'oldMan', 'oldWoman');

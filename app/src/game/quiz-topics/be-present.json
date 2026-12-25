@@ -1,0 +1,97 @@
+{
+  "id": "be-present",
+  "title": "Дієслово to be: теперішній час (am, is, are)",
+  "task": "Постав у пропуск am, is чи are.",
+  "forms": {
+    "1s": "am",
+    "2": "are",
+    "3m": "is",
+    "3f": "is",
+    "3n": "is",
+    "1p": "are",
+    "3p": "are"
+  },
+  "extra": [],
+  "items": [
+    {
+      "text": "I ___ a pupil.",
+      "who": "1s"
+    },
+    {
+      "text": "I ___ not tired.",
+      "who": "1s"
+    },
+    {
+      "text": "I ___ from Ukraine.",
+      "who": "1s"
+    },
+    {
+      "text": "You ___ my best friend.",
+      "who": "2"
+    },
+    {
+      "text": "___ you ready?",
+      "who": "2"
+    },
+    {
+      "text": "He ___ a doctor.",
+      "who": "3m"
+    },
+    {
+      "text": "Tom ___ in the garden.",
+      "who": "3m"
+    },
+    {
+      "text": "___ your brother at home?",
+      "who": "3m"
+    },
+    {
+      "text": "She ___ very clever.",
+      "who": "3f"
+    },
+    {
+      "text": "My mum ___ a teacher.",
+      "who": "3f"
+    },
+    {
+      "text": "Anna ___ not here.",
+      "who": "3f"
+    },
+    {
+      "text": "It ___ cold in winter.",
+      "who": "3n"
+    },
+    {
+      "text": "The book ___ on the desk.",
+      "who": "3n"
+    },
+    {
+      "text": "This ___ my bag.",
+      "who": "3n"
+    },
+    {
+      "text": "We ___ in Form 5.",
+      "who": "1p"
+    },
+    {
+      "text": "My friend and I ___ happy.",
+      "who": "1p"
+    },
+    {
+      "text": "They ___ at school.",
+      "who": "3p"
+    },
+    {
+      "text": "The children ___ in the park.",
+      "who": "3p"
+    },
+    {
+      "text": "___ your parents at work?",
+      "who": "3p"
+    },
+    {
+      "text": "My shoes ___ new.",
+      "who": "3p"
+    }
+  ]
+}

@@ -5,6 +5,8 @@ import type { DriveSurface } from './drive';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { createMinimapImage } from './minimap-image';
 import { createStreetLocator } from './street-locator';
+import { drawFoodPin } from '../ui/food-pin';
+import MACHINES from './vending-spots.json';
 
 export interface DriveHud {
   update(x: number, z: number, yaw: number): void;
@@ -24,6 +26,7 @@ const SPAN_M = 900;
 const CANVAS = 400;
 const HALF = CANVAS / 2;
 const DRAW_INTERVAL_MS = 80;
+const FOOD_PIN_PX = 14;
 
 export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions): DriveHud {
   const root = document.createElement('div');
@@ -100,6 +103,16 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
         srcH * imageScale,
       );
       context.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    // Food machines, upright however the map is turned.
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    for (const machine of MACHINES) {
+      const dx = (machine.x - x) * zoom;
+      const dz = (machine.z - z) * zoom;
+      if (Math.abs(dx) > HALF || Math.abs(dz) > HALF) continue;
+      drawFoodPin(context, HALF + dx * cos - dz * sin, HALF + dx * sin + dz * cos, FOOD_PIN_PX);
     }
 
     // Car marker: a white arrow at the centre, always pointing up.
