@@ -187,11 +187,12 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     },
   });
 
+  let paused = false;
   const groundUnder = (): number => heightfieldGroundAt(scene, view.eye[0]!, view.eye[2]!) ?? 0;
   const draw = scene.onBeforeDrawPhaseObservable.add(() => {
     const camera = scene.activeCamera;
     if (!camera) return;
-    if (!canDraw()) {
+    if (paused || !canDraw()) {
       // Babylon draws all the same: its shaders must not find the textures of a layer in the maps.
       if (drawn.length) raw(beforeBabylon);
       return;
@@ -301,7 +302,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
       uploads.step();
       moveEdge();
       const camera = scene.activeCamera;
-      if (!camera || !canDraw()) return;
+      if (paused || !camera || !canDraw()) return;
       camera.computeWorldMatrix();
       const from = performance.now();
       readCamera(view, camera, engine.getRenderHeight());
@@ -318,6 +319,9 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
       noteEvent(sunDrawn ? 'sun map' : 'edge map', performance.now() - from);
       engine.wipeCaches(true);
       scene.resetCachedMaterial();
+    },
+    setPaused(next) {
+      paused = next;
     },
     setHiddenLayers(bits) {
       hiddenLayers = bits;

@@ -3,11 +3,20 @@
 
 export const HELIPAD = { x: 643, z: 356, yaw: 1.05 } as const;
 
+/** Nothing of the yards stands this close to the middle of the pad, m. */
+export const HELIPAD_CLEAR_M = 9;
+
+export const onHelipad = (x: number, z: number): boolean =>
+  Math.hypot(x - HELIPAD.x, z - HELIPAD.z) < HELIPAD_CLEAR_M;
+
 /** Hero id of the Vysoke school; its detailed site package replaces the tile LOD when near. */
 export const SCHOOL_HERO_ID = 'school-vysoke';
 
 /** Distance from the walker to the helicopter footprint that shows the board hint, m. */
 export const HELI_ENTER_DISTANCE_M = 4.5;
+
+/** How far from the middle of the pad the player stands after a crash, m. */
+export const HELI_RESPAWN_M = 5.5;
 
 /** Footprint used for boarding, exiting and the parked collider, m. */
 export const HELI_HALF_LENGTH_M = 3.4;

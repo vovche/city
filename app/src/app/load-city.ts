@@ -139,7 +139,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   s.quality.set(s.quality.get());
   lightCity(s, source.json.horizon);
 
-  const spawn = s.resume ?? source.json.spawn;
+  const spawn = s.resume ?? params.at ?? source.json.spawn;
   const { walker } = await ensureCityGround(s);
   walker.place(spawn.x, spawn.z, spawn.yaw);
   s.snapToWalker();

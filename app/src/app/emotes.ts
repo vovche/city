@@ -29,7 +29,13 @@ export function createEmotes(s: Session): Emotes {
   let age = 0;
 
   const available = (): boolean =>
-    s.walk && s.current !== null && !s.driveActive && !s.heliActive && !s.editor && !s.stage;
+    s.walk &&
+    s.current !== null &&
+    !s.driveActive &&
+    !s.heliActive &&
+    !s.editor &&
+    !s.stage &&
+    !s.site?.calm;
 
   const turnBack = (): void => {
     if (!facing) return;

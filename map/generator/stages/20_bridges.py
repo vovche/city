@@ -296,12 +296,15 @@ for rec in way_records + virtual_bridge_roads:
             # A dead-end or sharply turning way can cross the buffer without a drivable bridge.
             continue
         bridge_seen.add(key)
-        width = rec['width'] + 0.6
-        half_w = width / 2
+        drivable = rec['kind'] in road_trees.DRIVABLE
+        carriage = bridge_deck.carriage_half(rec['width'], rec.get('drawWidth', rec['width']))
+        half_w = bridge_deck.outer_half(carriage) if drivable else (rec['width'] + 0.6) / 2
+        width = half_w * 2
         corridor = LineString([(p[0], p[1]) for p in samples]).buffer(half_w + 0.9, cap_style=2, join_style=2)
         crossing_centers.append((cp.x, cp.y))
         bridge_records.append({
             'samples': samples, 'width': width, 'half_w': half_w, 'span': span,
+            'carriage': carriage, 'drivable': drivable,
             'body': body, 'hydro': hydro, 'deck': deck, 'lift': lift,
             'kind': rec['kind'], 'rec': rec, 'center': (cp.x, cp.y),
             'corridor': corridor, 'ext_line': ext_line, 's_center': s_center,
@@ -329,6 +332,11 @@ for material in ('road_major', 'road_minor', 'road_service', 'path', 'sidewalk',
     if material in group_uvs:
         group_uvs[material] = [uv for uv, hidden in zip(group_uvs[material], under) if not hidden]
 
+road_through = road_openings.openings(
+    [(r['kind'], r['pts'], r['drawWidth'] if 'drawWidth' in r else r['width'])
+     for r in way_records + virtual_bridge_roads])
+bridge_openings = collections.defaultdict(set)
+drive_railings = []
 for record in bridge_records:
     samples = record['samples']
     span = record['span']
@@ -359,12 +367,26 @@ for record in bridge_records:
             bottom1 = bh - 0.55 if over_water else min(ground1 + 0.05, bh - 0.2)
             if ah - bottom0 > 0.12 or bh - bottom1 > 0.12:
                 bridge_face('bridge_concrete', ex0, ez0, bottom0, ex1, ez1, bottom1, ah, bh)
-            px0, pz0 = ax + arx * side * (half_w + 0.18), az + arz * side * (half_w + 0.18)
-            px1, pz1 = bx + brx * side * (half_w + 0.18), bz + brz * side * (half_w + 0.18)
-            add_oriented('bridge_concrete', (ex0, ah + 0.8, ez0), (ex1, bh + 0.8, ez1), (px1, bh + 0.8, pz1))
-            add_oriented('bridge_concrete', (ex0, ah + 0.8, ez0), (px1, bh + 0.8, pz1), (px0, ah + 0.8, pz0))
-            bridge_face('bridge_concrete', ex0, ez0, ah, ex1, ez1, bh, ah + 0.8, bh + 0.8)
-            bridge_face('bridge_concrete', px0, pz0, ah, px1, pz1, bh, ah + 0.8, bh + 0.8)
+            # pavement, curb and railing; a side road that joins the ramp goes through them
+            sa, sb = samples[i], samples[i + 1]
+            joins = not over_water and any(
+                road_through(*[(s[0] + s[3] * side * off, s[1] + s[4] * side * off)
+                               for s in (sa, sb)])
+                for off in ((record['carriage'], half_w) if record['drivable'] else (half_w,)))
+            if record['drivable']:
+                for tri in bridge_deck.pavement(sa, sb, side, record['carriage'], flush=joins):
+                    add_oriented('sidewalk', *tri)
+            if joins:
+                bridge_openings[(id(record), side)].add(i)
+                continue
+            carriage = record['carriage'] if record['drivable'] else (
+                half_w - bridge_deck.CURB_W_M - bridge_deck.PAVEMENT_W_M)
+            embankment_rails.append(bridge_deck.rail_box(sa, sb, side, carriage))
+            if record['drivable']:
+                triangles, barrier = bridge_deck.curb(sa, sb, side, carriage)
+                for tri in triangles:
+                    add_triangle('bridge_concrete', *tri)
+                embankment_rails.append(barrier)
         if record['kind'] in MARKING_KINDS and at <= span / 2:
             if int((at / 9.0) * 2) % 2 == 0:
                 for hw in (-0.08, 0.08):
@@ -383,6 +405,20 @@ for record in bridge_records:
         profile.extend([round(p[0], 2), round(p[1], 2), round(p[2] + 0.03, 2)])
     # Flat row: [halfWidth, x,z,h, x,z,h, ...] (the client samples this directly).
     drive_bridges.append([round(half_w + 1.0, 2), *profile])
+    for side in (1, -1):
+        carriage = record['carriage'] if record['drivable'] else (
+            record['half_w'] - bridge_deck.CURB_W_M - bridge_deck.PAVEMENT_W_M)
+        run = []
+        for i, sample in enumerate(samples):
+            if i < len(samples) - 1 and i not in bridge_openings[(id(record), side)]:
+                run.append(sample)
+                continue
+            if run:
+                drive_railings.append(bridge_deck.rail_line(run + [sample], side, carriage))
+                if record['drivable']:
+                    drive_bridges.append(
+                        bridge_deck.walk_row(run + [sample], side, record['carriage']))
+                run = []
 
 # Deterministic bridge checks: ramp ends meet the road, no steep steps, every
 # water crossing has a bridge, the deck clears the water and sits on a road.
@@ -415,4 +451,5 @@ if errors:
     for error in errors[:20]:
         print('BRIDGE ERROR', error, flush=True)
     raise SystemExit(f'{len(errors)} bridge validation error(s)')
-print('bridges', bridge_count, 'validated', len(bridge_records), flush=True)
+print('bridges', bridge_count, 'validated', len(bridge_records),
+      'pieces open for side roads', sum(map(len, bridge_openings.values())), flush=True)

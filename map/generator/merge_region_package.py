@@ -21,6 +21,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import road_trees
+
 HALF = 15640.0
 HORIZON_STEPS = 70
 
@@ -123,6 +125,15 @@ def main():
             raise SystemExit('package trees.json is not a bell-trees v1 document')
         if trees_doc.get('species') != region_trees_doc.get('species'):
             raise SystemExit('region trees species list differs from city trees.json')
+        # The town and the region each know only their own lines; the river woods of the town
+        # reach far into the region. The roads the car gets are the last word for both.
+        town = json.loads((out / 'drive.json').read_text(encoding='utf-8'))
+        town['regionRoads'] = region_drive.get('regionRoads', [])
+        town['bridges'] = town.get('bridges', []) + region_drive.get('regionBridges', [])
+        strips = road_trees.middle_of_drive(town)
+        dropped = road_trees.drop_from_rows(trees_doc['trees'], trees_doc.get('sites', {}), strips)
+        dropped += road_trees.drop_from_rows(region_trees_doc['trees'], {}, strips)
+        print(f'trees taken off the roadway at merge {dropped}', flush=True)
         merged_region_trees = len(region_trees_doc['trees'])
         # Everything after the rows of the town stands in the region (see `tree_row_ranges`, 16_trees.py).
         trees_doc.setdefault('sites', {})['region'] = len(trees_doc['trees'])

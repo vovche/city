@@ -27,9 +27,11 @@ import {
   travelSpeed,
   worldVelocity,
   MAX_ACCEL_MPS2,
+  NITRO_ACCEL_MPS2,
   type VehicleInput,
 } from './vehicle-dynamics';
 import type { VehicleContacts } from './vehicle-contacts';
+import { createHop, HOP_MIN_MPS, type Hop } from './stunts/hop';
 
 export { createNearProbe, type NearProbe };
 export type { ArmVisitor, DynamicObstacles } from './drive-arms';
@@ -52,6 +54,8 @@ export interface DriveSurface {
   bumps?: number[][];
   /** [halfWidth, x,z,height, …] bridge decks/ramps; absent in older packages. */
   bridges?: number[][];
+  /** Runs of bridge railing, [x,y,z, x,y,z, …] on the pavement edge; absent in older packages. */
+  railings?: number[][];
   /** DEM grid of the outer 15.6 km region, used outside the detailed city terrain. */
   regionTerrain?: { x0: number; z0: number; cell: number; n: number; heights: number[][] };
   /** Low-detail outer-region building OBBs, same row shape as `buildings`. */
@@ -75,11 +79,28 @@ export interface DriveMotion {
   steer: number;
 }
 
+/** What happened to the car since the last call, for the arcade stunts. */
+export interface ArcadeReport {
+  airborne: boolean;
+  landedS: number;
+  crashed: boolean;
+}
+
 export interface DriveMode {
+  /** The arcade option: jumps happen only with it. */
+  setArcade(on: boolean): void;
+  arcade(): ArcadeReport;
   /** Installs (or removes with null) the lowered-arm provider; may happen after the drive began. */
   setObstacles(obstacles: DynamicObstacles | null): void;
   /** Moves the car; throttle/steer are −1…1, boost is Shift, handbrake (drift) is Space. */
-  update(dt: number, throttle: number, steer: number, boost: boolean, handbrake?: boolean): void;
+  update(
+    dt: number,
+    throttle: number,
+    steer: number,
+    boost: boolean,
+    handbrake?: boolean,
+    nitro?: boolean,
+  ): void;
   /** Chase camera; call instead of the walking camera while active. */
   applyCamera(camera: TargetCamera, dt: number): void;
   /** Current pose for parking the car on exit. */
@@ -108,6 +129,10 @@ const BUMP_SPEED_MPS = 6;
 /** Share of the speed left after a lowered arm stopped the car; below the limit it just stops. */
 const ARM_KEEP = 0.1;
 const ARM_STOP_MPS = 0.5;
+/** Speed kept over a bump taken as a jump. */
+const HOP_KEEP = 0.9;
+/** A contact that changes the speed by less is a brush, not a crash, m/s. */
+const CRASH_MPS = 1;
 /** The body follows the road height at this rate, 1/s. */
 const HEIGHT_FOLLOW_PER_S = 14;
 /** The asphalt sits a few centimetres above the DEM; keep the wheels on the road surface. */
@@ -222,6 +247,9 @@ export function createDriveMode(
   const at = { x: 0, z: 0 };
   let y = supportAt(x, z);
   let active = false;
+  let hop: Hop | null = null;
+  let onBump = false;
+  let crashed = false;
 
   const hud = showHud ? createDriveHud(surface, hudOptions) : null;
   const hint = showHud ? document.createElement('div') : null;
@@ -262,13 +290,18 @@ export function createDriveMode(
         const into = -(velocity.x * nx + velocity.z * nz);
         contacts?.wall(pushed.x - nx * CAR_RADIUS, pushed.z - nz * CAR_RADIUS, nx, nz, into);
         hitWall(car, nx, nz, dt);
+        if (into > CRASH_MPS) crashed = true;
       }
     }
     at.x = pushed.x;
     at.z = pushed.z;
+    const speedBefore = car.speed;
+    const slipBefore = car.slip;
     contacts?.resolve(at, car, dt);
+    if (Math.hypot(car.speed - speedBefore, car.slip - slipBefore) > CRASH_MPS) crashed = true;
     const arms = arm.collide(x, z, at.x, at.z);
     // Only the part of the speed that pushes into the arm is lost; reversing stays free.
+    if (arms.stopped) crashed = true;
     if (arms.stopped) scaleVelocity(car, travelSpeed(car) < ARM_STOP_MPS ? 0 : ARM_KEEP);
     if (canMove && !canMove(arms.x, arms.z, car.yaw)) {
       stopVehicle(car);
@@ -278,12 +311,35 @@ export function createDriveMode(
     x = arms.x;
     z = arms.z;
     const travel = travelSpeed(car);
-    if (travel > BUMP_SPEED_MPS && crossesBump()) scaleVelocity(car, BUMP_SPEED_MPS / travel);
+    const bumping = travel > BUMP_SPEED_MPS && crossesBump();
+    // In the arcade mode a fast car flies over the bump instead of crawling over it.
+    if (hop && bumping && !onBump && travel > HOP_MIN_MPS) {
+      hop.bump(travel);
+      scaleVelocity(car, HOP_KEEP);
+      onBump = true;
+    }
+    if (!bumping && !hop?.airborne) onBump = false;
+    if (bumping && !onBump) scaleVelocity(car, BUMP_SPEED_MPS / travel);
     return true;
   };
 
   return {
-    update(dt, throttle, steer, boost, handbrake = false) {
+    setArcade(on) {
+      if (on === (hop !== null)) return;
+      hop = on ? createHop() : null;
+      onBump = crashed = false;
+      if (!on) delete input.nitro;
+    },
+    arcade() {
+      const report = {
+        airborne: hop?.airborne ?? false,
+        landedS: hop?.takeLanding() ?? 0,
+        crashed,
+      };
+      crashed = false;
+      return report;
+    },
+    update(dt, throttle, steer, boost, handbrake = false, nitro) {
       if (!active) return;
       const step = Math.min(dt, MAX_FRAME_S);
       if (!(step > 0)) return;
@@ -291,13 +347,17 @@ export function createDriveMode(
       input.steer = steer;
       input.boost = boost;
       input.handbrake = handbrake;
-      const fastest = travelSpeed(car) + MAX_ACCEL_MPS2 * step;
+      if (nitro === undefined) delete input.nitro;
+      else input.nitro = nitro;
+      const pull = nitro ? NITRO_ACCEL_MPS2 : MAX_ACCEL_MPS2;
+      const fastest = travelSpeed(car) + pull * step;
       const substeps = Math.ceil(Math.max(step / MAX_STEP_S, (fastest * step) / MAX_STEP_M));
       contacts?.begin(x, z, fastest * step);
       for (let i = 0; i < substeps; i++) if (!move(step / substeps)) break;
       contacts?.end();
       const targetY = bridgeHeightAt(x, z) ?? supportAt(x, z);
-      y += (targetY - y) * (1 - Math.exp(-HEIGHT_FOLLOW_PER_S * step));
+      const rolling = y + (targetY - y) * (1 - Math.exp(-HEIGHT_FOLLOW_PER_S * step));
+      y = hop ? hop.step(step, targetY, y, rolling, travelSpeed(car)) : rolling;
       hud?.update(x, z, car.yaw);
     },
     applyCamera(camera, dt) {
@@ -330,6 +390,10 @@ export function createDriveMode(
       stopVehicle(car);
       car.yaw = nextYaw;
       arm.reset();
+      hop?.reset();
+      onBump = false;
+      // A move by hand ends whatever trick was running.
+      crashed = true;
       y = supportAt(x, z);
       chase.reset();
     },

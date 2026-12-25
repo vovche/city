@@ -116,7 +116,7 @@ export async function loadPages(
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
   markStart('source');
-  const spawn = s.resume ?? source.json.spawn;
+  const spawn = s.resume ?? params.at ?? source.json.spawn;
   const start = { ...STILL, x: spawn.x, z: spawn.z };
   const chunks = source.chunks ?? [];
   const tiles = createPageTiles(chunks, () => s.restart.classic('фоновий потік міста двічі впав'));

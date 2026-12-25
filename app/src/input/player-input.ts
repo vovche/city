@@ -76,6 +76,7 @@ export function keyboardInput(
   let buttons = 0;
   if (codes.has('Space')) buttons |= BUTTON.JUMP;
   if (codes.has('ShiftLeft') || codes.has('ShiftRight')) buttons |= BUTTON.SPRINT;
+  if (codes.has('KeyN')) buttons |= BUTTON.NITRO;
   return {
     seq,
     forward: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),

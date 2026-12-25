@@ -5,6 +5,8 @@ import { createCarFleet } from '../drive/car-fleet';
 import { boxFromPose, createCityCollision } from '../drive/city-collision';
 import { parseDriveSurface, type DriveSurface } from '../drive/drive';
 import { createHelicopter } from '../drive/helicopter';
+import { carQuads } from '../drive/helicopter-cars';
+import { createHelicopterWorld } from '../drive/helicopter-obstacles';
 import {
   HELIPAD,
   HELI_HALF_LENGTH_M,
@@ -17,8 +19,12 @@ import { createParkedCars } from '../drive/parked-cars';
 import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
+import { createBridgeRailings } from '../render/bridge-railings';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
+import { createCathedralSite } from '../site/cathedral/site';
+import { createLyceumSite } from '../site/lyceum/site';
 import { createSchoolSite } from '../site/school-site';
+import { effectLight } from './crashes';
 import { pageCars } from './page-cars';
 import type { Session } from './session';
 import { isTileRegistered, rememberTile } from './tile-registry';
@@ -36,6 +42,8 @@ function tileIdFor(s: Session, x: number, z: number): string {
   }
   return best;
 }
+
+const railed = new WeakSet<Session>();
 
 /** Collision, water, the walker and the parked cars; safe to call again, it only fills gaps. */
 export async function ensureCityGround(
@@ -59,10 +67,24 @@ export async function ensureCityGround(
   ));
   attachParkedCars(s);
   registerLoadedTiles(s);
+  if (!railed.has(s)) {
+    railed.add(s);
+    const railings = createBridgeRailings(s.scene, surface.railings ?? []);
+    s.onDispose(() => {
+      railings.dispose();
+      railed.delete(s);
+    });
+  }
   if (!s.helicopter && s.params.mode !== 'build') {
     const helicopter = createHelicopter(s.scene, {
-      groundAt: (x, z) => collision.heightAt(x, z),
-      collider: collision,
+      world: createHelicopterWorld({
+        surface,
+        groundAt: (x, z) => collision.heightAt(x, z),
+        deckAt: (x, z) => collision.deckAt(x, z),
+        treesInBox: (minX, minZ, maxX, maxZ) => s.zp.treesInBox(minX, minZ, maxX, maxZ),
+        carsNear: (x, z, reach) => carQuads(collision, x, z, reach),
+      }),
+      effects: { audio: s.audio, quality: s.quality.get(), light: effectLight(s) },
     });
     s.helicopter = helicopter;
     collision.addRuntime(
@@ -78,7 +100,8 @@ export async function ensureCityGround(
     const school = createSchoolSite({
       scene: s.scene,
       getRenderer: () => s.city?.renderer ?? null,
-      isActive: () => s.schoolActive,
+      ownTrees: !s.city,
+      isActive: () => s.site !== null && s.site === s.school,
       quality: () => s.quality.get(),
       time: s.params.time,
       setGround: ground => s.surfaceIndex.setOverlay(ground),
@@ -87,6 +110,36 @@ export async function ensureCityGround(
     s.onDispose(() => {
       school.dispose();
       if (s.school === school) s.school = null;
+    });
+  }
+  if (!s.cathedral && s.params.mode !== 'build') {
+    const cathedral = createCathedralSite({
+      scene: s.scene,
+      groundAt: (x, z) => collision.heightAt(x, z),
+      isActive: () => s.site !== null && s.site === s.cathedral,
+      quality: () => s.quality.get(),
+      setTownPaused: paused => s.city?.renderer.setPaused(paused),
+      setCameraClip: clip => s.playerCamera.setClip(clip),
+    });
+    s.cathedral = cathedral;
+    s.onDispose(() => {
+      cathedral.dispose();
+      if (s.cathedral === cathedral) s.cathedral = null;
+    });
+  }
+  if (!s.lyceum && s.params.mode !== 'build') {
+    const lyceum = createLyceumSite({
+      scene: s.scene,
+      groundAt: (x, z) => collision.heightAt(x, z),
+      isActive: () => s.site !== null && s.site === s.lyceum,
+      quality: () => s.quality.get(),
+      setTownPaused: paused => s.city?.renderer.setPaused(paused),
+      setCameraClip: clip => s.playerCamera.setClip(clip),
+    });
+    s.lyceum = lyceum;
+    s.onDispose(() => {
+      lyceum.dispose();
+      if (s.lyceum === lyceum) s.lyceum = null;
     });
   }
   return { surface, walker };

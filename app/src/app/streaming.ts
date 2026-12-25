@@ -37,7 +37,7 @@ function streamPosition(s: Session): { x: number; z: number } | undefined {
     return { x, z };
   }
   if (!s.walk) return streamFocusXZ(s.free.get());
-  if (s.schoolActive && s.current) return s.current;
+  if (s.site && s.current) return s.current;
   return s.walker?.get();
 }
 

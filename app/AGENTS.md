@@ -10,19 +10,20 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`,
 `city=classic` (the renderer before the pages of the town, [architecture](docs/architecture.md)).
 
-| Folder             | Responsibility                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                 |
-| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes              |
-| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                  |
-| `src/game/`        | fixed-step loop and the player state                                                        |
-| `src/traffic/`     | cars, buses, trains                                                                         |
-| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects |
-| `src/camera/`      | free, first and third person, orbit cameras                                                 |
-| `src/input/`       | keyboard, mouse, touch                                                                      |
-| `src/build/`       | map editor; the only folder that knows the session format                                   |
-| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                 |
-| `src/audio/`       | synthesised sounds and the city radio                                                       |
+| Folder             | Responsibility                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                           |
+| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes                        |
+| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                            |
+| `src/game/`        | fixed-step loop and the player state                                                                  |
+| `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md) |
+| `src/traffic/`     | cars, buses, trains                                                                                   |
+| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects           |
+| `src/camera/`      | free, first and third person, orbit cameras                                                           |
+| `src/input/`       | keyboard, mouse, touch                                                                                |
+| `src/build/`       | map editor; the only folder that knows the session format                                             |
+| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                           |
+| `src/audio/`       | synthesised sounds and the city radio                                                                 |
 
 More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [materials and models](docs/okhtyrka-art.md),
 [mesh rebuild checklist](docs/render-geometry.md), [debug tools](docs/dev-tools.md), [benchmark](docs/city-bench.md).

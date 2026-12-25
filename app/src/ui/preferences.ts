@@ -23,6 +23,8 @@ export interface Preferences {
   /** Multiplier of the mouse look. */
   mouseSpeed: number;
   invertY: boolean;
+  /** Arcade stunts earn nitro. */
+  stunts: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
@@ -34,6 +36,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   minimap: true,
   mouseSpeed: MOUSE_SPEED.default,
   invertY: false,
+  stunts: false,
 };
 
 const oneOf = <T>(values: readonly T[], value: unknown, fallback: T): T =>
@@ -63,6 +66,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
       ? Math.min(MOUSE_SPEED.max, Math.max(MOUSE_SPEED.min, speed))
       : d.mouseSpeed,
     invertY: flag(saved.invertY, d.invertY),
+    stunts: flag(saved.stunts, d.stunts),
   };
 }
 

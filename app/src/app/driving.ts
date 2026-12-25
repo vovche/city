@@ -11,6 +11,7 @@ import {
   HELI_ENTER_DISTANCE_M,
   HELI_HALF_LENGTH_M,
   HELI_HALF_WIDTH_M,
+  HELI_RESPAWN_M,
   HELI_RUNTIME_ID,
 } from '../drive/helicopter-site';
 import { fallbackParkedPaint } from '../drive/parked-mask';
@@ -69,10 +70,11 @@ export function stepDrivenCar(
   steer: number,
   boost: boolean,
   handbrake = false,
+  nitro?: boolean,
 ): void {
   if (s.impacts.kind()) return;
   const before = drivenPose(car);
-  car.update(dt, throttle, steer, boost, handbrake);
+  car.update(dt, throttle, steer, boost, handbrake, nitro);
   if (s.driveActive) s.impacts.recordDrive(before, drivenPose(car), drivenSize(s), dt);
 }
 
@@ -272,6 +274,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (!helicopter || !s.heliActive || !s.walker || !s.collision) return;
     if (!helicopter.landed()) return;
     const pose = helicopter.pose();
+    if (pose.on === 'roof' || pose.on === 'tree') {
+      helicopter.notice('Тут вийти не можна — сядь на землю.');
+      return;
+    }
     const placement = findExitPlacement(
       s.collision,
       s.water,
@@ -285,6 +291,29 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       7,
     );
     if (!placement) return;
+    stepOut(helicopter, pose, placement);
+  };
+
+  /** After a crash the helicopter is back on its pad and the player, unhurt, beside it. */
+  const respawnBesidePad = (): void => {
+    const helicopter = s.helicopter;
+    if (!helicopter?.takeRespawn() || !s.heliActive || !s.walker || !s.collision) return;
+    const pose = helicopter.pose();
+    // A few steps to the left, looking at the helicopter: it is seen whole and ready again.
+    const beside = {
+      x: pose.x - Math.cos(pose.yaw) * HELI_RESPAWN_M,
+      z: pose.z + Math.sin(pose.yaw) * HELI_RESPAWN_M,
+      yaw: pose.yaw - Math.PI / 2,
+    };
+    stepOut(helicopter, pose, beside);
+  };
+
+  const stepOut = (
+    helicopter: NonNullable<Session['helicopter']>,
+    pose: { x: number; z: number; yaw: number },
+    placement: { x: number; z: number; yaw: number },
+  ): void => {
+    if (!s.walker || !s.collision) return;
     s.heliActive = false;
     helicopter.leave();
     s.collision.addRuntime(
@@ -376,6 +405,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const update = (dt: number): void => {
     const { collision, fleet } = s;
     aftermath.step(dt);
+    respawnBesidePad();
     if (s.stage || s.impacts.kind() || !s.onFoot() || !collision || !fleet) {
       s.heliCandidate = null;
       setCandidate(null);

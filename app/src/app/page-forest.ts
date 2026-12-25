@@ -1,5 +1,6 @@
 // Joins the forest with the session: it loads behind the game and gives the crashes its trunks.
 import { startForest } from '../render/forest/start-forest';
+import { schoolPlanting } from '../site/school-planting';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
 
@@ -17,6 +18,7 @@ export function growForest(s: Session, { renderer }: PageCity): void {
     root: s.cityRoot,
     quality: s.quality.get(),
     signal: closing.signal,
+    planted: schoolPlanting(),
   }).then(
     forest => {
       s.zp.setForest(forest.treesInBox);

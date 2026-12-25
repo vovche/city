@@ -392,3 +392,16 @@ body.bell--touch .bell-hud-button {
     gap: 2px;
   }
 }
+/* A message the player must see, also on touch screens and with the minimal HUD. */
+.bell-heli-notice {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgb(20 34 58 / 85%);
+  color: #fff;
+  font:
+    600 16px system-ui,
+    sans-serif;
+  text-align: center;
+}

@@ -15,7 +15,7 @@ import { createDrivenBody, readDriven, writeDriven, type DrivenBody } from './dr
 import { onBody } from './impulse';
 import { createPlayerDamage } from './player-damage';
 import { createMeshTown } from './mesh-stage';
-import type { TileProvider } from './prop-index';
+import type { PropIndex, TileProvider } from './prop-index';
 import type { PropTown } from './prop-stage';
 import { createShovedCars, damageOf, type ShovedCar } from './shoved-cars';
 import { createSolidContacts } from './solid-contacts';
@@ -64,6 +64,8 @@ export interface Destruction {
   readonly contacts: VehicleContacts;
   /** The player sat down in this car: it is as good as new. */
   board(mesh: Mesh, size: { length: number; width: number }): void;
+  /** The breakable things that stand within `reach` of a point. */
+  forEachThing: PropIndex['forEachNear'];
   /** Once per frame; `driven` is the running car, null on foot. */
   update(dt: number, player: { x: number; y: number; z: number }, driving: boolean): void;
   /** Shoved cars that still slide, for the people on their way. */
@@ -219,6 +221,10 @@ export function createDestruction(options: DestructionOptions): Destruction {
         props.kick(me.box, me.vx, me.vz, terrainAt(me.x, me.z));
       },
     },
+    forEachThing: (x, z, reach, visit) =>
+      index.forEachNear(x, z, reach, thing => {
+        if (!props.has(thing)) visit(thing);
+      }),
     board(next, { length, width }) {
       mesh = next;
       me = createDrivenBody(length, width);

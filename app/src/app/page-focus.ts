@@ -43,8 +43,7 @@ export function createPageFocus(s: Session, now = () => performance.now()): () =
     const heli = s.heliActive && s.helicopter ? s.helicopter.pose() : null;
     const place = s.respawnFocus ?? heli ?? (s.driveActive && s.drive ? s.drive.pose() : null);
     const flying = !place && !s.walk;
-    const at =
-      place ?? (flying ? s.free.get() : s.schoolActive && s.current ? s.current : s.walker?.get());
+    const at = place ?? (flying ? s.free.get() : s.site && s.current ? s.current : s.walker?.get());
     if (!at) return null;
     focus.x = at.x;
     focus.z = at.z;

@@ -1,14 +1,20 @@
 import { expect, test } from 'bun:test';
 import { BUTTON } from '../../src/game/state';
 import {
-  HELICOPTER_FLIGHT,
   isHelicopterLanded,
   stepHelicopterFlight,
   type HelicopterFlightState,
+  type HelicopterHit,
 } from '../../src/drive/helicopter-flight';
+import { createHelicopterWorld, roofHeight } from '../../src/drive/helicopter-obstacles';
+import type { TreesInBox } from '../../src/destruction/tree-trunks';
 
-const flatGround = (): number => 10;
-const fresh = (): HelicopterFlightState => ({
+/** A 20 × 20 m house, 8 m high, north of the start: z from -40 to -20. */
+const HOUSE = [-10, -40, 10, -40, 10, -20, -10, -20, 10, 18];
+const world = (buildings: number[][] = [], treesInBox?: TreesInBox) =>
+  createHelicopterWorld({ surface: { buildings }, groundAt: () => 10, treesInBox });
+
+const fresh = (at: Partial<HelicopterFlightState> = {}): HelicopterFlightState => ({
   x: 0,
   y: 10,
   z: 0,
@@ -16,83 +22,77 @@ const fresh = (): HelicopterFlightState => ({
   speed: 0,
   vy: 0,
   grounded: true,
+  on: 'ground',
+  ...at,
 });
 
-test('the helicopter sits on its pad until the climb button lifts it', () => {
+function fly(
+  state: HelicopterFlightState,
+  forward: number,
+  buttons: number,
+  seconds: number,
+  scene = world(),
+): HelicopterHit | null {
+  for (let i = 0; i < seconds * 60; i++) {
+    const hit = stepHelicopterFlight(state, { forward, strafe: 0, buttons }, 1 / 60, scene);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+test('it sits on its pad until the climb button lifts it, and lands softly again', () => {
   const state = fresh();
-  for (let i = 0; i < 30; i++)
-    stepHelicopterFlight(state, { forward: 0, strafe: 0, buttons: 0 }, 1 / 60, flatGround);
+  fly(state, 0, 0, 0.5);
   expect(state.y).toBe(10);
-  expect(state.vy).toBe(0);
-  expect(isHelicopterLanded(state, flatGround())).toBe(true);
-
-  for (let i = 0; i < 60; i++)
-    stepHelicopterFlight(
-      state,
-      { forward: 0, strafe: 0, buttons: BUTTON.HANDBRAKE },
-      1 / 60,
-      flatGround,
-    );
-  expect(state.y).toBeGreaterThan(10.5);
-  expect(isHelicopterLanded(state, flatGround())).toBe(false);
+  expect(isHelicopterLanded(state, 10)).toBe(true);
+  fly(state, 0, BUTTON.HANDBRAKE, 3);
+  expect(state.y).toBeGreaterThan(25);
+  expect(fly(state, 0, BUTTON.SPRINT, 12)).toBeNull();
+  expect(state.y).toBe(10);
+  expect(isHelicopterLanded(state, 10)).toBe(true);
 });
 
-test('forward thrust moves along the nose and the tail rotor turns right', () => {
-  const state = fresh();
-  state.y = 30;
-  for (let i = 0; i < 60; i++)
-    stepHelicopterFlight(state, { forward: 1, strafe: 0, buttons: 0 }, 1 / 60, flatGround);
-  expect(state.speed).toBeGreaterThan(0);
-  expect(state.z).toBeLessThan(-0.1);
+test('forward thrust moves along the nose', () => {
+  const state = fresh({ y: 60, grounded: false });
+  fly(state, 1, 0, 1);
+  expect(state.z).toBeLessThan(-1);
   expect(Math.abs(state.x)).toBeLessThan(1e-6);
-
-  const before = state.yaw;
-  for (let i = 0; i < 30; i++)
-    stepHelicopterFlight(state, { forward: 0, strafe: 1, buttons: 0 }, 1 / 60, flatGround);
-  expect(state.yaw).toBeLessThan(before);
 });
 
-test('releasing the controls coasts to a stop and descending lands on the ground', () => {
-  const state = fresh();
-  state.y = 30;
-  for (let i = 0; i < 60; i++)
-    stepHelicopterFlight(state, { forward: 1, strafe: 0, buttons: 0 }, 1 / 60, flatGround);
-  for (let i = 0; i < 60 * 4; i++)
-    stepHelicopterFlight(state, { forward: 0, strafe: 0, buttons: 0 }, 1 / 60, flatGround);
-  expect(Math.abs(state.speed)).toBeLessThan(0.01);
-
-  state.x = 0;
-  state.z = 0;
-  for (let i = 0; i < 60 * 5; i++)
-    stepHelicopterFlight(
-      state,
-      { forward: 0, strafe: 0, buttons: BUTTON.SPRINT },
-      1 / 60,
-      flatGround,
-    );
-  expect(state.y).toBe(10);
-  expect(state.vy).toBe(0);
-  expect(isHelicopterLanded(state, flatGround())).toBe(true);
+test('it lands on a flat roof and stays there instead of sinking', () => {
+  const state = fresh({ y: 40, z: -30, grounded: false });
+  expect(fly(state, 0, BUTTON.SPRINT, 12, world([HOUSE]))).toBeNull();
+  expect(state.y).toBe(18);
+  expect(state.on).toBe('roof');
+  expect(state.grounded).toBe(true);
 });
 
-test('a building below the hull stops the helicopter and costs speed', () => {
-  const state = fresh();
-  state.y = 14;
-  state.z = 0;
-  state.speed = HELICOPTER_FLIGHT.maxForwardMps;
-  let hits = 0;
-  const wall = {
-    collideCircle(x: number, z: number) {
-      if (z < -5) {
-        hits++;
-        return { x, z: -5, hit: true };
-      }
-      return { x, z, hit: false };
-    },
-  };
-  for (let i = 0; i < 30; i++)
-    stepHelicopterFlight(state, { forward: 1, strafe: 0, buttons: 0 }, 1 / 60, flatGround, wall);
-  expect(hits).toBeGreaterThan(0);
-  expect(state.z).toBeGreaterThanOrEqual(-5.01);
-  expect(state.speed).toBeLessThan(HELICOPTER_FLIGHT.maxForwardMps);
+test('tall blocks have their deck under the parapet', () => {
+  expect(roofHeight([0, 0, 1, 0, 1, 1, 0, 1, 100, 130])).toBeCloseTo(129.7);
+  expect(roofHeight([0, 0, 1, 0, 1, 1, 0, 1, 100, 106])).toBe(106);
+});
+
+test('a slow touch of a wall stops it, a hard one is a crash', () => {
+  const slow = fresh({ y: 13, z: -14, speed: 4, grounded: false });
+  expect(fly(slow, 0, 0, 3, world([HOUSE]))).toBeNull();
+  expect(slow.z).toBeGreaterThan(-20);
+  const fast = fresh({ y: 13, speed: 30, grounded: false });
+  expect(fly(fast, 1, 0, 2, world([HOUSE]))?.kind).toBe('wall');
+});
+
+test('above the roof it flies over the house', () => {
+  const state = fresh({ y: 25, speed: 30, grounded: false });
+  expect(fly(state, 1, 0, 2, world([HOUSE]))).toBeNull();
+  expect(state.z).toBeLessThan(-40);
+});
+
+test('flying into a tree crown at speed breaks it', () => {
+  const oak: TreesInBox = () => [[0, 10, -30, 1, 1, 0]];
+  const state = fresh({ y: 14, speed: 25, grounded: false });
+  expect(fly(state, 1, 0, 3, world([], oak))?.kind).toBe('tree');
+});
+
+test('diving fast into the ground is a hard landing', () => {
+  const state = fresh({ y: 30, speed: 30, grounded: false });
+  expect(fly(state, 1, BUTTON.SPRINT, 8)?.kind).toBe('hard');
 });

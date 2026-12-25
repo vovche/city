@@ -108,6 +108,8 @@ export function createPlayerCamera(scene: Scene) {
   const trafficView = createTrafficView();
   let nearbyCars: NearbyCars | null = null;
   const sight = new Vector3();
+  /** An indoor place keeps the camera inside its own walls. */
+  let indoors: ((target: Vector3, desired: Vector3) => Vector3) | null = null;
   const update = (
     a: PlayerState,
     b: PlayerState,
@@ -173,7 +175,12 @@ export function createPlayerCamera(scene: Scene) {
       desired.y -= drop;
       aim.y -= drop;
     }
-    let pos = mode === 'first' ? desired : clearOfObstacles(scene, target, desired);
+    let pos =
+      mode === 'first'
+        ? desired
+        : indoors
+          ? indoors(target, desired)
+          : clearOfObstacles(scene, target, desired);
     // A collapsed orbit has no target segment. Keep a unit look direction so
     // Babylon updates orientation instead of retaining the previous frame's view.
     if (orbit && aim.subtract(pos).lengthSquared() < 1e-12) aim = pos.add(forward);
@@ -199,7 +206,7 @@ export function createPlayerCamera(scene: Scene) {
       pos = Vector3.Lerp(pos, clearOfObstacles(scene, middle, high), overheadBlend);
       aim = Vector3.Lerp(aim, middle, overheadBlend);
     }
-    if (nearbyCars && mode !== 'first') {
+    if (nearbyCars && !indoors && mode !== 'first') {
       // The body's middle: on the feet while standing, along the fall once lying.
       const way = knockdown.direction ?? { x: -Math.sin(yaw), z: -Math.cos(yaw) };
       const reach = (fallen * bodyHeight) / 2;
@@ -295,6 +302,9 @@ export function createPlayerCamera(scene: Scene) {
       pitch: viewPitch,
     }),
     update,
+    setClip(clip: ((target: Vector3, desired: Vector3) => Vector3) | null) {
+      indoors = clip;
+    },
     /** Cars the third and orbit views must see past. */
     setNearbyCars(source: NearbyCars | null) {
       nearbyCars = source;

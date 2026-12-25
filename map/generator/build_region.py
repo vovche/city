@@ -35,6 +35,7 @@ from pathlib import Path
 
 import mapbox_earcut
 import numpy as np
+import road_trees
 import school_site
 import embankment_build
 import embankments
@@ -1101,7 +1102,9 @@ def main():
             r = 2.8 + hash01(x, z, 14) * 2.0
             tree_points.append((x, z, mesh_height(x, z), h, r,
                                 'region_tree_a' if hash01(x, z, 15) < 0.55 else 'region_tree_b'))
-    print(f'forest tree cones: {len(tree_points)}', flush=True)
+    on_road = road_trees.on_carriageway([(t[0], t[1]) for t in tree_points], road_corridors)
+    print(f'forest tree cones: {len(tree_points)}, on a roadway {sum(on_road)}', flush=True)
+    tree_points = [t for t, gone in zip(tree_points, on_road) if not gone]
     near_deck = {(int(n[0] // 8) + i, int(n[1] // 8) + j)
                  for deck in emb_decks for n in deck for i in (-1, 0, 1) for j in (-1, 0, 1)}
     tree_points = [t for t in tree_points if (int(t[0] // 8), int(t[1] // 8)) not in near_deck]

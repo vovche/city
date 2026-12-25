@@ -78,17 +78,17 @@ export function schoolTreePlaces(): SchoolTreePlace[] {
   ].map(([x, z]) => ({ x: x!, z: z! }));
   let seed = 7;
   const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let x = SQ.x1 + 2; x < SQ.x1 + 17; x += 2.8)
-    for (let z = SQ.z0 - 0.5; z < SQ.z1 + 3; z += 2.8)
+  for (let x = SQ.x1 + 2; x < SQ.x1 + 17; x += 4.8)
+    for (let z = SQ.z0 - 0.5; z < SQ.z1 + 3; z += 4.8)
       trees.push({ x: x + (rnd() - 0.5) * 1.2, z: z + (rnd() - 0.5) * 1.2 });
   const result = trees.filter(({ x, z }) => !blocked(x, z));
   let spruceSeed = 11;
   const srnd = (): number => (spruceSeed = (spruceSeed * 16807) % 2147483647) / 2147483647;
   const rx = SQ.x0 - 1.7;
   const rz = FRONT_PATH[1] + 1.5;
-  for (let z = rz + 2.6; z < SQ.z1; z += 2.7)
+  for (let z = rz + 2.6; z < SQ.z1; z += 4.6)
     result.push({ x: rx + (srnd() - 0.5) * 0.4, z, spruce: 0.85 + srnd() * 0.3 });
-  for (let x = rx; x > -30; x -= 2.9)
+  for (let x = rx; x > -30; x -= 4.8)
     result.push({ x, z: rz + (srnd() - 0.5) * 0.4, spruce: 0.85 + srnd() * 0.3 });
   return result;
 }

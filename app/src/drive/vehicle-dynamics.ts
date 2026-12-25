@@ -12,6 +12,8 @@ export interface VehicleInput {
   boost: boolean;
   /** Space: breaks the rear tyres loose while turning */
   handbrake: boolean;
+  /** Arcade nitro burns; absent while the arcade option is off. */
+  nitro?: boolean;
 }
 
 export interface VehicleState {
@@ -37,7 +39,10 @@ export const MAX_BOOST_MPS = 250 / 3.6;
 export const MAX_REVERSE_MPS = 7;
 const ACCEL_MPS2 = 14;
 const BOOST_ACCEL_MPS2 = 20;
-/** The strongest pull forwards. */
+/** Arcade nitro: 310 km/h and a harder pull. */
+export const MAX_NITRO_MPS = 310 / 3.6;
+export const NITRO_ACCEL_MPS2 = 34;
+/** The strongest pull forwards without it. */
 export const MAX_ACCEL_MPS2 = BOOST_ACCEL_MPS2;
 const BRAKE_MPS2 = 18;
 const REVERSE_ACCEL_MPS2 = 5;
@@ -129,15 +134,18 @@ export function scaleVelocity(s: VehicleState, factor: number): void {
 }
 
 function stepEngine(s: VehicleState, input: VehicleInput, dt: number): void {
-  const { throttle, boost, handbrake } = input;
-  const top = boost ? MAX_BOOST_MPS : MAX_FORWARD_MPS;
+  const { boost, handbrake, nitro } = input;
+  // Nitro pushes without the gas key; the brake still wins.
+  const throttle = nitro && input.throttle >= 0 ? 1 : input.throttle;
+  const top = nitro ? MAX_NITRO_MPS : boost ? MAX_BOOST_MPS : MAX_FORWARD_MPS;
   if (throttle > 0) {
     // Must cross zero: stopping exactly there lets the last sideways motion hold the car back.
     if (s.speed < 0) s.speed += BRAKE_MPS2 * dt;
     else {
       // Past the top speed (nitro released) the same formula slows the car down smoothly.
       const engine = handbrake ? HANDBRAKE_ENGINE : 1;
-      const accel = throttle * (boost ? BOOST_ACCEL_MPS2 : ACCEL_MPS2) * engine;
+      const pull = nitro ? NITRO_ACCEL_MPS2 : boost ? BOOST_ACCEL_MPS2 : ACCEL_MPS2;
+      const accel = throttle * pull * engine;
       s.speed += accel * (1 - s.speed / top) * dt;
     }
   } else if (throttle < 0) {
@@ -145,7 +153,9 @@ function stepEngine(s: VehicleState, input: VehicleInput, dt: number): void {
     else if (!handbrake) s.speed = s.speed - REVERSE_ACCEL_MPS2 * dt;
   } else s.speed *= Math.exp(-DRAG_PER_S * dt);
   if (handbrake) s.speed = approach(s.speed, 0, HANDBRAKE_MPS2 * dt);
-  s.speed = clamp(s.speed, -MAX_REVERSE_MPS, MAX_BOOST_MPS);
+  // Above the everyday limit only nitro gets a car, and it may coast down from there.
+  const most = nitro === undefined ? MAX_BOOST_MPS : MAX_NITRO_MPS;
+  s.speed = clamp(s.speed, -MAX_REVERSE_MPS, most);
 }
 
 function stepSlide(s: VehicleState, input: VehicleInput, dt: number): void {
