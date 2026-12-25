@@ -1,7 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { createPlayStats } from '../../src/app/play-stats';
 import type { Session } from '../../src/app/session';
-import { STATS_URL } from '../../src/stats/address';
 import { parsePacket, type Packet } from '../../src/stats/packet';
 
 const listeners = new EventTarget();
@@ -58,11 +57,6 @@ function world() {
   };
   return { s, stats, owned, play, packet, leave, sent };
 }
-
-test('there is no server yet: nothing is counted', () => {
-  expect(STATS_URL).toBe('');
-  expect(createPlayStats({ params: { mode: 'drive' } } as unknown as Session)).toBeNull();
-});
 
 test('walking counts, standing about does not, and a wall is a trouble', () => {
   const { stats, play, packet } = world();

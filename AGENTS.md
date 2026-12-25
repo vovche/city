@@ -8,7 +8,7 @@ no real people's names; child characters are never hurt.
 | ---------- | --------------------------------------------------------------------------------------- |
 | `app/`     | the game and the map editor (Vite, TypeScript); rules in [app/AGENTS.md](app/AGENTS.md) |
 | `map/`     | what the map is made of and the generator; [map/AGENTS.md](map/AGENTS.md)               |
-| `server/`  | Cloudflare Worker, not deployed yet: anonymous statistics and rooms for friends          |
+| `server/`  | Cloudflare Worker `city-server`: anonymous statistics and rooms for friends              |
 | `scripts/` | `dev`, `check`, map download and upload                                                 |
 | `deploy/`  | release script and the Caddy site of the VPS; `deploy/fly/`: the copy on Fly.io         |
 

@@ -1,4 +1,9 @@
-.bell-chip.bell-wanted {
+.bell-wanted {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font:
+    14px system-ui,
+    sans-serif;
   background: rgb(18 32 70 / 88%);
   color: #fff;
   text-align: center;
@@ -22,4 +27,22 @@
 
 .bell-wanted--seen {
   box-shadow: 0 0 0 2px #4aa8ff;
+}
+
+/* Bolder where there is room (not on phones or in the minimal HUD). */
+@media (min-width: 1200px) and (min-height: 700px) and (pointer: fine) {
+  body:not(.bell--touch, .bell--minimal) .bell-wanted {
+    padding: 10px 26px;
+    border: 2px solid #ffd84a;
+    border-radius: 14px;
+    font-size: 17px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-wanted__stars {
+    font-size: 1.6em;
+    text-shadow: 0 0 10px rgba(255, 216, 74, 0.6);
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-wanted--seen {
+    border-color: #4aa8ff;
+  }
 }
