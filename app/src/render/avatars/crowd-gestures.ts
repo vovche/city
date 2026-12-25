@@ -64,9 +64,7 @@ const HABIT_POSES: Partial<Record<Habit, HabitPose>> = {
 };
 const WAVE: Hold = { upper: [0.82, 0.12, 0.3], lower: [0.3, 0.95, 0.15], weight: 1 };
 const STARTLED: Hold = { upper: [0.6, -0.35, 0.6], lower: [0.1, 0.8, 0.6], weight: 0.85 };
-const TALK: Hold = { upper: [0.18, -0.93, 0.22], lower: [0.05, 0.1, 0.95], weight: 0.9 };
 const WAVE_RATE = 9;
-const TALK_RATE = 2.3;
 /** How fast an arm takes a new pose. */
 const EASE_PER_S = 7;
 
@@ -94,7 +92,7 @@ export interface Doing {
 
 /** Moves the arms of `pose` towards what the person does now. */
 export function gesture(pose: CrowdPose, doing: Doing, dt: number): void {
-  const { habit, waving, startled, talking, down, timeS } = doing;
+  const { habit, waving, startled, down, timeS } = doing;
   const held = down ? undefined : HABIT_POSES[habit];
   const share = Math.min(1, dt * EASE_PER_S);
   const free = held?.hand === RIGHT ? LEFT : RIGHT;
@@ -103,10 +101,9 @@ export function gesture(pose: CrowdPose, doing: Doing, dt: number): void {
     if (held && side === held.hand) ease(arm, held.hold, 0, share);
     else if (down) ease(arm, null, 0, share);
     else if (startled) ease(arm, STARTLED, 0, Math.min(1, share * 2));
-    else if (waving && side === free)
+    // With empty hands the whole body waves: see pedestrian-acts.ts.
+    else if (waving && held && side === free)
       ease(arm, WAVE, 0.5 * Math.sin(timeS * WAVE_RATE), Math.min(1, share * 2));
-    else if (talking && side === free && Math.sin(timeS * 0.7) > -0.2)
-      ease(arm, TALK, 0.35 * Math.sin(timeS * TALK_RATE), share);
     else ease(arm, null, 0, share);
   }
   pose.holds[0] = held?.hand === LEFT ? BONE.hand_l : BONE.hand_r;

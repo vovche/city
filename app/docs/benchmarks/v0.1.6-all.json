@@ -1,0 +1,355 @@
+{
+  "generatedAt": "2026-12-25T02:30:10.933Z",
+  "url": "http://127.0.0.1:41063/drive?quality=high",
+  "package": "/home/why/src/bell/city/app/public/okhtyrka",
+  "dist": "/home/why/src/bell/city/app/dist",
+  "chrome": {
+    "headed": false,
+    "version": "159.0.8154.112",
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (LNL), OpenGL ES 3.2)",
+    "vendor": "Google Inc. (Intel)",
+    "software": false
+  },
+  "host": {
+    "platform": "linux",
+    "release": "7.0.0-56-generic",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+    "cores": 8,
+    "memoryGiB": 30.4
+  },
+  "loadAverage": {
+    "start": [5.65, 7.38, 6.44],
+    "end": [2.97, 5.36, 5.84]
+  },
+  "load": {
+    "readyMs": 13330,
+    "worldCompleteMs": 16271
+  },
+  "seconds": 8,
+  "settleSeconds": 30,
+  "runs": [
+    {
+      "id": "center",
+      "start": {
+        "x": 490.7,
+        "z": 399.8,
+        "yaw": -0.646
+      },
+      "before": {
+        "x": 490.7,
+        "y": 16.819999999999997,
+        "z": 399.8,
+        "yaw": -0.646,
+        "speed": 0
+      },
+      "after": {
+        "x": 547.8502750248543,
+        "y": 19.861249760884437,
+        "z": 320.8637133001179,
+        "yaw": -0.646,
+        "speed": 18.003193064877866
+      },
+      "seconds": 8,
+      "frames": 480,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 33.3,
+      "mean": 16.67,
+      "fps": 60,
+      "distanceM": 96.5,
+      "displacementM": 97.5,
+      "speedKmh": 43.4,
+      "stats": {
+        "fps": 59.9520383692598,
+        "drawCalls": 10,
+        "meshes": 34,
+        "triangles": 23248,
+        "textures": 7,
+        "tiles": {
+          "loaded": 84,
+          "near": 8,
+          "far": 76,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 18,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 84,
+        "near": 8,
+        "far": 76,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 9.9,
+        "p95": 12.44
+      },
+      "errors": [],
+      "screenshot": "/home/why/src/bell/city/app/tests/output/bench-all/center.png"
+    },
+    {
+      "id": "station",
+      "start": {
+        "x": 2098.4,
+        "z": -560.3,
+        "yaw": -2.936
+      },
+      "before": {
+        "x": 2098.4,
+        "y": 25.049794403501824,
+        "z": -560.3,
+        "yaw": -2.936,
+        "speed": 0
+      },
+      "after": {
+        "x": 2127.7272754732185,
+        "y": 22.103928804062715,
+        "z": -431.2578427572644,
+        "yaw": -2.905639561196817,
+        "speed": 29.851090979563853
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.65,
+      "fps": 60.1,
+      "distanceM": 128,
+      "displacementM": 132.3,
+      "speedKmh": 57.5,
+      "stats": {
+        "fps": 60.01200240065927,
+        "drawCalls": 8,
+        "meshes": 34,
+        "triangles": 23248,
+        "textures": 7,
+        "tiles": {
+          "loaded": 78,
+          "near": 8,
+          "far": 70,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 78,
+        "near": 8,
+        "far": 70,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 6.35,
+        "p95": 32.23
+      },
+      "errors": [],
+      "screenshot": "/home/why/src/bell/city/app/tests/output/bench-all/station.png"
+    },
+    {
+      "id": "panel",
+      "start": {
+        "x": -655.9,
+        "z": 254,
+        "yaw": -2.021
+      },
+      "before": {
+        "x": -655.9,
+        "y": 19.617450485229494,
+        "z": 254,
+        "yaw": -2.021,
+        "speed": 0
+      },
+      "after": {
+        "x": -494.6044916409386,
+        "y": 18.31005365472665,
+        "z": 340.55453304606647,
+        "yaw": -2.2659630041476597,
+        "speed": 7.251472745845375
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.67,
+      "fps": 60,
+      "distanceM": 182.3,
+      "displacementM": 183.1,
+      "speedKmh": 81.9,
+      "stats": {
+        "fps": 60.03602161305757,
+        "drawCalls": 19,
+        "meshes": 34,
+        "triangles": 3928,
+        "textures": 7,
+        "tiles": {
+          "loaded": 89,
+          "near": 8,
+          "far": 81,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 20,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 89,
+        "near": 8,
+        "far": 81,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 6.6,
+        "p95": 7.93
+      },
+      "errors": [],
+      "screenshot": "/home/why/src/bell/city/app/tests/output/bench-all/panel.png"
+    },
+    {
+      "id": "cathedral",
+      "start": {
+        "x": 271.1,
+        "z": 1217.2,
+        "yaw": 2.01
+      },
+      "before": {
+        "x": 271.1,
+        "y": 20.864693105309886,
+        "z": 1217.2,
+        "yaw": 2.01,
+        "speed": 0
+      },
+      "after": {
+        "x": 110.09149144387045,
+        "y": 20.563941113630953,
+        "z": 1254.4730350861648,
+        "yaw": 1.714604280816193,
+        "speed": 30.817427840886737
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.65,
+      "fps": 60.1,
+      "distanceM": 163.6,
+      "displacementM": 165.3,
+      "speedKmh": 73.6,
+      "stats": {
+        "fps": 60.13229104046852,
+        "drawCalls": 7,
+        "meshes": 34,
+        "triangles": 3248,
+        "textures": 7,
+        "tiles": {
+          "loaded": 85,
+          "near": 7,
+          "far": 78,
+          "deferred": 1
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 7,
+        "far": 78,
+        "deferred": 1
+      },
+      "costMs": {
+        "p50": 10.2,
+        "p95": 13.66
+      },
+      "errors": [],
+      "screenshot": "/home/why/src/bell/city/app/tests/output/bench-all/cathedral.png"
+    },
+    {
+      "id": "edge",
+      "start": {
+        "x": 1074.9,
+        "z": -58,
+        "yaw": 0.534
+      },
+      "before": {
+        "x": 1074.9,
+        "y": 17.859063796032167,
+        "z": -58,
+        "yaw": 0.534,
+        "speed": 0
+      },
+      "after": {
+        "x": 977.7860637713543,
+        "y": 18.622008632251035,
+        "z": -222.2372174598844,
+        "yaw": 0.534,
+        "speed": 32.18913770625543
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.65,
+      "fps": 60.1,
+      "distanceM": 186,
+      "displacementM": 190.8,
+      "speedKmh": 83.6,
+      "stats": {
+        "fps": 59.98800239956507,
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 22928,
+        "textures": 7,
+        "tiles": {
+          "loaded": 85,
+          "near": 6,
+          "far": 79,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 22928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 6,
+        "far": 79,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 9.05,
+        "p95": 11.18
+      },
+      "errors": [],
+      "screenshot": "/home/why/src/bell/city/app/tests/output/bench-all/edge.png"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

@@ -22,18 +22,20 @@ beforeAll(async () => {
 });
 
 test('every outfit uses pieces that exist and full palettes', () => {
-  const { variants, props } = data.manifest;
-  for (const variant of PEOPLE_VARIANTS)
+  const { shapes, props } = data.manifest;
+  for (const variant of PEOPLE_VARIANTS) {
+    const shape = shapes.find(s => s.key === variant.shape)!;
     for (let id = 1; id <= 60; id++) {
       const habit = HABITS[id % HABITS.length]!;
       const person = { id, variant, look: 'a', habit, running: false, evening: false } as const;
-      const outfit = dress(person, variants[variant.id]!);
-      for (const part of outfit.parts) expect(variants[variant.id]!.parts[part]).toBeDefined();
+      const outfit = dress(person, shape);
+      for (const part of outfit.parts) expect(shape.parts[part]).toBeDefined();
       for (const prop of outfit.props) expect(props[prop]).toBeDefined();
       expect(outfit.palette).toHaveLength(PALETTE_SLOTS);
       expect(outfit.palette.every(c => Number.isInteger(c) && c >= 0 && c <= 0xffffff)).toBe(true);
-      expect(outfit).toEqual(dress(person, variants[variant.id]!));
+      expect(outfit).toEqual(dress(person, shape));
     }
+  }
 });
 
 test('indices and bones of both files stay within what the shader can address', async () => {
@@ -50,6 +52,6 @@ test('indices and bones of both files stay within what the shader can address', 
     bone = Math.max(bone, word & 31, (word >> 5) & 31, (word >> 10) & 31);
   }
   expect(bone).toBeLessThan(CROWD_BONE_COUNT);
-  for (const { body } of data.manifest.variants)
-    expect(body[0].count).toBeGreaterThan(body[1].count);
+  for (const { parts } of data.manifest.shapes)
+    expect(parts.head![0]!.count).toBeGreaterThan(parts.head![1]!.count);
 });

@@ -36,6 +36,10 @@ from pathlib import Path
 import mapbox_earcut
 import numpy as np
 import school_site
+import embankment_build
+import embankments
+import village_signs
+import sources as map_sources
 import fetch_meta_canopy
 from PIL import Image, ImageDraw
 from shapely import STRtree, affinity, contains_xy, get_coordinates, minimum_rotated_rectangle, points
@@ -170,6 +174,10 @@ def add_up_tri(mesh, a, b, c, uv=None):
 
 
 # material table: name -> dict(color, roughness, metallic, doubleSided, texture uri?)
+# The land under the school lies this far below its own floors.
+SCHOOL_SINK_M = 0.15
+EMBANKMENT_MATERIALS = {'asphalt': 'region_road_major', 'shoulder': 'road_gravel', 'line': 'road_marking',
+                       'white': 'road_marking', 'black': 'region_post_black', 'rail': 'region_rail_guard'}
 MATERIAL_DEFS = {
     'terrain': {'color': [1, 1, 1, 1], 'roughness': 1.0, 'metallic': 0.0, 'doubleSided': False, 'terrain_tex': True},
     'region_water': {'color': hex_linear('#2a6078'), 'roughness': 0.2, 'metallic': 0.05, 'doubleSided': True},
@@ -188,6 +196,10 @@ MATERIAL_DEFS = {
     'region_tree_b': {'color': hex_linear('#3d5d2c'), 'roughness': 0.95, 'metallic': 0.0, 'doubleSided': True},
     'region_photo_post': {'color': hex_linear('#5b4a36'), 'roughness': 0.9, 'metallic': 0.0, 'doubleSided': True},
     'region_photo_board': {'color': [1, 1, 1, 1], 'roughness': 0.8, 'metallic': 0.0, 'doubleSided': True, 'atlas_tex': True},
+    'road_gravel': {'color': [0.30, 0.27, 0.22, 1], 'roughness': 1.0, 'metallic': 0.0, 'doubleSided': False},
+    'road_marking': {'color': [0.75, 0.75, 0.72, 1], 'roughness': 0.8, 'metallic': 0.0, 'doubleSided': False},
+    'region_post_black': {'color': [0.03, 0.03, 0.03, 1], 'roughness': 0.7, 'metallic': 0.0, 'doubleSided': False},
+    'region_rail_guard': {'color': [0.42, 0.44, 0.46, 1], 'roughness': 0.5, 'metallic': 0.3, 'doubleSided': False},
     'region_school_lod': {'color': [1, 1, 1, 1], 'roughness': 0.95, 'metallic': 0.0, 'doubleSided': False, 'extra_tex': True},
 }
 
@@ -500,15 +512,16 @@ def main():
     print(f'terrain grid {CELLS}x{CELLS}, offset {offset:.3f}, '
           f'height {min(map(min, H)):.1f}..{max(map(max, H)):.1f}', flush=True)
 
-    def mesh_height(x, z):
+    def mesh_height(x, z, grid=None):
+        grid = H if grid is None else grid
         gx = (x + HALF) / CELL
         gz = (z + HALF) / CELL
         ix = min(max(int(math.floor(gx)), 0), CELLS - 1)
         iz = min(max(int(math.floor(gz)), 0), CELLS - 1)
         fx = min(max(gx - ix, 0.0), 1.0)
         fz = min(max(gz - iz, 0.0), 1.0)
-        h00, h10 = H[iz][ix], H[iz][ix + 1]
-        h01, h11 = H[iz + 1][ix], H[iz + 1][ix + 1]
+        h00, h10 = grid[iz][ix], grid[iz][ix + 1]
+        h01, h11 = grid[iz + 1][ix], grid[iz + 1][ix + 1]
         if fz <= fx:
             return h00 + fx * (h10 - h00) + fz * (h11 - h10)
         return h00 + fz * (h01 - h00) + fx * (h11 - h01)
@@ -528,6 +541,27 @@ def main():
 
     # School campus pad: flatten a broad disc under the adapted school model (the region mesh
     # cell is 131 m, so the pad must cover every vertex of the triangles under the campus and
+    # --- OSM parse ------------------------------------------------------------------------
+    osm = json.loads((work / 'osm-region.json').read_text(encoding='utf-8'))
+    # Land of the villages that their road entry raises (map/sources/embankments, `village`).
+    for entry in map_sources.entries('embankments'):
+        village = entry.get('village')
+        if not village:
+            continue
+        lines = [way_local(el) for el in osm['elements'] if el.get('id') in village['highway']]
+        road = max(embankments.chain(lines), key=len)
+        natural = [row[:] for row in H]
+        before = lambda x, z: mesh_height(x, z, natural)
+        junction = village['junction']
+        level = before(*junction) + entry['height'] + village['above']
+        for j in range(CELLS + 1):
+            for i in range(CELLS + 1):
+                x, z = -HALF + i * CELL, -HALF + j * CELL
+                if not (abs(x) <= 4600.0 and abs(z) <= 4600.0):
+                    H[j][i] = round(embankments.village_height(
+                        x, z, natural[j][i], before, village['box'], level, road), 3)
+        print(f"village land {entry['id']}: level {level:.2f}", flush=True)
+
     # blend outward). The hero model and LOD sit on site_base.
     site_base = round(mesh_height(school_site.SITE_X, school_site.SITE_Z), 2)
     for iz in range(CELLS + 1):
@@ -542,12 +576,11 @@ def main():
             else:
                 u = (d - 180.0) / (420.0 - 180.0)
                 t = u * u * (3.0 - 2.0 * u)
-            H[iz][ix] = round(site_base * (1.0 - t) + H[iz][ix] * t, 3)
+            # just under the school's own floors, which stand at site_base
+            H[iz][ix] = round((site_base - SCHOOL_SINK_M) * (1.0 - t) + H[iz][ix] * t, 3)
     print(f'school campus pad: base {site_base:.2f} m at ({school_site.SITE_X:.1f}, {school_site.SITE_Z:.1f})',
           flush=True)
 
-    # --- OSM parse ------------------------------------------------------------------------
-    osm = json.loads((work / 'osm-region.json').read_text(encoding='utf-8'))
     outer_box = box(-HALF, -HALF, HALF, HALF)
     inner_box = box(-INNER_HALF, -INNER_HALF, INNER_HALF, INNER_HALF)
     ring_box = outer_box.difference(inner_box)
@@ -706,6 +739,32 @@ def main():
             if rec['name']:
                 region_streets.append([rec['name'], coords])
     print(f'drive roads {len(region_roads)}, named streets {len(region_streets)}', flush=True)
+
+    # --- raised roads: the part outside the city square (map/sources/embankments) ----------
+    def outside_city(x, z):
+        return abs(x) > 4600.0 or abs(z) > 4600.0
+
+    emb_ways = {el['id']: way_local(el) for el in osm['elements']
+                if el.get('type') == 'way' and 'highway' in (el.get('tags') or {})}
+    emb_entries = map_sources.entries('embankments')
+    emb_ids = {i for entry in emb_entries for i in entry['wayIds'] + entry.get('lanes', [])}
+    emb_joints = [p for i, line in emb_ways.items() if i not in emb_ids for p in line]
+    emb_parts = {}
+    region_bridges = []
+    emb_rails = []
+    emb_decks = []
+    emb_mains = []
+    for entry in emb_entries:
+        parts, rows, boxes, decks = embankment_build.build(
+            entry, emb_ways, emb_joints, mesh_height, outside_city)
+        for name, tris in parts.items():
+            emb_parts.setdefault(name, []).extend(tris)
+        region_bridges.extend(rows)
+        emb_rails.extend(boxes)
+        emb_decks.extend(decks)
+        if entry.get('signs'):
+            emb_mains.extend(embankments.chain([emb_ways[i] for i in entry['wayIds'] if i in emb_ways]))
+    print('region embankments', len(emb_decks), 'drive rows', len(region_bridges), 'rails', len(emb_rails), flush=True)
 
     # Cross-layer alignment: road/water geometry here is OSM, while building footprints can
     # come from OSM or Microsoft. Keep footprints off the carriageway and out of water, and
@@ -1043,6 +1102,9 @@ def main():
             tree_points.append((x, z, mesh_height(x, z), h, r,
                                 'region_tree_a' if hash01(x, z, 15) < 0.55 else 'region_tree_b'))
     print(f'forest tree cones: {len(tree_points)}', flush=True)
+    near_deck = {(int(n[0] // 8) + i, int(n[1] // 8) + j)
+                 for deck in emb_decks for n in deck for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    tree_points = [t for t in tree_points if (int(t[0] // 8), int(t[1] // 8)) not in near_deck]
     region_trees = region_tree_rows(tree_points) if OKH_INSTANCED_TREES else []
     if region_trees:
         canopy_chm = fetch_meta_canopy.load_canopy(CANOPY_CHM_PATH)
@@ -1070,8 +1132,16 @@ def main():
     atlas_uri = None
     atlas_sha = None
     photo_boards = []
+    villages = [(el['tags']['name'], *xy(el['lon'], el['lat'])) for el in osm['elements']
+                if el.get('type') == 'node' and (el.get('tags') or {}).get('place') == 'village'
+                and el['tags'].get('name')]
+    signs = village_signs.places(emb_mains, village_signs.turnoffs(
+        list(emb_ways.values()), villages, emb_mains))
+    signs = [sign for sign in signs if outside_city(sign[0], sign[1])]
+    sign_boards = []
+    print('village signs', [(sign[4], round(sign[0]), round(sign[1]), sign[5]) for sign in signs], flush=True)
     if photos:
-        cols = int(math.ceil(math.sqrt(len(photos))))
+        cols = int(math.ceil(math.sqrt(len(photos) + len(signs))))
         cell = 2048 // cols
         atlas_size = cell * cols
         atlas_img = Image.new('RGB', (atlas_size, atlas_size), (26, 28, 24))
@@ -1091,6 +1161,12 @@ def main():
                 atlas_img.paste(tile_img, (ox, oy))
             rec['_cell'] = (col * cell / atlas_size, row * cell / atlas_size,
                             (col + 1) * cell / atlas_size, (row + 1) * cell / atlas_size)
+        for idx_s, (sx, sz, dx, dz, name, arrow) in enumerate(signs):
+            col, row = (len(photos) + idx_s) % cols, (len(photos) + idx_s) // cols
+            atlas_img.paste(village_signs.draw(name, arrow, cell), (col * cell, row * cell))
+            sign_boards.append((sx, sz, dx, dz, (col * cell / atlas_size, row * cell / atlas_size,
+                                                 (col + 1) * cell / atlas_size,
+                                                 (row + 0.5) * cell / atlas_size)))
         atlas_path = out / 'photo-atlas.jpg'
         atlas_img.save(atlas_path, quality=80, optimize=True)
         atlas_bytes = atlas_path.read_bytes()
@@ -1127,7 +1203,7 @@ def main():
     print(f'geotagged outer photos: {len(photos)} boards, atlas {atlas_uri}', flush=True)
 
     # --- bucket features into outer region tiles -----------------------------------------
-    tile_buckets = {(i, j): {'roads': [], 'rails': [], 'water_polys': [], 'water_lines': [],
+    tile_buckets = {(i, j): {'roads': [], 'rails': [], 'water_polys': [], 'water_lines': [], 'embankment': [], 'signs': [],
                              'buildings': [], 'trees': [], 'photos': []}
                     for i in range(GRID) for j in range(GRID) if not is_inner_tile(i, j)}
 
@@ -1142,6 +1218,13 @@ def main():
 
     for rec in roads:
         add_bucket('roads', rec['pts'].bounds, rec)
+    if True:
+        for kind, tris in emb_parts.items():
+            for tri in tris:
+                i = int(math.floor((sum(p[0] for p in tri) / 3 + HALF) / TILE_M))
+                j = int(math.floor((sum(p[2] for p in tri) / 3 + HALF) / TILE_M))
+                if (i, j) in tile_buckets:
+                    tile_buckets[(i, j)]['embankment'].append((kind, tri))
     for line in rails:
         add_bucket('rails', line.bounds, line)
     for poly in water_polys:
@@ -1168,6 +1251,11 @@ def main():
         j = max(0, min(GRID - 1, int(math.floor((bz + HALF) / TILE_M))))
         if not is_inner_tile(i, j):
             tile_buckets[(i, j)]['photos'].append((bx, bz, yaw, celluv))
+    for sign in sign_boards:
+        i = int(math.floor((sign[0] + HALF) / TILE_M))
+        j = int(math.floor((sign[1] + HALF) / TILE_M))
+        if (i, j) in tile_buckets:
+            tile_buckets[(i, j)]['signs'].append(sign)
 
     # --- adapted school LOD (embedded in the site tile) -----------------------------------
     SCHOOL_TILE = (int((school_site.SITE_X + HALF) // TILE_M),
@@ -1332,6 +1420,41 @@ def main():
                 for lx in range(14):
                     add_terrain_cell(meshes, gx0 + lx, gz0 + lz, terrain_mesh, terrain_mesh, vcache)
             # sanity: terrain indices are upward; add_terrain_cell used explicit order
+
+            for sx, sz, dx, dz, (u0, v0, u1, v1) in bucket['signs']:
+                right = (-dz, dx)
+                # on the shoulder of the deck: the highest drive row right there
+                near = min((n for deck in emb_decks for n in deck), key=lambda n: (n[0] - sx) ** 2 + (n[1] - sz) ** 2)
+                base = near[2]
+                cx, cz = sx + right[0] * 8.3, sz + right[1] * 8.3
+                wp = lambda side, y, back=0.0: (cx + right[0] * side + dx * back, base + y, cz + right[1] * side + dz * back)
+                face = meshes.setdefault('region_photo_board', MeshData())
+                normal = (-dx, 0.0, -dz)
+                corners = [(wp(-1.5, 1.4), (u0, v1)), (wp(1.5, 1.4), (u1, v1)),
+                           (wp(1.5, 2.9), (u1, v0)), (wp(-1.5, 2.9), (u0, v0))]
+                for a, b, c in ((0, 1, 2), (0, 2, 3)):
+                    tri = [corners[a], corners[b], corners[c]]
+                    add_flat_tri(face, *(p for p, _ in tri), normal, uv=[u for _, u in tri])
+                back_mesh = meshes.setdefault('region_rail_guard', MeshData())
+                add_flat_tri(back_mesh, wp(-1.5, 1.4, 0.04), wp(1.5, 1.4, 0.04), wp(1.5, 2.9, 0.04), (dx, 0, dz))
+                add_flat_tri(back_mesh, wp(-1.5, 1.4, 0.04), wp(1.5, 2.9, 0.04), wp(-1.5, 2.9, 0.04), (dx, 0, dz))
+                for side in (-1.1, 1.1):
+                    for k in (-1, 1):
+                        add_flat_tri(back_mesh, wp(side - 0.06, -2.5, 0.08 * k), wp(side + 0.06, -2.5, 0.08 * k),
+                                     wp(side + 0.06, 1.5, 0.08 * k), (dx * k, 0, dz * k))
+                        add_flat_tri(back_mesh, wp(side - 0.06, -2.5, 0.08 * k), wp(side + 0.06, 1.5, 0.08 * k),
+                                     wp(side - 0.06, 1.5, 0.08 * k), (dx * k, 0, dz * k))
+
+            for kind, tri in bucket['embankment']:
+                if kind == 'slope':  # the slopes wear the field picture they grow out of
+                    add_up_tri(terrain_mesh, *tri, uv=[((p[0] - tile_x0) / TILE_M, (p[2] - tile_z0) / TILE_M)
+                                                       for p in tri])
+                    continue
+                mesh = meshes.setdefault(EMBANKMENT_MATERIALS[kind], MeshData())
+                if kind in ('asphalt', 'shoulder', 'line'):
+                    add_up_tri(mesh, *tri)
+                else:  # walls and posts keep their own winding
+                    add_flat_tri(mesh, *tri, face_normal(*tri))
 
             # roads
             for rec in bucket['roads']:
@@ -1628,6 +1751,7 @@ def main():
         row.extend((round(b['base'], 2), round(b['top'], 2)))
         region_buildings_rows.append(row)
     region_buildings_rows.extend(school_site.collision_boxes(site_base))
+    region_buildings_rows.extend(emb_rails)
     region_drive = {
         'regionTerrain': {
             'x0': -HALF, 'z0': -HALF, 'cell': CELL, 'n': CELLS,
@@ -1635,6 +1759,7 @@ def main():
         },
         'regionBuildings': region_buildings_rows,
         'regionRoads': region_roads,
+        'regionBridges': region_bridges,
         'regionStreets': region_streets,
         'map': {'x0': -HALF, 'z0': -HALF, 'size': 2 * HALF, 'px': 8192},
     }

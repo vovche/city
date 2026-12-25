@@ -31,6 +31,8 @@ export interface TouchControls {
   readonly visible: boolean;
   /** In a car the labels follow the seat: «Вийти», «Нітро». */
   setDriving(driving: boolean): void;
+  /** In the helicopter the side holds fly up/down instead of drift/nitro. */
+  setHelicopter(helicopter: boolean): void;
   /** On foot: whether a car is within reach, so the «Сісти» button is shown. */
   setCanEnter(available: boolean): void;
   /** Re-reads the camera mode for its button. */
@@ -50,6 +52,8 @@ export interface TouchControlOptions {
   onDrift?(down: boolean): void;
   /** «Сісти» / «Вийти» in the slot next to the jump button. */
   onVehicle?(): void;
+  /** «Рухи»: the panel of moves, only on foot. */
+  onEmotes?(): void;
   /** Fly mode held buttons: world vertical and the touch speed boost (like Shift). */
   onFlyUp?(down: boolean): void;
   onFlyDown?(down: boolean): void;
@@ -59,6 +63,7 @@ export interface TouchControlOptions {
 export function createTouchControls(options: TouchControlOptions): TouchControls {
   let mode = options.mode ?? 'auto';
   let driving = false;
+  let helicopter = false;
   let canEnter = false;
 
   const root = document.createElement('div');
@@ -130,6 +135,13 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     buttons.append(vehicle);
   }
 
+  const emotes = options.onEmotes ? button('Рухи', () => options.onEmotes?.()) : null;
+  if (emotes) {
+    emotes.style.gridArea = 'moves';
+    emotes.title = 'Показати рух (E)';
+    buttons.append(emotes);
+  }
+
   // Held sprint/nitro: the car burns nitro and a walker runs while a finger keeps it down. The
   // control is above the camera toggle.
   let sprintButton: HTMLButtonElement | null = null;
@@ -173,17 +185,25 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
 
   const applyMode = (): void => {
     showButton(jump, !driving);
+    if (emotes) showButton(emotes, !driving);
     if (vehicle) {
       showButton(vehicle, driving || canEnter);
       vehicle.style.gridArea = driving ? 'main' : 'side';
       vehicle.textContent = driving ? 'Вийти' : 'Сісти';
-      vehicle.title = driving ? 'Вийти з машини (G)' : 'Сісти в машину (G)';
+      vehicle.title = helicopter
+        ? 'Вийти з гелікоптера (G)'
+        : driving
+          ? 'Вийти з машини (G)'
+          : 'Сісти в машину (G)';
     }
     if (driftButton) {
       showButton(driftButton, driving);
+      driftButton.textContent = helicopter ? 'Вгору' : 'Дрифт';
       if (!driving) driftHold?.end();
     }
-    if (sprintButton) sprintButton.textContent = driving ? 'Нітро' : 'Нітро / Біг';
+    if (sprintButton) {
+      sprintButton.textContent = helicopter ? 'Вниз' : driving ? 'Нітро' : 'Нітро / Біг';
+    }
   };
   applyMode();
 
@@ -227,6 +247,11 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     setDriving(inCar) {
       if (driving === inCar) return;
       driving = inCar;
+      applyMode();
+    },
+    setHelicopter(inHeli) {
+      if (helicopter === inHeli) return;
+      helicopter = inHeli;
       applyMode();
     },
     setCanEnter(available) {

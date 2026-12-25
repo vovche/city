@@ -1,0 +1,36 @@
+{
+  "id": "vysoke-road",
+  "wayIds": [
+    136914451
+  ],
+  "height": 2,
+  "halfWidth": 3.0,
+  "shoulder": 1.2,
+  "highway": true,
+  "taper": [
+    [
+      10455,
+      3068
+    ]
+  ],
+  "taperLength": 1100,
+  "village": {
+    "box": [
+      9300,
+      2700,
+      10900,
+      3450
+    ],
+    "above": 1.5,
+    "junction": [
+      11038,
+      1943
+    ],
+    "highway": [
+      225726286,
+      913967729,
+      242195696
+    ]
+  },
+  "reason": "owner: Vysoke lies a little above the highway with the fields falling from the houses towards it; the road starts as high over the field as the highway and comes down as it nears the houses"
+}

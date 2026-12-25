@@ -1,0 +1,17 @@
+{
+  "id": "shyroka-dam",
+  "wayIds": [
+    184736271,
+    165279214
+  ],
+  "height": 2,
+  "halfWidth": 3.6,
+  "taper": [
+    [
+      2942,
+      1796
+    ]
+  ],
+  "reason": "owner: the way from Shyroka street past the dam to the highway is raised above the fields, rising smoothly from Shyroka; at the dam 2 m above the water",
+  "shoulder": 1.0
+}

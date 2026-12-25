@@ -13,6 +13,10 @@
 
 `public/assets/okh-nb3/` is the shared art library ([okhtyrka-art.md](okhtyrka-art.md)).
 
+The plan for growing this package to several cities, villages and enterable hero interiors is in
+[world-scale.md](world-scale.md); the v0.1.6 performance baseline is in
+[benchmarks/README.md](benchmarks/README.md).
+
 ## Streaming
 
 `src/app/city-streamer.ts` picks tiles around the player by the radii in `stream-policy.ts` and imports
@@ -138,8 +142,29 @@ card, gets the classic town, and the diagnostics say why (`app/page-support.ts`)
   geometry texture and the bones from a row of the bone texture, and `crowd-pose.ts` fills the row on the
   CPU (clip, then arms, head and back by what the person does). `render/pedestrian-lod.ts` holds the budgets
   by quality; `low` never loads the detailed bodies (`crowd-near.bin`), the others unpack them over a few
-  frames. The geometry is baked from the player bodies by `bun tools/people/crowd/bake.ts`
-  (`--preview <file.ppm>` draws a contact sheet); run it after changing anything in `tools/people/crowd/`.
+  frames. `render/pedestrian-acts.ts` decides who talks, listens, thinks or dances while standing.
+- The player is drawn by the same renderer with one row and a finer cut of the body:
+  `render/avatars/player-figure.ts`, moved by `player-motion.ts` and dressed by `player-outfit.ts` from the
+  look of the editor (`player-look.ts`, choices in `player-wardrobe.ts`). `public/people/player/<body>.bin` is
+  fetched when the body is first seen, so first person and driving never pay for it.
+- Everybody shares `clips.bin`; `moves.bin` (blows, falls, car scenes, dances) follows once a body is there.
+  `player-jump.ts` plays the jump by the walker's vertical speed: a crouch, the flight, bent knees, or a leap from
+  a run. `player-motion.ts` plays single moves (`act`) and holds a moment of a clip for a scene (`hold`).
+- `Session.stage` is a scene that moves the player while the keys wait. `app/car-entry.ts` is the only one: the
+  car brakes, the player runs round it (`drive/car-entry.ts` has the way, the place of the clips and the door
+  times), pulls the driver out and sits down; G again skips it. The driver is a guest of the crowd
+  (`render/pedestrian-guests.ts`) and walks off to the pavement afterwards. During the scene the car is a parked
+  one of the fleet, so an interrupted scene leaves nothing broken. `traffic/car-doors.ts` says where the door of
+  each model is; the car shader cuts it out of the closed shell. A model without an entry is boarded at once.
+- `app/brawl.ts` turns a click or tap on somebody into a run-up and a blow; `render/pedestrian-deeds.ts` is what
+  they do about it (stagger, fall, hit back, scold, run). Only grown men and women are ever hit, only the two
+  older bodies of the player hit and pull (`playsRough`); for everybody else it is a loud «Бу!».
+- `app/emotes.ts` and `ui/emotes-panel.ts` are the panel of moves (E, or «Рухи» on touch). A new one is a line in
+  `EMOTES` and, when it is not baked yet, in `tools/people/humans/export.py`.
+- Bodies, clothes and motions are baked from a checkout of Humans by
+  `HUMANS=<checkout> bun tools/people/crowd/bake.ts` (`--keep <dir>`, then `preview-cast.ts <dir> <file.ppm>`
+  draws them without a browser). `cast.ts` says who is baked, with which face and wardrobe; a new item also
+  goes to `crowd-wardrobe.ts` or `player-wardrobe.ts`. Run it after changing anything in `tools/people/`.
 - `traffic/traffic-walker.ts` stops cars about 1.5 m before a player on foot.
 - `drive/impact-geometry.ts` checks contact by the relative motion inside a frame, so a teleporting
   vehicle never hits anybody. `app/city-impacts.ts` decides the consequence: a car knocks the player down
@@ -179,3 +204,39 @@ is synthesised except the radio streams. Volume and mute live in `localStorage`.
 
 The page API for tests, tools and agents: `ready`, `errors`, `stats()`, `camera`, `quality`, `renderOnce()`,
 `city()`, `build` (the editor). Types: `src/debug/bell-debug.ts`. Fields are only added, never renamed.
+
+## Sites beyond the city: Vysoke school
+
+The first detailed site outside Okhtyrka is the school in Vysoke (`school-vysoke`, world
+`[10285.5, 39.42, 2920.4]`). It is a lazy local package, not part of the city tiles:
+
+- `public/assets/school-vysoke/world.json` is the semantic world exported by `vovche/bell`
+  (`bell-world` v1: rooms, doors, floor quads, wall/solid/edge boxes, nav). `school.glb` is bell's
+  export regrouped by `node tools/school/convert.mjs ../bell`: flat colours in vertex colours, meshes
+  grouped by storey and cell, door leaves under their hinges, meshopt without quantization (floors
+  lie millimetres apart).
+- `src/site/school-world.ts` transforms it onto the map with the same anchor, yaw and scale as
+  `map/generator/school_site.py` and answers floor/collision queries in bell local metres.
+- `src/site/school-walker.ts` walks the site with bell's body (radius and height in school metres):
+  floor quads give ramp and stair heights, walls and furniture block, ceiling planes do not, `edge`
+  barriers keep the walker on the yard until the outer boundary.
+  `tests/unit/school-walk.test.ts` flood-fills the real export to every room.
+- The look is the site's own, not the town's: `school-materials.ts` and `school-shader.ts` are
+  bell-classic's gamma-space Lambert (no tone mapping) with indoor fill and corner shade,
+  `school-shadow.ts` draws one static sun-depth map, `school-doors.ts` swings the doors and
+  `school-trees.ts` plants the city's own spruces at bell's places (`school-layout.ts`).
+  Positions go through `worldViewProjection`: 10 km from the origin `world * viewProjection` in the
+  shader makes floors fight. Babylon keeps the first mesh's matrix for a shared material, so each
+  door has its own materials.
+- `src/site/school-site.ts` loads the package only within 280 m of the school (unloads beyond
+  480 m), reveals it once its shaders are compiled, and while it is loaded hides the town's ground
+  and both models of the school landmark. Entering the site bounds swaps the city walker for the
+  site walker; leaving restores it at the same position.
+- The existing map place «Школа (с. Високе)» already travels there; it can also be reached by car or
+  by the helicopter. The `?city=classic` and editor paths are untouched; the site is only created
+  outside `/build`.
+
+Further villages and interiors follow the same site schema described in
+[world-scale.md](world-scale.md): one package per site, loaded on approach, with its own floors,
+boxes, doors and optional quest hooks. A site's package is not part of the city tile hash, so a
+village can grow without rebuilding Okhtyrka.

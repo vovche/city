@@ -35,6 +35,8 @@ export interface SurfaceIndex extends SurfaceHeightSource {
   captureTile?(id: string): PreparedSurface | null;
   stagePreparedTile?(id: string, tile: PreparedSurface | null): () => SurfaceBounds | null;
   installPreparedTile?(id: string, tile: PreparedSurface | null): SurfaceBounds | null;
+  /** Ground that no tile draws (a site's own terrain); it wins where it is higher. */
+  setOverlay(ground: ((x: number, z: number) => number | null) | null): void;
   clear(): void;
 }
 
@@ -57,6 +59,7 @@ function* geometry(meshes: readonly AbstractMesh[]): Generator<SurfaceGeometry> 
 
 export function createSurfaceIndex(): SurfaceIndex {
   const tiles = new Map<string, PreparedSurface>();
+  let overlay: ((x: number, z: number) => number | null) | null = null;
   function install(id: string, tile: PreparedSurface | null) {
     if (tile) tiles.set(id, tile);
     else tiles.delete(id);
@@ -83,12 +86,15 @@ export function createSurfaceIndex(): SurfaceIndex {
       return old ? { ...old.bounds } : null;
     },
     heightAt(x, z) {
-      let best: number | null = null;
+      let best: number | null = overlay?.(x, z) ?? null;
       for (const tile of tiles.values()) {
         const y = surfaceHeightAt(tile, x, z);
         if (y !== null && (best === null || y > best)) best = y;
       }
       return best;
+    },
+    setOverlay(ground) {
+      overlay = ground;
     },
     clear: () => tiles.clear(),
   };

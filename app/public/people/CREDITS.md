@@ -1,53 +1,34 @@
 # People assets — sources and licenses
 
-All human body meshes, clothing, hair, eyes, skin detail maps and locomotion clips used by the
-client are built offline from public-domain (CC0 1.0 Universal) sources. All characters are
-fictional, generic and child-friendly; no real people, names or likenesses are involved.
+All people are fictional, generic and child-friendly; no real people, names or likenesses are involved.
 
-## MakeHuman hm08 base mesh and MPFB2 macro targets (CC0)
+## Humans — customisable, animated 3D people for Babylon.js
 
-- Project: MakeHuman Community / MPFB2 — <https://github.com/makehumancommunity/mpfb2>
-  (commit `2323214`), `src/mpfb/data/` (hm08 base mesh, macrodetail targets, `game_engine` rig).
-- License: CC0 1.0 Universal (see `LICENSE.ASSETS.md` in the repository).
-- Used for: the 28 baked body variants (women, men, teen girls/boys, girls/boys, elderly women/men),
-  the shared 23-joint MakeHuman `game_engine` skeleton subset and skin weights.
+- <https://github.com/vovche/humans>, by the author of this game, who uses it here with all rights,
+  commercial use included. Everybody else gets it under
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- Used for: bodies, faces, hair, clothes, hats, bags, glasses and all motions; `sit` is made for this game on the
+  same skeleton. The files here are
+  adapted: other builds and faces, far fewer triangles, colours and shading moved into the vertices, a
+  23-bone skeleton, motions resampled for it. The two skeleton and muscle sets of the project
+  (CC BY-SA 2.1 JP) and its adults-only items are not used.
+- The base body and faces of Humans go back to MakeHuman (CC0 1.0); its motions to the CMU
+  Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217);
+  the motion data itself may not be resold.
 
-## MakeHuman system assets (CC0)
+## Made for this game
 
-- Pack: `makehuman_system_assets_cc0.zip` from
-  <https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>
-- License: CC0 1.0 Universal (asset metadata stored in the pack).
-- Used for:
-  - skin diffuse maps (neutralized to tintable 512 px WebP detail maps):
-    `young_caucasian_female`, `middleage_caucasian_male`, `old_caucasian_male`;
-  - eyes `low-poly` + `brown_eye.png` (256 px WebP);
-  - eyebrows `eyebrow001`;
-  - clothes: `female_casualsuit01`, `female_casualsuit02`, `female_elegantsuit01`,
-    `female_sportsuit01`, `male_casualsuit02`, `male_casualsuit03`, `male_casualsuit04`,
-    `male_casualsuit05`, `male_casualsuit06`, `male_elegantsuit01`, `male_worksuit01`,
-    `shoes01`–`shoes06`, `fedora01` (cap style);
-  - hair: `short04`, `short01`, `long01`, `bob02`, `ponytail01`, `braid01`.
+Dogs, umbrellas, balloons, phones and other things to carry, the flat cap, the kerchief and the wreath are
+modelled in code in `tools/people/crowd/`.
 
-## Innerscene «Locomotion collection — Sam 3D Person, Animated» (CC0)
+## Files
 
-- Source: <https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f>
-  (file `locomotion-collection-sam-3d-person-animated.glb`, SHA-256
-  `288af86ec0581d78bb8dc495e036736adfc35f8c7c11dc6a0d6b538ad2c0d7b7`).
-- License: CC0 1.0 Universal (public domain; page metadata `license: CC0-1.0`).
-- Used for: the `idle` (`Idle_Standing`), `walk` (`Walk_Relaxed`) and `run` (`Run`) loops,
-  retargeted offline to the 23-joint MakeHuman rig as compact keyframe deltas
-  (`src/render/avatars/people-clips.ts`). No Innerscene mesh or texture is shipped.
+- `crowd/crowd.bin`, `crowd/crowd-near.bin` — passers-by: ten bodies in three levels of detail with their
+  wardrobe, things to carry and dogs.
+- `player/*.bin` — the four bodies of the player with everything the appearance editor offers.
+- `clips.bin` — motions, shared by everybody.
+- `moves.bin` — rarer moves: cartoon blows and falls, getting into cars, dances. The blows and car scenes are
+  played by grown bodies only.
 
-## Derived files in this folder
-
-- `bodies/body-00.glb` … `body-27.glb` — near skinned bodies (one limb/clothing mesh plus seven
-  hair-style meshes each, 23 joints, no embedded textures, ≤ ~4k visible triangles).
-- `crowd/crowd.bin`, `crowd/crowd-near.bin` — the passers-by: three levels of detail of every body
-  (packed from `bodies/`) with hair, hats, clothes, things to carry and dogs modelled in code by
-  `tools/people/crowd/`. Rebuild with `bun tools/people/crowd/bake.ts`; needs no Blender.
-- `tex/*.webp` — tintable 512 px (eye 256 px) WebP detail maps derived from the system assets.
-- `manifest.json` — variant table generated from `tools/people/variants.py`.
-
-Rebuild tools live in `tools/people/` (`prepare_textures.py`, `build_bodies.py`,
-`extract_clips.py`, `write_manifest.py`); they require only Blender 5.3 with MPFB2 2.0.18 and
-the CC0 source packs.
+Rebuild all of them with `HUMANS=<checkout of Humans> bun tools/people/crowd/bake.ts` (about two minutes; needs
+the Python environment of Humans, no Blender).

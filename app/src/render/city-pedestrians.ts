@@ -11,9 +11,25 @@ import { CROWD_ROWS } from './avatars/crowd-material';
 import { createNearSteps } from './avatars/crowd-near';
 import { createCrowdRenderer, type CrowdRenderer } from './avatars/crowd-renderer';
 import { createCrowdRowPool } from './avatars/crowd-rows';
-import { clipData } from './avatars/people-anim';
 import { readPeopleFile } from './avatars/people-assets';
-import { createFigure, listFigure, poseFigure, type Figure } from './pedestrian-figure';
+import type { PeopleClips } from './avatars/people-clips';
+import { loadClips, loadMoves } from './avatars/people-motion';
+import type { Spot, StrikeResult } from './pedestrian-deeds';
+import {
+  createFigure,
+  listFigure,
+  placeInClip,
+  poseFigure,
+  type Figure,
+} from './pedestrian-figure';
+import type { Guest } from './pedestrian-guests';
+import {
+  nearestInFront,
+  nearestOnRay,
+  type Feet,
+  type PersonHit,
+  type Sight,
+} from './pedestrian-pick';
 import { createGroundProbe, type GroundProbe } from './pedestrian-ground';
 import { CROWD_BUDGET, levelFor, listDue, onScreen, poseEvery, wantsNear } from './pedestrian-lod';
 import type { PedestrianSurface } from './pedestrian-network';
@@ -36,6 +52,20 @@ export interface CityPedestrians {
   snapshot(): PedestrianDebug;
   /** Test/perf seam: force N pedestrians across the camera view, null restores density. */
   force(count: number | null): void;
+  /** The player on foot, whom fighters look for; null in a car. */
+  setHero(at: Spot | null): void;
+  /** Whom a look or a tap means, within `reach` of `from`. */
+  pick(sight: Sight, from: Feet, reach: number): PersonHit | null;
+  /** The nearest person within `reach` of the player and roughly in front of them. */
+  inFront(from: Feet, yaw: number, reach: number): PersonHit | null;
+  /** Where somebody is now; null when they have gone. */
+  personAt(id: number): { x: number; y: number; z: number } | null;
+  /** The player hits somebody from there. */
+  strike(id: number, from: Spot, heavy: boolean): StrikeResult;
+  /** The player says boo: they jump and run off. */
+  scare(id: number, from: Spot): void;
+  /** The driver of a car, for the scene that takes it; null where nobody can appear. */
+  addDriver(seed: number, x: number, z: number): Guest | null;
   dispose(): void;
 }
 
@@ -46,6 +76,8 @@ export interface PedestrianOptions {
   sun: DirectionalLight;
   /** What people stand on when the town has no meshes to ask. */
   ground?: GroundProbe;
+  /** A passer-by hits the player back. */
+  onBlow?(from: Spot): void;
 }
 const SHADOW_STRENGTH = { day: 1, dusk: 0.55, night: 0.2 };
 
@@ -68,13 +100,20 @@ export function createCityPedestrians(
     groundProbe.isWalkable,
     groundProbe.surfaceYAt,
     () => CROWD_BUDGET[options.quality()].people,
+    {
+      placeIn(ped, clip, timeS) {
+        const figure = figures.get(ped.id);
+        return figure ? placeInClip(figure, clip, timeS) : null;
+      },
+      onBlow: ped => options.onBlow?.(ped),
+    },
   );
   const figures = new Map<number, Figure>();
   const rowPool = createCrowdRowPool(CROWD_ROWS);
   const ranked: Ranked[] = [];
   const used = { near: 0, mid: 0 };
   const evening = options.time !== 'day';
-  let crowd: { data: CrowdData; renderer: CrowdRenderer } | null = null;
+  let crowd: { data: CrowdData; clips: PeopleClips; renderer: CrowdRenderer } | null = null;
   let nearAsked = false;
   /** Unpacks the full bodies, one step per frame; null = nothing to do. */
   let nearStep: (() => boolean) | null = null;
@@ -84,16 +123,17 @@ export function createCityPedestrians(
   let listStale = false;
   let disposed = false;
 
-  readPeopleFile('crowd/crowd.bin')
-    .then(file => parseCrowd(file, MeshoptDecoder))
-    .then(data => {
+  Promise.all([
+    readPeopleFile('crowd/crowd.bin').then(file => parseCrowd(file, MeshoptDecoder)),
+    loadClips(),
+  ])
+    .then(([data, clips]) => {
       if (disposed || scene.isDisposed) return;
       const renderer = createCrowdRenderer(scene, data);
       renderer.shadows.setSun(options.sun.direction, SHADOW_STRENGTH[options.time]);
-      // Unpacked here, not when the first person is posed while driving.
-      clipData();
-      crowd = { data, renderer };
+      crowd = { data, clips, renderer };
       askForNear(crowd);
+      void loadMoves(clips);
     })
     .catch((error: unknown) => console.warn(`pedestrians: ${String(error)}`));
 
@@ -131,7 +171,7 @@ export function createCityPedestrians(
 
   const draw = (dt: number, viewerX: number, viewerZ: number, viewerYaw: number): void => {
     if (!crowd) return;
-    const { data, renderer } = crowd;
+    const { data, clips, renderer } = crowd;
     askForNear(crowd);
     unpackNear();
     for (const [id, figure] of figures) if (!sim.get(id)) remove(id, figure, renderer);
@@ -146,7 +186,7 @@ export function createCityPedestrians(
       let figure = figures.get(ped.id);
       if (!figure) {
         if (rowPool.free() < 2) continue;
-        figure = createFigure(ped, data, renderer, rowPool.take, evening);
+        figure = createFigure(ped, data, clips, renderer, rowPool.take, evening);
         figures.set(ped.id, figure);
       }
       const flat = Math.hypot(ped.x - viewerX, ped.z - viewerZ);
@@ -207,6 +247,13 @@ export function createCityPedestrians(
     force(count: number | null): void {
       if (!disposed) sim.force(count);
     },
+    setHero: sim.setHero,
+    pick: (sight, from, reach) => nearestOnRay(sim.values(), sight, from, reach),
+    inFront: (from, yaw, reach) => nearestInFront(sim.values(), from, yaw, reach),
+    personAt: id => sim.get(id) ?? null,
+    strike: sim.strike,
+    scare: sim.scare,
+    addDriver: sim.addDriver,
     dispose(): void {
       if (disposed) return;
       disposed = true;

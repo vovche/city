@@ -1,8 +1,6 @@
 // City pedestrian core: sidewalk offset lanes, density targets, deterministic
-// player body variants, NPC looks and the pure simulation stress seam.
+// NPC looks and the pure simulation stress seam.
 import { describe, expect, test } from 'bun:test';
-import { hashBodyId, playerBodyVariant } from '../../src/render/avatars/people-bodies';
-import { PEOPLE_VARIANTS } from '../../src/render/avatars/people-variants';
 import type { CityCollision } from '../../src/drive/city-collision';
 import type { PedestrianSurface } from '../../src/render/pedestrian-network';
 import {
@@ -19,6 +17,7 @@ import {
 } from '../../src/render/pedestrian-network';
 import { classifyGroundLabel } from '../../src/render/pedestrian-ground';
 import { createPedestrianSim } from '../../src/render/pedestrian-sim';
+import { hashBodyId } from '../../src/render/pedestrian-traits';
 import { buildForcedSidewalkPool } from '../../src/render/pedestrian-spawn';
 
 function streetSurface(): PedestrianSurface {
@@ -272,16 +271,8 @@ function disposeAll(sim: ReturnType<typeof createPedestrianSim>): void {
   sim.dispose();
 }
 
-describe('player and NPC looks', () => {
-  test('player body variant is stable, in the teenager pool and varies by id', () => {
-    const ids = ['a', 'b', 'alice', 'bob', 'Олена', 'solo'];
-    const picked = ids.map(playerBodyVariant);
-    expect(playerBodyVariant('alice')).toBe(playerBodyVariant('alice'));
-    expect(new Set(picked).size).toBeGreaterThan(1);
-    for (const id of picked) {
-      const variant = PEOPLE_VARIANTS[id]!;
-      expect(['teenGirl', 'teenBoy']).toContain(variant.category);
-    }
+describe('NPC looks', () => {
+  test('a look is stable and varies by id', () => {
     expect(hashBodyId('x')).toBe(hashBodyId('x'));
     expect(hashBodyId('x')).not.toBe(hashBodyId('y'));
   });

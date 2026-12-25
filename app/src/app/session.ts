@@ -22,9 +22,12 @@ import type { StreetLocator } from '../drive/street-locator';
 import { createSurfaceIndex } from '../drive/surface-index';
 import type { WaterField } from '../drive/water-field';
 import type { PlayerState } from '../game/state';
+import { DEFAULT_LOOK, type PlayerLook } from '../render/avatars/player-look';
 import type { createPlayerInput } from '../input/player-input';
 import type { CityPedestrians } from '../render/city-pedestrians';
+import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
+import type { SchoolSite } from '../site/school-site';
 import type { LayerController, LayerState } from '../render/layers';
 import type { Lighting } from '../render/lighting';
 import type { Pace } from '../render/pace/pace';
@@ -38,7 +41,10 @@ import type { Diagnostics } from '../ui/diagnostics';
 import type { Hud } from '../ui/hud';
 import type { Dashboard } from '../ui/dashboard/dashboard';
 import type { TouchControls } from '../ui/touch-controls';
+import type { Brawl } from './brawl';
+import type { Stage } from './car-entry';
 import type { CityImpacts } from './city-impacts';
+import type { Emotes } from './emotes';
 import type { PageCity } from './page-city';
 import type { TileStreamer } from './page-streamer';
 import type { AppParams } from './params';
@@ -50,7 +56,7 @@ export const CITY_ROOT = '/okhtyrka';
 
 /** A panel or text field that owns the keyboard while it is open or focused. */
 export type KeyboardOwner =
-  'appearance' | 'settings' | 'map' | 'map-input' | 'coordinates-input' | 'radio-input';
+  'appearance' | 'settings' | 'map' | 'map-input' | 'coordinates-input' | 'radio-input' | 'emotes';
 
 export interface DrivenCar {
   kind: CarKind;
@@ -108,6 +114,12 @@ export class Session {
   driveActive = false;
   previous: PlayerState | null = null;
   current: PlayerState | null = null;
+  look: PlayerLook = DEFAULT_LOOK;
+  /** A scene that moves the player now, such as getting into a car: the keys wait. */
+  stage: Stage | null = null;
+  /** Fights with passers-by and the moves the player shows; they steer the walker too. */
+  brawl: Brawl | null = null;
+  emotes: Emotes | null = null;
   pitch = 0;
   sequence = 0;
   /** Held on-screen fly buttons, read by the free camera every frame. */
@@ -137,6 +149,15 @@ export class Session {
   nearProbe: NearProbe | null = null;
   /** Streams the respawn area instead of the knocked-out player's surroundings. */
   respawnFocus: { x: number; z: number } | null = null;
+
+  // Helicopter: parked on its pad near the centre, or carrying the player.
+  helicopter: Helicopter | null = null;
+  heliActive = false;
+  heliCandidate: { dist: number; x: number; z: number; yaw: number } | null = null;
+
+  // Detailed site (Vysoke school): the city walker hands over while the player is inside.
+  school: SchoolSite | null = null;
+  schoolActive = false;
 
   // Cars, trains and people
   drive: DriveMode | null = null;
@@ -178,7 +199,14 @@ export class Session {
 
   /** On foot: the city walker owns movement and the camera follows the avatar. */
   onFoot(): boolean {
-    return this.walker !== null && this.walk && !this.driveActive && this.editor === null;
+    return (
+      this.walker !== null &&
+      this.walk &&
+      !this.driveActive &&
+      !this.heliActive &&
+      !this.schoolActive &&
+      this.editor === null
+    );
   }
 
   /** The live walker for traffic and impacts; null in a car, in the air and in the editor. */

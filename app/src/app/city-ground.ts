@@ -2,8 +2,15 @@
 // that keeps them in step with streaming.
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { createCarFleet } from '../drive/car-fleet';
-import { createCityCollision } from '../drive/city-collision';
+import { boxFromPose, createCityCollision } from '../drive/city-collision';
 import { parseDriveSurface, type DriveSurface } from '../drive/drive';
+import { createHelicopter } from '../drive/helicopter';
+import {
+  HELIPAD,
+  HELI_HALF_LENGTH_M,
+  HELI_HALF_WIDTH_M,
+  HELI_RUNTIME_ID,
+} from '../drive/helicopter-site';
 import { loadDriveData } from '../drive/drive-data';
 import { createCityWalker, type CityWalker } from '../drive/onfoot';
 import { createParkedCars } from '../drive/parked-cars';
@@ -11,6 +18,7 @@ import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
+import { createSchoolSite } from '../site/school-site';
 import { pageCars } from './page-cars';
 import type { Session } from './session';
 import { isTileRegistered, rememberTile } from './tile-registry';
@@ -51,6 +59,36 @@ export async function ensureCityGround(
   ));
   attachParkedCars(s);
   registerLoadedTiles(s);
+  if (!s.helicopter && s.params.mode !== 'build') {
+    const helicopter = createHelicopter(s.scene, {
+      groundAt: (x, z) => collision.heightAt(x, z),
+      collider: collision,
+    });
+    s.helicopter = helicopter;
+    collision.addRuntime(
+      HELI_RUNTIME_ID,
+      boxFromPose(HELIPAD.x, HELIPAD.z, HELIPAD.yaw, HELI_HALF_LENGTH_M, HELI_HALF_WIDTH_M),
+    );
+    s.onDispose(() => {
+      s.helicopter?.dispose();
+      s.helicopter = null;
+    });
+  }
+  if (!s.school && s.params.mode !== 'build') {
+    const school = createSchoolSite({
+      scene: s.scene,
+      getRenderer: () => s.city?.renderer ?? null,
+      isActive: () => s.schoolActive,
+      quality: () => s.quality.get(),
+      time: s.params.time,
+      setGround: ground => s.surfaceIndex.setOverlay(ground),
+    });
+    s.school = school;
+    s.onDispose(() => {
+      school.dispose();
+      if (s.school === school) s.school = null;
+    });
+  }
   return { surface, walker };
 }
 

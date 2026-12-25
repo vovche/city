@@ -139,7 +139,7 @@ body.bell--touch:not(.bell-editor, .bell--look) .bell-touch-pad {
   display: grid;
   grid-template:
     '. sprint' 56px
-    '. camera' 56px
+    'moves camera' 56px
     'side main' 56px / 56px 56px;
   gap: 12px;
 }
@@ -175,6 +175,127 @@ body:not(.bell--touch) .bell-touch-fly-hint {
 @media (max-height: 500px) {
   .bell-touch-fly-hint {
     font-size: 13px;
+  }
+}
+/* The panel of moves (emotes-panel.ts). */
+.bell-emotes {
+  box-sizing: border-box;
+  width: min(500px, calc(100vw - 24px));
+  max-height: min(70dvh, 480px);
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid #2b3b31;
+  background: rgba(13, 23, 17, 0.92);
+  color: #f5f8f5;
+  box-shadow: 0 18px 50px #0008;
+  pointer-events: auto;
+}
+.bell-emotes[hidden] {
+  display: none;
+}
+.bell-emotes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font:
+    700 16px system-ui,
+    sans-serif;
+}
+.bell-emotes__close {
+  width: 40px;
+  height: 40px;
+  margin: -6px -6px -6px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.bell-emotes__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 6px;
+}
+.bell-emotes__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 62px;
+  padding: 7px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font:
+    600 12px/1.2 system-ui,
+    sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bell-emotes__item:hover,
+.bell-emotes__item:focus-visible {
+  border-color: #ffb02e;
+  background: rgba(255, 176, 46, 0.18);
+}
+.bell-emotes__icon {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.bell-emotes__item kbd {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font:
+    600 11px system-ui,
+    sans-serif;
+  opacity: 0.6;
+}
+body.bell--touch .bell-emotes__item kbd {
+  display: none;
+}
+/* The word where a blow lands (comic-burst.ts). */
+.bell-burst {
+  position: fixed;
+  z-index: 9;
+  pointer-events: none;
+  color: #ffd23e;
+  font:
+    italic 900 clamp(26px, 4.4vw, 46px) / 1 'Arial Black',
+    system-ui,
+    sans-serif;
+  -webkit-text-stroke: 2px #1b1b1b;
+  text-shadow:
+    3px 3px 0 #e2453c,
+    5px 5px 0 #1b1b1b;
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+  animation: bell-burst 0.75s ease-out forwards;
+}
+.bell-burst[hidden] {
+  display: none;
+}
+.bell-burst--ouch {
+  color: #fff;
+  font-size: clamp(20px, 3.2vw, 32px);
+}
+@keyframes bell-burst {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -30%) rotate(var(--tilt, 0deg)) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -90%) rotate(var(--tilt, 0deg)) scale(1);
   }
 }
 /* Station name when the car radio starts (station-toast.ts). */

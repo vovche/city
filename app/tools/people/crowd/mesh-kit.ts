@@ -11,8 +11,11 @@ export interface Skin {
 export interface Vertex extends Skin {
   p: Vec3;
   n: Vec3;
-  /** What colours it: see crowd-regions.ts. */
+  /** What colours it: REGION of crowd-format.ts. */
   region: number;
+  /** A second colour and its share, 0 … 1. */
+  tint?: number;
+  mix?: number;
   /** Baked occlusion, 0 black … 1 open. */
   shade: number;
 }

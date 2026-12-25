@@ -179,7 +179,7 @@ def bridge_face(material, ax, az, ay, bx, bz, by, top_a, top_b):
     add_triangle(material, (ax, ay, az), (bx, top_b, bz), (ax, top_a, az))
 
 for rec in way_records + virtual_bridge_roads:
-    if rec['kind'] not in BRIDGE_KINDS or rec['width'] < 3:
+    if rec['kind'] not in BRIDGE_KINDS or rec['width'] < 3 or rec.get('id') in embanked_ids:
         continue
     pts = rec['pts']
     if len(pts) < 2:

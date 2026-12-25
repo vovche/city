@@ -10,13 +10,14 @@ import {
   BOX_MIN,
   BOX_SIZE,
   CROWD_BONE_COUNT,
+  MIX_STEPS,
   PALETTE_SLOTS,
   POSITION_STEPS,
   REGION,
   WEIGHT_STEPS,
 } from './crowd-format';
 import { BONE_TEXELS } from './crowd-pose';
-import { PATTERN } from './crowd-wardrobe';
+import { PRINT_GLSL } from './crowd-print';
 
 export const CROWD_PLUGIN = 'BellCrowd';
 const CROWD_DEFINE = 'BELL_CROWD';
@@ -47,7 +48,6 @@ const rgb = (hex: number): string =>
 const SHARED_COLORS: Record<number, number> = {
   [REGION.eyeWhite]: 0xf4f1ec,
   [REGION.dark]: 0x23201f,
-  [REGION.lips]: 0xc4605a,
   [REGION.metal]: 0xb8bdc4,
   [REGION.leaf]: 0x4c9a4a,
   [REGION.paper]: 0xf3ead6,
@@ -72,6 +72,11 @@ vec3 bellTurn(vec4 q, vec3 v) {
 vec3 bellUnpackColor(float packed) {
   int c = int(packed);
   return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.0;
+}
+vec3 bellRegionColor(int row, int region) {
+  if (region >= ${PALETTE_SLOTS}) return ${sharedColors} vec3(1.0);
+  vec4 four = texelFetch(bellCrowdRows, ivec2(${PALETTE_TEXEL} + region / 4, row), 0);
+  return bellUnpackColor(four[region % 4]);
 }
 void bellBone(int row, int bone, float weight, vec3 p, vec3 n, inout vec3 outP, inout vec3 outN) {
   if (weight <= 0.0) return;
@@ -110,16 +115,12 @@ vec3 bellCrowdP = vec3(0.0);
   bellBone(row, bones.y, w1, rest, n, bellCrowdP, turned);
   bellBone(row, bones.z, 1.0 - w0 - w1 < 0.008 ? 0.0 : 1.0 - w0 - w1, rest, n, bellCrowdP, turned);
   vBellCrowdNormal = turned;
-  vec3 color;
-  if (region < ${PALETTE_SLOTS}) {
-    vec4 four = texelFetch(bellCrowdRows, ivec2(${PALETTE_TEXEL} + region / 4, row), 0);
-    color = bellUnpackColor(four[region % 4]);
-  } else {
-    color = ${sharedColors} vec3(1.0);
-  }
+  vec3 color = bellRegionColor(row, region);
+  float share = float((w.w >> 13u) & 63u) / ${f(MIX_STEPS)};
+  if (share > 0.0) color = mix(color, bellRegionColor(row, int((w.w >> 8u) & 31u)), share);
   vBellCrowdColor = vec4(color, float(w.w & 255u) / 255.0);
   vec4 print = texelFetch(bellCrowdRows, ivec2(${PRINT_TEXEL}, row), 0);
-  vBellCrowdRest = vec4(rest * print.z, region == ${REGION.skin} ? 1.0 : 0.0);
+  vBellCrowdRest = vec4(vec3(rest.x, rest.y - print.w, rest.z) * print.z + vec3(0.0, 0.735, 0.0), region == ${REGION.skin} ? 1.0 : 0.0);
   vBellCrowdPrint = vec4(bellUnpackColor(print.y), region == ${REGION.shirt} ? print.x : 0.0);
 }
 #endif
@@ -131,40 +132,7 @@ varying vec3 vBellCrowdNormal;
 varying vec4 vBellCrowdColor;
 varying vec4 vBellCrowdRest;
 varying vec4 vBellCrowdPrint;
-/** Share of a stripe of half width w at x, softened to the pixel size. */
-float bellStripe(float x, float w) {
-  float d = abs(fract(x) - 0.5);
-  float soft = max(fwidth(x), 0.0001);
-  return mix(1.0 - smoothstep(w - soft, w + soft, d), 2.0 * w, clamp(soft * 2.0 - 0.6, 0.0, 1.0));
-}
-float bellDisc(float d, float r) {
-  float soft = max(fwidth(d), 0.0001);
-  return 1.0 - smoothstep(r - soft, r + soft, d);
-}
-/** Unrolls the cloth: around the body and down it, or around a sleeve and along it. */
-vec2 bellCloth(vec3 p) {
-  if (abs(p.x) > 0.115 && p.y > 0.6) return vec2(p.z, p.x);
-  return vec2(atan(p.x, abs(p.z) + 0.02) * sign(p.z) * 0.12, p.y);
-}
-/** Cover of the print; p is the rest place in body heights. */
-float bellPrint(int kind, vec3 p) {
-  if (kind == ${PATTERN.stripes}) return bellStripe(p.y * 34.0, 0.24);
-  if (kind == ${PATTERN.plaid})
-    return 0.45 * bellStripe(p.y * 22.0, 0.22) + 0.45 * bellStripe(bellCloth(p).x * 22.0, 0.22);
-  if (kind == ${PATTERN.dots}) {
-    vec2 cell = bellCloth(p) * 30.0;
-    cell.x += 0.5 * mod(floor(cell.y), 2.0);
-    return bellDisc(length(fract(cell) - 0.5), 0.24);
-  }
-  if (kind == ${PATTERN.block}) return bellDisc(0.72 - p.y, 0.0);
-  float front = step(0.02, p.z);
-  if (kind == ${PATTERN.emblem}) return front * bellDisc(length(vec2(p.x, p.y - 0.735)), 0.034);
-  // Embroidery: a chain of diamonds down the chest and a thin edge on both sides.
-  float inside = front * step(0.6, p.y);
-  float diamond = abs(fract(p.y * 34.0) - 0.5) + abs(p.x) * 24.0;
-  float edge = bellDisc(abs(abs(p.x) - 0.026), 0.0022);
-  return inside * max(bellDisc(abs(diamond - 0.36), 0.12), edge);
-}
+${PRINT_GLSL}
 #endif
 `;
 

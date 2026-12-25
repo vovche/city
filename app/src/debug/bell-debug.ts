@@ -96,6 +96,10 @@ export interface BellDebug {
     get(): PlayerState;
     /** Without `yaw` (or with a non-finite one) the current heading is kept. */
     teleport(x: number, y: number, z: number, yaw?: number): void;
+    /** The move the own body plays; null = just walks or stands. */
+    acting(): string | null;
+    /** A scene moves the player, such as getting into a car. */
+    staged(): boolean;
   };
   input: { push(input: Partial<PlayerInput>, ticks: number): Promise<void> };
   /** City builder (`/build`) state for tests and agents; absent in the other modes and until loaded. */
@@ -114,6 +118,28 @@ export interface BellDebug {
     update(dt: number, throttle: number, steer: number, boost: boolean, handbrake?: boolean): void;
     /** Tyres: travel speed, angle between nose and travel, drift share, front wheels. */
     motion(): DriveMotion;
+  };
+  /** Parked sightseeing helicopter, for tests and agents. */
+  helicopter?: {
+    pose(): {
+      x: number;
+      y: number;
+      z: number;
+      yaw: number;
+      speed: number;
+      altitude: number;
+      grounded: boolean;
+    };
+    active(): boolean;
+    landed(): boolean;
+    place(x: number, z: number, yaw: number): void;
+  };
+  /** Vysoke school detailed site, once the city session is prepared. */
+  school?: {
+    loaded(): boolean;
+    active(): boolean;
+    spawn(): { x: number; z: number; yaw: number } | null;
+    walker(): { x: number; y: number; z: number; yaw: number } | null;
   };
   /** What the driven car has broken; present once the car exists. */
   destruction?: DestructionState;

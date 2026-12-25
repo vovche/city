@@ -14,6 +14,7 @@ import {
 import { createWaterField } from '../../src/drive/water-field';
 import {
   createCityWalker,
+  JUMP_WINDUP_S,
   findExitPlacement,
   WALKER_RADIUS_M,
   WADE_MAX_DEPTH_M,
@@ -145,14 +146,21 @@ describe('city walker', () => {
     expect(after.x).toBeGreaterThan(-20);
     expect(after.y).toBeCloseTo(walker.groundAt(after.x, after.z), 4);
     expect(after.grounded).toBe(true);
-    // Jump rises and lands back on the ground.
+    // Somebody who stands gathers first, then rises and lands back on the ground.
     let jumped = walker.step(input({ yaw: -Math.PI / 2, buttons: BUTTON.JUMP }), 1 / 30);
+    expect(jumped).toMatchObject({ grounded: true, windup: JUMP_WINDUP_S });
+    for (let i = 0; i < 3; i++)
+      jumped = walker.step(input({ yaw: -Math.PI / 2, buttons: BUTTON.JUMP }), 1 / 30);
     expect(jumped.y).toBeGreaterThan(walker.groundAt(jumped.x, jumped.z));
     expect(jumped.grounded).toBe(false);
     for (let i = 0; i < 120; i++)
       jumped = walker.step(input({ yaw: -Math.PI / 2, buttons: 0 }), 1 / 30);
     expect(jumped.grounded).toBe(true);
     expect(jumped.y).toBeCloseTo(walker.groundAt(jumped.x, jumped.z), 4);
+    // A runner leaps at once.
+    const run = { forward: 1, yaw: -Math.PI / 2 };
+    walker.step(input(run), 1 / 30);
+    expect(walker.step(input({ ...run, buttons: BUTTON.JUMP }), 1 / 30).grounded).toBe(false);
   });
 
   test('buildings and parked cars block the walker', () => {

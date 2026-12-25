@@ -5,15 +5,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { PlayerState } from '../game/state';
 import { forwardFromYawPitch, yawPitchFromForward } from './pose';
 import { interpolate, interpolateAngle } from '../game/loop';
-import {
-  FULL_SWING_SPEED,
-  PHASE_PER_METRE,
-  WALK_SWING,
-  buildHumanoid,
-  type Humanoid,
-} from '../render/avatars/avatar';
-import { appearanceFromIndices, type AppearanceIndices } from '../render/avatars/appearance';
-import { playerBodyVariant } from '../render/avatars/people-bodies';
+import { createPlayerFigure } from '../render/avatars/player-figure';
+import type { PlayerLook } from '../render/avatars/player-look';
 import { createCameraShake } from './shake';
 import { createTrafficView, type NearbyCars } from './traffic-view';
 import { createKnockdown, fallPose, placeBody, type FallDirection } from './player-knockdown';
@@ -27,6 +20,9 @@ const EYE_M = 1.5,
   FP_FALL_DROP = 0.65,
   /** Longest step of the knockdown clock, s: the app clamps its frames the same way. */
   MAX_KNOCKDOWN_STEP_S = 0.1,
+  /** The body moves by at most this much time and way per frame. */
+  LONGEST_FRAME_S = 0.1,
+  LONGEST_STEP_M = 2,
   /** Outer views of a car knockdown: height above the feet and offsets from the lying body. */
   DOWN_VIEW_UP_M = 4.4,
   DOWN_VIEW_AHEAD_M = 1.6,
@@ -37,7 +33,15 @@ const EYE_M = 1.5,
   DOWN_VIEW_AIM_M = 0.4,
   /** Height above the feet kept in sight past traffic while standing, m. */
   SIGHT_UP_M = 1,
+  /** Time the camera takes to the place of a scene and back, s. */
+  SCENE_VIEW_IN_S = 0.45,
   FOV = (70 * Math.PI) / 180;
+
+/** Where a scene is watched from. */
+export interface SceneView {
+  eye: Vector3;
+  aim: Vector3;
+}
 
 export type PlayerCameraMode = 'first' | 'third' | 'orbit';
 
@@ -75,28 +79,25 @@ export function createPlayerCamera(scene: Scene) {
   camera.minZ = 0.1;
   camera.maxZ = 200;
   scene.activeCamera = camera;
-  let mode: PlayerCameraMode = 'first';
+  let chosen: PlayerCameraMode = 'first';
+  /** A fight or a dance shows the body for a while; the player's own choice comes back after it. */
+  let borrowed: PlayerCameraMode | null = null;
+  /** Where a scene looks from, and how far the camera has gone there, 0..1. */
+  let sceneView: SceneView | null = null;
+  let sceneOn = false;
+  let sceneShare = 0;
   let viewYaw = 0;
   let viewPitch = 0;
   let bodyHeight = BODY_HEIGHT_M;
   let eyeHeight = EYE_M;
-  let look: AppearanceIndices = { shirt: 0, pants: 0, skin: 0, hair: 0 };
-  let bodyId = '';
-  let body: Humanoid = buildHumanoid(
-    scene,
-    'player-body',
-    bodyHeight,
-    appearanceFromIndices(look),
-    look.hair,
-    playerBodyVariant(bodyId),
-  );
+  const body = createPlayerFigure(scene, 'player-body', bodyHeight);
   body.setVisible(false);
-  // Walk-cycle state of the own body, same distance-driven model as remotes.
+  // The own body steps by the distance it went.
   let lastX = 0;
   let lastZ = 0;
   let lastSeenAt = performance.now();
-  let phase = 0;
-  let swing = 0;
+  /** Ground under the last step on it: the shadow stays there during a jump. */
+  let groundY = 0;
   const shake = createCameraShake();
   const knockdown = createKnockdown();
   const feet = { x: 0, y: 0, z: 0 };
@@ -107,23 +108,6 @@ export function createPlayerCamera(scene: Scene) {
   const trafficView = createTrafficView();
   let nearbyCars: NearbyCars | null = null;
   const sight = new Vector3();
-  /** Shared rebuild: new look or new shape, same pose. */
-  const rebuildBody = (): void => {
-    const position = body.root.position.clone();
-    const rotation = body.root.rotation.clone();
-    body.dispose();
-    body = buildHumanoid(
-      scene,
-      'player-body',
-      bodyHeight,
-      appearanceFromIndices(look),
-      look.hair,
-      playerBodyVariant(bodyId),
-    );
-    body.root.position.copyFrom(position);
-    body.root.rotation.copyFrom(rotation);
-    body.setVisible(mode !== 'first');
-  };
   const update = (
     a: PlayerState,
     b: PlayerState,
@@ -137,8 +121,8 @@ export function createPlayerCamera(scene: Scene) {
     // The heading glides too: a raw tick-rate yaw made the car and its camera step at 30 Hz.
     const yaw = interpolateAngle(a.yaw, b.yaw, alpha);
     const target = new Vector3(x, y + eyeHeight, z);
-    body.setVisible(mode !== 'first');
-    // Distance-driven walk cycle like remote avatars; hidden in first person.
+    const mode = borrowed ?? chosen;
+    body.setVisible(mode !== 'first' || sceneOn);
     const now = performance.now();
     const dt = Math.max(0, (now - lastSeenAt) / 1000);
     const distance = Math.hypot(x - lastX, z - lastZ);
@@ -152,10 +136,19 @@ export function createPlayerCamera(scene: Scene) {
     bodyYaw = yaw;
     const pose = fallPose(yaw, knockdown.direction, fallen);
     placeBody(body.root, feet, bodyHeight, pose.yaw, fallen, pose.backward);
-    const want = Math.min(1, (dt > 0 ? distance / dt : 0) / FULL_SWING_SPEED) * WALK_SWING;
-    phase += distance * PHASE_PER_METRE;
-    swing += (want - swing) * Math.min(1, dt * 12);
-    body.pose({ phase, swing, time: now / 1000 });
+    if (b.grounded || y < groundY) groundY = y;
+    // A teleport is no step.
+    const metres = distance > LONGEST_STEP_M ? 0 : distance;
+    body.step(
+      {
+        dt: Math.min(LONGEST_FRAME_S, dt),
+        metres,
+        airborne: !b.grounded,
+        windup: (b.windup ?? 0) > 0,
+        vy: b.vy,
+      },
+      groundY,
+    );
     // Aim yaw of this frame: third person follows the body, orbit follows the look.
     const orbit = mode === 'orbit';
     const aimYaw = orbit ? (lookYaw ?? yaw) : yaw;
@@ -218,6 +211,14 @@ export function createPlayerCamera(scene: Scene) {
       if (trafficView.apply(nearbyCars, sight, y, dt, pos, aim))
         pos = clearOfObstacles(scene, sight, pos);
     } else trafficView.reset();
+    // Out of the own head there is only a cut: on the way one would see it from inside.
+    if (mode === 'first') sceneShare = Number(sceneOn);
+    else sceneShare = Math.min(1, Math.max(0, sceneShare + (sceneOn ? dt : -dt) / SCENE_VIEW_IN_S));
+    if (sceneView && sceneShare > 0) {
+      const share = sceneShare * sceneShare * (3 - 2 * sceneShare);
+      pos = Vector3.Lerp(pos, clearOfObstacles(scene, sceneView.aim, sceneView.eye), share);
+      aim = Vector3.Lerp(aim, sceneView.aim, share);
+    }
     camera.position.copyFrom(pos);
     camera.setTarget(aim);
     // Juice is applied after the aim is recorded: get() stays the true aim, only the view shakes.
@@ -229,37 +230,63 @@ export function createPlayerCamera(scene: Scene) {
   return {
     camera,
     get firstPerson() {
-      return mode === 'first';
+      return (borrowed ?? chosen) === 'first';
     },
+    /** The mode the player chose. */
     get mode() {
-      return mode;
+      return chosen;
+    },
+    /** The mode that shows now. */
+    get shown() {
+      return borrowed ?? chosen;
     },
     toggle() {
-      mode = NEXT_MODE[mode];
+      chosen = NEXT_MODE[borrowed ?? chosen];
+      borrowed = null;
     },
     setMode(next: PlayerCameraMode) {
-      mode = next;
+      chosen = next;
+      borrowed = null;
+    },
+    /** Another mode for a while, until null or until the player chooses one. */
+    borrow(next: PlayerCameraMode | null) {
+      borrowed = next;
+    },
+    /** A scene shows the body from its own place until null. */
+    setScene(view: SceneView | null) {
+      sceneOn = view !== null;
+      if (view) sceneView = view;
+    },
+    /** The scene is over at once: another camera takes the picture. */
+    cutScene() {
+      sceneOn = false;
+      sceneView = null;
+      sceneShare = 0;
+    },
+    /** The own body: moves, and the moments of a scene. */
+    body: {
+      act: body.act,
+      stop: body.stopAct,
+      acting: body.acting,
+      hold: body.hold,
+      placeIn: body.placeIn,
+      preload: body.preload,
     },
     /** Hides the own body while an external camera (the city drive) owns the frame. */
     setBodyVisible(visible: boolean) {
-      body.setVisible(visible && mode !== 'first');
+      body.setVisible(visible && (borrowed ?? chosen) !== 'first');
     },
     setHeight(height: number) {
       bodyHeight = height;
       eyeHeight = Math.min(EYE_M, height - 0.1);
-      rebuildBody();
+      body.setHeight(height);
     },
     /** Applies the editor look to the own body at once (third/orbit view). */
-    setAppearance(next: AppearanceIndices) {
-      look = { ...next };
-      rebuildBody();
+    setLook(next: PlayerLook) {
+      body.setLook(next);
     },
-    /** Stable player identity used to derive the deterministic body variant. */
-    setBodyId(next: string) {
-      if (bodyId === next) return;
-      bodyId = next;
-      rebuildBody();
-    },
+    /** Whether the own body is loaded and shown. */
+    bodyReady: body.ready,
     get: () => ({
       x: camera.position.x,
       y: camera.position.y,

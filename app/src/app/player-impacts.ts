@@ -86,7 +86,8 @@ export function updateImpacts(
   dt: number,
   walkerFrom: ImpactPoint | null,
 ): PedestrianTraffic {
-  const walker = s.walkerOnRoad();
+  // Nobody runs over a player who is getting into a car.
+  const walker = s.stage ? null : s.walkerOnRoad();
   let car: MovingBody | null = null;
   if (s.driveActive && s.drive) {
     const pose = drivenPose(s.drive);

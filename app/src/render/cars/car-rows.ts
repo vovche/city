@@ -1,11 +1,19 @@
 // The rows of the cars of one frame. Every draw call wants its cars in one run, so the texture has
 // a section for each of them; all sections are filled in one walk over the cars.
+import type { CarDoor } from '../../traffic/car-doors';
 import { DENT_OFFSET, LOOK_OFFSET } from '../../traffic/car-instances';
 import { CAR_TEXEL, MODEL_ROWS, ROW_FLOATS } from './car-format';
 
 /** Rows of each section. `solid`: most cars; `open`: models with an inside; `fading`: between two
- * levels; `marks`: the ground around cars; `shadows`: what stands in the sun map. */
-const SECTION_ROWS = { solid: 256, open: 32, fading: 96, marks: 128, shadows: 256 } as const;
+ * levels; `doors`: cars with an open door, twice each; `marks`: the ground around cars; `shadows`: what stands in the sun map. */
+const SECTION_ROWS = {
+  solid: 256,
+  open: 32,
+  fading: 96,
+  doors: 8,
+  marks: 128,
+  shadows: 256,
+} as const;
 export type SectionName = keyof typeof SECTION_ROWS;
 export const ROW_COUNT = Object.values(SECTION_ROWS).reduce<number>((a, b) => a + b, MODEL_ROWS);
 
@@ -56,6 +64,9 @@ export interface RowExtra {
   sx: number;
   sy: number;
   sz: number;
+  /** The door and its angle as CAR_TEXEL.who tells it; absent = shut. */
+  door?: CarDoor | null;
+  swing?: number;
 }
 
 /**
@@ -94,5 +105,12 @@ export function pushRow(
   data[who] = from[at + DENT_OFFSET + 3]!;
   data[who + 1] = extra.driver ? 1 : 0;
   data[who + 2] = extra.model;
+  const { door } = extra;
+  data[who + 3] = door ? (extra.swing ?? 0) : 0;
+  const edges = o + CAR_TEXEL.door * 4;
+  data[edges] = door?.hinge ?? 0;
+  data[edges + 1] = door?.end ?? 0;
+  data[edges + 2] = door?.sill ?? 0;
+  data[edges + 3] = door?.rake ?? 0;
   return index;
 }

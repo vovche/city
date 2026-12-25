@@ -1,5 +1,6 @@
 // Radius streaming of the city around whatever the player looks from, and the lazy hero models.
 import { createNearProbe } from '../drive/drive';
+import { SCHOOL_HERO_ID } from '../drive/helicopter-site';
 import { HeroLodManager } from '../render/hero-lod';
 import type { LoadedWorld, WorldSource } from '../render/world';
 import { CityStreamer, type CityStreamerOptions } from './city-streamer';
@@ -17,7 +18,8 @@ const WARMUP_FAST_SPEED_MPS = 8;
 /** Shorter warmup slices while moving fast keep turns and braking responsive. */
 export function warmupBudgetMs(s: Session): number {
   let speed = 0;
-  if (s.driveActive && s.drive) speed = Math.abs(s.drive.pose().speed);
+  if (s.heliActive && s.helicopter) speed = Math.abs(s.helicopter.pose().speed);
+  else if (s.driveActive && s.drive) speed = Math.abs(s.drive.pose().speed);
   else if (!s.walk) speed = s.free.getSpeed();
   return speed > WARMUP_FAST_SPEED_MPS ? WARMUP_BUDGET_FAST_MS : WARMUP_BUDGET_MS;
 }
@@ -26,11 +28,16 @@ export function warmupBudgetMs(s: Session): number {
 function streamPosition(s: Session): { x: number; z: number } | undefined {
   if (s.editor) return s.editor.position();
   if (s.respawnFocus) return s.respawnFocus;
+  if (s.heliActive && s.helicopter) {
+    const { x, z } = s.helicopter.pose();
+    return { x, z };
+  }
   if (s.driveActive && s.drive) {
     const { x, z } = s.drive.pose();
     return { x, z };
   }
   if (!s.walk) return streamFocusXZ(s.free.get());
+  if (s.schoolActive && s.current) return s.current;
   return s.walker?.get();
 }
 
@@ -40,8 +47,9 @@ export function createHeroes(
   loaded: LoadedWorld,
   source: WorldSource,
 ): HeroLodManager | null {
-  if (!source.heroes?.length) return null;
-  return new HeroLodManager(s.scene, source.heroes, {
+  const heroes = source.heroes?.filter(hero => hero.id !== SCHOOL_HERO_ID) ?? [];
+  if (!heroes.length) return null;
+  return new HeroLodManager(s.scene, heroes, {
     getWorld: () => s.world,
     getPosition: () => streamPosition(s),
     onProblem: s.problem,

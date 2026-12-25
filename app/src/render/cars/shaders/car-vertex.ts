@@ -44,6 +44,10 @@ ${way} highp vec3 vWay;     // from the eye in car axes
 ${way} highp vec4 vBoxMin;  // cabin, rows of seats; for lamps: middle of the lens, half width
 ${way} highp vec4 vBoxMax;  // cabin, half length of the car; for lamps: half height
 ${way} vec3 vAmbient;
+#ifdef FADE
+${way} highp vec4 vDoor;    // hinge, rear edge, sill, rake
+${way} highp vec4 vDoorway; // belt, roof, side of the car, which half this is (CAR_TEXEL.who)
+#endif
 `;
 
 const wheelCentre = `
@@ -124,6 +128,16 @@ void main() {
     p.y += lean.z + p.x * lean.y + p.z * lean.x;
     p.xz -= (p.y - 0.35) * lean.yx;
   }
+#ifdef FADE
+  vDoor = rowTexel(row, ${CAR_TEXEL.door});
+  float side = rowTexel(model, ${MODEL_TEXEL.frontWheel}).w;
+  vDoorway = vec4(rowTexel(model, ${MODEL_TEXEL.cabinMin}).y, rowTexel(model, ${MODEL_TEXEL.cabinMax}).y, side, who.w);
+  if (who.w > 0.0) {
+    vec2 hinge = vec2(0.03 - side, vDoor.x);
+    p.xz = hinge + turned(p.xz - hinge, -who.w);
+    n.xz = turned(n.xz, -who.w);
+  }
+#endif
   vec3 v = X.xyz * p.x + Y.xyz * p.y + Z.xyz * p.z + vec3(X.w, Y.w, Z.w);
 #ifdef DEPTH_ONLY
   // The model that casts is coarser than the one that is seen: it stays a little inside of it.
@@ -154,10 +168,10 @@ void main() {
   float most = max(vPaint.r, max(vPaint.g, vPaint.b));
   float least = min(vPaint.r, min(vPaint.g, vPaint.b));
   vPaint.a = most < 0.6 && (most - least < 0.06 || vPaint.b > vPaint.r * 1.6) ? 1.0 : 0.0;
-  float side = floor(look.w / ${SIGNAL_UNIT}.0);
-  float rest = look.w - side * ${SIGNAL_UNIT}.0;
+  float signal = floor(look.w / ${SIGNAL_UNIT}.0);
+  float rest = look.w - signal * ${SIGNAL_UNIT}.0;
   float brake = floor(rest * 0.5);
-  vLamps = vec4(rest - brake * 2.0, brake / ${BRAKE_STEPS}.0, side == 1.0 ? 1.0 : 0.0, side == 2.0 ? 1.0 : 0.0);
+  vLamps = vec4(rest - brake * 2.0, brake / ${BRAKE_STEPS}.0, signal == 1.0 ? 1.0 : 0.0, signal == 2.0 ? 1.0 : 0.0);
   vLocal = vec4(still, who.y);
   vDent = blow;
   vWay = vec3(dot(v, X.xyz), dot(v, Y.xyz), dot(v, Z.xyz)) / stretch;

@@ -52,7 +52,7 @@ test('near bodies are unpacked one piece per frame and used after the last one',
   });
 
   expect(data.vertices.slice(0, before.length)).toEqual(before);
-  const { first, count } = data.manifest.variants[0]!.body[0];
+  const { first, count } = data.manifest.shapes[0]!.parts.head![0]!;
   for (const index of data.indices.subarray(first, first + count))
     expect(index).toBeGreaterThanOrEqual(base.vertices);
 });

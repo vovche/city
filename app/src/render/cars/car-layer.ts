@@ -2,6 +2,7 @@
 // ground around them and two for their lamps. Traffic, parked cars and the player keep their lists
 // (car-lists.ts); a frame copies the visible ones into the rows of one texture.
 import { CAR_FLOATS, DENT_OFFSET, LOOK_OFFSET } from '../../traffic/car-instances';
+import { doorOf } from '../../traffic/car-doors';
 import { CAR_DIMENSIONS } from '../../traffic/car-model';
 import type { CarBody } from '../../traffic/car-renderer';
 import type { CityContext, CityLayer, SunView } from '../city/city-layer';
@@ -64,6 +65,9 @@ const SUN_MAP_REACH_M = 125;
 /** The level that casts shadows, counted from the end: the one before the silhouette. */
 const CASTING_LEVEL_FROM_END = 2;
 
+/** Place of the door angle in the lean of a body (car-bodies.ts). */
+const DOOR_AT = 3;
+
 /** Somebody drives it: its lamps are on after dusk, and it has no place in the sun map. */
 const isDriven = (data: ArrayLike<number>, at: number): boolean =>
   data[at + LOOK_OFFSET + 3]! % 2 === 1;
@@ -83,8 +87,8 @@ export function createCarLayer(context: CityContext, options: CarLayerOptions): 
   const { lists, stock } = options;
   const programs = createCarPrograms(context, options);
   const rows = createCarRows();
-  const { solid, open, fading, marks, shadows } = rows.sections;
-  const ofFrame = [solid, open, fading, marks];
+  const { solid, open, fading, doors, marks, shadows } = rows.sections;
+  const ofFrame = [solid, open, fading, doors, marks];
   const standing = createStandingCars();
   const stats: CarStats = { draws: 0, cars: 0, triangles: 0, detail: 1 };
   const choice: LevelChoice = { level: 0, next: 0 };
@@ -152,6 +156,16 @@ export function createCarLayer(context: CityContext, options: CarLayerOptions): 
     const looks = (distance / zoom) * (REFERENCE_CAR_HEIGHT_M / size.height);
     if (looks > LOOKS_END_M) return;
     stats.cars++;
+    const door = lean?.[DOOR_AT] ? doorOf(model.id) : null;
+    if (door) {
+      extra.door = door;
+      for (const swing of [-lean![DOOR_AT]!, lean![DOOR_AT]!]) {
+        extra.swing = swing;
+        push(doors, model, model.levels[0]!, 1, size, data, at, lean);
+      }
+      extra.door = null;
+      return;
+    }
     chooseLevel(model.starts, looks / stats.detail, choice);
     const { level, next } = choice;
     const now = model.levels[level]!;
@@ -210,6 +224,7 @@ export function createCarLayer(context: CityContext, options: CarLayerOptions): 
       stats.draws += programs.drawCars(solid, false);
       stats.draws += programs.drawCars(open, false);
       stats.draws += programs.drawCars(fading, true);
+      stats.draws += programs.drawDoors(doors);
     },
     drawLate() {
       stats.draws += programs.drawMarks(marks);

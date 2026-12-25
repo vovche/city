@@ -4,6 +4,7 @@ import type { ThinEngine } from '@babylonjs/core/Engines/thinEngine';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import type { CrowdData } from './crowd-data';
 import { VERTEX_WORDS, type PieceRange } from './crowd-format';
@@ -25,13 +26,14 @@ export const ROW_FLOATS = ROW_TEXELS * 4;
 const FIRST_INDEX_CAPACITY = 60_000;
 
 export interface CrowdRenderer {
+  mesh: Mesh;
   /** The rows, ROW_FLOATS each; write, then `uploadRows`. */
   rows: Float32Array;
   shadows: CrowdShadows;
   setLook(
     row: number,
     look: { palette: readonly number[]; pattern: number; patternColor: number },
-    heightM: number,
+    shape: { heightM: number; chestM: number },
   ): void;
   setGround(row: number, x: number, y: number, z: number, radiusM: number): void;
   uploadRows(from: number, to: number): void;
@@ -44,7 +46,21 @@ export interface CrowdRenderer {
   dispose(): void;
 }
 
-export function createCrowdRenderer(scene: Scene, data: CrowdData): CrowdRenderer {
+export interface CrowdRendererOptions {
+  /** Name of the mesh and the material; the light knows the crowd by how it starts. */
+  name: string;
+  rows: number;
+}
+const EVERYBODY: CrowdRendererOptions = {
+  name: 'ped-crowd',
+  rows: CROWD_ROWS,
+};
+
+export function createCrowdRenderer(
+  scene: Scene,
+  data: CrowdData,
+  { name, rows: rowCount }: CrowdRendererOptions = EVERYBODY,
+): CrowdRenderer {
   // Both real engines have `updateTextureData`; only their common type lacks it.
   const engine = scene.getEngine() as ThinEngine;
   const height = Math.ceil(data.vertices.length / VERTEX_WORDS / GEOMETRY_TEXTURE_WIDTH);
@@ -64,11 +80,11 @@ export function createCrowdRenderer(scene: Scene, data: CrowdData): CrowdRendere
     nearest,
     Constants.TEXTURETYPE_UNSIGNED_INTEGER,
   );
-  const rows = new Float32Array(ROW_FLOATS * CROWD_ROWS);
+  const rows = new Float32Array(ROW_FLOATS * rowCount);
   const rowTexture = new RawTexture(
     rows,
     ROW_TEXELS,
-    CROWD_ROWS,
+    rowCount,
     Constants.TEXTUREFORMAT_RGBA,
     scene,
     false,
@@ -77,27 +93,29 @@ export function createCrowdRenderer(scene: Scene, data: CrowdData): CrowdRendere
     Constants.TEXTURETYPE_FLOAT,
   );
 
-  const material = new StandardMaterial('ped-crowd', scene);
+  const material = new StandardMaterial(name, scene);
   material.specularColor = Color3.Black();
   material.backFaceCulling = false;
   new CrowdPlugin(material, { geometry, rows: rowTexture });
 
   let list = new Uint32Array(FIRST_INDEX_CAPACITY);
   let count = 0;
-  const { mesh, upload, dispose } = createAttributelessMesh('ped-crowd', scene, list, true);
+  const { mesh, upload, dispose } = createAttributelessMesh(name, scene, list, true);
   mesh.material = material;
   mesh.receiveShadows = true;
-  const shadows = createCrowdShadows(scene, rowTexture);
+  const shadows = createCrowdShadows(scene, rowTexture, rowCount);
 
   return {
+    mesh,
     rows,
     shadows,
-    setLook(row, { palette, pattern, patternColor }, heightM) {
+    setLook(row, { palette, pattern, patternColor }, { heightM, chestM }) {
       const at = row * ROW_FLOATS;
       for (let i = 0; i < palette.length; i++) rows[at + PALETTE_TEXEL * 4 + i] = palette[i]!;
       rows[at + PRINT_TEXEL * 4] = pattern;
       rows[at + PRINT_TEXEL * 4 + 1] = patternColor;
       rows[at + PRINT_TEXEL * 4 + 2] = 1 / heightM;
+      rows[at + PRINT_TEXEL * 4 + 3] = chestM;
     },
     setGround(row, x, y, z, radiusM) {
       const at = row * ROW_FLOATS + GROUND_TEXEL * 4;

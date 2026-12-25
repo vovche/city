@@ -2,22 +2,26 @@
 // Pure arithmetic in flat arrays without allocations; the result is one row of the bone texture.
 //
 // Body space: metres, y up, the person looks to +z and their left hand is at +x.
-import { ARM_HANGING_ADDUCTION_RAD, BONE, BONE_PARENT, PEOPLE_BONES } from './people-bones';
-import { ANCHOR_BASE, RIG_BONE_FLOATS } from './crowd-format';
-import { mulConjugate, mulQuat, rotate, setAxisAngle, setTurnBetween } from './crowd-math';
-import { sampleLocomotion } from './people-anim';
+import { BONE, BONE_PARENT, PEOPLE_BONES } from './people-bones';
+import { ANCHOR_BASE } from './crowd-format';
+import { mulQuat, rotate, setAxisAngle, setTurnBetween } from './crowd-math';
+import {
+  addClip,
+  beginMix,
+  createClipMix,
+  endMix,
+  type ClipName,
+  type PeopleClips,
+} from './people-clips';
 
 const BONES = PEOPLE_BONES.length;
 /** Texels of one bone: turn, then place and scale. */
 export const BONE_TEXELS = 2;
 export const BONE_FLOATS = BONE_TEXELS * 4;
-/** Clip seconds per metre: the feet must not slide. */
-const WALK_TIME_PER_METRE_S = 2 / 2.4;
-const RUN_TIME_PER_METRE_S = 4 / 3 / 6;
-/** Height of the person the clips were made for, m. */
-const CLIP_HEIGHT_M = 1.78;
 /** From the wrist to the middle of the fist, m. */
 const PALM_M = 0.085;
+/** How much further than the thigh a drawn-up shin turns back. */
+const SHIN_SHARE = 1.9;
 /** Share of the head turn taken by the neck. */
 const NECK_SHARE = 0.4;
 
@@ -31,10 +35,22 @@ export interface ArmPose {
 export const restingArm = (): ArmPose => ({ weight: 0, upper: [0, -1, 0], lower: [0, -1, 0] });
 
 export interface CrowdPose {
-  distanceM: number;
+  /** Steps taken, in cycles of two; see `advanceGait`. */
+  phase: number;
   timeS: number;
+  /** Shares of the gaits; the rest stands. */
   walk: number;
   run: number;
+  /** A clip over the gait, its time and share. */
+  act: ClipName;
+  actS: number;
+  actWeight: number;
+  /** What the act takes over from, so that one move runs into the next. */
+  past: ClipName;
+  pastS: number;
+  pastWeight: number;
+  /** Knees drawn up in a jump, rad. */
+  tuck: number;
   /** Turn of the head, rad; positive to the person's left and down. */
   lookYaw: number;
   lookPitch: number;
@@ -56,10 +72,17 @@ export interface CrowdPose {
 
 export function createCrowdPose(): CrowdPose {
   return {
-    distanceM: 0,
+    phase: 0,
     timeS: 0,
     walk: 0,
     run: 0,
+    act: 'talk',
+    actS: 0,
+    actWeight: 0,
+    past: 'talk',
+    pastS: 0,
+    pastWeight: 0,
+    tuck: 0,
     lookYaw: 0,
     lookPitch: 0,
     stoop: 0,
@@ -75,6 +98,18 @@ export function createCrowdPose(): CrowdPose {
   };
 }
 
+/** Makes another clip the act of the pose; the old one fades below it. */
+export function changeAct(pose: CrowdPose, to: ClipName): void {
+  if (pose.actWeight > pose.pastWeight) {
+    pose.past = pose.act;
+    pose.pastS = pose.actS;
+    pose.pastWeight = pose.actWeight;
+  }
+  pose.act = to;
+  pose.actS = 0;
+  pose.actWeight = 0;
+}
+
 const GIRTH_BONES = new Set<number>([
   BONE.pelvis,
   BONE.spine_01,
@@ -88,41 +123,44 @@ const GIRTH_BONES = new Set<number>([
 
 /** What posing needs to know about one body, prepared once. */
 export interface CrowdRig {
-  /** Place in the parent and rest turn of every bone. */
+  /** Place of every bone in its parent and in the body. No bone is turned in rest. */
   local: Float32Array;
-  restTurn: Float32Array;
   restPlace: Float32Array;
-  pelvisScale: number;
+  clips: PeopleClips;
+  /** Height of the pelvis, m: the measure of steps. */
+  hipM: number;
 }
 
-const deltas = new Float32Array(BONES * 4);
-const pelvis = new Float32Array(3);
+const mix = createClipMix();
 const turn = new Float64Array(BONES * 4);
 const place = new Float64Array(BONES * 3);
-const clipUpper = new Float64Array(8);
 const q = new Float64Array(8);
 const v = new Float64Array(6);
-const ADDUCT = new Float64Array(8);
-setAxisAngle(0, 0, 1, -ARM_HANGING_ADDUCTION_RAD, ADDUCT, 0);
-setAxisAngle(0, 0, 1, ARM_HANGING_ADDUCTION_RAD, ADDUCT, 4);
 
-/** `rig` points at the bones of one variant: place and turn in the parent. */
-export function createCrowdRig(rig: Float32Array, heightM: number): CrowdRig {
-  const restTurn = new Float32Array(BONES * 4);
-  const restPlace = new Float32Array(BONES * 3);
+/** `local` is the place of every bone of a shape in the body, RIG_FLOATS. */
+export function createCrowdRig(restPlace: Float32Array, clips: PeopleClips): CrowdRig {
+  const local = new Float32Array(restPlace);
   for (let i = 0; i < BONES; i++) {
-    const at = i * RIG_BONE_FLOATS;
     const parent = BONE_PARENT[i]!;
-    if (parent < 0) {
-      restTurn.set(rig.subarray(at + 3, at + 7), i * 4);
-      restPlace.set(rig.subarray(at, at + 3), i * 3);
-      continue;
-    }
-    mulQuat(restTurn, parent * 4, rig, at + 3, restTurn, i * 4);
-    rotate(restTurn, parent * 4, rig[at]!, rig[at + 1]!, rig[at + 2]!, v, 0);
-    for (let k = 0; k < 3; k++) restPlace[i * 3 + k] = restPlace[parent * 3 + k]! + v[k]!;
+    if (parent < 0) continue;
+    for (let k = 0; k < 3; k++) local[i * 3 + k]! -= restPlace[parent * 3 + k]!;
   }
-  return { local: rig, restTurn, restPlace, pelvisScale: heightM / CLIP_HEIGHT_M };
+  return { local, restPlace, clips, hipM: restPlace[BONE.pelvis * 3 + 1]! };
+}
+
+/** Length of two steps of a clip for a body of this size, m. */
+export function strideM({ clips, hipM }: CrowdRig, gait: 'walk' | 'run', scale: number): number {
+  const { hipsPerS, durationS } = clips.clips[gait];
+  return hipsPerS * durationS * hipM * scale;
+}
+
+/** Steps on by a distance on the ground, so that the feet do not slide. */
+export function advanceGait(rig: CrowdRig, pose: CrowdPose, metres: number): void {
+  const moving = pose.walk + pose.run;
+  const run = moving > 0 ? pose.run / moving : 0;
+  const walkM = strideM(rig, 'walk', pose.scale);
+  pose.phase =
+    (pose.phase + metres / (walkM + (strideM(rig, 'run', pose.scale) - walkM) * run)) % 1;
 }
 
 /** Turns bone `i` in body space so that its child lies along (x, y, z), by `weight`. */
@@ -134,7 +172,7 @@ function aim(
   to: ArmPose['upper'],
   weight: number,
 ): void {
-  const at = child * RIG_BONE_FLOATS;
+  const at = child * 3;
   rotate(turn, i * 4, rig.local[at]!, rig.local[at + 1]!, rig.local[at + 2]!, v, 0);
   const length = Math.sqrt(v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!) || 1;
   const fx = v[0]! / length;
@@ -158,69 +196,62 @@ function bend(i: number, x: number, y: number, angle: number): void {
   mulQuat(q, 0, turn, i * 4, turn, i * 4);
 }
 
-function poseBody(rig: CrowdRig, pose: CrowdPose): void {
-  sampleLocomotion(
-    pose.timeS,
-    'walk',
-    pose.distanceM * WALK_TIME_PER_METRE_S,
-    pose.walk,
-    'run',
-    pose.distanceM * RUN_TIME_PER_METRE_S,
-    pose.run,
-    deltas,
-    pelvis,
-  );
-  const { local } = rig;
-  for (let i = 0; i < BONES; i++) {
-    const at = i * RIG_BONE_FLOATS;
-    const parent = BONE_PARENT[i]!;
-    mulQuat(deltas, i * 4, local, at + 3, q, 4);
-    let x = local[at]!;
-    let y = local[at + 1]!;
-    let z = local[at + 2]!;
-    if (i === BONE.pelvis) {
-      x += pelvis[0]! * rig.pelvisScale;
-      y += pelvis[1]! * rig.pelvisScale;
-      z += pelvis[2]! * rig.pelvisScale;
-    }
-    if (parent < 0) {
-      for (let k = 0; k < 4; k++) turn[i * 4 + k] = q[4 + k]!;
-      place[i * 3] = x;
-      place[i * 3 + 1] = y;
-      place[i * 3 + 2] = z;
-      continue;
-    }
-    rotate(turn, parent * 4, x, y, z, v, 0);
-    for (let k = 0; k < 3; k++) place[i * 3 + k] = place[parent * 3 + k]! + v[k]!;
+function mixClips({ clips }: CrowdRig, pose: CrowdPose): void {
+  const act = Math.min(1, Math.max(0, pose.actWeight));
+  const walk = Math.min(1, Math.max(0, pose.walk));
+  const run = Math.min(1 - walk, Math.max(0, pose.run));
+  const past = pose.pastWeight * (1 - act);
+  const rest = 1 - act - past;
+  const { clips: info } = clips;
+  beginMix(mix);
+  addClip(mix, clips, 'idle', pose.timeS, (1 - walk - run) * rest);
+  addClip(mix, clips, 'walk', pose.phase * info.walk.durationS, walk * rest);
+  addClip(mix, clips, 'run', pose.phase * info.run.durationS, run * rest);
+  addClip(mix, clips, pose.past, pose.pastS, past);
+  addClip(mix, clips, pose.act, pose.actS, act);
+  endMix(mix);
+}
 
-    const left = i === BONE.upperarm_l || i === BONE.lowerarm_l;
-    const right = i === BONE.upperarm_r || i === BONE.lowerarm_r;
-    if (!left && !right) {
-      mulQuat(turn, parent * 4, q, 4, turn, i * 4);
-      if (i === BONE.spine_01) bend(i, 1, 0, pose.stoop);
-      else if (i === BONE.neck_01) {
-        bend(i, 1, 0, pose.lookPitch * NECK_SHARE - pose.stoop * 0.7);
-        bend(i, 0, 1, pose.lookYaw * NECK_SHARE);
-      } else if (i === BONE.head) {
-        bend(i, 1, 0, pose.lookPitch * (1 - NECK_SHARE));
-        bend(i, 0, 1, pose.lookYaw * (1 - NECK_SHARE));
-      }
+function poseBody(rig: CrowdRig, pose: CrowdPose): void {
+  mixClips(rig, pose);
+  const { local, hipM } = rig;
+  const { turns, pelvis } = mix;
+  for (let i = 0; i < BONES; i++) {
+    const at = i * 3;
+    const parent = BONE_PARENT[i]!;
+    if (parent < 0) {
+      for (let k = 0; k < 4; k++) turn[i * 4 + k] = turns[i * 4 + k]!;
+      for (let k = 0; k < 3; k++) place[at + k] = local[at + k]!;
       continue;
     }
-    // The clips hold the arms wide: the upper arm comes closer to the body, and the forearm
-    // keeps the direction the clip gave it.
-    const side = left ? 0 : 1;
-    const arm = pose.arms[side]!;
-    const out = left ? 1 : -1;
-    if (i === BONE.upperarm_l || i === BONE.upperarm_r) {
-      mulQuat(turn, parent * 4, q, 4, clipUpper, side * 4);
-      mulQuat(ADDUCT, side * 4, clipUpper, side * 4, turn, i * 4);
-      if (arm.weight > 0) aim(rig, i, i + 1, out, arm.upper, arm.weight);
-    } else {
-      mulQuat(clipUpper, side * 4, q, 4, turn, i * 4);
-      if (arm.weight > 0) aim(rig, i, i + 1, out, arm.lower, arm.weight);
+    const sway = i === BONE.pelvis ? hipM : 0;
+    const x = local[at]! + pelvis[0]! * sway;
+    const y = local[at + 1]! + pelvis[1]! * sway;
+    const z = local[at + 2]! + pelvis[2]! * sway;
+    rotate(turn, parent * 4, x, y, z, v, 0);
+    for (let k = 0; k < 3; k++) place[at + k] = place[parent * 3 + k]! + v[k]!;
+    mulQuat(turn, parent * 4, turns, i * 4, turn, i * 4);
+    if (pose.tuck !== 0) {
+      if (i === BONE.thigh_l || i === BONE.thigh_r) bend(i, 1, 0, -pose.tuck);
+      else if (i === BONE.calf_l || i === BONE.calf_r) bend(i, 1, 0, pose.tuck * SHIN_SHARE);
     }
+    if (i === BONE.spine_01) bend(i, 1, 0, pose.stoop);
+    else if (i === BONE.neck_01) {
+      bend(i, 1, 0, pose.lookPitch * NECK_SHARE - pose.stoop * 0.7);
+      bend(i, 0, 1, pose.lookYaw * NECK_SHARE);
+    } else if (i === BONE.head) {
+      bend(i, 1, 0, pose.lookPitch * (1 - NECK_SHARE));
+      bend(i, 0, 1, pose.lookYaw * (1 - NECK_SHARE));
+    } else if (i === BONE.upperarm_l || i === BONE.lowerarm_l) poseArm(rig, i, pose.arms[0], 1);
+    else if (i === BONE.upperarm_r || i === BONE.lowerarm_r) poseArm(rig, i, pose.arms[1], -1);
   }
+}
+
+/** Lets what the hand holds take over from the clip; `out` = x that leads away from the body. */
+function poseArm(rig: CrowdRig, i: number, arm: ArmPose, out: 1 | -1): void {
+  if (arm.weight <= 0) return;
+  const upper = i === BONE.upperarm_l || i === BONE.upperarm_r;
+  aim(rig, i, i + 1, out, upper ? arm.upper : arm.lower, arm.weight);
 }
 
 /** Poses a person into `out` at `at`: BONE_FLOATS per bone, then per anchor, in world space. */
@@ -237,8 +268,7 @@ export function writeCrowdPose(
     let size = scale;
     if (i === BONE.head) size *= pose.headScale;
     else if (GIRTH_BONES.has(i)) size *= pose.girth;
-    mulConjugate(turn, i * 4, rig.restTurn, i * 4, q, 0);
-    mulQuat(root, 0, q, 0, out, o);
+    mulQuat(root, 0, turn, i * 4, out, o);
     // World place of the joint, less the turned rest place: the bone turns about its joint.
     rotate(
       root,

@@ -1,0 +1,355 @@
+{
+  "generatedAt": "2026-12-25T02:01:37.867Z",
+  "url": "http://127.0.0.1:41063/drive?quality=high",
+  "package": "/home/why/src/bell/city/app/public/okhtyrka",
+  "dist": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/dist-new",
+  "chrome": {
+    "headed": false,
+    "version": "159.0.8154.112",
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (LNL), OpenGL ES 3.2)",
+    "vendor": "Google Inc. (Intel)",
+    "software": false
+  },
+  "host": {
+    "platform": "linux",
+    "release": "7.0.0-56-generic",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+    "cores": 8,
+    "memoryGiB": 30.4
+  },
+  "loadAverage": {
+    "start": [1.08, 1.46, 2.2],
+    "end": [0.81, 1.09, 1.89]
+  },
+  "load": {
+    "readyMs": 12452,
+    "worldCompleteMs": 14287
+  },
+  "seconds": 8,
+  "settleSeconds": 30,
+  "runs": [
+    {
+      "id": "center",
+      "start": {
+        "x": 490.7,
+        "z": 399.8,
+        "yaw": -0.646
+      },
+      "before": {
+        "x": 490.7,
+        "y": 16.819999999999993,
+        "z": 399.8,
+        "yaw": -0.646,
+        "speed": 0
+      },
+      "after": {
+        "x": 548.0192474916884,
+        "y": 19.863066889637885,
+        "z": 320.63980801883366,
+        "yaw": -0.646,
+        "speed": 18.10238512234929
+      },
+      "seconds": 8,
+      "frames": 480,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 33.4,
+      "mean": 16.67,
+      "fps": 60,
+      "distanceM": 96.9,
+      "displacementM": 97.7,
+      "speedKmh": 43.6,
+      "stats": {
+        "fps": 60.00000000000034,
+        "drawCalls": 10,
+        "meshes": 34,
+        "triangles": 23248,
+        "textures": 7,
+        "tiles": {
+          "loaded": 84,
+          "near": 8,
+          "far": 76,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 18,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 84,
+        "near": 8,
+        "far": 76,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 11.45,
+        "p95": 12.93
+      },
+      "errors": [],
+      "screenshot": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/shots-new/center.png"
+    },
+    {
+      "id": "station",
+      "start": {
+        "x": 2098.4,
+        "z": -560.3,
+        "yaw": -2.936
+      },
+      "before": {
+        "x": 2098.4,
+        "y": 25.049794403501824,
+        "z": -560.3,
+        "yaw": -2.936,
+        "speed": 0
+      },
+      "after": {
+        "x": 2154.091548792672,
+        "y": 21.68361086937146,
+        "z": -506.45829606082725,
+        "yaw": -2.1416000066047833,
+        "speed": 26.04361164667181
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.65,
+      "fps": 60.1,
+      "distanceM": 87.9,
+      "displacementM": 77.5,
+      "speedKmh": 39.5,
+      "stats": {
+        "fps": 60.012002400435684,
+        "drawCalls": 10,
+        "meshes": 34,
+        "triangles": 23248,
+        "textures": 7,
+        "tiles": {
+          "loaded": 78,
+          "near": 9,
+          "far": 69,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 11,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 78,
+        "near": 9,
+        "far": 69,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 9.7,
+        "p95": 11.71
+      },
+      "errors": [],
+      "screenshot": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/shots-new/station.png"
+    },
+    {
+      "id": "panel",
+      "start": {
+        "x": -655.9,
+        "z": 254,
+        "yaw": -2.021
+      },
+      "before": {
+        "x": -655.9,
+        "y": 19.617450485229494,
+        "z": 254,
+        "yaw": -2.021,
+        "speed": 0
+      },
+      "after": {
+        "x": -484.120228302545,
+        "y": 18.283165884872123,
+        "z": 337.0222440006664,
+        "yaw": -2.021,
+        "speed": 32.188931600269036
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.63,
+      "fps": 60.1,
+      "distanceM": 187,
+      "displacementM": 190.8,
+      "speedKmh": 84.2,
+      "stats": {
+        "fps": 60.0000000000005,
+        "drawCalls": 17,
+        "meshes": 34,
+        "triangles": 2928,
+        "textures": 7,
+        "tiles": {
+          "loaded": 89,
+          "near": 8,
+          "far": 81,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 18,
+        "meshes": 34,
+        "triangles": 22928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 89,
+        "near": 8,
+        "far": 81,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 10.55,
+        "p95": 12.8
+      },
+      "errors": [],
+      "screenshot": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/shots-new/panel.png"
+    },
+    {
+      "id": "cathedral",
+      "start": {
+        "x": 271.1,
+        "z": 1217.2,
+        "yaw": 2.01
+      },
+      "before": {
+        "x": 271.1,
+        "y": 20.864693105309886,
+        "z": 1217.2,
+        "yaw": 2.01,
+        "speed": 0
+      },
+      "after": {
+        "x": 124.14374886660669,
+        "y": 21.085787345051877,
+        "z": 1272.9916074491325,
+        "yaw": 1.8848968562092654,
+        "speed": 1.461654136122044
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.64,
+      "fps": 60.1,
+      "distanceM": 161.2,
+      "displacementM": 157.2,
+      "speedKmh": 72.5,
+      "stats": {
+        "fps": 60.00000000000039,
+        "drawCalls": 8,
+        "meshes": 34,
+        "triangles": 3928,
+        "textures": 7,
+        "tiles": {
+          "loaded": 85,
+          "near": 7,
+          "far": 78,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 23928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 7,
+        "far": 78,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 7.65,
+        "p95": 9.29
+      },
+      "errors": [],
+      "screenshot": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/shots-new/cathedral.png"
+    },
+    {
+      "id": "edge",
+      "start": {
+        "x": 1074.9,
+        "z": -58,
+        "yaw": 0.534
+      },
+      "before": {
+        "x": 1074.9,
+        "y": 17.859063796032167,
+        "z": -58,
+        "yaw": 0.534,
+        "speed": 0
+      },
+      "after": {
+        "x": 977.5156975514782,
+        "y": 18.611786778110663,
+        "z": -222.69445560068857,
+        "yaw": 0.534,
+        "speed": 32.196999333891235
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.66,
+      "fps": 60,
+      "distanceM": 187.6,
+      "displacementM": 191.3,
+      "speedKmh": 84.3,
+      "stats": {
+        "fps": 59.988002399565076,
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 22928,
+        "textures": 7,
+        "tiles": {
+          "loaded": 85,
+          "near": 6,
+          "far": 79,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 34,
+        "triangles": 22928,
+        "textures": 7
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 6,
+        "far": 79,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 10.6,
+        "p95": 12.4
+      },
+      "errors": [],
+      "screenshot": "/tmp/claude-1000/-home-why-src-bell/24f73854-4512-428e-b269-aa88923bc391/scratchpad/shots-new/edge.png"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

@@ -36,7 +36,16 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   installStaticTiles(scene, () => (s.editor ? null : s.world));
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
+    if (s.schoolActive && s.school?.walker) {
+      s.emotes?.steer(sample);
+      s.previous = s.current ?? s.school.walker.get();
+      s.current = s.school.step(sample, TICK_DT);
+      return;
+    }
     if (!s.onFoot() || !s.walker) return;
+    // Moves that lead the player to somebody, and those that end with the first step.
+    s.emotes?.steer(sample);
+    s.brawl?.steer(sample, s.walker.get());
     s.previous = s.current ?? s.walker.get();
     s.current = s.walker.step(sample, TICK_DT);
   });
@@ -77,7 +86,11 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   };
 
   const movePlayer = (dt: number, alpha: number): void => {
-    if (s.driveActive && s.drive) {
+    if (s.heliActive && s.helicopter) {
+      const sample = s.input.sampleInput(++s.sequence);
+      s.helicopter.update(dt, sample);
+      s.helicopter.applyCamera(s.playerCamera.camera, dt);
+    } else if (s.driveActive && s.drive) {
       const sample = s.input.sampleInput(++s.sequence);
       const boost = (sample.buttons & BUTTON.SPRINT) !== 0;
       const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
@@ -108,6 +121,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   };
 
   const speedKmh = (): number | null => {
+    if (s.heliActive && s.helicopter) return Math.abs(s.helicopter.pose().speed) * MPS_TO_KMH;
     if (s.driveActive && s.drive)
       return s.impacts.kind() ? 0 : s.drive.motion().travel * MPS_TO_KMH;
     return s.walk ? null : s.free.getSpeed() * MPS_TO_KMH;
@@ -118,12 +132,31 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
     const walkerFrom = s.walkerOnRoad();
     // Tick before the frame readers: the avatar and the camera blend the same pair of states.
-    const blending = ticking && !s.driveActive && s.walk && s.previous && s.current;
+    const blending =
+      ticking && !s.stage && !s.driveActive && !s.heliActive && s.walk && s.previous && s.current;
     const alpha = blending ? ticks.frame(elapsed) : 1;
     if (s.world) culling.update();
     s.refreshStreaming();
     syncFlyControls();
+    if (!s.heliActive) s.helicopter?.update(dt, null);
+    s.stage?.step(dt);
+    s.brawl?.update(dt);
+    s.emotes?.update(dt);
     movePlayer(dt, alpha);
+    if (s.schoolActive && s.school?.walker && s.current) {
+      if (!s.school.contains(s.current.x, s.current.z)) {
+        s.schoolActive = false;
+        s.walker?.place(s.current.x, s.current.z, s.current.yaw);
+        s.snapToWalker();
+        s.input.setLook(s.current.yaw, s.input.getLook().pitch);
+        s.playerCamera.update(s.previous!, s.current, 1, s.pitch, s.current.yaw);
+      }
+    } else if (s.onFoot() && s.current && s.school?.contains(s.current.x, s.current.z)) {
+      s.school.enter(s.current);
+      s.schoolActive = true;
+    }
+    const siteEye = s.scene.activeCamera?.globalPosition;
+    if (siteEye) s.school?.update(siteEye.x, siteEye.z);
     updateDriftEffects(s, dt);
     s.crossings?.update(dt);
     const eye = scene.activeCamera?.globalPosition;
@@ -132,7 +165,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.parkedCars?.update(eye);
     }
     updatePedestrians(dt, updateImpacts(s, dt, walkerFrom));
-    driving.update();
+    driving.update(dt);
     s.hud.setSpeed(speedKmh());
     s.hud.setAltitude(flightAltitude(s));
     panels.update();
