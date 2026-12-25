@@ -1,5 +1,6 @@
 // Starts the layer of things (sheds, swings, benches, stops) for the town as pages and tells it
 // what stands where: the list of the map package, or the yards of the ground map and the streets.
+import { publicUrl } from '../render/public-url';
 import { joinTowns } from '../destruction/join-towns';
 import type { PropTown } from '../destruction/prop-stage';
 import type { GroundMap } from '../render/city/ground-map/ground-map';
@@ -15,8 +16,8 @@ import type { Session } from './session';
 import type { WorldJson } from './world-json';
 
 const LIBRARY = {
-  glbUrl: '/assets/things/things.glb',
-  jsonUrl: '/assets/things/things.json',
+  glbUrl: publicUrl('/assets/things/things.glb'),
+  jsonUrl: publicUrl('/assets/things/things.json'),
 } as const;
 /** Things of the streets, planned for the present map package by `tools/things/plan-street.ts`. */
 const STREET_URL = '/assets/things/street.json';
@@ -77,10 +78,7 @@ async function loadThings(
 ): Promise<void> {
   const { renderer } = city;
   const file = (s.world!.json as WorldJson & { things?: string }).things;
-  // Browsers keep files of /assets for a year: another map asks for its list under another address.
-  const listUrl = file
-    ? `${s.cityRoot}/${file}`
-    : `${STREET_URL}?v=${s.worldSource?.hash ?? s.world!.hash}`;
+  const listUrl = file ? `${s.cityRoot}/${file}` : publicUrl(STREET_URL);
   const [library, list] = await Promise.all([
     loadLibrary(),
     fetch(listUrl).then(answer => {

@@ -1,4 +1,6 @@
 // The files of public/people, fetched on demand and kept for the whole page.
+import { publicUrl } from '../public-url';
+
 export type PeopleAssetLoader = (relativePath: string) => Promise<Uint8Array>;
 
 /** Browser default: static files under public/people/. */
@@ -19,7 +21,7 @@ export async function readPeopleFile(relativePath: string): Promise<Uint8Array> 
   if (cached) return cached;
   const pending = (async () => {
     if (assetLoader) return assetLoader(relativePath);
-    const response = await fetch(`${DEFAULT_BASE}${relativePath}`);
+    const response = await fetch(publicUrl(`${DEFAULT_BASE}${relativePath}`));
     if (!response.ok) throw new Error(`people asset ${relativePath}: HTTP ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   })();

@@ -7,6 +7,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { PlayerInput, PlayerState } from '../game/state';
 import type { CityRenderer } from '../render/city/city-renderer-api';
+import { publicUrl } from '../render/public-url';
 import { importWorldGlb } from '../render/world';
 import { HERO_LOD, heroThing } from '../render/city/heroes/hero-names';
 import { SCHOOL_HERO_ID } from '../drive/helicopter-site';
@@ -140,10 +141,10 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
     if (loading || world || failedAt > 0 || disposed) return;
     loading = true;
     void (async () => {
-      const response = await fetch(`${ASSET_ROOT}/world.json`, { cache: 'no-cache' });
+      const response = await fetch(publicUrl(`${ASSET_ROOT}/world.json`));
       if (!response.ok) throw new Error(`world.json: HTTP ${response.status}`);
       const parsed = createSchoolWorld(await response.json());
-      const imported = await importWorldGlb(scene, `${ASSET_ROOT}/school.glb`, null, {
+      const imported = await importWorldGlb(scene, publicUrl(`${ASSET_ROOT}/school.glb`), null, {
         decodeTile: null,
       });
       if (disposed) {
