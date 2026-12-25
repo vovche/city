@@ -52,7 +52,19 @@ tree_clear_zone = (prep(unary_union([Polygon(ring) for _id, ring in edit_tree_cl
 tree_clear_stats = {'cleared': 0}
 
 
+# No tree on a raised road or its slopes (map/sources/embankments).
+_embankment_ids = {i for entry in sources.entries('embankments')
+                   for i in entry['wayIds'] + entry.get('lanes', [])}
+_embankment_strip = unary_union([
+    LineString([xy(lon, lat) for lon, lat in way_points(el.get('geometry'))]).buffer(13.0)
+    for el in osm['elements'] if el.get('type') == 'way' and el.get('id') in _embankment_ids])
+_embankment_strip = prep(_embankment_strip) if not _embankment_strip.is_empty else None
+
+
 def tree_cleared(x, z):
+    strip = globals().get('_embankment_strip')   # absent where a test takes this function alone
+    if strip is not None and strip.contains(Point(x, z)):
+        return True
     if tree_clear_zone is not None and tree_clear_zone.contains(Point(x, z)):
         tree_clear_stats['cleared'] += 1
         return True

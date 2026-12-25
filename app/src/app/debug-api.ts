@@ -22,19 +22,22 @@ const NOWHERE: PlayerState = {
 };
 
 function cityState(s: Session): ReturnType<NonNullable<BellDebug['city']>> {
-  const walker = s.walker?.get();
+  const walker = s.schoolActive ? s.current : s.walker?.get();
   const { enterCandidate: candidate, drivenCar: driven, pedestrians } = s;
+  const heli = s.heliCandidate;
   return {
-    mode: s.driveActive ? 'driving' : s.onFoot() ? 'onfoot' : 'other',
+    mode: s.heliActive ? 'driving' : s.driveActive ? 'driving' : s.onFoot() ? 'onfoot' : 'other',
     impact: s.impacts.kind(),
-    candidate: candidate && {
-      source: candidate.source,
-      dist: candidate.dist,
-      x: candidate.x,
-      z: candidate.z,
-      kind: candidate.kind,
-      ...(candidate.source === 'runtime' ? { id: candidate.id } : { index: candidate.index }),
-    },
+    candidate: heli
+      ? { source: 'heli', dist: heli.dist, x: heli.x, z: heli.z, kind: 'heli' }
+      : candidate && {
+          source: candidate.source,
+          dist: candidate.dist,
+          x: candidate.x,
+          z: candidate.z,
+          kind: candidate.kind,
+          ...(candidate.source === 'runtime' ? { id: candidate.id } : { index: candidate.index }),
+        },
     driven: driven && {
       kind: driven.kind,
       paint: driven.paint,
@@ -132,9 +135,15 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
     },
     city: () => cityState(s),
     player: {
-      get: () => s.walker?.get() ?? { ...NOWHERE },
+      acting: () => s.playerCamera.body.acting(),
+      staged: () => s.stage !== null,
+      get: () => (s.schoolActive ? s.current : s.walker?.get()) ?? { ...NOWHERE },
       teleport: (x, y, z, yawArg) => {
         if (!s.walker) return;
+        if (s.schoolActive) {
+          s.schoolActive = false;
+          s.walker.place(x, z, s.current?.yaw ?? 0);
+        }
         const yaw = teleportYaw(yawArg, s.current?.yaw);
         s.walk = true;
         scene.activeCamera = s.playerCamera.camera;
@@ -179,6 +188,33 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
           boost: boolean,
           handbrake?: boolean,
         ) => stepDrivenCar(s, car, dt, throttle, steer, boost, handbrake),
+      };
+    },
+    get helicopter() {
+      const helicopter = s.helicopter;
+      if (!helicopter) return undefined;
+      return {
+        pose: () => helicopter.pose(),
+        active: () => s.heliActive,
+        landed: () => helicopter.landed(),
+        place: (x: number, z: number, yaw: number) => helicopter.place(x, z, yaw),
+      };
+    },
+    get school() {
+      const school = s.school;
+      if (!school) return undefined;
+      return {
+        loaded: () => school.loaded,
+        active: () => s.schoolActive,
+        spawn: () =>
+          school.world
+            ? {
+                x: school.world.spawn.x,
+                z: school.world.spawn.z,
+                yaw: school.world.spawn.yaw,
+              }
+            : null,
+        walker: () => (s.schoolActive ? s.current : null),
       };
     },
     get destruction() {

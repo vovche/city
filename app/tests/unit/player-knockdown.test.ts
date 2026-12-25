@@ -2,7 +2,8 @@
 // city-impacts decides, the player camera animates the own body and the first-person view.
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { ThinEngine } from '@babylonjs/core/Engines/thinEngine';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { type PlayerState } from '../../src/game/state';
@@ -10,14 +11,39 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CAR_DOWN_S, createCityImpacts, type ImpactKind } from '../../src/app/city-impacts';
 import { createPlayerCamera, type PlayerCameraMode } from '../../src/camera/player-camera';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { parseCrowd } from '../../src/render/avatars/crowd-data';
 import {
-  configurePeopleAssetLoader,
-  preloadBodyVariant,
-} from '../../src/render/avatars/people-assets';
-import { playerBodyVariant } from '../../src/render/avatars/people-bodies';
+  BOX_MIN,
+  BOX_SIZE,
+  POSITION_STEPS,
+  VERTEX_WORDS,
+  WEIGHT_STEPS,
+} from '../../src/render/avatars/crowd-format';
+import { BONE_FLOATS } from '../../src/render/avatars/crowd-pose';
+import { configurePeopleAssetLoader } from '../../src/render/avatars/people-assets';
+import { DEFAULT_LOOK } from '../../src/render/avatars/player-look';
 
 const PUBLIC_PEOPLE = resolve(import.meta.dirname, '../../public/people');
-configurePeopleAssetLoader(async rel => new Uint8Array(readFileSync(resolve(PUBLIC_PEOPLE, rel))));
+const readPeople = (rel: string) => new Uint8Array(readFileSync(resolve(PUBLIC_PEOPLE, rel)));
+configurePeopleAssetLoader(async rel => readPeople(rel));
+
+/** Height of a vertex as the crowd shader places it with a row of bones. */
+function skinnedY(vertices: Uint32Array, vertex: number, row: Float32Array): number {
+  const at = vertex * VERTEX_WORDS;
+  const [xy, zn, skin] = [vertices[at]!, vertices[at + 1]!, vertices[at + 2]!];
+  const part = (bits: number, axis: number) => BOX_MIN[axis]! + (bits / POSITION_STEPS) * BOX_SIZE;
+  const rest = new Vector3(part(xy & 0xffff, 0), part(xy >>> 16, 1), part(zn & 0xffff, 2));
+  const first = ((skin >>> 20) & WEIGHT_STEPS) / WEIGHT_STEPS;
+  const second = ((skin >>> 26) & WEIGHT_STEPS) / WEIGHT_STEPS;
+  const weights = [first, second, 1 - first - second];
+  return weights.reduce((y, weight, i) => {
+    const o = ((skin >>> (i * 5)) & 31) * BONE_FLOATS;
+    const turn = new Quaternion(row[o], row[o + 1], row[o + 2], row[o + 3]);
+    const moved = rest.scale(row[o + 7]!).applyRotationQuaternion(turn);
+    return y + weight * (moved.y + row[o + 5]!);
+  }, 0);
+}
 
 const HEIGHT_M = 1.6;
 const EYE_M = 1.5;
@@ -46,6 +72,12 @@ function rig(mode: PlayerCameraMode) {
   const clock = spyOn(performance, 'now').mockImplementation(() => nowMs);
   const engine = new NullEngine();
   const scene = new Scene(engine);
+  // The row of bones that would go to the graphics card.
+  let rows: Float32Array | null = null;
+  const upload = spyOn(engine as ThinEngine, 'updateTextureData');
+  upload.mockImplementation((_texture, data) => {
+    rows = data as Float32Array;
+  });
   scene.useRightHandedSystem = true;
   const cam = createPlayerCamera(scene);
   cam.setMode(mode);
@@ -53,6 +85,7 @@ function rig(mode: PlayerCameraMode) {
     cam.dispose();
     scene.dispose();
     engine.dispose();
+    upload.mockRestore();
     clock.mockRestore();
   });
   const body = () => scene.getMeshByName('player-body') as Mesh;
@@ -69,7 +102,7 @@ function rig(mode: PlayerCameraMode) {
     }
   };
   run(0.1);
-  return { scene, cam, body, at, run };
+  return { scene, cam, body, at, run, rows: () => rows };
 }
 
 /** The app's wiring of the impact state to the camera. */
@@ -229,7 +262,7 @@ describe('own avatar knockdown', () => {
     r.cam.knockDown('car');
     r.run(0.6);
     r.cam.toggle();
-    r.cam.setBodyId('another');
+    r.cam.setLook({ ...DEFAULT_LOOK, body: 'girl' });
     expect(r.at(HEIGHT_M).y).toBeLessThan(GROUND_Y + 0.35);
     r.run(0.1);
     expect(r.at(HEIGHT_M).y).toBeLessThan(GROUND_Y + 0.35);
@@ -237,7 +270,7 @@ describe('own avatar knockdown', () => {
     // Immediately, without waiting for the next frame.
     upright(r);
     r.cam.setMode('third');
-    r.cam.setAppearance({ shirt: 1, pants: 1, skin: 1, hair: 1 });
+    r.cam.setLook({ ...DEFAULT_LOOK, shirt: 1 });
     r.run(0.1);
     upright(r);
   });
@@ -247,29 +280,24 @@ describe('own avatar knockdown', () => {
     ['back', { x: Math.sin(state.yaw), z: Math.cos(state.yaw) }],
   ])('the loaded model lies on its %s: neither sunk nor floating', async (_side, direction) => {
     const r = rig('third');
-    await preloadBodyVariant(r.scene, playerBodyVariant(''));
-    r.cam.setBodyId('');
     r.cam.setHeight(HEIGHT_M);
-    r.run(0.1);
+    r.cam.setLook({ ...DEFAULT_LOOK, back: 'none' });
+    for (let i = 0; i < 400 && !r.cam.bodyReady(); i++) {
+      await Bun.sleep(5);
+      r.run(FRAME_S);
+    }
     r.cam.knockDown('train', direction);
     r.run(1);
-    r.scene.render();
-    r.body().computeWorldMatrix(true);
-    const meshes = r.body().getChildMeshes(false);
-    expect(meshes.length).toBeGreaterThan(0);
+    const data = await parseCrowd(readPeople('player/youth.bin'), MeshoptDecoder);
+    const { parts } = data.manifest.shapes[0]!;
     let low = Infinity;
-    for (const mesh of meshes) {
-      if (mesh.getTotalVertices() === 0 || mesh.name.includes('-hair-')) continue;
-      mesh.computeWorldMatrix(true);
-      mesh.skeleton?.prepare(true);
-      const data = (mesh as Mesh).getPositionData(true, false)!;
-      const world = mesh.getWorldMatrix();
-      for (let i = 0; i < data.length; i += 3) {
-        const point = Vector3.FromArray(data as Float32Array, i);
-        low = Math.min(low, Vector3.TransformCoordinates(point, world).y);
-      }
+    for (const name of ['head', DEFAULT_LOOK.top, DEFAULT_LOOK.bottom, DEFAULT_LOOK.shoes]) {
+      const { first, count } = parts[name]![0]!;
+      for (const vertex of data.indices.subarray(first, first + count))
+        low = Math.min(low, skinnedY(data.vertices, vertex, r.rows()!));
     }
-    expect(low).toBeGreaterThan(GROUND_Y - 0.06);
+    // Face down, only the tips of the shoes dig in.
+    expect(low).toBeGreaterThan(GROUND_Y - 0.08);
     expect(low).toBeLessThan(GROUND_Y + 0.06);
   });
 

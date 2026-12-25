@@ -1,8 +1,7 @@
 // Everything the player touches: keyboard and mouse, on-screen buttons, HUD, settings and the
 // appearance editor. Panels that need the map are in `panels.ts`.
 import { createPlayerInput } from '../input/player-input';
-import { loadAppearance, saveAppearance } from '../render/avatars/appearance';
-import { playerBodyVariant } from '../render/avatars/people-bodies';
+import { loadLook, saveLook } from '../render/avatars/player-look';
 import { createAppearanceEditor } from '../ui/appearance-editor';
 import type { DiagKey, DiagSettings } from '../ui/diag-settings';
 import { createFullscreenButton } from '../ui/hud-bar';
@@ -11,16 +10,15 @@ import { readTouchChoice } from '../ui/dashboard/settings-port';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { loadPreferences, type CameraChoice } from '../ui/preferences';
 import { createTouchControls, type TouchMode } from '../ui/touch-controls';
+import { createBrawl } from './brawl';
 import { createCarRadio, type CarRadio } from './car-radio';
 import { createDriving, type Driving } from './driving';
+import { createEmotes } from './emotes';
 import { createGameDashboard } from './game-dashboard';
 import { createGameSettings } from './game-settings';
 import { createPanels, type Panels } from './panels';
 import { installImpacts } from './player-impacts';
 import type { Session } from './session';
-
-/** Picks the walking body shape; changing it changes how every player looks. */
-const PLAYER_BODY_ID = 'Гравець';
 
 export interface ControlsOptions {
   storage: Storage | null;
@@ -62,9 +60,9 @@ export function installControls(
 
   s.input = createPlayerInput(s.canvas, toggleCamera, {
     touch: touchMode,
-    getCameraMode: () => playerCamera.mode,
+    getCameraMode: () => playerCamera.shown,
     // A driver in any camera keeps signed throttle and steering for the car.
-    getVehicle: () => s.driveActive,
+    getVehicle: () => s.driveActive || s.heliActive,
     getPlayerYaw: () => s.current?.yaw ?? s.input.getLook().yaw,
     onTouchStick: state => s.touchControls?.updateStick(state),
   });
@@ -97,30 +95,28 @@ export function installControls(
     onSprint: down => s.input.setSprinting(down),
     onDrift: down => s.input.setHandbrake(down),
     onVehicle: () => driving.toggle(),
+    onEmotes: () => s.emotes?.toggle(),
     onFlyUp: down => (s.flyTouch.up = down),
     onFlyDown: down => (s.flyTouch.down = down),
     onFlyBoost: down => (s.flyTouch.boost = down),
   });
   const driving = createDriving(s, { openMap: panels.openMap, onCar: carRadio.setCar });
+  s.emotes = createEmotes(s);
+  s.brawl = createBrawl(s);
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.code === 'KeyG' && !event.repeat && !s.keyboardOwned()) driving.toggle();
   };
   addEventListener('keydown', onKeyDown);
 
-  let appearance = loadAppearance(storage);
-  playerCamera.setBodyId(PLAYER_BODY_ID);
-  playerCamera.setAppearance(appearance);
+  const look = loadLook(storage);
+  playerCamera.setLook(look);
+  s.look = look;
   const appearanceEditor = createAppearanceEditor({
-    initial: appearance,
-    bodyIndex: playerBodyVariant(PLAYER_BODY_ID),
-    onPreview: next => {
-      appearance = next;
-      playerCamera.setAppearance(next);
-      saveAppearance(next, storage);
-    },
-    onCommit: next => {
-      appearance = next;
-      saveAppearance(next, storage);
+    initial: look,
+    onChange: next => {
+      playerCamera.setLook(next);
+      s.look = next;
+      saveLook(next, storage);
     },
     // The own body is invisible in first person: show it while the editor is open.
     onOpen: () => {

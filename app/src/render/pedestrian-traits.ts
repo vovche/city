@@ -83,6 +83,16 @@ const HABIT_SHARE: Record<PeopleCategory, readonly (readonly [Habit, number])[]>
 /** People who opened an umbrella on a wet evening, out of 100. */
 const UMBRELLA_SHARE = 14;
 
+/** FNV-1a over UTF-16 code units: stable across sessions and platforms. */
+export function hashBodyId(id: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
 /** Even spread of 0 … 1 for a person; `salt` separates independent questions. */
 export function personRoll(id: number, salt: number): number {
   let h = Math.imul(id ^ Math.imul(salt + 1, 0x9e3779b1), 0x85ebca6b);

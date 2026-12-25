@@ -24,29 +24,6 @@ export function mulQuat(
   out[oi + 3] = aw * bw - ax * bx - ay * by - az * bz;
 }
 
-/** out = a · conjugate(b). */
-export function mulConjugate(
-  a: Floats,
-  ai: number,
-  b: Floats,
-  bi: number,
-  out: Floats,
-  oi: number,
-): void {
-  const ax = a[ai]!,
-    ay = a[ai + 1]!,
-    az = a[ai + 2]!,
-    aw = a[ai + 3]!;
-  const bx = -b[bi]!,
-    by = -b[bi + 1]!,
-    bz = -b[bi + 2]!,
-    bw = b[bi + 3]!;
-  out[oi] = aw * bx + ax * bw + ay * bz - az * by;
-  out[oi + 1] = aw * by - ax * bz + ay * bw + az * bx;
-  out[oi + 2] = aw * bz + ax * by - ay * bx + az * bw;
-  out[oi + 3] = aw * bw - ax * bx - ay * by - az * bz;
-}
-
 /** out = q applied to (x, y, z). */
 export function rotate(
   q: Floats,

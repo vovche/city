@@ -103,16 +103,16 @@ test('low never fetches the full bodies until the quality is raised', async () =
   start('low');
   await untilDrawn();
   await run(30);
-  expect(asked).toEqual(['crowd/crowd.bin']);
+  expect(asked).toEqual(['crowd/crowd.bin', 'clips.bin', 'moves.bin']);
   quality = 'medium';
   await run(1);
-  expect(asked).toEqual(['crowd/crowd.bin', 'crowd/crowd-near.bin']);
+  expect(asked.slice(3)).toEqual(['crowd/crowd-near.bin']);
 });
 
 test('medium fetches them while loading, before anybody is near or a frame has run', async () => {
   start('medium');
-  for (let i = 0; i < 200 && asked.length < 2; i++) await Bun.sleep(5);
-  expect(asked).toEqual(['crowd/crowd.bin', 'crowd/crowd-near.bin']);
+  for (let i = 0; i < 200 && asked.length < 4; i++) await Bun.sleep(5);
+  expect(asked).toEqual(['crowd/crowd.bin', 'clips.bin', 'crowd/crowd-near.bin', 'moves.bin']);
   // Then they go to the GPU in strips, one per frame.
   const sent = (): number => strips.filter(count => count > 0).length;
   for (let i = 0; i < 1000 && sent() < 2; i++) await run(1);

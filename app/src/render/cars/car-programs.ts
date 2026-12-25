@@ -38,6 +38,8 @@ export interface CarPrograms {
   /** Sends the used rows of a section. */
   upload(rows: CarRows, section: Section): void;
   drawCars(section: Section, fading: boolean): number;
+  /** Cars with an open door: both faces of the sheet, with the program of the cross-fade. */
+  drawDoors(section: Section): number;
   drawGlass(section: Section): number;
   drawShadows(section: Section): number;
   drawMarks(section: Section): number;
@@ -177,6 +179,14 @@ export function createCarPrograms(
     },
     drawCars: (section, fading) =>
       section.used ? outside(fading ? fade : solid, section, section.counts, section.offsets) : 0,
+    drawDoors(section) {
+      if (!section.used) return 0;
+      // The sheets of a car are clockwise; the shader tells their two faces apart.
+      gl.frontFace(gl.CW);
+      const draws = run(fade, section, section.counts, section.offsets);
+      gl.frontFace(gl.CCW);
+      return draws;
+    },
     drawShadows: section =>
       section.used ? run(depth, section, section.counts, section.offsets) : 0,
     drawGlass(section) {

@@ -101,6 +101,7 @@ export function startPedestrians(s: Session): void {
     quality: () => s.quality.get(),
     time: s.params.time,
     sun: s.lighting.sun,
+    onBlow: from => s.brawl?.onBlow(from),
     ...(s.city && { ground: pageGround(s, s.city) }),
   });
 }

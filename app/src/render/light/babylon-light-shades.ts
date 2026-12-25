@@ -41,8 +41,8 @@ export interface GroundShades extends CityLayer {
   ): void;
   /** The shade of a box under every mesh, as long as it is shown. */
   follow(mesh: AbstractMesh, size: ShadeSize): void;
-  /** Rows of the crowd texture that hold somebody. */
-  setPeople(rows: RawTexture | null, count: number): void;
+  /** How many rows of a crowd texture hold somebody; 0 forgets the texture. */
+  setPeople(rows: RawTexture, count: number): void;
 }
 
 export function createGroundShades(context: CityContext): GroundShades {
@@ -79,8 +79,7 @@ export function createGroundShades(context: CityContext): GroundShades {
   });
   const followed = new Map<AbstractMesh, ShadeSize>();
   let used = 0;
-  let persons = 0;
-  let crowd: RawTexture | null = null;
+  const persons = new Map<RawTexture, number>();
 
   const add: GroundShades['add'] = (from, at, halfWidth, halfLength, height, kind) => {
     if (used >= MOST) return;
@@ -113,17 +112,15 @@ export function createGroundShades(context: CityContext): GroundShades {
       mesh.onDisposeObservable.addOnce(() => void followed.delete(mesh));
     },
     setPeople(texture, count) {
-      crowd = texture;
-      persons = count;
+      if (count > 0) persons.set(texture, count);
+      else persons.delete(texture);
     },
     drawLate(view) {
       const cars = used;
       addFollowed(view.eye);
       const total = used;
       used = cars;
-      const texture = crowd?.getInternalTexture()?._hardwareTexture?.underlyingResource as
-        WebGLTexture | undefined;
-      if (!total && !(texture && persons)) return;
+      if (!total && !persons.size) return;
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.FUNC_ADD);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -136,12 +133,17 @@ export function createGroundShades(context: CityContext): GroundShades {
         gl.bindVertexArray(vertices);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, total);
       }
-      if (texture && persons) {
+      if (persons.size) {
         gl.useProgram(people.program);
         gl.activeTexture(gl.TEXTURE0 + FIRST_LAYER_UNIT);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.bindVertexArray(empty);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, persons);
+        for (const [crowd, count] of persons) {
+          const texture = crowd.getInternalTexture()?._hardwareTexture?.underlyingResource as
+            WebGLTexture | undefined;
+          if (!texture) continue;
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+        }
       }
       gl.depthMask(true);
       gl.disable(gl.BLEND);
@@ -152,6 +154,7 @@ export function createGroundShades(context: CityContext): GroundShades {
       gl.deleteVertexArray(empty);
       for (const { program } of [vehicles, people]) gl.deleteProgram(program);
       followed.clear();
+      persons.clear();
     },
   };
 }

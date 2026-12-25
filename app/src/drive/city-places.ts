@@ -1,6 +1,7 @@
 // Okhtyrka landmarks, surrounding villages, map projection and collision-safe teleport landing.
 import type { HeroEntry } from '../render/hero-lod';
 import type { CityCollision } from './city-collision';
+import { HELIPAD } from './helicopter-site';
 
 export type CityPlaceCategory = 'landmark' | 'settlement';
 
@@ -302,6 +303,21 @@ export function extractCityPlaces(worldJson: unknown, heroes?: readonly HeroEntr
   };
   landmarksWithOrder.push({ place: centerPlace, order: 0 });
   usedIds.add(centerPlace.id);
+  landmarksWithOrder.push({
+    place: {
+      id: 'okhtyrka-helicopter',
+      name: 'Гелікоптер',
+      subtitle: 'Вертолітний майданчик · біля центру',
+      category: 'landmark',
+      kind: 'sight',
+      x: HELIPAD.x,
+      z: HELIPAD.z,
+      yaw: HELIPAD.yaw,
+      distanceM: Math.hypot(HELIPAD.x - spawnX, HELIPAD.z - spawnZ),
+    },
+    order: 1,
+  });
+  usedIds.add('okhtyrka-helicopter');
 
   for (const hero of heroes ?? []) {
     const meta = HERO_META[hero.id];

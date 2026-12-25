@@ -285,6 +285,7 @@ def main():
     for key in ('regionTerrain', 'regionBuildings', 'regionRoads', 'regionStreets', 'map'):
         if key in region_drive:
             drive[key] = region_drive[key]
+    drive['bridges'] = drive.get('bridges', []) + region_drive.get('regionBridges', [])
     drive['region'] = {
         'halfM': half,
         'innerHalfM': 4600.0,

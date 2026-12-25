@@ -278,7 +278,8 @@ drive = {
         'x0': -half_x, 'z0': -half_z, 'cell': cell_x, 'n': grid,
         'heights': heights_walk,
     },
-    'buildings': data.get('driveBuildings', []),
+    # Guard rails collide like boxes but are no buildings: they stay out of every check above.
+    'buildings': data.get('driveBuildings', []) + data.get('driveRails', []),
     # Tight convex quads `[buildingIndex, x0,z0, ...]` for concave buildings; absent in old packages.
     'buildingParts': data.get('driveBuildingParts', []),
     'cars': data.get('driveCars', []),

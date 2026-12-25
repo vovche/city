@@ -195,7 +195,9 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     canvas,
     panel: document.getElementById('bell-diag') ?? document.body,
     isExcludedRoot: root =>
-      (root.name ?? '').startsWith('player-body') || root === s.drivenCar?.mesh,
+      (root.name ?? '').startsWith('player-body') ||
+      root === s.drivenCar?.mesh ||
+      root === s.helicopter?.root,
   });
   locate.setEnabled(diag.locate);
 

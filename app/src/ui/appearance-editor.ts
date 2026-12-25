@@ -1,23 +1,15 @@
-// Roblox-like appearance editor (Ukrainian UI): colour swatches, hair styles,
-// one-tap presets and a live 3D preview. Changes apply to the own avatar at
-// once through onPreview; onCommit persists and reconnects so others see them.
+// Appearance editor (Ukrainian UI): who the player is, clothes, head and things in four tabs, ready
+// looks and a live 3D preview that can be turned by dragging.
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
-import {
-  APPEARANCE_HAIRS,
-  APPEARANCE_PANTS,
-  APPEARANCE_SHIRTS,
-  APPEARANCE_SKINS,
-  APPEARANCE_PRESETS,
-  appearanceFromIndices,
-  normalizeAppearance,
-  randomAppearance,
-  type AppearanceIndices,
-} from '../render/avatars/appearance';
-import { buildHumanoid, type Humanoid } from '../render/avatars/avatar';
+import { createPlayerFigure, type PlayerFigure } from '../render/avatars/player-figure';
+import { normalizeLook, type PlayerLook } from '../render/avatars/player-look';
+import { createLookControls } from './appearance-controls';
 import { pushEscapeLayer } from './escape';
 import { mountHud, unmountHud } from './hud-regions';
 
@@ -26,25 +18,22 @@ export interface AppearanceEditor {
   open(): void;
   close(): void;
   toggle(): void;
-  set(next: AppearanceIndices): void;
   dispose(): void;
 }
 
 interface EditorCallbacks {
-  initial: AppearanceIndices;
-  /** live change: repaint the own avatar, no reconnect */
-  onPreview?: (next: AppearanceIndices) => void;
-  /** explicit save: persist and reconnect so remote players see the new look */
-  onCommit?: (next: AppearanceIndices) => void;
-  /** deterministic body variant previewed by the editor (own player body) */
-  bodyIndex?: number;
+  initial: PlayerLook;
+  /** Every choice: dress the own body and save. */
+  onChange?: (next: PlayerLook) => void;
   /** the panel was opened/closed (the game shows the own body while editing) */
   onOpen?: () => void;
   onClose?: () => void;
 }
 
-const HAIR_NAMES = ['Класика', 'Їжачок', 'Довге', 'Кепка', 'Лисий'] as const;
-const PREVIEW_HEIGHT_M = 1.6;
+const PREVIEW_HEIGHT_M = 1.66;
+const TURN_PER_PX = 0.012;
+const TURN_PER_S = 0.45;
+const MAX_STEP_S = 0.1;
 
 /**
  * Codes the game reads globally: movement and jump, tool/light/camera toggles, the help sheet.
@@ -71,7 +60,7 @@ function isFieldTarget(target: EventTarget | null): boolean {
 }
 
 export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEditor {
-  let current = normalizeAppearance(callbacks.initial);
+  let current = normalizeLook(callbacks.initial);
   let opened = false;
   let disposed = false;
   let releaseEscape: (() => void) | null = null;
@@ -84,177 +73,69 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
   const title = document.createElement('h2');
   title.className = 'bell-appearance__title';
   title.textContent = 'Зовнішність';
-  panel.append(title);
-
   const previewCanvas = document.createElement('canvas');
   previewCanvas.className = 'bell-appearance__preview';
-  previewCanvas.width = 240;
-  previewCanvas.height = 200;
-  panel.append(previewCanvas);
-
-  const controls = document.createElement('div');
-  panel.append(controls);
+  previewCanvas.width = 512;
+  previewCanvas.height = 440;
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'bell-button';
+  closeButton.textContent = 'Готово';
+  closeButton.addEventListener('click', () => editor.close());
+  const footer = document.createElement('div');
+  footer.className = 'bell-appearance__footer';
+  footer.append(closeButton);
+  const controls = createLookControls(current, next => {
+    const newBody = next.body !== current.body;
+    current = next;
+    figure?.setLook(next);
+    figure?.act(newBody ? 'wave' : 'thumbs_up');
+    callbacks.onChange?.({ ...next });
+  });
+  panel.append(title, previewCanvas, controls, footer);
   mountHud(panel, 'right', { order: -1 });
 
   // Live preview: a small scene of its own, created on first open so the page
   // keeps a single canvas (and a single Engine) until the editor is used.
   let engine: Engine | null = null;
   let previewScene: Scene | null = null;
-  let previewBody: Humanoid | null = null;
-  const repaintPreview = (): void => {
-    if (!previewScene) return;
-    previewBody?.dispose();
-    previewBody = buildHumanoid(
-      previewScene,
-      'editor-preview',
-      PREVIEW_HEIGHT_M,
-      appearanceFromIndices(current),
-      current.hair,
-      callbacks.bodyIndex ?? 0,
-    );
-    previewBody.root.position.set(0, 0.85, 0);
-    previewBody.pose({ phase: 0.6, swing: 0, time: 1 });
-  };
+  let figure: PlayerFigure | null = null;
+  let grabbedAt: number | null = null;
   const ensurePreview = (): void => {
     if (engine) return;
-    const owned = new Engine(previewCanvas, true);
-    engine = owned;
-    const scene = new Scene(owned);
+    engine = new Engine(previewCanvas, true);
+    const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
+    scene.clearColor = new Color4(0.8, 0.88, 0.95, 1);
     previewScene = scene;
-    new HemisphericLight('editor-light', new Vector3(0, 1, 0.4), scene);
-    // Avatars face -Z, so the preview camera sits in front of the character.
-    const camera = new UniversalCamera('editor-camera', new Vector3(0, 1.1, -2.4), scene);
-    camera.setTarget(new Vector3(0, 0.85, 0));
-    repaintPreview();
+    new HemisphericLight('editor-light', new Vector3(0, 1, 0.3), scene).intensity = 0.75;
+    new DirectionalLight('editor-sun', new Vector3(0.6, -0.8, 1), scene).intensity = 0.5;
+    // The body faces -Z, so the camera stands in front of it.
+    const camera = new UniversalCamera('editor-camera', new Vector3(0, 1.15, -2.75), scene);
+    camera.setTarget(new Vector3(0, 0.86, 0));
+    figure = createPlayerFigure(scene, 'editor-preview', PREVIEW_HEIGHT_M);
+    figure.root.position.y = PREVIEW_HEIGHT_M / 2;
+    figure.root.rotation.y = 0.35;
+    figure.setLook(current);
   };
   const renderPreview = (): void => {
-    if (previewBody) previewBody.root.rotation.y += engine!.getDeltaTime() / 1600;
+    if (!figure) return;
+    const dt = Math.min(MAX_STEP_S, engine!.getDeltaTime() / 1000);
+    if (grabbedAt === null) figure.root.rotation.y += dt * TURN_PER_S;
+    figure.step({ dt, metres: 0, airborne: false }, 0);
     previewScene?.render();
   };
-
-  const emit = (): void => {
-    repaintPreview();
-    callbacks.onPreview?.({ ...current });
-  };
-
-  const swatchRow = (
-    label: string,
-    colors: readonly string[],
-    lane: 'shirt' | 'pants' | 'skin',
-  ): HTMLElement => {
-    const group = document.createElement('div');
-    group.className = 'bell-appearance__group';
-    const caption = document.createElement('p');
-    caption.className = 'bell-appearance__label';
-    caption.textContent = label;
-    group.append(caption);
-    const row = document.createElement('div');
-    row.className = 'bell-appearance__row';
-    colors.forEach((color, index) => {
-      const swatch = document.createElement('button');
-      swatch.type = 'button';
-      swatch.className = 'bell-appearance__swatch';
-      swatch.style.background = color;
-      swatch.setAttribute('aria-label', `${label} ${index + 1}`);
-      swatch.setAttribute('aria-pressed', String(current[lane] === index));
-      swatch.addEventListener('click', () => {
-        current = { ...current, [lane]: index };
-        refresh();
-        emit();
-      });
-      row.append(swatch);
-    });
-    group.append(row);
-    return group;
-  };
-
-  const choiceRow = (label: string, names: readonly string[], lane: 'hair'): HTMLElement => {
-    const group = document.createElement('div');
-    group.className = 'bell-appearance__group';
-    const caption = document.createElement('p');
-    caption.className = 'bell-appearance__label';
-    caption.textContent = label;
-    group.append(caption);
-    const row = document.createElement('div');
-    row.className = 'bell-appearance__row';
-    names.forEach((name, index) => {
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.className = 'bell-appearance__choice';
-      option.textContent = name;
-      option.setAttribute('aria-pressed', String(current[lane] === index));
-      option.addEventListener('click', () => {
-        current = { ...current, [lane]: index };
-        refresh();
-        emit();
-      });
-      row.append(option);
-    });
-    group.append(row);
-    return group;
-  };
-
-  const footer = document.createElement('div');
-  footer.className = 'bell-appearance__footer';
-  const commit = document.createElement('button');
-  commit.type = 'button';
-  commit.className = 'bell-button';
-  commit.textContent = 'Показати всім зараз';
-  commit.addEventListener('click', () => callbacks.onCommit?.({ ...current }));
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.className = 'bell-button bell-appearance__ghost';
-  closeButton.textContent = 'Закрити';
-  closeButton.addEventListener('click', () => editor.close());
-  footer.append(commit, closeButton);
-
-  const presetsRow = (): HTMLElement => {
-    const group = document.createElement('div');
-    group.className = 'bell-appearance__group';
-    const caption = document.createElement('p');
-    caption.className = 'bell-appearance__label';
-    caption.textContent = 'Готові образи';
-    group.append(caption);
-    const row = document.createElement('div');
-    row.className = 'bell-appearance__row';
-    for (const preset of APPEARANCE_PRESETS) {
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.className = 'bell-appearance__choice';
-      option.textContent = preset.name;
-      option.addEventListener('click', () => {
-        current = { ...preset.indices };
-        refresh();
-        emit();
-      });
-      row.append(option);
-    }
-    const random = document.createElement('button');
-    random.type = 'button';
-    random.className = 'bell-appearance__choice';
-    random.textContent = 'Випадково';
-    random.addEventListener('click', () => {
-      current = randomAppearance();
-      refresh();
-      emit();
-    });
-    row.append(random);
-    group.append(row);
-    return group;
-  };
-
-  const refresh = (): void => {
-    controls.replaceChildren(
-      swatchRow('Сорочка', APPEARANCE_SHIRTS, 'shirt'),
-      swatchRow('Штани', APPEARANCE_PANTS, 'pants'),
-      swatchRow('Шкіра', APPEARANCE_SKINS, 'skin'),
-      choiceRow('Зачіска', HAIR_NAMES.slice(0, APPEARANCE_HAIRS.length), 'hair'),
-      presetsRow(),
-      footer,
-    );
-  };
-  refresh();
+  previewCanvas.addEventListener('pointerdown', event => {
+    grabbedAt = event.clientX;
+    previewCanvas.setPointerCapture(event.pointerId);
+  });
+  previewCanvas.addEventListener('pointermove', event => {
+    if (grabbedAt === null || !figure) return;
+    figure.root.rotation.y += (event.clientX - grabbedAt) * TURN_PER_PX;
+    grabbedAt = event.clientX;
+  });
+  for (const end of ['pointerup', 'pointercancel'] as const)
+    previewCanvas.addEventListener(end, () => (grabbedAt = null));
 
   /**
    * Keyboard owner while the panel is open: every game key is swallowed before the game
@@ -302,16 +183,11 @@ export function createAppearanceEditor(callbacks: EditorCallbacks): AppearanceEd
       if (panel.hidden) editor.open();
       else editor.close();
     },
-    set(next) {
-      current = normalizeAppearance(next);
-      refresh();
-      if (engine) repaintPreview();
-    },
     dispose() {
       editor.close();
       disposed = true;
-      previewBody?.dispose();
-      previewBody = null;
+      figure?.dispose();
+      figure = null;
       previewScene?.dispose();
       previewScene = null;
       engine?.dispose();

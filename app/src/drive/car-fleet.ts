@@ -44,6 +44,8 @@ export interface CarFleet {
   setDamage(mesh: Mesh, amount: number, localX: number, localZ: number): void;
   /** The damage a car has already; null for a mesh without a body. */
   getDamage(mesh: Mesh): CarDamage | null;
+  /** Swings the driver's door out, rad; 0 shuts it. */
+  setDoor(mesh: Mesh, angle: number): void;
   /** Applies pose to a car mesh (y is the model's ground contact). */
   /** `wheels`: angle of the front wheels, rad, + = left; without it they follow the path. */
   setPose(mesh: Mesh, x: number, y: number, z: number, yaw: number, wheels?: number): void;
@@ -83,7 +85,7 @@ export function createCarFleet(scene: Scene, options: CarFleetOptions = {}): Car
   const heroes = createHeroCars(scene, bodies);
   const cars: FleetCar[] = [];
   let nextId = 1;
-  const { setPose, setDamage, getDamage, setLights } = bodies;
+  const { setPose, setDamage, getDamage, setDoor, setLights } = bodies;
 
   return {
     createMesh(kind, paint, model) {
@@ -131,6 +133,7 @@ export function createCarFleet(scene: Scene, options: CarFleetOptions = {}): Car
     setPose,
     setDamage,
     getDamage,
+    setDoor,
     dispose() {
       cars.length = 0;
       bodies.dispose();

@@ -28,7 +28,8 @@ export const MODEL_ROWS = 64;
  * Texels of a car. `xAxis` … `zAxis`: axes of the car in the world, and its place from the eye
  * in w; `look`: CarBatch look; `dent`: CarBatch dent; `lean`: pitch, roll, heave, and what the
  * drawer wants to say (share of a cross-fade, strength of the box shadow); `who`: seed, somebody
- * drives, row of the model, 0.
+ * drives, row of the model, angle of the door, rad: + the door alone, − the car without it, 0 shut;
+ * `door`: hinge, rear edge, sill and rake of the door (car-doors.ts).
  */
 export const CAR_TEXEL = {
   xAxis: 0,
@@ -38,6 +39,7 @@ export const CAR_TEXEL = {
   dent: 4,
   lean: 5,
   who: 6,
+  door: 7,
 } as const;
 
 /**

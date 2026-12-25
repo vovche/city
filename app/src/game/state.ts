@@ -33,6 +33,8 @@ export interface PlayerState {
   /** vertical velocity, m/s */
   vy: number;
   grounded: boolean;
+  /** Time left of the crouch before a jump on the spot, s. */
+  windup?: number;
   /** buttons of the last applied input (jump edge detection) */
   buttons: number;
   /** seq of the last applied input, 0 = none */

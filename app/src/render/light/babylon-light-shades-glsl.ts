@@ -168,15 +168,15 @@ void main() {
 
 /** Joints of the shade of a person and where they are at rest, in shares of the height. */
 const JOINTS: readonly (readonly [name: string, bone: number, rest: readonly number[]])[] = [
-  ['footL', BONE.foot_l, [0.109, 0.02, 0.03]],
-  ['kneeL', BONE.calf_l, [0.085, 0.284, 0.025]],
-  ['footR', BONE.foot_r, [-0.109, 0.02, 0.03]],
-  ['kneeR', BONE.calf_r, [-0.085, 0.284, 0.025]],
-  ['hips', BONE.pelvis, [0, 0.53, 0.009]],
-  ['chest', BONE.spine_03, [0, 0.77, 0]],
+  ['footL', BONE.foot_l, [0.1, 0.022, 0.04]],
+  ['kneeL', BONE.calf_l, [0.085, 0.305, 0.03]],
+  ['footR', BONE.foot_r, [-0.1, 0.022, 0.04]],
+  ['kneeR', BONE.calf_r, [-0.085, 0.305, 0.03]],
+  ['hips', BONE.pelvis, [0, 0.55, 0.01]],
+  ['chest', BONE.spine_03, [0, 0.775, 0]],
   ['head', BONE.head, [0, 0.935, 0.027]],
-  ['elbowL', BONE.lowerarm_l, [0.197, 0.681, 0.014]],
-  ['elbowR', BONE.lowerarm_r, [-0.197, 0.681, 0.014]],
+  ['elbowL', BONE.lowerarm_l, [0.194, 0.7, 0.018]],
+  ['elbowR', BONE.lowerarm_r, [-0.194, 0.7, 0.018]],
   ['handL', ANCHOR_BASE + 1, [0, 0, 0]],
   ['handR', ANCHOR_BASE, [0, 0, 0]],
 ];

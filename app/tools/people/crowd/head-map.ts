@@ -1,7 +1,7 @@
 // The shape of one head as distances from its centre, which hair and hats are built on.
 import { BONE } from '../../../src/render/avatars/people-bones';
 import { REGION } from '../../../src/render/avatars/crowd-format';
-import type { FaceMap } from './body-pieces';
+import type { FaceMap } from './face';
 import { createProbe } from './shape-probe';
 import { mix, type Piece, type Vec3 } from './mesh-kit';
 

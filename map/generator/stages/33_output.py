@@ -38,6 +38,7 @@ out = {
     ],
     'driveStreets': drive_streets,
     'driveBumps': drive_bumps,
+    'driveRails': embankment_rails,
     'driveBridges': drive_bridges,
     'crossings': crossings_manifest,
     'riverBanks': river_banks,

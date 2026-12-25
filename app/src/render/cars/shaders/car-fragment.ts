@@ -60,6 +60,17 @@ void main() {
   // Two levels share the pixels of the change between them.
   float turn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
   if (vNormal.w > 0.0 ? turn >= vNormal.w : turn < 1.0 + vNormal.w) discard;
+  bool lining = false;
+  if (vDoorway.w != 0.0) {
+    // The driver's door is cut out of the shell; what is left shows its other face through the hole.
+    float up = clamp((vLocal.y - vDoorway.x) / (vDoorway.y - vDoorway.x), 0.0, 1.0);
+    float post = vDoor.x + vDoor.w * up;
+    // The outer panel alone: floor and wheel arch stay. The glass leans in towards the roof.
+    bool door = vLocal.x < -mix(0.74, 0.45, up) * vDoorway.z && vLocal.z > post && vLocal.z < vDoor.y
+      && vLocal.y > vDoor.z && vLocal.y < vDoorway.y + 0.02;
+    if (door != (vDoorway.w > 0.0)) discard;
+    lining = !gl_FrontFacing;
+  }
 #endif
   int part = int(vPlace.w + 0.5);
   vec3 v = vPlace.xyz;
@@ -77,6 +88,21 @@ void main() {
   float sheet = ${isPart('body')} || lamp ? smoothstep(${between(plain, paint, 0.3)}, ${between(plain, paint, 0.7)}, texel.a) : 0.0;
   bool pane = ${isPart('glass')} || ${isPart('body')} && texel.a < ${between(glass, plain, 0.5)};
   bool painted = sheet > 0.5;
+#ifdef FADE
+  if (vDoorway.w > 0.0 && pane) discard;
+  if (lining) {
+    vec3 d = normalize(vWay);
+    vec3 inside = vec3(0.045) * (vAmbient + uSunLight.rgb * 0.12);
+    if (vDoorway.w < 0.0) {
+      // Seats and dashboard as the windows show them, seen from the doorway.
+      vec3 way = vLocal.xyz + d * ((-vDoorway.z - vLocal.x) / (d.x == 0.0 ? 1e-4 : d.x));
+      vec3 cabin = (vAmbient * 0.6 + ambientLight(vec3(0.0, 1.0, 0.0)) * 0.4) * 1.3;
+      inside = carInside(way, d, vBoxMin.xyz, vBoxMax.xyz, floor(vBoxMin.w + 0.5), 0.0, seed, cabin, cabin * 0.6);
+    }
+    colour = vec4(display(throughAir(inside, v)), 1.0);
+    return;
+  }
+#endif
 
   // Creased sheet: the faces the blow has made, not the smooth normal of the new car.
   float hurt = wheel ? 0.0 : vDent.z * (0.2 + 0.95 * vDent.x);

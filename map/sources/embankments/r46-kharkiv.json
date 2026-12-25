@@ -1,0 +1,58 @@
+{
+  "id": "r46-kharkiv",
+  "wayIds": [
+    225726286,
+    913967729,
+    242195696
+  ],
+  "height": 2,
+  "halfWidth": 4.5,
+  "taper": [
+    [
+      2676,
+      -3607
+    ]
+  ],
+  "reason": "owner: the highway from Okhtyrka to Vysoke and Kharkiv runs 2 m above the fields around it",
+  "shoulder": 2.5,
+  "highway": true,
+  "lanes": [
+    1550342424,
+    199819427
+  ],
+  "stops": [
+    [
+      4023.4,
+      710.3
+    ],
+    [
+      3377.3,
+      -302.2
+    ],
+    [
+      3332.3,
+      -1253.6
+    ],
+    [
+      10292.8,
+      1407.6
+    ],
+    [
+      8924.5,
+      1358.8
+    ],
+    [
+      7683.1,
+      1567.0
+    ],
+    [
+      6423.7,
+      1589.6
+    ],
+    [
+      5160.1,
+      1582.1
+    ]
+  ],
+  "signs": true
+}

@@ -20,7 +20,7 @@ export interface CrowdData {
   /** Vertices of both files; the near part is filled by `createNearSteps`. */
   vertices: Uint32Array;
   indices: Uint32Array;
-  /** Rest bones of every variant, RIG_FLOATS each. */
+  /** Rest bones of every shape, RIG_FLOATS each. */
   rigs: Float32Array;
   /** The level 0 bodies are decoded and on the GPU. */
   nearReady: boolean;
@@ -63,8 +63,8 @@ export async function parseCrowd(file: Uint8Array, decoder: CrowdDecoder): Promi
   ) as CrowdManifest;
   if (manifest.version !== CROWD_FILE_VERSION)
     throw new Error(`crowd.bin version ${manifest.version}, expected ${CROWD_FILE_VERSION}`);
-  const { base, near, variants } = manifest;
-  const rigBytes = variants.length * RIG_FLOATS * 4;
+  const { base, near, shapes } = manifest;
+  const rigBytes = shapes.length * RIG_FLOATS * 4;
   const rigs = new Float32Array(aligned(file, 4 + jsonLength, rigBytes).buffer);
   const data = {
     manifest,
@@ -79,5 +79,6 @@ export async function parseCrowd(file: Uint8Array, decoder: CrowdDecoder): Promi
   return data;
 }
 
-/** Bones of one person in rest, metres; see `RIG_BONE_FLOATS`. */
-export const rigOffset = (variantId: number): number => variantId * RIG_FLOATS;
+/** Bones of one shape in rest, metres; see `RIG_BONE_FLOATS`. */
+export const rigOf = ({ rigs }: CrowdData, shape: number): Float32Array =>
+  rigs.subarray(shape * RIG_FLOATS, (shape + 1) * RIG_FLOATS);

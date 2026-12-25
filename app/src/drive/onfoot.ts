@@ -14,6 +14,8 @@ export const SOLE_SURFACE_LIFT_M = 0.01;
 export const WALK_SPEED_MPS = 4;
 export const RUN_SPEED_MPS = 7;
 export const JUMP_SPEED_MPS = 4;
+/** Somebody who stands gathers this long before the jump, s; runners leap at once. */
+export const JUMP_WINDUP_S = 0.1;
 export const GRAVITY_MPS2 = 14;
 export const MAX_FALL_SPEED_MPS = 20;
 /**
@@ -39,6 +41,8 @@ export const MAX_SLIDE_SPEED_MPS = 9;
 export const SNAP_GROUND_M = 0.6;
 /** Wading slows the walker to this fraction of the land speed. */
 const WADE_SPEED_FACTOR = 0.55;
+/** A stick pushed less than this is a player who stands. */
+const STANDING_INPUT = 0.3;
 
 export interface CarFootprint {
   x: number;
@@ -116,6 +120,7 @@ export function createCityWalker(
     state.yaw = yaw;
     state.pitch = 0;
     state.vy = 0;
+    state.windup = 0;
     state.grounded = true;
     state.buttons = 0;
     slideVx = 0;
@@ -226,9 +231,16 @@ export function createCityWalker(
 
       const ground = groundAt(state.x, state.z);
       const jumpEdge = (input.buttons & BUTTON.JUMP) !== 0 && (state.buttons & BUTTON.JUMP) === 0;
-      if (state.grounded && jumpEdge) {
-        state.vy = JUMP_SPEED_MPS;
-        state.grounded = false;
+      if (!state.grounded) state.windup = 0;
+      else {
+        const gathering = (state.windup ?? 0) > 0;
+        if (gathering) state.windup = Math.max(0, state.windup! - step);
+        else if (jumpEdge) state.windup = len > STANDING_INPUT ? 0 : JUMP_WINDUP_S;
+        if ((gathering || jumpEdge) && !((state.windup ?? 0) > 1e-6)) {
+          state.windup = 0;
+          state.vy = JUMP_SPEED_MPS;
+          state.grounded = false;
+        }
       }
       if (state.grounded) {
         if (state.y - ground > SNAP_GROUND_M) {

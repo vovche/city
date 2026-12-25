@@ -3,6 +3,7 @@ import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import {
   BOX_MIN,
   BOX_SIZE,
+  MIX_STEPS,
   POSITION_STEPS,
   VERTEX_BYTES,
   VERTEX_WORDS,
@@ -38,7 +39,10 @@ function packVertex(v: Vertex, out: Uint32Array, at: number): void {
     (v.region << 15) |
     (w0 << 20) |
     (Math.min(w1, WEIGHT_STEPS - w0) << 26);
-  out[at + 3] = Math.round(clamp01(v.shade) * 255);
+  out[at + 3] =
+    Math.round(clamp01(v.shade) * 255) |
+    ((v.tint ?? 0) << 8) |
+    (Math.round(clamp01(v.mix ?? 0) * MIX_STEPS) << 13);
 }
 
 export interface Packer {

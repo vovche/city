@@ -89,3 +89,24 @@ export function detectKnockdown(
     return;
   }
 }
+
+const PASS_M = 0.35;
+const SLIDE_MPS = 1.8;
+
+/** Keeps somebody who crosses the road out of a standing car: they go along its side to an end. */
+export function besideCar(
+  { to: { x: carX, z: carZ, yaw }, length, width }: MovingBody,
+  at: { x: number; z: number },
+  dt: number,
+): { x: number; z: number } {
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const across = (at.x - carX) * cos - (at.z - carZ) * sin;
+  const along = (at.x - carX) * sin + (at.z - carZ) * cos;
+  const side = width / 2 + PASS_M;
+  const end = length / 2 + PASS_M;
+  if (Math.abs(across) >= side || Math.abs(along) >= end) return at;
+  const x = across < 0 ? -side : side;
+  const z = along + (along < 0 ? -SLIDE_MPS : SLIDE_MPS) * dt;
+  return { x: carX + x * cos + z * sin, z: carZ - x * sin + z * cos };
+}

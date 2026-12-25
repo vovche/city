@@ -16,6 +16,9 @@ def place_bus_stop(qx, qz, dx, dz, side, rec, with_sign=True):
     rx, rz = -dz, dx
     sx, sz = qx + rx * side * (half_road + 1.55), qz + rz * side * (half_road + 1.55)
     ux, uz = dx * side, dz * side
+    # The raised highway gets its stops from plan-street, on platforms at its own height.
+    if any(math.hypot(sx - n[0], sz - n[1]) < 16.0 for deck in embankment_decks for n in deck):
+        return False
     if not bus_shelter_clear(sx, sz, ux, uz):
         return False
     if any(math.hypot(sx - q[0], sz - q[1]) < 14.0 for q in unique_crossings):

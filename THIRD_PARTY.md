@@ -23,7 +23,7 @@ city ground is generated from map data and open canopy heights, not from photogr
 | What | Source and licence |
 | --- | --- |
 | Cars and buses (`app/public/assets/cars`) | CC BY 4.0, authors and links in `CARS-CREDITS.txt` there |
-| People (`app/public/people`) | CC0 1.0, `CREDITS.md` there |
+| People, their clothes and motions (`app/public/people`) | Adapted from [Humans](https://github.com/vovche/humans) by the author of this game, used with all rights; for others CC BY-NC 4.0. MakeHuman base (CC0) and CMU motion capture: `CREDITS.md` there |
 | Grass, herbs and bushes (`app/public/assets/plants`) | Drawn from scans of ambientCG and Poly Haven, CC0 1.0; authors in `CREDITS.txt` there |
 | Ground, bark and plaster textures (`app/public/assets/zp-pbr`) | Poly Haven, CC0 1.0; Streets GL, MIT (`STREETS-GL-LICENSE.txt`) |
 | Pictures of the sky (`app/public/assets/sky`) | Poly Haven, CC0 1.0: `kloofendal_48d_partly_cloudy_puresky`, `kloppenheim_06_puresky`, `kloppenheim_02_puresky` by Greg Zaal and Jarod Guest; packed by `app/tools/sky/pack-sky.py` |

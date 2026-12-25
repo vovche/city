@@ -39,6 +39,8 @@ export interface CarBodies {
   setDamage(mesh: Mesh, amount: number, localX: number, localZ: number): void;
   /** What `setDamage` was told last; null for a mesh that is no car of its own. */
   getDamage(mesh: Mesh): CarDamage | null;
+  /** Swings the driver's door out, rad; 0 shuts it. Only the pages of the town draw it. */
+  setDoor(mesh: Mesh, angle: number): void;
   /** Lamps after dusk: on while somebody drives, off in a car left at the kerb. */
   setLights(mesh: Mesh, on: boolean): void;
   dispose(): void;
@@ -51,6 +53,8 @@ interface Rig {
 }
 
 const VECTOR_FLOATS = 4;
+/** The lean of a body has room for one more number: the angle of its door. */
+const DOOR_AT = 3;
 
 export function createCarBodies(scene: Scene): CarBodies {
   const rigs = new Map<Mesh, Rig>();
@@ -120,6 +124,10 @@ export function createCarBodies(scene: Scene): CarBodies {
     getDamage(mesh) {
       const dent = rigs.get(mesh)?.body.dent;
       return dent ? { amount: dent[2]!, x: dent[0]!, z: dent[1]! } : null;
+    },
+    setDoor(mesh, angle) {
+      const rig = rigs.get(mesh);
+      if (rig) rig.lean[DOOR_AT] = angle;
     },
     setLights(mesh, on) {
       const rig = rigs.get(mesh);

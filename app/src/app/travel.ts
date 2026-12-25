@@ -22,6 +22,10 @@ export interface CityTarget {
 }
 
 export function cityPose(s: Session): CameraPose | null {
+  if (s.heliActive && s.helicopter) {
+    const { x, y, z, yaw } = s.helicopter.pose();
+    return { x, y, z, yaw, pitch: 0 };
+  }
   if (s.driveActive && s.drive) {
     const { x, y, z, yaw } = s.drive.pose();
     return { x, y, z, yaw, pitch: 0 };
@@ -34,6 +38,7 @@ export function cityPose(s: Session): CameraPose | null {
 
 /** Free-flight camera height above the terrain (DEM), metres; null when not flying. */
 export function flightAltitude(s: Session): number | null {
+  if (s.heliActive && s.helicopter) return s.helicopter.pose().altitude;
   if (s.walk || !s.collision) return null;
   const pose = s.free.get();
   return Math.max(0, pose.y - s.collision.heightAt(pose.x, pose.z));
@@ -49,8 +54,20 @@ export async function travelTo(s: Session, target: CityTarget): Promise<void> {
   if (!s.collision) await ensureCityGround(s).catch(() => undefined);
   // A knocked-down player cannot jump away through the map.
   if (s.impacts.kind()) return;
+  if (s.schoolActive && s.school?.walker) {
+    const state = s.school.walker.get();
+    s.schoolActive = false;
+    s.walker?.place(state.x, state.z, state.yaw);
+    s.snapToWalker();
+  }
   const { collision } = s;
-  if (s.driveActive && s.drive) {
+  if (s.heliActive && s.helicopter) {
+    const pose = s.helicopter.pose();
+    const land = target.exactPose
+      ? { x: target.x, z: target.z, yaw: target.yaw ?? pose.yaw }
+      : findSafeLandingSpot(target.x, target.z, collision, CAR_LANDING_RADIUS_M, target.yaw);
+    s.helicopter.place(land.x, land.z, land.yaw);
+  } else if (s.driveActive && s.drive) {
     const land = target.exactPose
       ? { x: target.x, z: target.z, yaw: target.yaw ?? s.drive.pose().yaw }
       : findSafeLandingSpot(target.x, target.z, collision, CAR_LANDING_RADIUS_M, target.yaw);

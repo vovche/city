@@ -2,23 +2,26 @@
 import type { Piece, Vec3 } from './mesh-kit';
 import { normalize, sub } from './mesh-kit';
 
-const COLORS: Record<number, Vec3> = {
-  0: [236, 188, 152],
-  1: [70, 130, 200],
-  2: [60, 66, 90],
-  3: [240, 240, 240],
-  4: [92, 58, 34],
-  5: [214, 60, 60],
-  6: [240, 180, 60],
-  7: [90, 160, 90],
-  8: [245, 245, 245],
-  9: [40, 28, 24],
-  10: [196, 96, 88],
-  11: [170, 175, 180],
-  12: [80, 150, 70],
-  13: [245, 240, 225],
-  14: [222, 190, 120],
-};
+const COLORS: Vec3[] = [
+  [236, 188, 152], // skin
+  [70, 130, 200],
+  [60, 66, 90],
+  [240, 240, 240],
+  [92, 58, 34], // hair
+  [214, 60, 60],
+  [240, 180, 60],
+  [90, 160, 90],
+  [150, 90, 160], // outer
+  [90, 60, 40],
+  [196, 96, 88], // lips
+  [220, 120, 60],
+  [245, 245, 245], // eye white
+  [40, 28, 24],
+  [170, 175, 180],
+  [80, 150, 70],
+  [245, 240, 225],
+  [222, 190, 120],
+];
 const LIGHT = normalize([0.45, 0.8, 0.6]);
 
 export interface View {
@@ -54,6 +57,9 @@ export function render(views: View[], cell: number, columns: number): Buffer {
         0.45 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
       return l * v.shade;
     });
+    const tones = vertices.map(({ region, tint = region, mix = 0 }) =>
+      COLORS[region]!.map((c, k) => c + (COLORS[tint]![k]! - c) * mix),
+    );
     for (let t = 0; t < triangles.length; t += 3) {
       const ids = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
       const [a, b, d] = ids.map(i => screen[i]!) as [Vec3, Vec3, Vec3];
@@ -77,8 +83,11 @@ export function render(views: View[], cell: number, columns: number): Buffer {
           depth[at] = z;
           const light =
             (back ? 0.35 : 1) * (w0 * lit[ids[0]!]! + w1 * lit[ids[1]!]! + w2 * lit[ids[2]!]!);
-          const color = COLORS[vertices[ids[0]!]!.region] ?? [255, 0, 255];
-          for (let ch = 0; ch < 3; ch++) image[at * 3 + ch] = Math.min(255, color[ch]! * light);
+          for (let ch = 0; ch < 3; ch++) {
+            const at3 = (k: number): number => tones[ids[k]!]![ch]!;
+            const color = w0 * at3(0) + w1 * at3(1) + w2 * at3(2);
+            image[at * 3 + ch] = Math.min(255, color * light);
+          }
         }
     }
   });

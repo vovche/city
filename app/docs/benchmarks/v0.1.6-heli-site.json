@@ -1,0 +1,355 @@
+{
+  "generatedAt": "2026-12-24T22:10:37.441Z",
+  "url": "http://127.0.0.1:41063/drive?quality=high",
+  "package": "/home/why/src/bell/city/app/public/okhtyrka",
+  "dist": "/home/why/src/bell/city/app/dist",
+  "chrome": {
+    "headed": false,
+    "version": "159.0.8154.112",
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (LNL), OpenGL ES 3.2)",
+    "vendor": "Google Inc. (Intel)",
+    "software": false
+  },
+  "host": {
+    "platform": "linux",
+    "release": "7.0.0-48-generic",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+    "cores": 8,
+    "memoryGiB": 30.4
+  },
+  "loadAverage": {
+    "start": [10.23, 24.23, 23.57],
+    "end": [6.06, 15.45, 20.18]
+  },
+  "load": {
+    "readyMs": 15438,
+    "worldCompleteMs": 17236
+  },
+  "seconds": 8,
+  "settleSeconds": 30,
+  "runs": [
+    {
+      "id": "center",
+      "start": {
+        "x": 490.7,
+        "z": 399.8,
+        "yaw": -0.646
+      },
+      "before": {
+        "x": 490.7,
+        "y": 16.819999999999997,
+        "z": 399.8,
+        "yaw": -0.646,
+        "speed": 0
+      },
+      "after": {
+        "x": 548.3966702492429,
+        "y": 19.866452299395625,
+        "z": 320.1386665386293,
+        "yaw": -0.646,
+        "speed": 18.322947369634072
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.67,
+      "fps": 60,
+      "distanceM": 98.1,
+      "displacementM": 98.4,
+      "speedKmh": 44.1,
+      "stats": {
+        "fps": 60.012002403342656,
+        "drawCalls": 10,
+        "meshes": 48,
+        "triangles": 23248,
+        "textures": 32,
+        "tiles": {
+          "loaded": 84,
+          "near": 8,
+          "far": 76,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 18,
+        "meshes": 48,
+        "triangles": 23928,
+        "textures": 32
+      },
+      "tiles": {
+        "loaded": 84,
+        "near": 8,
+        "far": 76,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 8.55,
+        "p95": 9.76
+      },
+      "errors": [],
+      "screenshot": "/tmp/opencode/bench-current2-shots/center.png"
+    },
+    {
+      "id": "station",
+      "start": {
+        "x": 2098.4,
+        "z": -560.3,
+        "yaw": -2.936
+      },
+      "before": {
+        "x": 2098.4,
+        "y": 25.049794403501824,
+        "z": -560.3,
+        "yaw": -2.936,
+        "speed": 0
+      },
+      "after": {
+        "x": 2103.673424454686,
+        "y": 22.68841760734366,
+        "z": -479.14809889771726,
+        "yaw": -3.1538357042945577,
+        "speed": 2.401288565074568
+      },
+      "seconds": 8,
+      "frames": 477,
+      "p50": 16.7,
+      "p95": 16.72,
+      "p99": 16.8,
+      "max": 50,
+      "mean": 16.78,
+      "fps": 59.6,
+      "distanceM": 80.7,
+      "displacementM": 81.3,
+      "speedKmh": 36.3,
+      "stats": {
+        "fps": 59.99999999999999,
+        "drawCalls": 8,
+        "meshes": 48,
+        "triangles": 23248,
+        "textures": 32,
+        "tiles": {
+          "loaded": 78,
+          "near": 7,
+          "far": 71,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 48,
+        "triangles": 23928,
+        "textures": 32
+      },
+      "tiles": {
+        "loaded": 78,
+        "near": 7,
+        "far": 71,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 5.65,
+        "p95": 8.76
+      },
+      "errors": [],
+      "screenshot": "/tmp/opencode/bench-current2-shots/station.png"
+    },
+    {
+      "id": "panel",
+      "start": {
+        "x": -655.9,
+        "z": 254,
+        "yaw": -2.021
+      },
+      "before": {
+        "x": -655.9,
+        "y": 19.617450485229494,
+        "z": 254,
+        "yaw": -2.021,
+        "speed": 0
+      },
+      "after": {
+        "x": -484.1205480830424,
+        "y": 18.283252354528432,
+        "z": 337.0220894487416,
+        "yaw": -2.021,
+        "speed": 32.18892762982303
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.65,
+      "fps": 60,
+      "distanceM": 187.6,
+      "displacementM": 190.8,
+      "speedKmh": 84.3,
+      "stats": {
+        "fps": 59.99999999999986,
+        "drawCalls": 17,
+        "meshes": 48,
+        "triangles": 2928,
+        "textures": 32,
+        "tiles": {
+          "loaded": 89,
+          "near": 8,
+          "far": 81,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 18,
+        "meshes": 48,
+        "triangles": 22928,
+        "textures": 32
+      },
+      "tiles": {
+        "loaded": 89,
+        "near": 8,
+        "far": 81,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 6.7,
+        "p95": 9.36
+      },
+      "errors": [],
+      "screenshot": "/tmp/opencode/bench-current2-shots/panel.png"
+    },
+    {
+      "id": "cathedral",
+      "start": {
+        "x": 271.1,
+        "z": 1217.2,
+        "yaw": 2.01
+      },
+      "before": {
+        "x": 271.1,
+        "y": 20.864693105309886,
+        "z": 1217.2,
+        "yaw": 2.01,
+        "speed": 0
+      },
+      "after": {
+        "x": 116.64142492361685,
+        "y": 20.72462596254497,
+        "z": 1296.3857413010628,
+        "yaw": 2.0957424598332066,
+        "speed": 17.44818987259778
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.63,
+      "fps": 60.1,
+      "distanceM": 172.5,
+      "displacementM": 173.6,
+      "speedKmh": 77.6,
+      "stats": {
+        "fps": 59.97600959759055,
+        "drawCalls": 9,
+        "meshes": 48,
+        "triangles": 23928,
+        "textures": 32,
+        "tiles": {
+          "loaded": 85,
+          "near": 7,
+          "far": 78,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 48,
+        "triangles": 23928,
+        "textures": 32
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 7,
+        "far": 78,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 6.5,
+        "p95": 8.53
+      },
+      "errors": [],
+      "screenshot": "/tmp/opencode/bench-current2-shots/cathedral.png"
+    },
+    {
+      "id": "edge",
+      "start": {
+        "x": 1074.9,
+        "z": -58,
+        "yaw": 0.534
+      },
+      "before": {
+        "x": 1074.9,
+        "y": 17.85906379603217,
+        "z": -58,
+        "yaw": 0.534,
+        "speed": 0
+      },
+      "after": {
+        "x": 977.7925989919763,
+        "y": 18.62228182797032,
+        "z": -222.2261652207066,
+        "yaw": 0.534,
+        "speed": 32.18893634028688
+      },
+      "seconds": 8,
+      "frames": 481,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8,
+      "mean": 16.64,
+      "fps": 60.1,
+      "distanceM": 185.4,
+      "displacementM": 190.8,
+      "speedKmh": 83.4,
+      "stats": {
+        "fps": 59.988002403809624,
+        "drawCalls": 9,
+        "meshes": 48,
+        "triangles": 22928,
+        "textures": 32,
+        "tiles": {
+          "loaded": 85,
+          "near": 6,
+          "far": 79,
+          "deferred": 0
+        }
+      },
+      "peaks": {
+        "drawCalls": 9,
+        "meshes": 48,
+        "triangles": 22928,
+        "textures": 32
+      },
+      "tiles": {
+        "loaded": 85,
+        "near": 6,
+        "far": 79,
+        "deferred": 0
+      },
+      "costMs": {
+        "p50": 6.35,
+        "p95": 7.1
+      },
+      "errors": [],
+      "screenshot": "/tmp/opencode/bench-current2-shots/edge.png"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}
