@@ -1,0 +1,169 @@
+/* The calendar: greeting, quest line, window of a thing and the card of the menu (holiday-ui.ts). */
+.bell-holiday {
+  position: relative;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(80dvh, 560px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #2b3b31;
+  background: rgb(13 23 17 / 92%);
+  color: #f5f8f5;
+  box-shadow: 0 18px 50px #0008;
+  font:
+    500 14px/1.35 system-ui,
+    sans-serif;
+  text-align: left;
+  pointer-events: auto;
+}
+.bell-holiday[hidden],
+.bell-holiday__track[hidden],
+.bell-holiday__note[hidden] {
+  display: none;
+}
+.bell-holiday p {
+  margin: 6px 0;
+}
+.bell-holiday__name {
+  margin: 0 36px 6px 0;
+  font-size: 16px;
+  color: #ffd766;
+}
+.bell-holiday__task {
+  font-weight: 700;
+}
+.bell-holiday__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bell-holiday__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bell-holiday__button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 8%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bell-holiday__button:hover,
+.bell-holiday__button:focus-visible {
+  border-color: #ffb02e;
+  background: rgb(255 176 46 / 18%);
+}
+.bell-holiday__close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.bell-holiday__wrong {
+  min-height: 1.35em;
+  color: #ff8a75;
+}
+/* Not .bell-chip: the touch and minimal layouts hide those, and the quest must stay reachable. */
+.bell-holiday__track,
+.bell-holiday__note {
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: rgb(20 34 58 / 75%);
+  color: #fff;
+  font:
+    600 13px/1.3 system-ui,
+    sans-serif;
+  text-align: left;
+}
+.bell-holiday__track {
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.bell-holiday__list {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.bell-holiday__list .is-done {
+  opacity: 0.6;
+}
+.bell-holiday__name + p {
+  margin-top: 0;
+}
+.bell-holiday__flash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #fff;
+  pointer-events: none;
+  animation: bell-holiday-flash 0.35s ease-out forwards;
+}
+@keyframes bell-holiday-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* The menu's sheet is white: the yellow of the dark windows would not read there. */
+.bell-holiday__card .bell-holiday__name {
+  color: inherit;
+}
+
+/* The picture of a day or a thing (holiday-art.ts). */
+.bell-holiday__art {
+  display: block;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  margin: 6px auto;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.bell-holiday__art--drawn {
+  width: 110px;
+  aspect-ratio: 3 / 4;
+}
+.bell-holiday__greeting .bell-holiday__art {
+  width: min(100%, 160px);
+}
+/* The reading timer (reading-gate.ts). */
+.bell-holiday__reading {
+  height: 6px;
+  margin: 8px 0 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 14%);
+}
+.bell-holiday__reading i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ffb02e;
+  transition: width 0.1s linear;
+}
+.bell-holiday__reading.is-read i {
+  background: #6fd28b;
+}
+.bell-holiday__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bell-holiday__close[hidden] {
+  display: none;
+}

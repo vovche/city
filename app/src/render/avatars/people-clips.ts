@@ -10,7 +10,10 @@ export type MoveName =
   | 'jab' | 'hook' | 'punch' | 'kick' | 'guard' | 'hit_head' | 'hit_body' | 'tumble'
   | 'carjack_player' | 'carjack_npc' | 'car_enter' | 'shake_no' | 'sit' | 'squat' | 'dance_salsa'
   | 'dance_lambada' | 'dance_moonwalk' | 'bow' | 'salute' | 'facepalm' | 'peace' | 'come_here'
-  | 'stop'; // prettier-ignore
+  | 'stop' | 'boat_board' | 'row' | 'boat_exit' | 'mount' | 'dismount' | 'ride_wait' | 'bike_ride'
+  | 'scooter_start' | 'scooter_stop' | 'scooter_ride' | 'ladder_climb'
+  | 'eat_bite' | 'eat_bowl' | 'drink'
+  | 'sit_bench' | 'sit_eat' | 'lie_bunk' | 'rub_wrists'; // prettier-ignore
 export type ClipName =
   | MoveName
   | 'idle' | 'walk' | 'run' | 'jump' | 'talk' | 'wave' | 'wave_both' | 'clap' | 'cheer' | 'think'

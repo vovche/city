@@ -1,0 +1,93 @@
+{
+  "id": "pronouns-subject",
+  "title": "Особові займенники (I, he, they…)",
+  "task": "Постав потрібний займенник: доторкнися слова внизу, а потім пропуску.",
+  "forms": {
+    "1s": "I",
+    "2": "You",
+    "3m": "He",
+    "3f": "She",
+    "3n": "It",
+    "1p": "We",
+    "3p": "They"
+  },
+  "extra": [],
+  "items": [
+    {
+      "text": "Tom is my brother. ___ is ten.",
+      "who": "3m"
+    },
+    {
+      "text": "My dad is a driver. ___ works a lot.",
+      "who": "3m"
+    },
+    {
+      "text": "Mr Brown is our teacher. ___ is kind.",
+      "who": "3m"
+    },
+    {
+      "text": "Anna is my sister. ___ likes music.",
+      "who": "3f"
+    },
+    {
+      "text": "My mum is a nurse. ___ is at work.",
+      "who": "3f"
+    },
+    {
+      "text": "My aunt has a garden. ___ grows roses.",
+      "who": "3f"
+    },
+    {
+      "text": "This book is new. ___ is very interesting.",
+      "who": "3n"
+    },
+    {
+      "text": "Look at the window. ___ is open.",
+      "who": "3n"
+    },
+    {
+      "text": "I like this song. ___ is great.",
+      "who": "3n"
+    },
+    {
+      "text": "Anna and I are pupils. ___ are in Form 5.",
+      "who": "1p"
+    },
+    {
+      "text": "My family and I live here. ___ love our town.",
+      "who": "1p"
+    },
+    {
+      "text": "Tom and I have a ball. ___ play every day.",
+      "who": "1p"
+    },
+    {
+      "text": "The boys are in the yard. ___ are playing.",
+      "who": "3p"
+    },
+    {
+      "text": "My books are on the desk. ___ are new.",
+      "who": "3p"
+    },
+    {
+      "text": "Kate and Max are friends. ___ walk to school.",
+      "who": "3p"
+    },
+    {
+      "text": "You and Max are late! ___ are late again.",
+      "who": "2"
+    },
+    {
+      "text": "Listen, Kate and Olha! ___ sing very well.",
+      "who": "2"
+    },
+    {
+      "text": "My name is Olha. ___ am eleven.",
+      "who": "1s"
+    },
+    {
+      "text": "Hello! ___ am your new pupil.",
+      "who": "1s"
+    }
+  ]
+}

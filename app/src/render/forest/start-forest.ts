@@ -36,7 +36,8 @@ export async function startForest(options: ForestOptions): Promise<Forest> {
   const look = structuredClone(FOREST_LOOKS[quality]);
   const { meta } = getHeightfieldState(scene)!;
   const at = FRAME.sun;
-  const sun = [...context.frame.values.subarray(at, at + 3)] as [number, number, number];
+  const sunNow = () => [...context.frame.values.subarray(at, at + 3)] as [number, number, number];
+  const sun = sunNow();
   const frame = { x0: meta.x0, z0: meta.z0, width: meta.width };
   const [data, library] = await Promise.all([
     loadForest({ root, frame, sun, planted }, signal),
@@ -51,7 +52,11 @@ export async function startForest(options: ForestOptions): Promise<Forest> {
     // First the light the houses leave to the trees, then the shade of the trees for the rest.
     const light = bakePlantLight(context, data.far, plants, renderer.lightMap);
     const size = { width: meta.width, size: renderer.lightMapPixels };
-    addCrownsToLight(gl, data.crowns, renderer.lightMap, sun, size);
+    addCrownsToLight(gl, data.crowns, renderer.lightMap, sunNow(), size);
+    renderer.onLightBaked((lightMap, towards) => {
+      bakePlantLight(context, data.far, plants, lightMap, light);
+      addCrownsToLight(gl, data.crowns, lightMap, towards, size);
+    });
     return [
       createTreePass(context, library, geometry, textures),
       createFarPass(context, data.far, plants, light, pictures, { ...look.far }),

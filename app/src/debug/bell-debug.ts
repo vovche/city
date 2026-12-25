@@ -1,5 +1,7 @@
+import type { Replays } from '../app/replays';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Scene } from '@babylonjs/core/scene';
+import type { TimeChoice } from '../app/day-clock';
 import type { CameraPose } from '../camera/pose';
 import type { AudioDebug } from '../audio/engine';
 import type { Quality } from '../render/quality-levels';
@@ -10,6 +12,8 @@ import type { DestructionState } from '../destruction/destruction';
 import type { HeroState } from '../render/hero-lod';
 import type { ShaderErrorEntry } from '../render/shader-guard';
 import type { ZpLook } from '../app/zp-look';
+import type { LawState } from '../app/law';
+import type { Offence } from '../police/offences';
 import type { BuildApi } from '../build/editor-types';
 import type { LayerId, MeshLayerId } from '../render/layer-families';
 
@@ -65,6 +69,18 @@ export interface BellDebug {
     };
   };
   quality: { get(): Quality; set(q: Quality): void };
+  /** The time of day; `share` 1: the change to `time` is over. */
+  time: { set(choice: TimeChoice): void; state(): { time: string; share: number } };
+  /** The recorded moments. */
+  replays(): Replays | null;
+  /** Police and the wanted level. */
+  law(): LawState | null;
+  /** Counts an offence of the player, as if somebody saw it. */
+  offend(kind: Offence): void;
+  /** Detains the player at once. */
+  arrest(): boolean;
+  /** The stage of the ambulance call, or null. */
+  rescue(): string | null;
   renderOnce(): Promise<void>;
   /**
    * Renders `frames` frames back to back and returns each frame's CPU+GPU time in ms. Every
@@ -119,6 +135,8 @@ export interface BellDebug {
     /** Tyres: travel speed, angle between nose and travel, drift share, front wheels. */
     motion(): DriveMotion;
   };
+  /** What a wheel would stand on; null where no tile is loaded. */
+  surfaceAt(x: number, z: number): string | null;
   /** Parked sightseeing helicopter, for tests and agents. */
   helicopter?: {
     pose(): {
@@ -141,6 +159,12 @@ export interface BellDebug {
     spawn(): { x: number; z: number; yaw: number } | null;
     walker(): { x: number; y: number; z: number; yaw: number } | null;
   };
+  /** The walkable police station. */
+  station?: {
+    loaded(): boolean;
+    active(): boolean;
+    place(u: number, v: number, yaw: number): void;
+  };
   /** The walkable lyceum interior. */
   lyceum?: {
     loaded(): boolean;
@@ -159,7 +183,7 @@ export interface BellDebug {
   city?: () => {
     mode: 'driving' | 'onfoot' | 'other';
     /** Active knockdown (`car`) or train knockout of the local player. */
-    impact: 'car' | 'train' | null;
+    impact: 'car' | 'train' | 'beaten' | 'drowned' | null;
     candidate: {
       source: string;
       dist: number;

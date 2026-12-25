@@ -92,6 +92,8 @@ export interface TrafficPath {
   populate(dt: number, viewer: TrafficViewer): void;
   /** Lowered level-crossing arms the cars must stop for; null clears them. */
   setObstacles(obstacles: TrafficObstacles | null): void;
+  /** Shooting at `at`: drivers round it stop or speed away; null when it is over. */
+  panic(at: { x: number; z: number } | null): void;
   /** Visits standing cars the player left on the road. */
   setParked(visit: ((add: (body: RoadBody) => void) => void) | null): void;
   /** Cars allowed on the road; the others leave when nobody looks. */
@@ -244,6 +246,9 @@ export function createTrafficPath(
     cars,
     setObstacles(next) {
       world.obstacles = next;
+    },
+    panic(at) {
+      world.shooting = at;
     },
     setParked(visit) {
       visitParked = visit;

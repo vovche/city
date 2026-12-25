@@ -62,6 +62,8 @@ export interface Traffic {
   forEachMovingCar(visit: (body: MovingBody) => void): void;
   /** Lowered level-crossing arms the cars must stop for; null clears them. */
   setObstacles(obstacles: TrafficObstacles | null): void;
+  /** Shooting at `at`: drivers round it stop or speed away; null when it is over. */
+  panic(at: { x: number; z: number } | null): void;
   /** Nearest car whose footprint is within maxDist of (x, z); taken cars are gone. */
   nearest(x: number, z: number, maxDist: number): TrafficCarInfo | null;
   /** Removes the car from traffic and returns its last pose, or null when it is gone. */
@@ -80,6 +82,8 @@ export interface CityTraffic extends Traffic {
   crash(index: number, hit: TrafficHit): void;
   /** Changes how many cars drive; those over the limit leave when nobody looks. */
   setCarLimit(count: number): void;
+  /** Draws no car until the next update. */
+  hide(): void;
 }
 
 export interface TrafficOptions {
@@ -278,7 +282,14 @@ export function createTraffic(
 
   return {
     setObstacles: path.setObstacles,
+    panic: path.panic,
     setCarLimit: path.setLimit,
+    hide() {
+      for (const batch of batches) {
+        batch.begin(eye);
+        batch.end();
+      }
+    },
     crash: path.crash,
     update(dt, cameraPosition, walker = null, player = null) {
       if (disposed) return;

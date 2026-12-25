@@ -94,7 +94,7 @@ export function planTileSurfaces(
       indices: indices.length,
       world,
     };
-    const geometry = { positions: decode(positions), indices, world };
+    const geometry = { positions: decode(positions), indices, world, material };
     if (ground) {
       groundMembers.push(member);
       groundGeometry.push(geometry);
@@ -136,7 +136,7 @@ export function planTileSurfaces(
       // each source's local indices, avoiding another concatenated array.
       const xyz = positions instanceof Float32Array ? positions.slice() : decode(positions);
       for (let i = 0; i < xyz.length; i++) xyz[i] = xyz[i]! * v[3]! + v[i % 3]!;
-      groundGeometry.push({ positions: xyz, indices });
+      groundGeometry.push({ positions: xyz, indices, material: marker });
     }
     groundMembers.push(member);
   }

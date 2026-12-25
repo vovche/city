@@ -1,7 +1,10 @@
 // The URL is the whole start configuration: the path picks the mode, the query tunes it.
+import { parseMonthDay } from '../calendar/calendar';
 import type { CameraPose } from '../camera/pose';
+import type { TimeChoice } from './day-clock';
 import type { CityTime } from '../render/okh-art/city-time';
 import { type Quality, parseQuality } from '../render/quality-levels';
+import { parseWeather, type WeatherChoice } from '../weather/state';
 import { DEFAULT_TUNING, parseRadiusOverride, type StreamTuning } from './stream-policy';
 
 /** The new town is what the game modes start with; `?city=classic` still shows the one before it. */
@@ -47,8 +50,12 @@ export interface AppParams {
   touch: 'auto' | 'on' | 'off';
   /** initial player camera mode, null = first person */
   camera: 'first' | 'third' | 'orbit' | null;
-  /** `?time=day|dusk|night` */
+  /** The hour on screen; the day cycle changes it while the game runs. */
   time: CityTime;
+  /** `?time=day|dusk|night|auto` */
+  timeChoice: TimeChoice;
+  /** `?weather=clear|rain|fog|random` */
+  weather: WeatherChoice;
   /** Opt in to flat static city packets. Other models always go through glTF. */
   binaryTiles: boolean;
   /** Request binary packets from the URL-loading worker outside the city editor. */
@@ -68,6 +75,8 @@ export interface AppParams {
   governor: boolean | null;
   /** `?zp=0`: disable the ZP rendering upgrade (post-process, probe, ground, trees). */
   zp: boolean;
+  /** `?date=MM-DD`: the calendar takes this day instead of the device's. */
+  date: string | null;
 }
 
 /** `x,y,z,yaw,pitch` (metres, radians) or null when malformed. */
@@ -88,7 +97,9 @@ export function parseSpot(text: string | null): AppParams['at'] {
 }
 
 /** Choices saved in the settings; the address wins over them. */
-export type SavedParams = Partial<Pick<AppParams, 'quality' | 'time' | 'camera'>>;
+export type SavedParams = Partial<Pick<AppParams, 'quality' | 'camera' | 'weather'>> & {
+  time?: TimeChoice;
+};
 
 export function parseParams(search: string, pathname = '/', saved: SavedParams = {}): AppParams {
   const q = new URLSearchParams(search);
@@ -97,6 +108,10 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
   const quality = q.get('quality');
   const radius = parseRadiusOverride(q.get('radius'));
   const time = q.get('time');
+  const timeChoice =
+    time === 'day' || time === 'dusk' || time === 'night' || time === 'auto'
+      ? time
+      : (saved.time ?? 'day');
   const camera = q.get('camera');
   return {
     mode,
@@ -110,7 +125,10 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
       camera === 'first' || camera === 'third' || camera === 'orbit'
         ? camera
         : (saved.camera ?? null),
-    time: time === 'day' || time === 'dusk' || time === 'night' ? time : (saved.time ?? 'day'),
+    // «Авто» starts its day in the morning.
+    time: timeChoice === 'auto' ? 'day' : timeChoice,
+    timeChoice,
+    weather: parseWeather(q.get('weather')) ?? saved.weather ?? 'clear',
     binaryTiles: q.get('tiles') === 'binary',
     workerBinaryTiles: mode !== 'build' && q.get('tiles') === 'worker-binary',
     minimal: q.get('minimal') === '1' ? true : q.get('minimal') === '0' ? false : null,
@@ -126,5 +144,6 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
     pagesAsked: q.get('city') === 'pages',
     governor: q.get('gov') === '1' ? true : q.get('gov') === '0' ? false : null,
     zp: q.get('zp') !== '0',
+    date: parseMonthDay(q.get('date')),
   };
 }

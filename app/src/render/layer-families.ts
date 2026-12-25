@@ -110,6 +110,7 @@ const MATERIAL_RULES: readonly NamedRule[] = [
           'vent_',
           'window_',
           'wood_old',
+          '(plaster_smooth|wood_planks)__',
         ].join('|') +
         ')',
     ),

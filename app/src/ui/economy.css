@@ -1,0 +1,125 @@
+/* Money, hunger and the panels of food (economy-hud.ts, food-panels.ts). */
+.bell-economy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 8px;
+  background: rgb(20 34 58 / 75%);
+  color: #fff;
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+.bell-economy[hidden],
+.bell-economy__note[hidden],
+.bell-food[hidden] {
+  display: none;
+}
+.bell-economy__money {
+  color: #ffd766;
+  white-space: nowrap;
+}
+.bell-economy__track {
+  width: 70px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 25%);
+  overflow: hidden;
+}
+.bell-economy__fill {
+  height: 100%;
+  background: #f0a030;
+}
+.bell-economy[data-low] .bell-economy__fill {
+  background: #e5503c;
+}
+.bell-economy[data-low] .bell-economy__track {
+  outline: 2px solid #e5503c;
+}
+.bell-economy__bag {
+  min-width: 40px;
+  min-height: 32px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 10%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.bell-economy__note {
+  max-width: 280px;
+}
+.bell-food {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(70dvh, 480px);
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid #2b3b31;
+  background: rgb(13 23 17 / 92%);
+  color: #f5f8f5;
+  box-shadow: 0 18px 50px #0008;
+  pointer-events: auto;
+}
+.bell-food__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font:
+    700 15px system-ui,
+    sans-serif;
+}
+.bell-food__close {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.bell-food__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+.bell-food__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 84px;
+  padding: 7px 4px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+  color: inherit;
+  font:
+    600 12px/1.2 system-ui,
+    sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bell-food__item:enabled:hover,
+.bell-food__item:enabled:focus-visible {
+  border-color: #ffb02e;
+  background: rgb(255 176 46 / 18%);
+}
+.bell-food__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bell-food__item[data-dim] .bell-food__note {
+  color: #ff8a75;
+}
+.bell-food__icon {
+  font-size: 26px;
+}
+.bell-food__note {
+  color: #ffd766;
+}

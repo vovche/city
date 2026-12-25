@@ -35,6 +35,7 @@ export function createCrashes(s: Session): Destruction {
     collision: s.collision!,
     traffic: () => s.traffic,
     world: () => s.world,
+    railings: () => s.railings,
     town: s.breakables ?? undefined,
     treesInBox: (minX, minZ, maxX, maxZ) => s.zp.treesInBox(minX, minZ, maxX, maxZ),
     surfaceAt: (x, z) => s.surfaceIndex.heightAt(x, z),
@@ -52,6 +53,8 @@ export function createCrashes(s: Session): Destruction {
     },
     lampDown: (key, heads) => setLampDown(s.scene, key, heads),
     dent: (mesh, amount, x, z) => s.fleet?.setDamage(mesh, amount, x, z),
+    onRam: () => s.law?.offence('ramCar'),
+    onSmash: () => s.law?.offence('smash'),
     jolt: (trauma, kickRad) => s.drive?.jolt(trauma, kickRad),
   });
 }

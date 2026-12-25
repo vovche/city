@@ -7,6 +7,7 @@ import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import type { CarLibrary } from '../traffic/car-library';
 import { createCarBodies, type CarDamage } from './car-bodies';
 import { createHeroCars } from './hero/hero-car';
+import { CYBERTRUCK_MODEL } from './water-rules';
 
 /** A car parked by the player (the one they left) or taken from the package/traffic and left. */
 export interface FleetCar {
@@ -89,6 +90,7 @@ export function createCarFleet(scene: Scene, options: CarFleetOptions = {}): Car
 
   return {
     createMesh(kind, paint, model) {
+      if (model === CYBERTRUCK_MODEL) return heroes.createCybertruck();
       if (model) {
         const library = options.library?.() ?? null;
         const created = library?.createMesh(model, `fleet/${model}-${paint}`) ?? null;

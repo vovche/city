@@ -67,6 +67,8 @@ export interface GlowLayer {
   setStill(halos: Float32Array): void;
   /** Lights that move, at most `MOST_MOVING`; for the next picture. */
   setMoving(halos: Float32Array, count: number): void;
+  /** Off: nothing is drawn. */
+  setOn(on: boolean): void;
   dispose(): void;
 }
 
@@ -81,6 +83,7 @@ export function createGlowLayer(scene: Scene, context: CityContext): GlowLayer {
   const buffer = gl.createBuffer();
   const bytes = HALO_FLOATS * 4;
   let still = 0;
+  let on = false;
   raw(() => {
     gl.bindVertexArray(vertices);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -116,13 +119,14 @@ export function createGlowLayer(scene: Scene, context: CityContext): GlowLayer {
     gl.bindVertexArray(null);
   };
   const observer = scene.onAfterDrawPhaseObservable.add(() => {
-    if (!program.ready()) return;
+    if (!on || !program.ready()) return;
     raw(draw);
     scene.resetCachedMaterial();
   });
 
   return {
     ready: program.ready,
+    setOn: next => void (on = next),
     setStill(halos) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, nobody.byteLength + halos.byteLength, gl.DYNAMIC_DRAW);

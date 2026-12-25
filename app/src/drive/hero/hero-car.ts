@@ -10,7 +10,14 @@ import { WHEEL_ATTRIBUTE } from '../../traffic/car-parts';
 import { carRenderer } from '../../traffic/car-renderer';
 import { createCarBodies, type CarBodies } from '../car-bodies';
 import type { DriveMotion } from '../drive';
-import { heroGeometry } from './hero-geometry';
+import { CYBERTRUCK_MODEL } from '../water-rules';
+import {
+  CYBERTRUCK_AXLES,
+  CYBERTRUCK_SIZE,
+  CYBERTRUCK_WHEEL,
+  cybertruckGeometry,
+} from './cybertruck-geometry';
+import { heroGeometry, type HeroGeometry } from './hero-geometry';
 import { HERO_SPECS, type HeroSpec } from './hero-spec';
 
 const MAX_STEER_RAD = 0.5;
@@ -24,10 +31,10 @@ export function frontWheelAngle({ steer, slide, slipAngle }: DriveMotion): numbe
 /** Name of a hero body for the renderer of the cars. */
 export const heroModel = (kind: CarKind): string => `hero/${kind}`;
 
-function heroMesh(scene: Scene, kind: CarKind, paint: number): Mesh {
-  const mesh = new Mesh(`hero-car/${kind}-${paint}`, scene);
+function heroMesh(scene: Scene, name: string, geometry: () => HeroGeometry): Mesh {
+  const mesh = new Mesh(name, scene);
   if (carRenderer(scene).hollowBodies) return mesh;
-  const { positions, normals, colours, wheels, indices } = heroGeometry(kind);
+  const { positions, normals, colours, wheels, indices } = geometry();
   const data = new VertexData();
   data.positions = positions;
   data.normals = normals;
@@ -51,13 +58,14 @@ const wheelbaseOf = ({ archZ }: HeroSpec): number => archZ[1] - archZ[0];
 
 export interface HeroCars extends Pick<CarBodies, 'setPose' | 'dispose'> {
   create(kind: CarKind, paint: number): Mesh;
+  createCybertruck(): Mesh;
 }
 
 /** `bodies`: shared with other cars of the same owner; `dispose` takes them all. */
 export function createHeroCars(scene: Scene, bodies = createCarBodies(scene)): HeroCars {
   return {
     create(kind, paint) {
-      const mesh = heroMesh(scene, kind, paint);
+      const mesh = heroMesh(scene, `hero-car/${kind}-${paint}`, () => heroGeometry(kind));
       const spec = HERO_SPECS[kind];
       const { wheelRadius } = spec;
       bodies.adopt(
@@ -65,6 +73,22 @@ export function createHeroCars(scene: Scene, bodies = createCarBodies(scene)): H
         { kind, ...CAR_DIMENSIONS[kind], wheelRadius, wheelbase: wheelbaseOf(spec) },
         paint,
         heroModel(kind),
+      );
+      return mesh;
+    },
+    createCybertruck() {
+      const mesh = heroMesh(scene, 'hero-car/cybertruck', cybertruckGeometry);
+      const [front, rear] = CYBERTRUCK_AXLES;
+      bodies.adopt(
+        mesh,
+        {
+          kind: 'van',
+          ...CYBERTRUCK_SIZE,
+          wheelRadius: CYBERTRUCK_WHEEL.radius,
+          wheelbase: rear - front,
+        },
+        0,
+        CYBERTRUCK_MODEL,
       );
       return mesh;
     },

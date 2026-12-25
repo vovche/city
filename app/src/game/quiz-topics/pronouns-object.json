@@ -1,0 +1,93 @@
+{
+  "id": "pronouns-object",
+  "title": "Займенники в ролі додатка (me, him, them…)",
+  "task": "Постав у пропуск me, you, him, her, it, us чи them.",
+  "forms": {
+    "1s": "me",
+    "2": "you",
+    "3m": "him",
+    "3f": "her",
+    "3n": "it",
+    "1p": "us",
+    "3p": "them"
+  },
+  "extra": [],
+  "items": [
+    {
+      "text": "I am hungry. Please give ___ an apple.",
+      "who": "1s"
+    },
+    {
+      "text": "I can’t find my bag. Help ___, please.",
+      "who": "1s"
+    },
+    {
+      "text": "I am here. Can you see ___?",
+      "who": "1s"
+    },
+    {
+      "text": "This is Tom. Do you know ___?",
+      "who": "3m"
+    },
+    {
+      "text": "Dad is busy. Don’t call ___ now.",
+      "who": "3m"
+    },
+    {
+      "text": "My brother is sad. Let’s help ___.",
+      "who": "3m"
+    },
+    {
+      "text": "Anna is at home. Phone ___ tonight.",
+      "who": "3f"
+    },
+    {
+      "text": "It is Mum’s birthday. This present is for ___.",
+      "who": "3f"
+    },
+    {
+      "text": "I like my teacher. I often ask ___ questions. She always answers.",
+      "who": "3f"
+    },
+    {
+      "text": "This is a good film. Let’s watch ___.",
+      "who": "3n"
+    },
+    {
+      "text": "Here is your tea. Drink ___ while it is hot.",
+      "who": "3n"
+    },
+    {
+      "text": "The door is open. Close ___, please.",
+      "who": "3n"
+    },
+    {
+      "text": "We are thirsty. Can you bring ___ some water?",
+      "who": "1p"
+    },
+    {
+      "text": "My friend and I are lost. Please help ___.",
+      "who": "1p"
+    },
+    {
+      "text": "The kittens are hungry. Feed ___.",
+      "who": "3p"
+    },
+    {
+      "text": "These are my new shoes. I love ___.",
+      "who": "3p"
+    },
+    {
+      "text": "Your parents are here. Go and meet ___.",
+      "who": "3p"
+    },
+    {
+      "text": "You are my best friend. I will always help ___.",
+      "who": "2"
+    },
+    {
+      "text": "You sing well. We like listening to ___.",
+      "who": "2"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import {
   type HelicopterFlightState,
   type HelicopterHit,
 } from '../../src/drive/helicopter-flight';
-import { createHelicopterWorld, roofHeight } from '../../src/drive/helicopter-obstacles';
+import { createHelicopterWorld, roofOf } from '../../src/drive/helicopter-obstacles';
 import type { TreesInBox } from '../../src/destruction/tree-trunks';
 
 /** A 20 × 20 m house, 8 m high, north of the start: z from -40 to -20. */
@@ -68,8 +68,8 @@ test('it lands on a flat roof and stays there instead of sinking', () => {
 });
 
 test('tall blocks have their deck under the parapet', () => {
-  expect(roofHeight([0, 0, 1, 0, 1, 1, 0, 1, 100, 130])).toBeCloseTo(129.7);
-  expect(roofHeight([0, 0, 1, 0, 1, 1, 0, 1, 100, 106])).toBe(106);
+  expect(roofOf([0, 0, 1, 0, 1, 1, 0, 1, 100, 130]).top).toBeCloseTo(129.7);
+  expect(roofOf([0, 0, 1, 0, 1, 1, 0, 1, 100, 106]).top).toBe(106);
 });
 
 test('a slow touch of a wall stops it, a hard one is a crash', () => {

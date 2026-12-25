@@ -47,6 +47,7 @@ export function flightAltitude(s: Session): number | null {
 
 export async function travelTo(s: Session, target: CityTarget): Promise<void> {
   // The editor has a camera of its own: the player and the free camera are not on screen.
+  if (s.law?.detained() || s.sinking?.active()) return;
   if (s.editor) {
     s.editor.goTo(target.x, target.z);
     s.refreshStreaming();
@@ -54,7 +55,7 @@ export async function travelTo(s: Session, target: CityTarget): Promise<void> {
   }
   if (!s.collision) await ensureCityGround(s).catch(() => undefined);
   // A knocked-down player cannot jump away through the map.
-  if (s.impacts.kind()) return;
+  if (s.impacts.kind() || s.law?.detained()) return;
   leaveSite(s);
   const { collision } = s;
   if (s.heliActive && s.helicopter) {

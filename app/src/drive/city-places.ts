@@ -69,7 +69,7 @@ interface HeroMeta {
 const HERO_META: Record<string, HeroMeta> = {
   'school-vysoke': {
     name: 'Школа (с. Високе)',
-    subtitle: 'Деталізована 3D-модель · с. Високе',
+    subtitle: 'с. Високе · тест з англійської в кабінеті №4 — заробіток',
     kind: 'school',
     order: 1,
   },

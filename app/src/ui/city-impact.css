@@ -62,3 +62,46 @@
   font-weight: 900;
   letter-spacing: 0.14em;
 }
+
+/* Knocked out: the picture loses its colours and darkens while the body falls. */
+.bell-impact[data-kind='beaten'],
+.bell-impact[data-kind='drowned'] {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  flex-direction: column;
+  color: #fff;
+  background: rgb(10 10 14 / 35%);
+  text-align: center;
+  backdrop-filter: grayscale(1) brightness(0.55);
+  animation: bell-wasted-in 1.2s ease-in both;
+}
+
+.bell-impact[data-kind='beaten'][data-loading],
+.bell-impact[data-kind='drowned'][data-loading] {
+  background: #0a0a0e;
+  animation: none;
+}
+
+.bell-impact[data-kind='beaten'] .bell-impact__banner,
+.bell-impact[data-kind='drowned'] .bell-impact__banner {
+  width: 100%;
+  max-width: 100%;
+  color: #fff;
+  background: none;
+}
+
+.bell-impact[data-kind='beaten'] .bell-impact__title,
+.bell-impact[data-kind='drowned'] .bell-impact__title {
+  color: #e8564a;
+  font-size: clamp(56px, 17vw, 190px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-shadow: 0 4px 24px #000;
+}
+
+@keyframes bell-wasted-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,20 +1,20 @@
 // The drivable car: getting in and out, one driving step, and the hint that a car can be entered.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { boxDistance, boxFromPose, carHalfExtents } from '../drive/city-collision';
+import { boxFromPose, carHalfExtents } from '../drive/city-collision';
 import { ENTER_DISTANCE_M, nearestEnterCandidate, type EnterCandidate } from '../drive/city-enter';
 import { createDriftEffects } from '../drive/drift-effects';
 import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/drive';
 import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
 import { findExitPlacement } from '../drive/onfoot';
-import {
-  HELI_ENTER_DISTANCE_M,
-  HELI_HALF_LENGTH_M,
-  HELI_HALF_WIDTH_M,
-  HELI_RESPAWN_M,
-  HELI_RUNTIME_ID,
-} from '../drive/helicopter-site';
+import { CYBERTRUCK_SIZE } from '../drive/hero/cybertruck-geometry';
+import { CYBERTRUCK_MODEL, floats } from '../drive/water-rules';
+import { createBoating } from './boating';
+import { createCybertruck } from './cybertruck';
+import { createCybertruckHint } from './cybertruck-hint';
+import { createSinking } from './sinking';
 import { fallbackParkedPaint } from '../drive/parked-mask';
+import { isOffroadModel } from '../drive/traction';
 import { carModelForFleet } from '../traffic/car-catalog';
 import { doorOf } from '../traffic/car-doors';
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
@@ -23,6 +23,13 @@ import { ensureCityGround } from './city-ground';
 import { createCrashes, effectLight } from './crashes';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { START_CAR_KEY, type DrivenCar, type Session } from './session';
+import { createHeliBoarding } from './heli-boarding';
+import { createLadderClimb } from './ladder-climb';
+import { createRides } from './rides';
+import { createSchoolTest } from './school-test';
+import { createVending } from './vending';
+import { createGliderPlay } from './glider-play';
+import { createVitals } from './vitals';
 
 /** Paint index of the red sedan the drive page starts in. */
 const START_PAINT = 3;
@@ -58,6 +65,7 @@ export function drivenPose(car: DriveMode): ImpactPose {
 export function drivenSize(s: Session): { length: number; width: number; height: number } {
   const spec = s.carLibrary?.specs.find(known => known.id === s.drivenCar?.model);
   const { length, width, height } = spec ?? CAR_DIMENSIONS[s.drivenCar?.kind ?? 'sedan'];
+  if (s.drivenCar?.model === CYBERTRUCK_MODEL) return { ...CYBERTRUCK_SIZE };
   return { length, width, height };
 }
 
@@ -81,8 +89,12 @@ export function stepDrivenCar(
 export interface Driving {
   /** G / «Сісти» / «Вийти»: enters the car nearby or leaves the driven one. */
   toggle(): void;
+  /** Out of the car wherever it stands, for the police. */
+  eject(): void;
   /** Puts the player into a new car where the walker stands. */
   start(): Promise<void>;
+  /** The river takes the driven car: gone for good, the player on foot where it was. */
+  wreck(): void;
   /** Refreshes which car can be entered and its on-screen hint. Call once per frame. */
   update(dt: number): void;
 }
@@ -96,6 +108,8 @@ export interface DrivingOptions {
 export function createDriving(s: Session, options: DrivingOptions): Driving {
   let busy = false;
   const aftermath = createAftermath();
+  const vitals = createVitals(s);
+  s.vitals = vitals;
   /** A car keeps its body through parking and driving off again, and its key with it. */
   const carKeys = new WeakMap<Mesh, string>();
   const hint = document.createElement('div');
@@ -114,6 +128,22 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     hint.style.display = near ? '' : 'none';
     s.touchControls.setCanEnter(near);
   };
+
+  const heliBoarding = createHeliBoarding(s, {
+    onBoard: () => {
+      options.onCar(null);
+      s.heliCandidate = null;
+      setCandidate(null);
+    },
+    onStepOut: () => update(0),
+  });
+
+  const ladderClimb = createLadderClimb(s);
+  const gliderPlay = createGliderPlay(s);
+  const rides = createRides(s);
+  s.rides = rides;
+  const vending = createVending(s);
+  const schoolTest = createSchoolTest(s);
 
   const ensureDrive = async (): Promise<DriveMode> => {
     if (s.drive) return s.drive;
@@ -145,9 +175,13 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   };
 
   /** Everything that changes when the player sits down behind the wheel. */
+  const cybertruckHint = createCybertruckHint();
   const board = (car: DriveMode, driven: DrivenCar, x: number, z: number, yaw: number): void => {
     s.drivenCar = driven;
+    if (driven.model === CYBERTRUCK_MODEL) cybertruckHint();
     carKeys.set(driven.mesh, driven.key);
+    car.setOffroad(isOffroadModel(driven.model));
+    car.setFloat(floats(driven.model) ? (wx, wz) => s.water?.surfaceAt(wx, wz) ?? null : null);
     car.place(x, z, yaw);
     car.setActive(true);
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
@@ -249,94 +283,12 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     }
   };
 
-  const boardHelicopter = (): void => {
-    const helicopter = s.helicopter;
-    if (!helicopter || s.heliActive) return;
-    const pose = helicopter.pose();
-    s.heliActive = true;
-    helicopter.board();
-    s.collision?.removeRuntime(HELI_RUNTIME_ID);
-    s.walk = true;
-    s.scene.activeCamera = s.playerCamera.camera;
-    s.playerCamera.setBodyVisible(false);
-    s.touchControls.setDriving(true);
-    s.touchControls.setHelicopter(true);
-    s.hud.setSpeed(0);
-    s.input.setLook(pose.yaw, 0);
-    s.pitch = 0;
-    options.onCar(null);
-    s.heliCandidate = null;
-    setCandidate(null);
-  };
-
-  const leaveHelicopter = (): void => {
-    const helicopter = s.helicopter;
-    if (!helicopter || !s.heliActive || !s.walker || !s.collision) return;
-    if (!helicopter.landed()) return;
-    const pose = helicopter.pose();
-    if (pose.on === 'roof' || pose.on === 'tree') {
-      helicopter.notice('Тут вийти не можна — сядь на землю.');
-      return;
-    }
-    const placement = findExitPlacement(
-      s.collision,
-      s.water,
-      {
-        x: pose.x,
-        z: pose.z,
-        yaw: pose.yaw,
-        halfLength: HELI_HALF_LENGTH_M,
-        halfWidth: HELI_HALF_WIDTH_M,
-      },
-      7,
-    );
-    if (!placement) return;
-    stepOut(helicopter, pose, placement);
-  };
-
-  /** After a crash the helicopter is back on its pad and the player, unhurt, beside it. */
-  const respawnBesidePad = (): void => {
-    const helicopter = s.helicopter;
-    if (!helicopter?.takeRespawn() || !s.heliActive || !s.walker || !s.collision) return;
-    const pose = helicopter.pose();
-    // A few steps to the left, looking at the helicopter: it is seen whole and ready again.
-    const beside = {
-      x: pose.x - Math.cos(pose.yaw) * HELI_RESPAWN_M,
-      z: pose.z + Math.sin(pose.yaw) * HELI_RESPAWN_M,
-      yaw: pose.yaw - Math.PI / 2,
-    };
-    stepOut(helicopter, pose, beside);
-  };
-
-  const stepOut = (
-    helicopter: NonNullable<Session['helicopter']>,
-    pose: { x: number; z: number; yaw: number },
-    placement: { x: number; z: number; yaw: number },
-  ): void => {
-    if (!s.walker || !s.collision) return;
-    s.heliActive = false;
-    helicopter.leave();
-    s.collision.addRuntime(
-      HELI_RUNTIME_ID,
-      boxFromPose(pose.x, pose.z, pose.yaw, HELI_HALF_LENGTH_M, HELI_HALF_WIDTH_M),
-    );
-    s.walker.place(placement.x, placement.z, placement.yaw);
-    s.snapToWalker();
-    s.playerCamera.setBodyVisible(true);
-    s.touchControls.setHelicopter(false);
-    s.touchControls.setDriving(false);
-    s.hud.setSpeed(null);
-    s.hud.setAltitude(null);
-    s.pitch = s.input.getLook().pitch;
-    s.input.setLook(placement.yaw, s.pitch);
-    s.playerCamera.update(s.previous!, s.current!, 1, s.pitch, placement.yaw);
-    update(0);
-  };
-
   const enter = (candidate: EnterCandidate): Promise<void> =>
     boardOnce(async () => {
       const claimed = claim(candidate);
       if (!claimed) return;
+      if (claimed.source === 'traffic') s.law?.offence('stealDriven');
+      else if (claimed.source === 'parked') s.law?.offence('takeParked');
       const { x, z, yaw, y, speed, ...driven } = claimed;
       const door = doorOf(driven.model ?? 'hero/sedan');
       if (!door) {
@@ -364,6 +316,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const start = (): Promise<void> =>
     boardOnce(async () => {
       const car = await ensureDrive();
+      // No car appears on a roof.
+      if (s.law?.detained() || s.walker?.aloft()) return;
       const at = s.walker!.get();
       const mesh = s.fleet!.createMesh('sedan', START_PAINT);
       board(
@@ -376,12 +330,13 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     });
 
   /** Checks exit placement, parks the driven car where it stopped and puts the hero on foot. */
-  const leave = (): void => {
+  const leave = (forced = false): void => {
     const { drive, fleet, collision, walker, drivenCar } = s;
     if (!drive || !fleet || !collision || !walker || !drivenCar) return;
     const { x, y, z, yaw } = drive.pose();
     const { halfLength, halfWidth } = carHalfExtents(drivenCar.kind);
-    const placement = findExitPlacement(collision, s.water, { x, z, yaw, halfLength, halfWidth });
+    const found = findExitPlacement(collision, s.water, { x, z, yaw, halfLength, halfWidth });
+    const placement = found ?? (forced ? { x, z, yaw } : null);
     if (!placement) return;
     s.driveActive = false;
     const { kind, paint, model, mesh } = drivenCar;
@@ -402,51 +357,112 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     update(0);
   };
 
+  const wreck = (): void => {
+    const { drive, walker, drivenCar } = s;
+    if (!drive || !walker || !drivenCar) return;
+    const { x, z, yaw } = drive.pose();
+    s.driveActive = false;
+    s.drivenCar = null;
+    drivenCar.mesh.dispose();
+    options.onCar(null);
+    drive.setActive(false);
+    walker.place(x, z, yaw);
+    s.snapToWalker();
+    s.touchControls.setDriving(false);
+    s.hud.setSpeed(null);
+  };
+  const sinking = createSinking(s, wreck);
+  s.sinking = sinking;
+  const parkCybertruck = createCybertruck(s);
+  const boating = createBoating(s);
+
   const update = (dt: number): void => {
     const { collision, fleet } = s;
     aftermath.step(dt);
-    respawnBesidePad();
+    heliBoarding.frame();
+    gliderPlay.frame(dt);
+    vitals.update(dt);
+    sinking.effects(dt);
+    parkCybertruck();
+    boating.frame();
+    ladderClimb.animate();
+    rides.frame();
+    vending.frame();
+    s.holiday?.frame();
     if (s.stage || s.impacts.kind() || !s.onFoot() || !collision || !fleet) {
       s.heliCandidate = null;
       setCandidate(null);
+      if (boating.aboard()) s.touchControls.setCanEnter(true);
+      schoolTest.prompt(hint);
       return;
     }
-    const { x, z } = s.walker!.get();
-    let candidate = nearestEnterCandidate({
-      collision,
-      fleet,
-      traffic: s.traffic,
-      x,
-      z,
-      maxDist: ENTER_DISTANCE_M,
-    });
-    let heli: Session['heliCandidate'] = null;
-    const helicopter = s.helicopter;
-    if (helicopter && helicopter.landed()) {
-      const pose = helicopter.pose();
-      const dist = boxDistance(
-        boxFromPose(pose.x, pose.z, pose.yaw, HELI_HALF_LENGTH_M, HELI_HALF_WIDTH_M),
-        x,
-        z,
-      );
-      if (dist <= HELI_ENTER_DISTANCE_M) {
-        heli = { dist, x: pose.x, z: pose.z, yaw: pose.yaw };
-        if (candidate && candidate.dist <= dist) heli = null;
-        else candidate = null;
-      }
+    if (s.walker!.riding()) {
+      s.heliCandidate = null;
+      setCandidate(null);
+      if (rides.riding()) rides.prompt(hint);
+      else gliderPlay.prompt(hint);
+      return;
     }
-    s.heliCandidate = heli;
-    setCandidate(candidate);
+    if (s.walker!.climbing()) {
+      s.heliCandidate = null;
+      setCandidate(null);
+      ladderClimb.frame(hint);
+      return;
+    }
+    const { x, y, z } = s.walker!.get();
+    // No car is within reach from a roof.
+    const candidate = s.walker!.aloft()
+      ? null
+      : nearestEnterCandidate({
+          collision,
+          fleet,
+          traffic: s.traffic,
+          x,
+          z,
+          maxDist: ENTER_DISTANCE_M,
+        });
+    const near = heliBoarding.near(x, y, z);
+    s.heliCandidate = near && !(candidate && candidate.dist <= near.dist) ? near : null;
+    setCandidate(s.heliCandidate ? null : candidate);
+    // A ladder within reach goes before a car beside it, not before the helicopter.
+    ladderClimb.frame(s.heliCandidate ? null : hint);
+    if (!s.heliCandidate) gliderPlay.prompt(hint);
+    const bike = rides.reach();
+    if (!s.heliCandidate && bike !== null && !(candidate && candidate.dist < bike))
+      rides.prompt(hint);
+    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) vending.prompt(hint);
+    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) s.holiday?.prompt(hint);
+    if (!candidate && !near && !s.walker!.aloft() && boating.near(x, z))
+      s.touchControls.setCanEnter(true);
   };
 
   return {
+    wreck,
+    eject() {
+      if (s.driveActive && !sinking.active()) leave(true);
+    },
     toggle() {
-      if (s.impacts.kind()) return;
+      if (s.impacts.kind() || s.law?.detained() || sinking.active()) return;
       if (s.stage) s.stage.skip();
+      else if (schoolTest.toggle()) return;
+      else if (boating.aboard()) boating.leave();
+      else if (rides.riding()) rides.leave();
       else if (s.driveActive) leave();
-      else if (s.heliActive) leaveHelicopter();
-      else if (s.onFoot() && s.heliCandidate) boardHelicopter();
+      else if (s.heliActive) heliBoarding.leave();
+      else if (s.onFoot() && s.heliCandidate) heliBoarding.board();
+      else if (s.onFoot() && gliderPlay.toggle()) return;
+      else if (s.onFoot() && ladderClimb.toggle()) return;
+      else if (!(s.enterCandidate && s.enterCandidate.dist < 1.5) && vending.toggle()) return;
+      else if (!(s.enterCandidate && s.enterCandidate.dist < 1.5) && s.holiday?.toggle()) return;
+      else if (
+        s.onFoot() &&
+        rides.reach() !== null &&
+        !(s.enterCandidate && s.enterCandidate.dist < rides.reach()!)
+      )
+        rides.mount();
       else if (s.onFoot() && s.enterCandidate) void enter(s.enterCandidate);
+      else if (s.onFoot() && !s.walker!.aloft() && boating.near(s.current!.x, s.current!.z))
+        boating.board();
       // The start car failed to load: G tries again.
       else if (!s.drive && s.walker && s.params.startInCar) void start();
     },

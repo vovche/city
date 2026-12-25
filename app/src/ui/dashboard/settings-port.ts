@@ -1,7 +1,8 @@
 // What the dashboard can change, one get/set pair per setting. The start screen uses the stored
 // values as they are; the game wraps them so a change is also applied at once.
-import type { CityTime } from '../../render/okh-art/city-time';
+import type { TimeChoice } from '../../app/day-clock';
 import type { Quality } from '../../render/quality-levels';
+import type { WeatherChoice } from '../../weather/state';
 import { loadRadio, saveRadio } from '../../audio/radio-store';
 import { loadSettings, saveSettings } from '../../audio/settings';
 import { loadDiagSettings, saveDiagSettings, type DiagKey } from '../diag-settings';
@@ -29,7 +30,8 @@ export interface Binding<T> {
 export interface SettingsPort {
   /** null: by the device. */
   quality: Binding<Quality | null>;
-  time: Binding<CityTime>;
+  time: Binding<TimeChoice>;
+  weather: Binding<WeatherChoice>;
   camera: Binding<CameraChoice>;
   minimal: Binding<boolean>;
   minimap: Binding<boolean>;
@@ -44,6 +46,7 @@ export interface SettingsPort {
   mouseSpeed: Binding<number>;
   invertY: Binding<boolean>;
   stunts: Binding<boolean>;
+  police: Binding<boolean>;
 }
 
 export function readTouchChoice(storage: Storage | null): TouchChoice | null {
@@ -67,6 +70,7 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
   return {
     quality: preference('quality'),
     time: preference('time'),
+    weather: preference('weather'),
     camera: preference('camera'),
     minimal: {
       get: () => resolveMinimalSetting(null, readMinimalPreference(storage), isMobileOrCoarse()),
@@ -102,5 +106,6 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     mouseSpeed: preference('mouseSpeed'),
     invertY: preference('invertY'),
     stunts: preference('stunts'),
+    police: preference('police'),
   };
 }

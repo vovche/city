@@ -14,6 +14,11 @@ const LOADING_TEXT = 'Завантажуємо місце відродження
 const COPY: Record<ImpactKind, { title: string; detail: (seconds: number) => string }> = {
   car: { title: 'Тебе збила машина!', detail: () => 'Зараз підведешся…' },
   train: { title: 'WASTED', detail: seconds => `Відродження через ${seconds} с` },
+  drowned: {
+    title: 'WASTED',
+    detail: seconds => `Машина на дні річки. Відродження через ${seconds} с`,
+  },
+  beaten: { title: 'WASTED', detail: seconds => `Прокинешся в іншому місці через ${seconds} с` },
 };
 
 export function createImpactOverlay(): ImpactOverlay {

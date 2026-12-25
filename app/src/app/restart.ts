@@ -1,4 +1,5 @@
 // Leaves the page and comes back to the same place, see `resume.ts`.
+import { findSafeLandingSpot } from '../drive/city-places';
 import type { Quality } from '../render/quality-levels';
 import type { Overlay } from '../ui/overlay';
 import { LOAD_FAILED_TEXT } from '../ui/load-progress';
@@ -33,7 +34,10 @@ export function placeOf(s: Session): Pick<Resume, 'kind' | 'x' | 'z' | 'yaw' | '
     const pose = s.free.get();
     return { kind: 'air', x: pose.x, z: pose.z, yaw: pose.yaw, pose };
   }
-  const walker = s.site ? s.site.streetPose() : s.walker?.get();
+  let walker = s.site ? s.site.streetPose() : s.walker?.get();
+  // A roof is not kept: the helicopter would not be there. The street beside the house instead.
+  if (walker && s.walker?.aloft())
+    walker = { ...walker, ...findSafeLandingSpot(walker.x, walker.z, s.collision, 1, walker.yaw) };
   return walker ? { kind: 'foot', x: walker.x, z: walker.z, yaw: walker.yaw, pose: null } : null;
 }
 

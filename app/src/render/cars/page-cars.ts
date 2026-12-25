@@ -11,6 +11,8 @@ import {
 import type { CarLibrary } from '../../traffic/car-library';
 import { buildCarGeometry, CAR_DIMENSIONS, CAR_KINDS, type CarKind } from '../../traffic/car-model';
 import { setCarRenderer } from '../../traffic/car-renderer';
+import { CYBERTRUCK_SIZE } from '../../drive/hero/cybertruck-geometry';
+import { CYBERTRUCK_MODEL } from '../../drive/water-rules';
 import { getHeightfieldState } from '../city-heightfield';
 import type { CityContext } from '../city/city-layer';
 import { textureBytes } from '../city/memory-ledger';
@@ -81,6 +83,7 @@ function ordersOf(specs: readonly CarModelSpec[]): CarOrder[] {
   const root = CAR_MANIFEST_URL.replace(/\/[^/]*$/, '');
   return [
     { id: 'hero/sedan', hero: 'sedan', size: CAR_DIMENSIONS.sedan },
+    { id: CYBERTRUCK_MODEL, hero: 'cybertruck', size: CYBERTRUCK_SIZE },
     ...specs.map(({ id, file, wheels, length, width, height }): CarOrder => {
       const size = { length, width, height };
       return { id, url: `${root}/${file}`, size, ...(wheels && { wheels }) };

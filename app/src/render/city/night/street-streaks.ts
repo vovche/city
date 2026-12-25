@@ -34,6 +34,8 @@ export interface StreetStreaks {
     cars: CarLights,
     level: number,
   ): void;
+  /** Takes every ribbon away. */
+  off(): void;
   dispose(): void;
 }
 
@@ -49,6 +51,7 @@ export function createStreetStreaks(
 
   return {
     ready: layer.ready,
+    off: () => layer.set(corners, 0),
     setSites(sites) {
       lamps = sites
         .filter(({ kind }) => kind === LIGHT_KIND.lamp)

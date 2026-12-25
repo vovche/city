@@ -1,6 +1,10 @@
 // Road and rail hits on the local player: the knockdown, its camera and the respawn after a train.
 import { createTrainImpactView } from '../camera/train-impact-view';
 import { findSafeLandingSpot } from '../drive/city-places';
+import { pickRespawnSpot, type Spot } from '../police/respawn-spot';
+import { buildCarriagewayIndex } from '../render/carriageway-index';
+import { buildSidewalkNetwork } from '../render/pedestrian-network';
+import { collectCarriageways, type PedestrianSurface } from '../render/pedestrian-surface';
 import type { ImpactPoint, MovingBody } from '../drive/impact-geometry';
 import { createImpactOverlay } from '../ui/city-impact';
 import { createCityImpacts, type PedestrianTraffic } from './city-impacts';
@@ -14,8 +18,23 @@ const IMPACT_JOLT_KICK_RAD = 0.05;
 /** Free space a respawned car needs, m. */
 export const CAR_LANDING_RADIUS_M = 2.2;
 
+/** A place to wake up after a fight: a pavement away from here and from the police. */
+function somewhereElse(s: Session): Spot | null {
+  const at = s.walker?.get();
+  if (!at || !s.surface || !s.collision) return null;
+  const surface = s.surface as PedestrianSurface;
+  const onRoad = buildCarriagewayIndex(collectCarriageways(surface));
+  return pickRespawnSpot(
+    buildSidewalkNetwork(surface).paths,
+    at,
+    s.law?.state().officers ?? [],
+    (x, z) => s.collision!.isClear(x, z, 0.6) && !onRoad(x, z) && s.water?.surfaceAt(x, z) == null,
+    Math.random,
+  );
+}
+
 /** The same car on the driving spawn, or the hero on the foot spawn. */
-function respawn(s: Session): void {
+function respawn(s: Session, there: Spot | null): void {
   let yaw: number;
   if (s.driveActive && s.drive && s.surface) {
     const spawn = s.surface.spawn;
@@ -30,7 +49,7 @@ function respawn(s: Session): void {
     syncDrivenVisual(s);
     yaw = land.yaw;
   } else if (s.walker && s.worldSource) {
-    const spawn = s.worldSource.json.spawn;
+    const spawn = there ?? s.worldSource.json.spawn;
     s.walker.place(spawn.x, spawn.z, spawn.yaw);
     s.snapToWalker();
     yaw = spawn.yaw;
@@ -42,11 +61,18 @@ function respawn(s: Session): void {
 export function installImpacts(s: Session): void {
   const overlay = createImpactOverlay();
   const trainView = createTrainImpactView(s.playerCamera.camera);
+  /** Where the knocked-out player wakes up; null = the usual spawn. */
+  let there: Spot | null = null;
   s.impacts = createCityImpacts({
     view: overlay,
     onDown: (kind, direction) => {
       s.syncInputBlocked();
       if (!s.driveActive) s.playerCamera.knockDown(kind, direction);
+      if (kind === 'beaten' || kind === 'drowned') {
+        s.playerCamera.borrow('third');
+        s.pedestrians?.calm();
+        s.law?.forget();
+      }
       s.playerCamera.jolt(IMPACT_JOLT_TRAUMA, IMPACT_JOLT_KICK_RAD);
     },
     onTrainHit: travel => {
@@ -54,24 +80,30 @@ export function installImpacts(s: Session): void {
       if (hit) trainView.start(hit, travel);
     },
     respawn: {
-      prepare: () => {
+      prepare: kind => {
         trainView.stop();
-        const spawn = s.driveActive ? s.surface?.spawn : s.worldSource?.json.spawn;
+        there = kind === 'train' ? null : somewhereElse(s);
+        const usual = s.driveActive ? s.surface?.spawn : s.worldSource?.json.spawn;
+        const spawn = there ?? usual;
         s.respawnFocus = spawn ? { x: spawn.x, z: spawn.z } : null;
       },
       ready: () =>
         !s.respawnFocus || respawnGroundReady(s.nearProbe, s.respawnFocus.x, s.respawnFocus.z),
       place: () => {
         s.playerCamera.standUp();
-        respawn(s);
+        s.playerCamera.borrow(null);
+        s.playerCamera.setHidden(false);
+        respawn(s, there);
         s.respawnFocus = null;
       },
     },
     onUp: () => {
       trainView.stop();
+      s.playerCamera.borrow(null);
       s.respawnFocus = null;
       s.syncInputBlocked();
       s.playerCamera.standUp();
+      s.playerCamera.setHidden(false);
     },
   });
   s.onDispose(() => {

@@ -30,13 +30,15 @@ export interface NearSunMap {
     revision: number,
     draw: (view: CullView & { projection: Float32Array }) => void,
   ): boolean;
+  /** The sun stands elsewhere: the map is drawn anew from there. */
+  setSun(sun: readonly [number, number, number]): void;
   dispose(): void;
 }
 
 export function createNearSunMap(
   gl: WebGL2RenderingContext,
   size: number,
-  sun: readonly [number, number, number],
+  towards: readonly [number, number, number],
 ): NearSunMap {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -55,22 +57,30 @@ export function createNearSunMap(
   gl.drawBuffers([gl.NONE]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  // Axes of the light: right, up, towards the sun.
-  const flat = Math.hypot(sun[0], sun[2]) || 1;
-  const right = [sun[2] / flat, 0, -sun[0] / flat] as const;
-  const up = [
-    sun[1] * right[2] - sun[2] * right[1],
-    sun[2] * right[0] - sun[0] * right[2],
-    sun[0] * right[1] - sun[1] * right[0],
-  ] as const;
-  // The low sun of the evening sees the ground almost edge on: less height, finer pixels.
-  const reachUp = Math.min(REACH_M, REACH_M * sun[1] + TALL_M * flat);
-  const axes = [right.map(v => v / REACH_M), up.map(v => v / reachUp), sun.map(v => -v / DEPTH_M)];
+  /** Axes of the light: right, up, towards the sun. */
+  const axesOf = (sun: readonly [number, number, number]) => {
+    const flat = Math.hypot(sun[0], sun[2]) || 1;
+    const right = [sun[2] / flat, 0, -sun[0] / flat] as const;
+    const up = [
+      sun[1] * right[2] - sun[2] * right[1],
+      sun[2] * right[0] - sun[0] * right[2],
+      sun[0] * right[1] - sun[1] * right[0],
+    ] as const;
+    // The low sun of the evening sees the ground almost edge on: less height, finer pixels.
+    const reachUp = Math.min(REACH_M, REACH_M * sun[1] + TALL_M * flat);
+    const axes = [
+      right.map(v => v / REACH_M),
+      up.map(v => v / reachUp),
+      sun.map(v => -v / DEPTH_M),
+    ];
+    return { right, up, reachUp, axes };
+  };
+  let light = axesOf(towards);
   /** Moves a point to whole pixels of the map, so that edges of shadows stand still. */
   const snap = (point: Float64Array): void => {
     for (const [axis, reach] of [
-      [right, REACH_M],
-      [up, reachUp],
+      [light.right, REACH_M],
+      [light.up, light.reachUp],
     ] as const) {
       const pixel = (2 * reach) / size;
       const at = point[0]! * axis[0] + point[1]! * axis[1] + point[2]! * axis[2];
@@ -88,8 +98,8 @@ export function createNearSunMap(
     for (let row = 0; row < 3; row++) {
       let move = 0;
       for (let k = 0; k < 3; k++) {
-        out[k * 4 + row] = axes[row]![k]!;
-        move += axes[row]![k]! * (origin[k]! - middle[k]!);
+        out[k * 4 + row] = light.axes[row]![k]!;
+        move += light.axes[row]![k]! * (origin[k]! - middle[k]!);
       }
       out[12 + row] = move;
     }
@@ -141,6 +151,10 @@ export function createNearSunMap(
       }
       place(eye, projection);
       return stale;
+    },
+    setSun(sun) {
+      light = axesOf(sun);
+      drawnRevision = -1;
     },
     dispose() {
       gl.deleteFramebuffer(target);

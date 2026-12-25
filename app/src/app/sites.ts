@@ -17,8 +17,9 @@ export function handOver(s: Session, input: PlayerInput | null): void {
     s.playerCamera.update(s.previous!, s.current, 1, s.pitch, street.yaw);
     return;
   }
-  if (!s.onFoot() || !s.current || s.impacts.kind()) return;
-  const sites: (WalkSite | null)[] = [s.school, s.cathedral, s.lyceum];
+  if (!s.onFoot() || s.walker?.aloft() || !s.current || s.impacts.kind() || s.law?.detained())
+    return;
+  const sites: (WalkSite | null)[] = [s.school, s.cathedral, s.lyceum, s.station];
   for (const site of sites) {
     if (!site?.tryEnter(s.current, input)) continue;
     s.site = site;

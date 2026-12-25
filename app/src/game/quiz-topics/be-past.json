@@ -1,0 +1,93 @@
+{
+  "id": "be-past",
+  "title": "Дієслово to be: минулий час (was, were)",
+  "task": "У всіх реченнях ідеться про минуле. Зайві слова внизу не підходять.",
+  "forms": {
+    "1s": "was",
+    "2": "were",
+    "3m": "was",
+    "3f": "was",
+    "3n": "was",
+    "1p": "were",
+    "3p": "were"
+  },
+  "extra": ["am", "is", "are"],
+  "items": [
+    {
+      "text": "I ___ at home yesterday.",
+      "who": "1s"
+    },
+    {
+      "text": "I ___ ten last year.",
+      "who": "1s"
+    },
+    {
+      "text": "I ___ not late yesterday: I came early.",
+      "who": "1s"
+    },
+    {
+      "text": "You ___ at the park yesterday.",
+      "who": "2"
+    },
+    {
+      "text": "___ you at school last Monday?",
+      "who": "2"
+    },
+    {
+      "text": "He ___ ill last week.",
+      "who": "3m"
+    },
+    {
+      "text": "My dad ___ at work yesterday evening.",
+      "who": "3m"
+    },
+    {
+      "text": "___ Tom here an hour ago?",
+      "who": "3m"
+    },
+    {
+      "text": "She ___ very happy on her last birthday.",
+      "who": "3f"
+    },
+    {
+      "text": "My granny ___ a nurse many years ago.",
+      "who": "3f"
+    },
+    {
+      "text": "It ___ very cold last night.",
+      "who": "3n"
+    },
+    {
+      "text": "The film ___ very long last night.",
+      "who": "3n"
+    },
+    {
+      "text": "The test ___ easy last Friday.",
+      "who": "3n"
+    },
+    {
+      "text": "We ___ in Kharkiv last summer.",
+      "who": "1p"
+    },
+    {
+      "text": "My sister and I ___ at the cinema last Sunday.",
+      "who": "1p"
+    },
+    {
+      "text": "They ___ in the library an hour ago.",
+      "who": "3p"
+    },
+    {
+      "text": "The shops ___ closed yesterday.",
+      "who": "3p"
+    },
+    {
+      "text": "___ your friends at the party last night?",
+      "who": "3p"
+    },
+    {
+      "text": "The apples ___ sweet last autumn.",
+      "who": "3p"
+    }
+  ]
+}

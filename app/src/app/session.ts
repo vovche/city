@@ -21,6 +21,7 @@ import type { ParkedMask } from '../drive/parked-mask';
 import type { StreetLocator } from '../drive/street-locator';
 import { createSurfaceIndex } from '../drive/surface-index';
 import type { WaterField } from '../drive/water-field';
+import type { BridgeRailings } from '../render/bridge-railings';
 import type { PlayerState } from '../game/state';
 import { DEFAULT_LOOK, type PlayerLook } from '../render/avatars/player-look';
 import type { createPlayerInput } from '../input/player-input';
@@ -29,6 +30,7 @@ import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
 import type { CathedralSite } from '../site/cathedral/site';
 import type { LyceumSite } from '../site/lyceum/site';
+import type { StationSite } from '../site/police/site';
 import type { SchoolSite } from '../site/school-site';
 import type { WalkSite } from '../site/walk-site';
 import type { LayerController, LayerState } from '../render/layers';
@@ -47,10 +49,21 @@ import type { TouchControls } from '../ui/touch-controls';
 import type { Brawl } from './brawl';
 import type { Stage } from './car-entry';
 import type { CityImpacts } from './city-impacts';
+import type { Economy } from './economy';
+import type { Holiday } from './holiday';
 import type { Emotes } from './emotes';
+import type { Law } from './law';
+import type { Rescue } from './rescue';
+import type { Sinking } from './sinking';
+import type { Vitals } from './vitals';
+import type { Ladders } from '../drive/climb';
+import type { Rides } from './rides';
 import type { PageCity } from './page-city';
 import type { TileStreamer } from './page-streamer';
+import type { TimeChoice } from './day-clock';
+import type { DayCycle } from './day-cycle';
 import type { AppParams } from './params';
+import type { Replays } from './replays';
 import type { Restart } from './restart';
 import type { Resume } from './resume';
 import type { ZpLook } from './zp-look';
@@ -59,7 +72,18 @@ export const CITY_ROOT = '/okhtyrka';
 
 /** A panel or text field that owns the keyboard while it is open or focused. */
 export type KeyboardOwner =
-  'appearance' | 'settings' | 'map' | 'map-input' | 'coordinates-input' | 'radio-input' | 'emotes';
+  | 'appearance'
+  | 'settings'
+  | 'map'
+  | 'map-input'
+  | 'coordinates-input'
+  | 'radio-input'
+  | 'emotes'
+  | 'shop'
+  | 'bag'
+  | 'quest'
+  | 'quiz'
+  | 'replay';
 
 export interface DrivenCar {
   kind: CarKind;
@@ -123,6 +147,26 @@ export class Session {
   /** Fights with passers-by and the moves the player shows; they steer the walker too. */
   brawl: Brawl | null = null;
   emotes: Emotes | null = null;
+  /** Police and the wanted level; the saved option «Поліція». */
+  law: Law | null = null;
+  /** What the hang glider's instruments show while it is in use (glider-play.ts). */
+  gliding: { kmh: number; metres: number } | null = null;
+  /** Fire ladders of the town (ladder-climb.ts). */
+  ladders: Ladders | null = null;
+  /** Bicycles and scooters (rides.ts). */
+  rides: Rides | null = null;
+  /** The driven car going down in the river (sinking.ts). */
+  sinking: Sinking | null = null;
+  /** Health of the player (vitals.ts). */
+  vitals: Vitals | null = null;
+  /** Money, hunger and the bag of food (economy.ts). */
+  economy: Economy | null = null;
+  /** The day of the calendar and its quest (holiday.ts). */
+  holiday: Holiday | null = null;
+  rescue: Rescue | null = null;
+  policeOn = true;
+  /** Recording and showing the epic moments (replays.ts). */
+  replays: Replays | null = null;
   pitch = 0;
   sequence = 0;
   /** Held on-screen fly buttons, read by the free camera every frame. */
@@ -139,6 +183,7 @@ export class Session {
   surface: DriveSurface | null = null;
   collision: CityCollision | null = null;
   water: WaterField | null = null;
+  railings: BridgeRailings | null = null;
   walker: CityWalker | null = null;
   streetLocator: StreetLocator | null = null;
   /** Rendered ground/road/track surfaces of the loaded tiles, shared by parked and traffic cars. */
@@ -162,6 +207,7 @@ export class Session {
   school: SchoolSite | null = null;
   cathedral: CathedralSite | null = null;
   lyceum: LyceumSite | null = null;
+  station: StationSite | null = null;
   site: WalkSite | null = null;
 
   // Cars, trains and people
@@ -186,6 +232,10 @@ export class Session {
   crossings: CrossingDynamics | null = null;
   /** Bumped when the crossings are replaced, so a late load of the old ones is dropped. */
   crossingGeneration = 0;
+  /** The hour the player asked for; `params.time` is the one on screen. */
+  timeChoice: TimeChoice;
+  /** Changes the hour of the pages of the town live; null where only a restart can. */
+  dayCycle: DayCycle | null = null;
 
   /** The map editor: owns the camera and the keyboard once it has loaded. */
   editor: BuildMode | null = null;
@@ -197,7 +247,9 @@ export class Session {
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly params: AppParams,
-  ) {}
+  ) {
+    this.timeChoice = params.timeChoice;
+  }
 
   readonly problem = (message: string): void => {
     this.errors.push(message);
@@ -216,9 +268,9 @@ export class Session {
     );
   }
 
-  /** The live walker for traffic and impacts; null in a car, in the air and in the editor. */
+  /** The live walker for traffic and impacts; null in a car, in the air, on a roof. */
   walkerOnRoad(): PlayerState | null {
-    return this.onFoot() ? this.walker!.get() : null;
+    return this.onFoot() && !this.walker!.aloft() ? this.walker!.get() : null;
   }
 
   /** Places the walker's state without gliding there from the old position. */

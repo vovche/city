@@ -111,6 +111,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       get: () => (s.walk ? s.playerCamera.get() : s.free.get()),
       inspect: () => inspectActiveCamera(engine, scene),
       set: pose => {
+        if (s.law?.detained()) return;
         s.walk = false;
         scene.activeCamera = s.free.camera;
         s.free.set(pose);
@@ -124,6 +125,10 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       },
     },
     renderOnce: () => frame.renderOnce(),
+    time: {
+      set: choice => void (s.timeChoice = choice),
+      state: () => s.dayCycle?.state() ?? { time: s.params.time, share: 1 },
+    },
     measureFrames: frames => frame.measureFrames(frames),
     errors: s.errors,
     layers: {
@@ -135,12 +140,17 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
           .length,
     },
     city: () => cityState(s),
+    replays: () => s.replays,
+    law: () => s.law?.state() ?? null,
+    offend: kind => s.law?.offence(kind),
+    arrest: () => s.law?.arrest() ?? false,
+    rescue: () => s.rescue?.stage() ?? null,
     player: {
       acting: () => s.playerCamera.body.acting(),
       staged: () => s.stage !== null,
       get: () => (s.site ? s.current : s.walker?.get()) ?? { ...NOWHERE },
       teleport: (x, y, z, yawArg) => {
-        if (!s.walker) return;
+        if (!s.walker || s.law?.detained()) return;
         leaveSite(s);
         const yaw = teleportYaw(yawArg, s.current?.yaw);
         s.walk = true;
@@ -172,6 +182,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
         await frame.renderOnce();
       },
     },
+    surfaceAt: (x: number, z: number) => s.surfaceIndex.kindAt?.(x, z) ?? null,
     get drive() {
       const car = s.drive;
       if (!car) return undefined;
@@ -227,6 +238,19 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
           cathedral.place(u, v, yaw);
           s.previous = s.current = cathedral.get();
           s.input.setLook(yaw, pitch);
+        },
+      };
+    },
+    get station() {
+      const station = s.station;
+      if (!station) return undefined;
+      return {
+        loaded: () => station.loaded,
+        active: () => s.site === station,
+        place(u: number, v: number, yaw: number): void {
+          if (s.site !== station) return;
+          station.walker?.place(u, v, yaw);
+          s.previous = s.current = station.get();
         },
       };
     },

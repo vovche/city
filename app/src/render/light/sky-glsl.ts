@@ -12,7 +12,7 @@ vec3 skyPicture(vec3 d, float level) {
 /** The whole sky: its lowest degrees melt into the haze that also swallows the far land. */
 vec3 skyDome(vec3 d, float level) {
   vec3 mean = skyColour(d);
-  float share = uSky.z * smoothstep(0.0, 0.08, d.y);
+  float share = uSky.z * (1.0 - uBounce.w) * smoothstep(0.0, 0.08, d.y);
   return share > 0.0 ? mix(mean, skyPicture(d, level), share) : mean;
 }
 /** What water, glass and lacquer mirror from direction d; rough 0..1 blurs it. */
@@ -53,12 +53,13 @@ vec3 withLights(vec3 sky, vec3 d) {
   float pixel = length(fwidth(d)) * 0.7;
   if (uSun.w > 0.9) {
     vec4 disc = moon(d, pixel);
-    sky += vec3(0.85, 0.92, 1.0) * stars(d, pixel) * smoothstep(0.02, 0.25, d.y);
-    return mix(sky, uSky.w * disc.rgb, disc.a);
+    float deep = smoothstep(0.9, 1.0, uSun.w);
+    sky += vec3(0.85, 0.92, 1.0) * stars(d, pixel) * smoothstep(0.02, 0.25, d.y) * deep;
+    return mix(sky, uSky.w * disc.rgb, disc.a * deep);
   }
   float near = max(dot(d, uSun.xyz), 0.0);
   float disc = smoothstep(0.99993, 0.99997, near);
   float glow = exp2((near - 1.0) * 2600.0) * 0.5 + exp2((near - 1.0) * 260.0) * 0.1;
-  return sky + uSunLight.rgb * uSky.w * uSky.z * (disc + glow);
+  return sky + uSunLight.rgb * uSky.w * uSky.z * (1.0 - uBounce.w) * (disc + glow);
 }
 `;

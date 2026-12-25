@@ -6,6 +6,8 @@ import type { Session } from './session';
 
 export interface Emotes {
   toggle(): void;
+  /** Shows one move, the camera turned to it; false when this is no moment for it. */
+  play(emote: Emote): boolean;
   /** Ends the move that shows. */
   stop(): void;
   update(dt: number): void;
@@ -35,7 +37,7 @@ export function createEmotes(s: Session): Emotes {
     !s.heliActive &&
     !s.editor &&
     !s.stage &&
-    !s.site?.calm;
+    (!s.site?.calm || s.law?.inCell() === true);
 
   const turnBack = (): void => {
     if (!facing) return;
@@ -91,6 +93,10 @@ export function createEmotes(s: Session): Emotes {
   return {
     toggle,
     stop,
+    play(emote) {
+      show(emote);
+      return shown === emote;
+    },
     update(dt) {
       if (panel.isOpen && !available()) panel.close();
       if (!shown) return;

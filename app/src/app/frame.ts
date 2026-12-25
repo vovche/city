@@ -13,6 +13,7 @@ import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
 import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
+import { createWeatherDirector } from '../weather/director';
 import { handOver } from './sites';
 import { flightAltitude } from './travel';
 
@@ -38,6 +39,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   installStaticTiles(scene, () => (s.editor ? null : s.world));
   let lastSample: PlayerInput | null = null;
   const stunts = createStuntMode(s);
+  const weather = createWeatherDirector(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -100,9 +102,11 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       const boost = (sample.buttons & BUTTON.SPRINT) !== 0;
       const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
       const nitro = stunts.nitro((sample.buttons & BUTTON.NITRO) !== 0, dt);
-      stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake, nitro);
-      s.drive.applyCamera(s.playerCamera.camera, dt);
-      syncDrivenVisual(s);
+      const lost = s.sinking?.step(dt) ?? false;
+      if (!lost)
+        stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake, nitro);
+      s.drive?.applyCamera(s.playerCamera.camera, dt);
+      if (!lost) syncDrivenVisual(s);
     } else if (s.walk && s.previous && s.current) {
       const look = s.input.getLook();
       s.pitch = look.pitch;
@@ -127,15 +131,33 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   };
 
   const speedKmh = (): number | null => {
+    if (s.gliding) return s.gliding.kmh;
     if (s.heliActive && s.helicopter) return Math.abs(s.helicopter.pose().speed) * MPS_TO_KMH;
     if (s.driveActive && s.drive)
       return s.impacts.kind() ? 0 : s.drive.motion().travel * MPS_TO_KMH;
     return s.walk ? null : s.free.getSpeed() * MPS_TO_KMH;
   };
 
+  /** The game stands still: only the replay moves and the town streams round it. */
+  const showReplay = (dt: number): void => {
+    if (s.world) culling.update();
+    s.refreshStreaming();
+    s.replays!.play(dt);
+    const eye = scene.activeCamera?.globalPosition;
+    if (eye) s.parkedCars?.update(eye);
+    s.city?.renderer.prepareFrame();
+    s.zp.update();
+    panels.update();
+    scene.render();
+  };
+
   /** `ticking`: real time passes for the walker; otherwise its newest state is drawn. */
   const step = (elapsed: number, ticking: boolean): void => {
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
+    if (s.replays?.playing) {
+      showReplay(dt);
+      return;
+    }
     const walkerFrom = s.walkerOnRoad();
     // Tick before the frame readers: the avatar and the camera blend the same pair of states.
     const blending =
@@ -156,6 +178,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.school?.update(siteEye.x, siteEye.z);
       s.cathedral?.update(siteEye.x, siteEye.z);
       s.lyceum?.update(siteEye.x, siteEye.z);
+      s.station?.update(siteEye.x, siteEye.z);
     }
     updateDriftEffects(s, dt);
     s.crossings?.update(dt);
@@ -165,10 +188,16 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.parkedCars?.update(eye);
     }
     updatePedestrians(dt, updateImpacts(s, dt, walkerFrom));
+    s.law?.update(dt);
+    s.rescue?.update(dt);
     driving.update(dt);
     s.hud.setSpeed(speedKmh());
-    s.hud.setAltitude(flightAltitude(s));
+    s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
+    weather.update(dt);
     panels.update();
+    s.economy?.update(dt);
+    s.replays?.record(dt);
+    s.dayCycle?.update(dt);
     s.city?.renderer.prepareFrame();
     s.zp.update();
     scene.render();

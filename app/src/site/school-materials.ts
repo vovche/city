@@ -34,6 +34,8 @@ export interface SchoolMaterials {
   apply(meshes: readonly AbstractMesh[]): void;
   /** A plain colour with the same light, for the ground and the tree bases. */
   flat(name: string, colour: string): ShaderMaterial;
+  /** Another time of day outdoors. */
+  setTime(time: SchoolTime): void;
   /** The eye in school metres; faces are lit on the side it sees. */
   setCamera(local: Vector3): void;
   dispose(): void;
@@ -55,7 +57,12 @@ export function createSchoolMaterials(
 ): SchoolMaterials {
   const made = new Map<string, ShaderMaterial>();
   const textures = new Set<BaseTexture>();
-  const outdoor = OUTDOOR[time];
+  let outdoor = OUTDOOR[time];
+  const lightOutdoors = (material: ShaderMaterial): void => {
+    material.setColor3('sunColour', outdoor.sun.scale(outdoor.k));
+    material.setColor3('skyColour', outdoor.sky.scale(outdoor.hemi));
+    material.setColor3('groundColour', outdoor.ground.scale(outdoor.hemi));
+  };
   const day = OUTDOOR.day;
 
   const make = (key: string, look: Look): ShaderMaterial => {
@@ -103,9 +110,7 @@ export function createSchoolMaterials(
     );
     material.backFaceCulling = false;
     material.setVector3('sunDir', SCHOOL_SUN);
-    material.setColor3('sunColour', outdoor.sun.scale(outdoor.k));
-    material.setColor3('skyColour', outdoor.sky.scale(outdoor.hemi));
-    material.setColor3('groundColour', outdoor.ground.scale(outdoor.hemi));
+    lightOutdoors(material);
     material.setColor3('indoorSun', day.sun.scale(day.k));
     material.setColor3('indoorSky', day.sky.scale(day.hemi));
     material.setColor3('indoorGround', day.ground.scale(day.hemi));
@@ -168,6 +173,13 @@ export function createSchoolMaterials(
         alpha: 1,
         vertexColour: false,
       });
+    },
+    setTime(next) {
+      outdoor = OUTDOOR[next];
+      for (const material of made.values()) {
+        lightOutdoors(material);
+        material.markDirty();
+      }
     },
     setCamera(local) {
       for (const material of made.values()) material.setVector3('cameraLocal', local);

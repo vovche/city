@@ -2,6 +2,7 @@
 // and the exit placement search all read the same building OBBs, tight convex parts,
 // parked-car rows and terrain grid.
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { RAIL_BREAK_MPS, railRows } from './rail-colliders';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
 import { terrainHeight, type TerrainGrid } from './terrain-grid';
 
@@ -17,8 +18,12 @@ export interface CollisionSurface {
   regionBuildings?: number[][];
   /** [buildingIndex, x0,z0,x1,z1,x2,z2,x3,z3] tight convex parts; absent in older packages. */
   buildingParts?: number[][];
+  /** [x0, z0, x1, z1] yard fences of the villages: solid and too low to matter from the air. */
+  regionFences?: number[][];
   /** [cx, cz, tx, tz, length, width] parked cars; absent in older packages. */
   cars?: number[][];
+  /** Runs of bridge railing, [x,y,z, …]; their colliders in `buildings` can be broken. */
+  railings?: number[][];
   /** [halfWidth, x,z,height, …] bridge decks/ramps; absent in older packages. */
   bridges?: number[][];
 }
@@ -112,6 +117,9 @@ export function boxDistance(box: GroundBox, x: number, z: number): number {
 }
 
 const CELL = 80;
+const FENCE_HALF_M = 0.08;
+/** A car through a railing takes what is this far past its own radius, m. */
+const RAIL_HOLE_M = 0.6;
 /** Two signed 26-bit bucket numbers fit exactly in a double. */
 const BUCKET_KEY_STRIDE = 2 ** 26;
 const MIN_PARKED_CAR_LENGTH = 2;
@@ -168,6 +176,16 @@ interface IndexedBox extends GroundBox {
   parked: boolean;
   carIndex: number;
   gated: boolean;
+  rail?: boolean;
+  /** Broken through: the way out, a unit vector. */
+  broken?: { x: number; z: number } | undefined;
+}
+
+/** A piece of bridge railing a car has just gone through. */
+export interface RailBreak {
+  id: number;
+  x: number;
+  z: number;
 }
 
 interface IndexedQuad {
@@ -205,6 +223,8 @@ export interface CityCollision {
     radius: number,
     skipRuntimeId?: number,
     buildingsOnly?: boolean,
+    /** Bridge railing counts: not for sight and cameras, which look over it. */
+    rails?: boolean,
   ): { x: number; z: number; hit: boolean };
   /**
    * Solid cars without a driver within `reach` of (x, z): package rows and cars left behind.
@@ -227,6 +247,11 @@ export interface CityCollision {
   setRuntime(id: number, box: GroundBox): void;
   removeRuntime(id: number): void;
   runtime(id: number): RuntimeBox | null;
+  /** Takes away the railing the circle meets with at least the breaking speed. */
+  breakRails(x: number, z: number, radius: number, vx: number, vz: number): RailBreak[];
+  mendRail(id: number): void;
+  /** True just outside a piece of railing that is broken: no deck carries a car there. */
+  beyondBrokenRail(x: number, z: number): boolean;
   buildingCount(): number;
   parkedCount(): number;
 }
@@ -308,6 +333,8 @@ export function createCityCollision(
   const buildingRows = surface.regionBuildings
     ? [...surface.buildings, ...surface.regionBuildings]
     : surface.buildings;
+  const rails = railRows(buildingRows, surface.railings ?? []);
+  const brokenRails = new Set<number>();
   for (let rowIndex = 0; rowIndex < buildingRows.length; rowIndex++) {
     const row = buildingRows[rowIndex]!;
     const parts = buildingParts.get(rowIndex);
@@ -342,7 +369,9 @@ export function createCityCollision(
     let vx = dx - ax;
     let vz = dz - az;
     const vl = Math.hypot(vx, vz);
-    if (ul < 0.5 || vl < 0.5) continue;
+    const rail = rails.has(rowIndex);
+    // Railing is thinner than any wall.
+    if (ul < (rail ? 0.05 : 0.5) || vl < (rail ? 0.05 : 0.5)) continue;
     ux /= ul;
     uz /= ul;
     vx /= vl;
@@ -361,9 +390,31 @@ export function createCityCollision(
       carIndex: -1,
       gated: false,
     };
+    if (rail) box.rail = true;
     const index = colliders.push(box) - 1;
     addToBuckets(index, box, MAX_RADIUS);
     buildingCount++;
+  }
+  for (const [ax, az, bx, bz] of (surface.regionFences ?? []) as number[][]) {
+    const length = Math.hypot(bx! - ax!, bz! - az!);
+    if (length < 0.1) continue;
+    const ux = (bx! - ax!) / length;
+    const uz = (bz! - az!) / length;
+    const box: IndexedBox = {
+      kind: 'box',
+      cx: (ax! + bx!) / 2,
+      cz: (az! + bz!) / 2,
+      ux,
+      uz,
+      vx: -uz,
+      vz: ux,
+      hu: length / 2,
+      hv: FENCE_HALF_M,
+      parked: false,
+      carIndex: -1,
+      gated: false,
+    };
+    addToBuckets(colliders.push(box) - 1, box, MAX_RADIUS);
   }
   /** Row of a parked car → its place in `colliders`. */
   const parkedColliders = new Map<number, number>();
@@ -484,6 +535,7 @@ export function createCityCollision(
     radius: number,
     skipRuntimeId?: number,
     buildingsOnly = false,
+    withRails = !buildingsOnly,
   ): { x: number; z: number; hit: boolean } => {
     let x = startX;
     let z = startZ;
@@ -501,7 +553,8 @@ export function createCityCollision(
           }
           continue;
         }
-        if (buildingsOnly && entry.parked) continue;
+        if ((entry.rail && (!withRails || entry.broken)) || (buildingsOnly && entry.parked))
+          continue;
         // The probe walks over all tiles, so only a car that is touched asks it.
         if (!resolveBox(x, z, radius, entry)) continue;
         if (entry.parked) {
@@ -544,6 +597,53 @@ export function createCityCollision(
       nearProbe = probe;
     },
     collideCircle,
+    breakRails(x, z, radius, vx, vz) {
+      const found: RailBreak[] = [];
+      /** Where the car meets the iron first, and the way out. */
+      let at: { x: number; z: number; outX: number; outZ: number } | null = null;
+      for (const index of nearby(x, z, around)) {
+        const entry = colliders[index]!;
+        if (entry.kind !== 'box' || !entry.rail || entry.broken) continue;
+        // A little wider than the car: break before the push-out stops it.
+        if (!resolveBox(x, z, radius + 0.3, entry)) continue;
+        const dx = pushed.x - x;
+        const dz = pushed.z - z;
+        const depth = Math.hypot(dx, dz);
+        if (depth < 1e-6 || -(vx * dx + vz * dz) / depth < RAIL_BREAK_MPS) continue;
+        const reach = Math.max(0, radius + 0.3 - depth);
+        const outX = -dx / depth;
+        const outZ = -dz / depth;
+        at = { x: x + outX * reach, z: z + outZ * reach, outX, outZ };
+        break;
+      }
+      if (!at) return found;
+      // The hole must let the whole car through.
+      for (const index of nearby(x, z, around)) {
+        const entry = colliders[index]!;
+        if (entry.kind !== 'box' || !entry.rail || entry.broken) continue;
+        if (!resolveBox(at.x, at.z, radius + RAIL_HOLE_M, entry)) continue;
+        entry.broken = { x: at.outX, z: at.outZ };
+        brokenRails.add(index);
+        found.push({ id: index, x: entry.cx, z: entry.cz });
+      }
+      return found;
+    },
+    mendRail(id) {
+      const entry = colliders[id];
+      if (entry?.kind === 'box') entry.broken = undefined;
+      brokenRails.delete(id);
+    },
+    beyondBrokenRail(x, z) {
+      for (const index of brokenRails) {
+        const entry = colliders[index] as IndexedBox;
+        const dx = x - entry.cx;
+        const dz = z - entry.cz;
+        const out = dx * entry.broken!.x + dz * entry.broken!.z;
+        const along = Math.abs(dx * entry.ux + dz * entry.uz);
+        if (out > 0 && out < 3 && along <= entry.hu + 0.5) return true;
+      }
+      return false;
+    },
     isClear(x, z, radius, skipRuntimeId) {
       const result = collideCircle(x, z, radius, skipRuntimeId);
       return !result.hit || Math.hypot(result.x - x, result.z - z) < 1e-6;

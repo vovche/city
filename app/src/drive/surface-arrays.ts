@@ -1,4 +1,5 @@
 import { groundFamily } from '../render/ground-family';
+import { SURFACE_KINDS, surfaceKindOf, type SurfaceKind } from './surface-kind';
 
 export const SURFACE_CELL_M = 8;
 const WATER_CELL_M = 32;
@@ -25,6 +26,8 @@ export interface SurfaceGeometry {
   positions: ArrayLike<number>;
   indices: ArrayLike<number> | null;
   world?: ArrayLike<number>;
+  /** Name of the material, for what the ground is made of. */
+  material?: string;
 }
 export interface PreparedSurface {
   kind: 'ground' | 'water';
@@ -35,6 +38,8 @@ export interface PreparedSurface {
   offsets: Uint32Array;
   refs: Uint32Array;
   overflow: Uint32Array;
+  /** Ground only: index into `SURFACE_KINDS` per triangle. */
+  kinds?: Uint8Array;
 }
 
 function emptyBounds(): SurfaceBounds {
@@ -55,9 +60,10 @@ function include(
   b.maxZ = Math.max(b.maxZ, az, bz, cz);
 }
 
-function extract(meshes: Iterable<SurfaceGeometry>, ground?: SurfaceBounds) {
+function extract(meshes: Iterable<SurfaceGeometry>, ground?: SurfaceBounds, kinds?: number[]) {
   const out: number[] = [];
-  for (const { positions: p, indices, world: w } of meshes) {
+  for (const { positions: p, indices, world: w, material } of meshes) {
+    const kind = SURFACE_KINDS.indexOf(surfaceKindOf(material ?? ''));
     if (p.length < 9 || (ground && !indices)) continue;
     const world = ground ? new Float64Array(p.length) : new Float32Array(p.length);
     if (!w) world.set(p);
@@ -85,6 +91,7 @@ function extract(meshes: Iterable<SurfaceGeometry>, ground?: SurfaceBounds) {
         if (Math.abs(area) < MIN_PROJECTED_AREA_M2) continue;
         include(ground, ax, az, bx, bz, cx, cz);
       }
+      kinds?.push(kind);
       out.push(ax, world[a + 1]!, az, bx, world[b + 1]!, bz, cx, world[c + 1]!, cz);
     }
   }
@@ -93,7 +100,10 @@ function extract(meshes: Iterable<SurfaceGeometry>, ground?: SurfaceBounds) {
 
 export function buildGroundTile(meshes: Iterable<SurfaceGeometry>) {
   const bounds = emptyBounds();
-  return build(extract(meshes, bounds), bounds);
+  const kinds: number[] = [];
+  const tile = build(extract(meshes, bounds, kinds), bounds);
+  if (tile) tile.kinds = Uint8Array.from(kinds);
+  return tile;
 }
 export function waterTriangles(meshes: Iterable<SurfaceGeometry>) {
   return extract(meshes);
@@ -181,7 +191,8 @@ export function surfaceBuffers(...tiles: (PreparedSurface | null)[]): ArrayBuffe
   const buffers = new Set<ArrayBuffer>();
   for (const t of tiles)
     if (t)
-      for (const a of [t.triangles, t.keys, t.offsets, t.refs, t.overflow]) {
+      for (const a of [t.triangles, t.keys, t.offsets, t.refs, t.overflow, t.kinds]) {
+        if (!a) continue;
         if (!(a.buffer instanceof ArrayBuffer)) throw new TypeError('Nontransferable surface');
         buffers.add(a.buffer);
       }
@@ -258,7 +269,23 @@ export function isPreparedSurface(
   return true;
 }
 
-export function surfaceHeightAt(tile: PreparedSurface, x: number, z: number): number | null {
+/** The topmost ground triangle at (x, z): its height and what it is made of. */
+export function surfaceTopAt(
+  tile: PreparedSurface,
+  x: number,
+  z: number,
+): { y: number; kind: SurfaceKind } | null {
+  const hit = { index: -1 };
+  const y = surfaceHeightAt(tile, x, z, hit);
+  return y === null ? null : { y, kind: SURFACE_KINDS[tile.kinds?.[hit.index] ?? 0] ?? 'asphalt' };
+}
+
+export function surfaceHeightAt(
+  tile: PreparedSurface,
+  x: number,
+  z: number,
+  hit?: { index: number },
+): number | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   const { bounds: b, keys, offsets, refs, overflow, triangles } = tile;
   const ground = tile.kind === 'ground';
@@ -297,7 +324,10 @@ export function surfaceHeightAt(tile: PreparedSurface, x: number, z: number): nu
       if (u < -1e-7 || v < -1e-7 || u + v > 1 + 1e-7) continue;
       const y = y0 + u * (triangles[o + 4]! - y0) + v * (triangles[o + 7]! - y0);
       if (!Number.isFinite(y)) continue;
-      if (best === null || y > best) best = y;
+      if (best === null || y > best) {
+        best = y;
+        if (hit) hit.index = o / 9;
+      }
     } else {
       const t = triangles;
       const ax = t[o]!;

@@ -1,5 +1,6 @@
 // The stored settings with their effect on the running game.
 import { mouseLook } from '../input/mouse-look';
+import { weatherNow } from '../weather/state';
 import type { Quality } from '../render/quality-levels';
 import {
   createStoredSettings,
@@ -23,6 +24,14 @@ export interface GameSettingsDeps {
   carRadio: CarRadio;
 }
 
+/** The player has overruled `?time=`: a later restart must not bring it back. */
+function dropTimeOption(): void {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('time')) return;
+  url.searchParams.delete('time');
+  history.replaceState(history.state, '', url);
+}
+
 export function createGameSettings(s: Session, deps: GameSettingsDeps): SettingsPort {
   const stored = createStoredSettings(deps.storage);
   const live = <T>(binding: Binding<T>, apply: (value: T) => void): Binding<T> => ({
@@ -37,8 +46,9 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     set: value => deps.setDiag(key, value),
   });
   const applyDisplay = (): void => {
-    const { minimap, mouseSpeed, invertY, stunts } = loadPreferences(deps.storage);
+    const { minimap, mouseSpeed, invertY, stunts, police } = loadPreferences(deps.storage);
     s.stuntsOn = stunts;
+    s.policeOn = police;
     document.body.classList.toggle('bell--no-minimap', !minimap);
     mouseLook.speed = mouseSpeed;
     mouseLook.invertY = invertY;
@@ -56,7 +66,21 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
         s.quality.set(value ?? s.autoQuality);
       },
     },
-    time: stored.time,
+    time: {
+      get: () => s.timeChoice,
+      set(value) {
+        stored.time.set(value);
+        s.timeChoice = value;
+        dropTimeOption();
+      },
+    },
+    weather: {
+      get: () => weatherNow.choice,
+      set(value) {
+        stored.weather.set(value);
+        weatherNow.choice = value;
+      },
+    },
     camera: {
       get: () => s.playerCamera.mode,
       set(mode) {
@@ -77,5 +101,6 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     mouseSpeed: live(stored.mouseSpeed, applyDisplay),
     invertY: live(stored.invertY, applyDisplay),
     stunts: live(stored.stunts, applyDisplay),
+    police: live(stored.police, applyDisplay),
   };
 }

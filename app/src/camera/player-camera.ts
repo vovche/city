@@ -9,7 +9,13 @@ import { createPlayerFigure } from '../render/avatars/player-figure';
 import type { PlayerLook } from '../render/avatars/player-look';
 import { createCameraShake } from './shake';
 import { createTrafficView, type NearbyCars } from './traffic-view';
-import { createKnockdown, fallPose, placeBody, type FallDirection } from './player-knockdown';
+import {
+  createKnockdown,
+  fallPose,
+  placeBody,
+  type FallDirection,
+  type FallKind,
+} from './player-knockdown';
 
 const EYE_M = 1.5,
   BODY_HEIGHT_M = 1.6,
@@ -86,6 +92,8 @@ export function createPlayerCamera(scene: Scene) {
   let sceneView: SceneView | null = null;
   let sceneOn = false;
   let sceneShare = 0;
+  /** A scene has put the body somewhere unseen, such as inside a car. */
+  let hidden = false;
   let viewYaw = 0;
   let viewPitch = 0;
   let bodyHeight = BODY_HEIGHT_M;
@@ -124,7 +132,7 @@ export function createPlayerCamera(scene: Scene) {
     const yaw = interpolateAngle(a.yaw, b.yaw, alpha);
     const target = new Vector3(x, y + eyeHeight, z);
     const mode = borrowed ?? chosen;
-    body.setVisible(mode !== 'first' || sceneOn);
+    body.setVisible(!hidden && (mode !== 'first' || sceneOn));
     const now = performance.now();
     const dt = Math.max(0, (now - lastSeenAt) / 1000);
     const distance = Math.hypot(x - lastX, z - lastZ);
@@ -277,7 +285,18 @@ export function createPlayerCamera(scene: Scene) {
       acting: body.acting,
       hold: body.hold,
       placeIn: body.placeIn,
+      hipM: body.hipM,
+      handAt: body.handAt,
+      /** Feet and heading of the body as drawn this frame. */
+      at: () => ({ ...feet, yaw: bodyYaw }),
       preload: body.preload,
+      cuff: body.setCuffs,
+      raise: body.setRaised,
+    },
+    /** Keeps the body unseen whatever the camera, until false. */
+    setHidden(on: boolean) {
+      hidden = on;
+      if (on) body.setVisible(false);
     },
     /** Hides the own body while an external camera (the city drive) owns the frame. */
     setBodyVisible(visible: boolean) {
@@ -318,9 +337,9 @@ export function createPlayerCamera(scene: Scene) {
      * The own avatar topples (on foot only) along `direction`, forward without one; a `train`
      * hit lasts until `standUp`.
      */
-    knockDown(kind: 'car' | 'train', direction?: FallDirection) {
+    knockDown(kind: FallKind, direction?: FallDirection) {
       knockdown.knockDown(kind, direction);
-      overhead = kind === 'car';
+      overhead = kind === 'car' || kind === 'beaten';
     },
     standUp() {
       knockdown.standUp();

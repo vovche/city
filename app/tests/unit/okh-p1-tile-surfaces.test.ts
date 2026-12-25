@@ -57,9 +57,9 @@ test('explicit empty layers and independent transferable arrays for ground and w
   p.name = 'static/water-edge';
   const plan = planTileSurfaces([p], []);
   const buffers = tileSurfaceBuffers(plan);
-  expect(new Set(buffers).size).toBe(10);
+  expect(new Set(buffers).size).toBe(11);
   const copy = structuredClone(plan, { transfer: buffers });
-  expect(tileSurfaceBuffers(copy)).toHaveLength(10);
+  expect(tileSurfaceBuffers(copy)).toHaveLength(11);
   expect(p.positions.byteLength).toBeGreaterThan(0);
   expect(plan.ground!.triangles.byteLength).toBe(0);
   expect(plan.water!.refs.byteLength).toBe(0);

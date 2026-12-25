@@ -1,0 +1,114 @@
+// Runs the weather of the game: the choice of the player, the random changes, the slow wetting of
+// the ground, and what shows and sounds of it.
+import { Scene } from '@babylonjs/core/scene';
+import type { Session } from '../app/session';
+import type { CityRenderer } from '../render/city/city-renderer';
+import { createPuddleDecals } from './puddle-decals';
+import { createRainMesh } from './rain-mesh';
+import { playRain, RAIN_SOUND_EVERY_S } from './rain-sound';
+import { WEATHERS, weatherNow, type Weather } from './state';
+
+const WET: Readonly<Record<Weather, number>> = { clear: 0, rain: 1, fog: 0.15 };
+/** Per second: the ground soaks in seconds and dries in half a minute. */
+const WETTING_PER_S = 0.15;
+const DRYING_PER_S = 0.03;
+const RANDOM_MIN_S = 120;
+const RANDOM_MAX_S = 300;
+/** The renderer is told when the wetness has moved this far. */
+const WET_STEP = 0.02;
+const DROPS = { low: 500, medium: 1400, high: 2600 } as const;
+const PUDDLE_REACH_M = { low: 24, medium: 40, high: 45 } as const;
+/** Brightness of drops and water by the hour. */
+const LIGHT = { day: 1, dusk: 0.6, night: 0.25 } as const;
+/** Per second: it follows a change of the hour. */
+const LIGHT_PER_S = 0.25;
+/** Fog of the classic renderer: density (graded) and end of the view (low), per weather. */
+const CLASSIC_FOG = { rain: { density: 0.006, end: 260 }, fog: { density: 0.025, end: 80 } };
+
+export function createWeatherDirector(s: Session) {
+  weatherNow.choice = s.params.weather;
+  let started = false;
+  let time = 0;
+  let untilChange = 0;
+  let untilSound = 0;
+  let light: number = LIGHT[s.params.time];
+  let told: { renderer: CityRenderer; kind: Weather; wet: number } | null = null;
+  let classic: { start: number; end: number } | null = null;
+  const level = s.quality.get();
+  const rain = createRainMesh(s.scene, DROPS[level]);
+  const puddles = createPuddleDecals(s.scene, s.surfaceIndex, PUDDLE_REACH_M[level]);
+  s.onDispose(() => {
+    rain.dispose();
+    puddles.dispose();
+    Object.assign(weatherNow, { choice: 'clear', kind: 'clear', wet: 0 });
+  });
+
+  const pick = (dt: number): Weather => {
+    if (weatherNow.choice !== 'random') {
+      untilChange = 0;
+      return weatherNow.choice;
+    }
+    untilChange -= dt;
+    if (untilChange > 0) return weatherNow.kind;
+    untilChange = RANDOM_MIN_S + Math.random() * (RANDOM_MAX_S - RANDOM_MIN_S);
+    const others = WEATHERS.filter(kind => kind !== weatherNow.kind);
+    return others[Math.floor(Math.random() * others.length)]!;
+  };
+
+  const fogClassic = (kind: Weather): void => {
+    const { scene } = s;
+    if (kind === 'clear') {
+      if (classic) Object.assign(scene, { fogStart: classic.start, fogEnd: classic.end });
+      classic = null;
+      return;
+    }
+    classic ??= { start: scene.fogStart, end: scene.fogEnd };
+    const fog = CLASSIC_FOG[kind];
+    if (scene.fogMode === Scene.FOGMODE_LINEAR) {
+      scene.fogStart = fog.end * 0.1;
+      scene.fogEnd = fog.end;
+    } else scene.fogDensity = Math.max(scene.fogDensity, fog.density);
+  };
+
+  return {
+    update(dt: number): void {
+      if (s.editor) return;
+      time += dt;
+      weatherNow.kind = pick(dt);
+      const target = WET[weatherNow.kind];
+      const step = (target > weatherNow.wet ? WETTING_PER_S : DRYING_PER_S) * dt;
+      weatherNow.wet = !started
+        ? target
+        : weatherNow.wet + Math.min(Math.max(target - weatherNow.wet, -step), step);
+      started = true;
+      const { kind, wet } = weatherNow;
+
+      const renderer = s.city?.renderer;
+      if (!renderer) fogClassic(kind);
+      else if (
+        told?.renderer !== renderer ||
+        told.kind !== kind ||
+        Math.abs(told.wet - wet) >= WET_STEP ||
+        (wet === target && told.wet !== wet)
+      ) {
+        renderer.setWeather(kind, wet);
+        told = { renderer, kind, wet };
+      }
+
+      const outside = s.site === null;
+      const raining = kind === 'rain' && outside;
+      const wanted = LIGHT[s.params.time];
+      light += Math.min(Math.max(wanted - light, -LIGHT_PER_S * dt), LIGHT_PER_S * dt);
+      rain.update(raining, time, light);
+      const eye = s.scene.activeCamera?.globalPosition;
+      const player = s.driveActive && s.drive ? s.drive.pose() : eye;
+      // Dry potholes show on dirt roads in any weather.
+      puddles.update(outside && player ? player : null, dt, wet, light);
+      untilSound -= dt;
+      if (raining && untilSound <= 0) {
+        untilSound = RAIN_SOUND_EVERY_S;
+        playRain(s.audio, 1);
+      }
+    },
+  };
+}

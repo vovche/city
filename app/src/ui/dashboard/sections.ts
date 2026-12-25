@@ -2,7 +2,8 @@
 import { QUALITIES, QUALITY_LABELS, type Quality } from '../../render/quality-levels';
 import { isFullscreen, isFullscreenSupported, toggleFullscreen } from '../fullscreen';
 import { MOUSE_SPEED, type CameraChoice } from '../preferences';
-import type { CityTime } from '../../render/okh-art/city-time';
+import type { TimeChoice } from '../../app/day-clock';
+import type { WeatherChoice } from '../../weather/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
 import { createHelp } from './help';
 import type { SettingsPort, TouchChoice } from './settings-port';
@@ -15,10 +16,17 @@ export interface Section {
   available?(): boolean;
 }
 
-const TIMES: ReadonlyArray<readonly [CityTime, string]> = [
+const TIMES: ReadonlyArray<readonly [TimeChoice, string]> = [
   ['day', 'День'],
   ['dusk', 'Вечір'],
   ['night', 'Ніч'],
+  ['auto', 'Авто'],
+];
+const WEATHER: ReadonlyArray<readonly [WeatherChoice, string]> = [
+  ['clear', 'Ясно'],
+  ['rain', 'Дощ'],
+  ['fog', 'Туман'],
+  ['random', 'Мінлива'],
 ];
 const CAMERAS: ReadonlyArray<readonly [CameraChoice, string]> = [
   ['first', 'З очей'],
@@ -54,7 +62,7 @@ export interface SharedRows {
   controls?: readonly Row[];
   /** `?hud=0` hides the sound tab; the sound itself keeps playing. */
   sound: boolean;
-  /** Restarts the city to apply the chosen time of day; absent before the game. */
+  /** Restarts a city that cannot change its time of day live; absent before the game. */
   restart?: { needed(): boolean; run(): void };
 }
 
@@ -78,10 +86,12 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
       rows: [
         time,
         restart,
+        choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
         switchRow('bell-diag-speed', 'Спідометр', port.speed),
         switchRow('bell-settings-stunts', 'Трюки й турбо (аркада)', port.stunts),
+        switchRow('bell-settings-police', 'Поліція', port.police),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
         ...(extra.game ?? []),
       ],

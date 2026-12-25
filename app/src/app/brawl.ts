@@ -1,4 +1,4 @@
-// A click or a tap on a passer-by: the player runs up and gives them a cartoon punch. What the
+// A click or a tap on a passer-by: the player runs up and punches them. What the
 // passer-by does about it is in render/pedestrian-deeds.ts.
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { noiseBurst, tone, type Voice } from '../audio/synth';
@@ -8,6 +8,7 @@ import type { Sight } from '../render/pedestrian-pick';
 import type { Spot } from '../render/pedestrian-deeds';
 import { createComicBurst } from '../ui/comic-burst';
 import { createCombo, type Blow } from './brawl-combo';
+import { createGrit } from './brawl-grit';
 import type { Session } from './session';
 
 export interface Brawl {
@@ -61,6 +62,8 @@ const whoosh = (voice: Voice): void =>
 export function createBrawl(s: Session): Brawl {
   const burst = createComicBurst();
   const combo = createCombo();
+  const grit = createGrit(() => s.vitals?.blow() ?? false);
+  let timeS = 0;
   const { playerCamera } = s;
   let target: number | null = null;
   /** Fists for grown people when the player is no small child; a loud «boo» for the others. */
@@ -81,7 +84,13 @@ export function createBrawl(s: Session): Brawl {
   let down: { id: number; x: number; y: number; at: number } | null = null;
 
   const ready = (): boolean =>
-    s.onFoot() && !s.stage && !s.impacts.kind() && !s.keyboardOwned() && s.pedestrians !== null;
+    !s.law?.detained() &&
+    s.onFoot() &&
+    !s.walker?.aloft() &&
+    !s.stage &&
+    !s.impacts.kind() &&
+    !s.keyboardOwned() &&
+    s.pedestrians !== null;
 
   /** The body must be seen in a fight, whatever the camera. */
   const watch = (person: Spot): void => {
@@ -143,9 +152,12 @@ export function createBrawl(s: Session): Brawl {
       label('БУ!', at, 'hit');
       return;
     }
+    const { officer } = person;
     const result = s.pedestrians!.strike(target, hero, blow.heavy);
     if (result === 'missed' || result === 'dodged') return;
+    s.law?.offence(officer ? 'hitOfficer' : 'hit');
     const knocked = result === 'knocked';
+    if (knocked) s.law?.offence('knockOut');
     label(knocked ? 'БАБАХ!' : BANGS[bangs++ % BANGS.length]!, at, 'hit');
     s.audio.play({ sound: 'bonk', gain: 0.5 }, voice => bonk(voice, knocked));
     playerCamera.jolt(knocked ? JOLT.trauma * 1.4 : JOLT.trauma, JOLT.kickRad);
@@ -237,7 +249,7 @@ export function createBrawl(s: Session): Brawl {
 
   return {
     update(dt) {
-      const free = s.onFoot() && !s.stage && !s.impacts.kind();
+      const free = s.onFoot() && !s.walker?.aloft() && !s.stage && !s.impacts.kind();
       s.pedestrians?.setHero(free ? s.current : null);
       if (!free) {
         forget();
@@ -246,6 +258,7 @@ export function createBrawl(s: Session): Brawl {
         return;
       }
       sinceBlowS += dt;
+      timeS += dt;
       if (blow) {
         blowS += dt * BLOW_SPEED;
         sinceBlowS = 0;
@@ -305,6 +318,17 @@ export function createBrawl(s: Session): Brawl {
       if (!hero || !ready()) return;
       watch(from);
       const face = Math.abs(Math.sin(bangs * 2.4)) < 0.5;
+      // A small child is never hurt.
+      if (!playsRough(s.look.body)) return;
+      if (grit.hit() === 'fall') {
+        // Knocked out: WASTED, and somewhere else (player-impacts.ts).
+        forget();
+        unwatch();
+        playerCamera.body.stop();
+        const far = Math.hypot(hero.x - from.x, hero.z - from.z) || 1;
+        s.impacts.beat({ x: (hero.x - from.x) / far, z: (hero.z - from.z) / far });
+        return;
+      }
       if (!blow) playerCamera.body.act(face ? 'hit_head' : 'hit_body', { firm: true, speed: 1.4 });
       bangs++;
       playerCamera.jolt(JOLT.trauma, JOLT.kickRad);

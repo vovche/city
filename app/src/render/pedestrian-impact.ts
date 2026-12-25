@@ -20,6 +20,8 @@ export interface Knockdown {
   dirZ: number;
   /** Time spent held on the ground because something occupies the space to get up in. */
   blockedS?: number;
+  /** Beaten: stays down until taken away. */
+  held?: boolean;
 }
 
 export interface Knockable {
@@ -44,6 +46,10 @@ export function advanceKnockdown(person: Knockable, dt: number, blocked = false)
     return false;
   }
   const elapsedS = person.knock.elapsedS;
+  if (person.knock.held) {
+    person.knock.elapsedS = Math.min(DOWN_S, elapsedS + dt);
+    return true;
+  }
   if (blocked && elapsedS + dt > DOWN_S) {
     person.knock.elapsedS = Math.max(DOWN_S, elapsedS - dt);
     person.knock.blockedS = (person.knock.blockedS ?? 0) + dt;

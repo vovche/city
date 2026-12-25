@@ -40,6 +40,8 @@ describe('query', () => {
       touch: 'auto',
       camera: null,
       time: 'day',
+      timeChoice: 'day',
+      weather: 'clear',
       binaryTiles: false,
       workerBinaryTiles: false,
       minimal: null,
@@ -50,6 +52,7 @@ describe('query', () => {
       pagesAsked: false,
       governor: null,
       zp: true,
+      date: null,
     });
   });
 
@@ -64,12 +67,14 @@ describe('query', () => {
       time: 'night',
       minimal: false,
       zp: false,
+      date: null,
     });
     expect(parseParams('?quality=ultra&touch=2&camera=side&time=noon&minimal=x')).toMatchObject({
       quality: null,
       touch: 'auto',
       camera: null,
       time: 'day',
+      timeChoice: 'day',
       minimal: null,
     });
   });

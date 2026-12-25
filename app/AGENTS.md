@@ -6,27 +6,32 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 
 `src/main.ts`: `/` opens the start screen (`src/start`), `/drive`, `/fly`, `/build` load the game
 (`src/app/app.ts`, which lists the boot order). Query parameters are parsed only in `src/app/params.ts`:
-`quality=low|medium|high`, `time=day|dusk|night`, `drive=0` (start on foot), `freecam=x,y,z,yaw,pitch`,
+`quality=low|medium|high`, `time=day|dusk|night|auto` (the pages switch it live, classic and the editor restart), `weather=clear|rain|fog|random`, `date=MM-DD` (day of the [calendar](docs/calendar.md)), `drive=0` (start on foot), `freecam=x,y,z,yaw,pitch`,
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`,
 `city=classic` (the renderer before the pages of the town, [architecture](docs/architecture.md)).
 
-| Folder             | Responsibility                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                           |
-| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes                        |
-| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                            |
-| `src/game/`        | fixed-step loop and the player state                                                                  |
-| `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md) |
-| `src/traffic/`     | cars, buses, trains                                                                                   |
-| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects           |
-| `src/camera/`      | free, first and third person, orbit cameras                                                           |
-| `src/input/`       | keyboard, mouse, touch                                                                                |
-| `src/build/`       | map editor; the only folder that knows the session format                                             |
-| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                           |
-| `src/audio/`       | synthesised sounds and the city radio                                                                 |
+| Folder             | Responsibility                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                                                                 |
+| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes                                                              |
+| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                                                                  |
+| `src/game/`        | fixed-step loop and the player state                                                                                                        |
+| `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md), the [police station](docs/police.md) |
+| `src/police/`      | police and the wanted level: rules, officers, police cars ([police](docs/police.md))                                                        |
+| `src/replay/`      | recorded moments: format, retention, stand-ins ([replays](docs/replays.md))                                                                 |
+| `src/traffic/`     | cars, buses, trains                                                                                                                         |
+| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects                                                 |
+| `src/camera/`      | free, first and third person, orbit cameras                                                                                                 |
+| `src/input/`       | keyboard, mouse, touch                                                                                                                      |
+| `src/build/`       | map editor; the only folder that knows the session format                                                                                   |
+| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                                                                 |
+| `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md))                                                   |
+| `src/audio/`       | synthesised sounds and the city radio                                                                                                       |
+| `src/weather/`     | rain and fog: the director, drops, pothole puddles; grip and getting stuck are in `src/drive/`                                              |
 
 More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [materials and models](docs/okhtyrka-art.md),
-[mesh rebuild checklist](docs/render-geometry.md), [debug tools](docs/dev-tools.md), [benchmark](docs/city-bench.md).
+[mesh rebuild checklist](docs/render-geometry.md),
+[money, food and the English test](docs/economy.md), [debug tools](docs/dev-tools.md), [benchmark](docs/city-bench.md).
 
 ## Rules
 

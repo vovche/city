@@ -43,6 +43,8 @@ export interface HelicopterPose {
 export interface Helicopter {
   readonly root: HelicopterModel['root'];
   readonly site: { x: number; z: number; yaw: number };
+  /** What it lands on; the walker on a roof reads the same. */
+  readonly world: HelicopterWorld;
   readonly active: boolean;
   /** Broken and on the way back to the pad. */
   readonly wrecked: boolean;
@@ -154,6 +156,7 @@ export function createHelicopter(scene: Scene, options: HelicopterOptions): Heli
   return {
     root: model.root,
     site: HELIPAD,
+    world,
     get active() {
       return inside;
     },

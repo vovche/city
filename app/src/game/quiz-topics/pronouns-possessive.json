@@ -1,0 +1,93 @@
+{
+  "id": "pronouns-possessive",
+  "title": "Присвійні займенники (my, his, their…)",
+  "task": "Постав у пропуск my, your, his, her, its, our чи their.",
+  "forms": {
+    "1s": "my",
+    "2": "your",
+    "3m": "his",
+    "3f": "her",
+    "3n": "its",
+    "1p": "our",
+    "3p": "their"
+  },
+  "extra": [],
+  "items": [
+    {
+      "text": "I have a bike. This is ___ bike.",
+      "who": "1s"
+    },
+    {
+      "text": "I am ten. ___ birthday is in May.",
+      "who": "1s"
+    },
+    {
+      "text": "I wash ___ own clothes.",
+      "who": "1s"
+    },
+    {
+      "text": "You are wet! Take off ___ jacket.",
+      "who": "2"
+    },
+    {
+      "text": "You have a nice dog. What is ___ dog’s name?",
+      "who": "2"
+    },
+    {
+      "text": "Tom has a cat. ___ cat is black.",
+      "who": "3m"
+    },
+    {
+      "text": "He is washing ___ hands.",
+      "who": "3m"
+    },
+    {
+      "text": "My grandpa likes ___ garden.",
+      "who": "3m"
+    },
+    {
+      "text": "Kate has a brother. ___ brother is five.",
+      "who": "3f"
+    },
+    {
+      "text": "She is doing ___ homework.",
+      "who": "3f"
+    },
+    {
+      "text": "My sister has ___ own room.",
+      "who": "3f"
+    },
+    {
+      "text": "The table is old: one of ___ legs is broken.",
+      "who": "3n"
+    },
+    {
+      "text": "The tree is losing ___ leaves.",
+      "who": "3n"
+    },
+    {
+      "text": "We go to school in Vysoke. ___ school is big.",
+      "who": "1p"
+    },
+    {
+      "text": "We are cleaning ___ classroom.",
+      "who": "1p"
+    },
+    {
+      "text": "We are proud of ___ own work.",
+      "who": "1p"
+    },
+    {
+      "text": "The pupils are opening ___ books.",
+      "who": "3p"
+    },
+    {
+      "text": "My friends are riding ___ bikes.",
+      "who": "3p"
+    },
+    {
+      "text": "They live here. This is ___ house.",
+      "who": "3p"
+    }
+  ]
+}

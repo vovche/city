@@ -38,7 +38,11 @@ MOVES = {
     "kick": (24, 0.3, 1.6), "guard": 12, "hit_head": 20, "hit_body": 20, "tumble": 15,
     "carjack_player": (15, 0, 5.4), "carjack_npc": 15, "car_enter": 15, "shake_no": 15,
     "sit": 15, "squat": 12, "dance_salsa": 15, "dance_lambada": 15, "dance_moonwalk": 15, "bow": 12,
-    "salute": 15, "facepalm": 12, "peace": 15, "come_here": 15, "stop": 15,
+    "boat_board": 15, "row": 24, "boat_exit": 15,
+    "mount": 20, "dismount": 20, "ride_wait": 10, "bike_ride": 30, "scooter_start": 20, "scooter_stop": 20,
+    "scooter_ride": 10, "ladder_climb": 30, "salute": 15, "facepalm": 12, "peace": 15, "come_here": 15, "stop": 15,
+    "eat_bite": 15, "eat_bowl": 15, "drink": 15,
+    "sit_bench": 10, "sit_eat": 15, "lie_bunk": 10, "rub_wrists": 15,
 }  # fmt: skip
 PELVIS_RANGE = 3.0
 STAND_ON = "sneakers"

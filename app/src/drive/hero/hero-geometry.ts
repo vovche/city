@@ -22,7 +22,7 @@ export interface HeroGeometry {
 const geometryCache = new Map<CarKind, HeroGeometry>();
 
 /** Appends the slot groups; a wheel keeps its axle, `side` −1 turns it to the left of the car. */
-function append(
+export function append(
   out: HeroGeometry,
   builder: HeroBuilder,
   axle: readonly [x: number, y: number, z: number],

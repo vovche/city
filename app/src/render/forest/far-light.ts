@@ -39,13 +39,16 @@ export function bakePlantLight(
   far: FarRecords,
   plants: WebGLTexture,
   lightMap: WebGLTexture,
+  into?: WebGLTexture,
 ): WebGLTexture {
   const height = far.words.length / 4 / RECORDS_WIDE;
-  const texture = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, RECORDS_WIDE, height);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  const texture = into ?? gl.createTexture();
+  if (!into) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, RECORDS_WIDE, height);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  }
   runFullscreen(gl, PLANT_LIGHT(far), { target: texture, width: RECORDS_WIDE, height }, program => {
     frame.connect(program);
     frame.upload();

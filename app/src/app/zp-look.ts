@@ -112,6 +112,8 @@ export interface ZpLook {
     chunkId?: string,
   ): void | (() => void);
   setQuality(q: Quality): void;
+  /** Another hour, live: the sky that shiny things mirror. */
+  setTime(time: CityTime): void;
   /** Trees that stand in a rectangle, see `ZpTreeManager`. */
   treesInBox: ZpTreeManager['treesInBox'];
   /** Somebody else draws the trees and knows where they stand; before `onWorldLoaded`. */
@@ -132,6 +134,7 @@ export interface ZpLook {
 export function createZpLook(options: ZpLookOptions): ZpLook {
   const { scene, lighting, enabled, getWorld } = options;
   let quality: Quality = options.quality;
+  let time: CityTime = options.time ?? 'day';
   let supported = false;
   let features: ZpFeatures = ALL_OFF;
   let disposed = false;
@@ -234,7 +237,7 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
     const shadowsChanged = sunShadows.setQuality(features.shadows ? quality : 'low');
     lamps ??= createStreetLamps(scene);
     const lampsChanged = lamps.setLevel(
-      quality === 'low' || options.lamps === false ? 0 : LAMP_LEVEL[options.time ?? 'day'],
+      quality === 'low' || options.lamps === false ? 0 : LAMP_LEVEL[time],
     );
     if (shadowsChanged || lampsChanged)
       getWorld()?.reconfigure(() => refreshHeightfieldSurfaces(scene));
@@ -356,7 +359,6 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       if (!fallbackEnvironment) {
         try {
           fallbackEnvironment = createSkyEnvironment(scene);
-          const time = options.time ?? 'day';
           fallbackEnvironment.apply({ quality, night: time === 'night' });
           scene.environmentIntensity = CITY_ENV_INTENSITY[time];
         } catch {
@@ -431,6 +433,13 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
     },
 
     update,
+
+    setTime(next) {
+      time = next;
+      if (!fallbackEnvironment) return;
+      fallbackEnvironment.apply({ quality, night: time === 'night' });
+      if (!environmentTaken) scene.environmentIntensity = CITY_ENV_INTENSITY[time];
+    },
 
     state() {
       return {

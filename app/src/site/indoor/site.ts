@@ -59,6 +59,10 @@ export interface IndoorSite<Walker> extends WalkSite {
   readonly loaded: boolean;
   /** The walker while the player is inside; for the debug API. */
   readonly walker: Walker | null;
+  /** Builds the interior ahead of the first entry. */
+  load(): void;
+  /** Puts the player inside without the walk to a door; null until the interior is loaded. */
+  admit(): Walker | null;
 }
 
 export function createIndoorSite<Door, Walker extends IndoorWalker>(
@@ -109,8 +113,23 @@ export function createIndoorSite<Door, Walker extends IndoorWalker>(
     return spec.streetOf(exitDoor);
   };
 
+  const admit = (door: Door): Walker | null => {
+    if (!interior) return null;
+    exitDoor = door;
+    walker = spec.enter(door, ground());
+    view = lookInside(scene, interior.meshes, spec.background);
+    options.setCameraClip(spec.clip);
+    options.setTownPaused(true);
+    overlay.veil(spec.entering);
+    // A frame of the interior first, then the veil lifts.
+    requestAnimationFrame(() => requestAnimationFrame(() => overlay.veil(null)));
+    return walker;
+  };
+
   return {
     calm: true,
+    load,
+    admit: () => walker ?? admit(spec.firstDoor),
     get loaded() {
       return interior !== null;
     },
@@ -134,15 +153,7 @@ export function createIndoorSite<Door, Walker extends IndoorWalker>(
         return false;
       }
       if (!pushing && !overlay.veiled()) return false;
-      exitDoor = door;
-      walker = spec.enter(door, ground());
-      view = lookInside(scene, interior.meshes, spec.background);
-      options.setCameraClip(spec.clip);
-      options.setTownPaused(true);
-      overlay.veil(spec.entering);
-      // A frame of the interior first, then the veil lifts.
-      requestAnimationFrame(() => requestAnimationFrame(() => overlay.veil(null)));
-      return true;
+      return admit(door) !== null;
     },
     step(input, dt) {
       if (!walker) throw new Error(`${spec.id} is not loaded`);
