@@ -34,6 +34,7 @@ describe('query', () => {
       mode: 'drive',
       startInCar: true,
       freecam: null,
+      at: null,
       quality: null,
       frozen: false,
       touch: 'auto',

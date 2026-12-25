@@ -1,4 +1,4 @@
-import bisect, hashlib, json, math, os, random, sys, time, zlib
+import bisect, collections, hashlib, json, math, os, random, sys, time, zlib
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +24,9 @@ import sources
 from sources import MEASURED
 import nb3_sites
 import river_valley
+import bridge_deck
+import road_openings
+import road_trees
 import fetch_meta_canopy
 
 ROOT = Path(os.environ.get('OKHTYRKA_WORK', '/tmp/okhtyrka'))

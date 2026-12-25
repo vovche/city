@@ -1,5 +1,6 @@
 // Starts the layer of things (sheds, swings, benches, stops) for the town as pages and tells it
 // what stands where: the list of the map package, or the yards of the ground map and the streets.
+import { onHelipad } from '../drive/helicopter-site';
 import { publicUrl } from '../render/public-url';
 import { joinTowns } from '../destruction/join-towns';
 import type { PropTown } from '../destruction/prop-stage';
@@ -116,6 +117,7 @@ async function loadThings(
       continue;
     }
     for (const [x, y, z, yaw, seed] of rows) {
+      if (onHelipad(x, z)) continue;
       const thing = { model, x, y, z, yaw, seed };
       layer.store.add(thing);
       places.take(model, thing);
@@ -154,7 +156,7 @@ async function loadThings(
     for (const wish of now) {
       const verdict = places.judge(wish);
       if (verdict === 'later') later.push(wish);
-      if (typeof verdict === 'string') continue;
+      if (typeof verdict === 'string' || onHelipad(verdict.x, verdict.z)) continue;
       layer.store.add(verdict);
       places.take(verdict.model, verdict);
       solids.push(verdict);

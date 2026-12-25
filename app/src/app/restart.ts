@@ -33,7 +33,7 @@ export function placeOf(s: Session): Pick<Resume, 'kind' | 'x' | 'z' | 'yaw' | '
     const pose = s.free.get();
     return { kind: 'air', x: pose.x, z: pose.z, yaw: pose.yaw, pose };
   }
-  const walker = s.schoolActive ? s.current : s.walker?.get();
+  const walker = s.site ? s.site.streetPose() : s.walker?.get();
   return walker ? { kind: 'foot', x: walker.x, z: walker.z, yaw: walker.yaw, pose: null } : null;
 }
 

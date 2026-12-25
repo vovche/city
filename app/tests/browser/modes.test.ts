@@ -83,7 +83,6 @@ function layoutProblems(page: Page, selectors: string[]): Promise<string[]> {
 const START_PARTS = [
   '.start__title',
   '.start__menu [data-mode=drive]',
-  '.start__menu [data-mode=fly]',
   '.start__menu [data-mode=build]',
   '#start-settings',
 ];
@@ -118,11 +117,13 @@ for (const [name, width, height, touch] of [
     await page.locator('#bell-dashboard').waitFor();
     await shot(page, `start-${name}-settings`);
     // A choice is saved for every mode and replaces the one in the address.
-    const fly = page.locator('.start__menu [data-mode=fly]');
-    expect(await fly.getAttribute('href')).toBe('/fly?quality=low');
+    // The free flight is a secret address: the menu does not offer it.
+    expect(await page.locator('[data-mode=fly]').count()).toBe(0);
+    const build = page.locator('.start__menu [data-mode=build]');
+    expect(await build.getAttribute('href')).toBe('/build?quality=low');
     await page.locator('#bell-tab-graphics').click();
     await page.locator('#bell-settings-quality [data-value=high]').click();
-    expect(await fly.getAttribute('href')).toBe('/fly');
+    expect(await build.getAttribute('href')).toBe('/build');
     expect(
       await page.evaluate(() => JSON.parse(localStorage.getItem('bell.preferences')!).quality),
     ).toBe('high');
@@ -142,10 +143,8 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   };
   const keyboard = await open(false);
   await keyboard.keyboard.press('ArrowDown');
-  await keyboard.keyboard.press('ArrowDown');
-  await keyboard.keyboard.press('ArrowUp');
   await keyboard.keyboard.press('Enter');
-  await keyboard.waitForURL('**/fly', { waitUntil: 'commit' });
+  await keyboard.waitForURL('**/build', { waitUntil: 'commit' });
   await keyboard.close();
   const mouse = await open(false);
   await mouse.locator('.start__menu [data-mode=build]').click({ noWaitAfter: true });

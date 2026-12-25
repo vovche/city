@@ -5,7 +5,6 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { PlayerInput, PlayerState } from '../game/state';
 import type { CityRenderer } from '../render/city/city-renderer-api';
 import { publicUrl } from '../render/public-url';
 import { importWorldGlb } from '../render/world';
@@ -32,6 +31,7 @@ import {
   type SchoolTime,
 } from './school-materials';
 import { createSchoolDoors, type SchoolDoor, type SchoolDoors } from './school-doors';
+import type { SitePose, WalkSite } from './walk-site';
 import type { Quality } from '../render/quality-levels';
 
 const ASSET_ROOT = '/assets/school-vysoke';
@@ -39,23 +39,17 @@ const PRELOAD_M = 280;
 const UNLOAD_M = 480;
 const RETRY_MS = 15_000;
 const UPDATE_MS = 150;
-/** bell-classic's lawn and trunk paint. */
-const WHITEWASH = '#e5e1d4';
 /** The material of the lawn in school.glb. */
 const LAWN_MATERIAL = 'm58';
 
-export interface SchoolSite {
+export interface SchoolSite extends WalkSite {
   readonly world: SchoolWorld | null;
-  readonly walker: SchoolWalker | null;
   readonly loaded: boolean;
-  contains(x: number, z: number): boolean;
-  enter(state: PlayerState): void;
-  step(input: PlayerInput, dt: number): PlayerState;
-  update(eyeX: number, eyeZ: number): void;
-  dispose(): void;
 }
 
 export interface SchoolSiteOptions {
+  /** No city forest draws the yard's trees: the classic renderer. */
+  ownTrees: boolean;
   scene: Scene;
   getRenderer(): Pick<CityRenderer, 'setHidden'> | null;
   isActive(): boolean;
@@ -76,7 +70,7 @@ interface LoadedModel {
   inner: TransformNode;
   meshes: AbstractMesh[];
   roots: TransformNode[];
-  trees: SchoolTrees;
+  trees: SchoolTrees | null;
   materials: SchoolMaterials;
   shadow: SchoolShadow;
   doors: SchoolDoors;
@@ -125,7 +119,7 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
     if (!model) return;
     const { meshes, roots, outer, inner, trees, materials, shadow } = model;
     cameraObserver?.();
-    trees.dispose();
+    trees?.dispose();
     shadow.dispose();
     for (const mesh of meshes) mesh.dispose(false, false);
     for (const root of roots) root.dispose(false, false);
@@ -184,7 +178,8 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
         meshes.map(mesh => mesh.material!.forceCompilationAsync(mesh).catch(() => undefined)),
       );
       if (disposed) return;
-      const trees = createSchoolTrees(scene, quality, materials.flat('whitewash', WHITEWASH));
+      // The city forest has them when there is one (app/page-forest.ts).
+      const trees = options.ownTrees ? createSchoolTrees(scene, quality) : null;
       // Glass lets the sun in.
       shadow.draw(meshes.filter(mesh => !mesh.material?.needAlphaBlending()));
       const doors = createSchoolDoors(
@@ -202,7 +197,7 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
         const state = options.isActive() ? walker?.get() : undefined;
         const at = state && parsed.worldToLocal(state.x, state.z);
         doors.update(at ? { ...at, y: worldYToSchool(state!.y) } : null, dt);
-        trees.setCamera(eye.x, eye.z);
+        trees?.setCamera(eye.x, eye.z);
       });
       cameraObserver = () => {
         scene.onBeforeRenderObservable.remove(observer);
@@ -232,24 +227,29 @@ export function createSchoolSite(options: SchoolSiteOptions): SchoolSite {
       });
   };
 
+  const pose = (): SitePose => {
+    const at = walker?.get() ?? { x: SCHOOL_SITE.x, z: SCHOOL_SITE.z, yaw: 0 };
+    return { x: at.x, z: at.z, yaw: at.yaw };
+  };
+
   return {
+    calm: false,
     get world() {
       return world;
     },
-    get walker() {
-      return walker;
-    },
+    get: () => walker?.get() ?? null,
     get loaded() {
       return model !== null && world !== null;
     },
-    contains(x, z) {
-      return world ? world.containsWorld(x, z) : false;
-    },
-    enter(state) {
-      if (!walker || !world) return;
+    tryEnter(state) {
+      if (!walker || !world?.containsWorld(state.x, state.z)) return false;
       const y = world.floorAtWorld(state.x, state.z, state.y) ?? state.y;
       walker.place(state.x, y, state.z, state.yaw);
+      return true;
     },
+    exit: state => (world?.containsWorld(state.x, state.z) ? null : state),
+    leave: pose,
+    streetPose: pose,
     step(input, dt) {
       if (!walker) throw new Error('School site is not loaded');
       return walker.step(input, dt);

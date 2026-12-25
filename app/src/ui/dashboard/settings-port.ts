@@ -43,6 +43,7 @@ export interface SettingsPort {
   touch: Binding<TouchChoice>;
   mouseSpeed: Binding<number>;
   invertY: Binding<boolean>;
+  stunts: Binding<boolean>;
 }
 
 export function readTouchChoice(storage: Storage | null): TouchChoice | null {
@@ -100,5 +101,6 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     },
     mouseSpeed: preference('mouseSpeed'),
     invertY: preference('invertY'),
+    stunts: preference('stunts'),
   };
 }

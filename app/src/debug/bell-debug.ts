@@ -132,7 +132,7 @@ export interface BellDebug {
     };
     active(): boolean;
     landed(): boolean;
-    place(x: number, z: number, yaw: number): void;
+    place(x: number, z: number, yaw: number, altitude?: number): void;
   };
   /** Vysoke school detailed site, once the city session is prepared. */
   school?: {
@@ -140,6 +140,18 @@ export interface BellDebug {
     active(): boolean;
     spawn(): { x: number; z: number; yaw: number } | null;
     walker(): { x: number; y: number; z: number; yaw: number } | null;
+  };
+  /** The walkable lyceum interior. */
+  lyceum?: {
+    loaded(): boolean;
+    active(): boolean;
+    place(u: number, v: number, y: number, yaw: number, pitch: number): void;
+  };
+  /** The walkable cathedral interior. */
+  cathedral?: {
+    loaded(): boolean;
+    active(): boolean;
+    place(u: number, v: number, yaw: number, pitch: number): void;
   };
   /** What the driven car has broken; present once the car exists. */
   destruction?: DestructionState;

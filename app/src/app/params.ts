@@ -38,6 +38,8 @@ export interface AppParams {
   startInCar: boolean;
   /** `?freecam=x,y,z,yaw,pitch`: start with the free camera at this pose */
   freecam: CameraPose | null;
+  /** `?at=x,z,yaw`: the player starts here instead of at the map's spawn */
+  at: { x: number; z: number; yaw: number } | null;
   quality: Quality | null;
   /** `?frozen=1`: no render loop, frames come from `__bell.renderOnce()` */
   frozen: boolean;
@@ -77,6 +79,14 @@ export function parseCam(text: string | null): CameraPose | null {
   return { x, y, z, yaw, pitch };
 }
 
+/** `x,z,yaw` (metres, radians) or null when malformed. */
+export function parseSpot(text: string | null): AppParams['at'] {
+  const parts = (text ?? '').split(',').map(p => Number(p.trim() || NaN));
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return null;
+  const [x, z, yaw] = parts as [number, number, number];
+  return { x, z, yaw };
+}
+
 /** Choices saved in the settings; the address wins over them. */
 export type SavedParams = Partial<Pick<AppParams, 'quality' | 'time' | 'camera'>>;
 
@@ -92,6 +102,7 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
     mode,
     startInCar: mode === 'drive' && freecam === null && q.get('drive') !== '0',
     freecam,
+    at: parseSpot(q.get('at')),
     quality: parseQuality(quality) ?? saved.quality ?? null,
     frozen: q.get('frozen') === '1',
     touch: q.get('touch') === '1' ? 'on' : q.get('touch') === '0' ? 'off' : 'auto',

@@ -81,6 +81,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
         switchRow('bell-diag-speed', 'Спідометр', port.speed),
+        switchRow('bell-settings-stunts', 'Трюки й турбо (аркада)', port.stunts),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
         ...(extra.game ?? []),
       ],

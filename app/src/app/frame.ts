@@ -2,7 +2,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { shapeFlyStick } from '../camera/fly-touch';
 import { createTickLoop } from '../game/loop';
-import { BUTTON, TICK_DT } from '../game/state';
+import { BUTTON, TICK_DT, type PlayerInput } from '../game/state';
 import { createOutdoorCulling } from '../render/outdoor-culling';
 import { installStaticTiles } from '../render/static-tiles';
 import { flyKeyboardHintVisible, hasFinePointer } from '../ui/hud';
@@ -12,6 +12,8 @@ import { stepDrivenCar, syncDrivenVisual, updateDriftEffects, type Driving } fro
 import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
 import type { Session } from './session';
+import { createStuntMode } from './stunt-mode';
+import { handOver } from './sites';
 import { flightAltitude } from './travel';
 
 const MAX_FRAME_DT_S = 0.1;
@@ -34,12 +36,15 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const { scene, engine } = s;
   const culling = createOutdoorCulling(scene, () => s.world);
   installStaticTiles(scene, () => (s.editor ? null : s.world));
+  let lastSample: PlayerInput | null = null;
+  const stunts = createStuntMode(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
-    if (s.schoolActive && s.school?.walker) {
+    lastSample = sample;
+    if (s.site) {
       s.emotes?.steer(sample);
-      s.previous = s.current ?? s.school.walker.get();
-      s.current = s.school.step(sample, TICK_DT);
+      s.previous = s.current ?? s.site.get();
+      s.current = s.site.step(sample, TICK_DT);
       return;
     }
     if (!s.onFoot() || !s.walker) return;
@@ -94,7 +99,8 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       const sample = s.input.sampleInput(++s.sequence);
       const boost = (sample.buttons & BUTTON.SPRINT) !== 0;
       const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
-      stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake);
+      const nitro = stunts.nitro((sample.buttons & BUTTON.NITRO) !== 0, dt);
+      stepDrivenCar(s, s.drive, dt, sample.forward, sample.strafe, boost, handbrake, nitro);
       s.drive.applyCamera(s.playerCamera.camera, dt);
       syncDrivenVisual(s);
     } else if (s.walk && s.previous && s.current) {
@@ -143,20 +149,14 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.brawl?.update(dt);
     s.emotes?.update(dt);
     movePlayer(dt, alpha);
-    if (s.schoolActive && s.school?.walker && s.current) {
-      if (!s.school.contains(s.current.x, s.current.z)) {
-        s.schoolActive = false;
-        s.walker?.place(s.current.x, s.current.z, s.current.yaw);
-        s.snapToWalker();
-        s.input.setLook(s.current.yaw, s.input.getLook().pitch);
-        s.playerCamera.update(s.previous!, s.current, 1, s.pitch, s.current.yaw);
-      }
-    } else if (s.onFoot() && s.current && s.school?.contains(s.current.x, s.current.z)) {
-      s.school.enter(s.current);
-      s.schoolActive = true;
-    }
+    stunts.update(dt);
+    handOver(s, lastSample);
     const siteEye = s.scene.activeCamera?.globalPosition;
-    if (siteEye) s.school?.update(siteEye.x, siteEye.z);
+    if (siteEye) {
+      s.school?.update(siteEye.x, siteEye.z);
+      s.cathedral?.update(siteEye.x, siteEye.z);
+      s.lyceum?.update(siteEye.x, siteEye.z);
+    }
     updateDriftEffects(s, dt);
     s.crossings?.update(dt);
     const eye = scene.activeCamera?.globalPosition;

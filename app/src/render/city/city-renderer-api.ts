@@ -76,5 +76,7 @@ export interface CityRenderer {
   /** Off-screen work of the frame; before `scene.render()`. */
   prepareFrame(): void;
   setHiddenLayers(bits: number): void;
+  /** Draws nothing of the town while the view is indoors; uploads go on. */
+  setPaused(paused: boolean): void;
   dispose(): void;
 }

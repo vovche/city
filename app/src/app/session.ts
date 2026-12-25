@@ -27,7 +27,10 @@ import type { createPlayerInput } from '../input/player-input';
 import type { CityPedestrians } from '../render/city-pedestrians';
 import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
+import type { CathedralSite } from '../site/cathedral/site';
+import type { LyceumSite } from '../site/lyceum/site';
 import type { SchoolSite } from '../site/school-site';
+import type { WalkSite } from '../site/walk-site';
 import type { LayerController, LayerState } from '../render/layers';
 import type { Lighting } from '../render/lighting';
 import type { Pace } from '../render/pace/pace';
@@ -155,15 +158,19 @@ export class Session {
   heliActive = false;
   heliCandidate: { dist: number; x: number; z: number; yaw: number } | null = null;
 
-  // Detailed site (Vysoke school): the city walker hands over while the player is inside.
+  // Detailed sites: the city walker hands over while the player is inside one (`site`).
   school: SchoolSite | null = null;
-  schoolActive = false;
+  cathedral: CathedralSite | null = null;
+  lyceum: LyceumSite | null = null;
+  site: WalkSite | null = null;
 
   // Cars, trains and people
   drive: DriveMode | null = null;
   drivenCar: DrivenCar | null = null;
   /** Tyre marks, smoke and squeal of the driven car. */
   drift: DriftEffects | null = null;
+  /** The saved option «Трюки й турбо». */
+  stuntsOn = false;
   /** What the driven car breaks and pushes; exists as long as the car does. */
   destruction: Destruction | null = null;
   /** Street furniture of the pages; null on the classic path, whose meshes tell. */
@@ -204,7 +211,7 @@ export class Session {
       this.walk &&
       !this.driveActive &&
       !this.heliActive &&
-      !this.schoolActive &&
+      this.site === null &&
       this.editor === null
     );
   }

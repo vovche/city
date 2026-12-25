@@ -6,9 +6,9 @@ import type { CityMode } from '../../app/params';
 import { element } from './controls';
 import type { Section } from './sections';
 
+/** The free flight (`/fly`) is left out on purpose: it is a secret address, players fly the helicopter. */
 export const MODE_TITLES: ReadonlyArray<readonly [CityMode, string]> = [
   ['drive', 'Грати'],
-  ['fly', 'Політ'],
   ['build', 'Редактор мапи'],
 ];
 

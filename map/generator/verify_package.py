@@ -42,6 +42,8 @@ import struct
 import sys
 from pathlib import Path
 
+import road_trees
+
 # docs/budgets.json tiers.low (tile_world.mjs reads the same numbers, but only
 # warns when a tile stays over budget; here the budget is a hard error).
 LOW_TILE_TRIANGLES_MAX = 102_000
@@ -235,6 +237,7 @@ def check_package(c: Checker, package: Path, build_dir):
     check_heroes(c, package, hero_lod_nodes)
     check_build_outputs(c, package, build_dir)
     check_building_parts(c, package, build_dir)
+    check_trees_off_roads(c, package)
 
 
 def _finite_number(value):
@@ -376,6 +379,23 @@ def check_building_parts(c: Checker, package: Path, build_dir):
     for index, count in sorted(per_building.items()):
         c.check(count <= BUILDING_PART_MAX,
                 f'buildingParts: building {index} has {count} parts (max {BUILDING_PART_MAX})')
+
+
+# Class widths of the ways of drive.json, m (stages/11_road_classes.py).
+def check_trees_off_roads(c: Checker, package: Path):
+    """No tree of the whole map stands in the middle of a road or on a deck."""
+    if not (package / 'drive.json').is_file() or not (package / 'trees.json').is_file():
+        c.note('trees off the roads: skipped (no drive.json or trees.json)')
+        return
+    drive = load_json(c, package / 'drive.json', 'drive.json')
+    trees = load_json(c, package / 'trees.json', 'trees.json')
+    if not drive or not trees:
+        return
+    rows = trees['trees']
+    strips = road_trees.middle_of_drive(drive)
+    hit = road_trees.on_carriageway([(row[0], row[2]) for row in rows], strips)
+    where = [(round(row[0]), round(row[2])) for row, bad in zip(rows, hit) if bad]
+    c.check(not where, f'{len(where)} trees stand on a roadway, first at {where[:10]}')
 
 
 def check_build_outputs(c: Checker, package: Path, build_dir):

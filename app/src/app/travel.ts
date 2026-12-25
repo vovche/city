@@ -5,6 +5,7 @@ import { ensureCityGround } from './city-ground';
 import { syncDrivenVisual } from './driving';
 import { CAR_LANDING_RADIUS_M } from './player-impacts';
 import type { Session } from './session';
+import { leaveSite } from './sites';
 
 /** Free space a person needs to appear in, m. */
 const WALKER_LANDING_RADIUS_M = 1;
@@ -54,12 +55,7 @@ export async function travelTo(s: Session, target: CityTarget): Promise<void> {
   if (!s.collision) await ensureCityGround(s).catch(() => undefined);
   // A knocked-down player cannot jump away through the map.
   if (s.impacts.kind()) return;
-  if (s.schoolActive && s.school?.walker) {
-    const state = s.school.walker.get();
-    s.schoolActive = false;
-    s.walker?.place(state.x, state.z, state.yaw);
-    s.snapToWalker();
-  }
+  leaveSite(s);
   const { collision } = s;
   if (s.heliActive && s.helicopter) {
     const pose = s.helicopter.pose();

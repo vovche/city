@@ -1,0 +1,79 @@
+.bell-nitro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(16, 26, 44, 0.78);
+  color: #fff;
+  font-weight: 700;
+}
+.bell-nitro[hidden],
+.bell-nitro-popups[hidden] {
+  display: none;
+}
+.bell-nitro__track {
+  width: 140px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.bell-nitro__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #3fd0ff, #8ef0ff);
+}
+.bell-nitro--burning .bell-nitro__fill {
+  background: linear-gradient(90deg, #ff8a1f, #ffe066);
+}
+.bell-nitro__key {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  font: inherit;
+}
+.bell--touch .bell-nitro__key {
+  display: none;
+}
+.bell-nitro-popups {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.bell-nitro-popup {
+  color: #ffe066;
+  font-size: 22px;
+  font-weight: 800;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  animation: bell-nitro-rise 1.6s ease-out forwards;
+}
+@keyframes bell-nitro-rise {
+  from {
+    transform: translateY(14px) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    transform: none;
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+/* The button exists for phones only: the keyboard has N. */
+.bell-nitro-button {
+  align-self: flex-end;
+}
+body:not(.bell--touch) .bell-nitro-button,
+.bell-nitro-button.bell-nitro-button--off {
+  display: none !important;
+}

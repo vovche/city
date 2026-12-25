@@ -40,6 +40,7 @@ out = {
     'driveBumps': drive_bumps,
     'driveRails': embankment_rails,
     'driveBridges': drive_bridges,
+    'driveRailings': drive_railings,
     'crossings': crossings_manifest,
     'riverBanks': river_banks,
 }
@@ -79,6 +80,17 @@ for _index, _row in enumerate(out['driveBuildings']):
 
 out['driveBuildingParts'] = drive_building_parts
 (ROOT / 'data.json').write_text(json.dumps(out, separators=(',', ':')))
+_off_road = road_trees.drop_from_rows(instanced_trees, tree_row_ranges, road_trees.corridors(
+    road_segments + [(v['kind'], v['pts'], v['width']) for v in virtual_bridge_roads])
+    + road_trees.deck_strips(drive_bridges))
+print('trees taken off the roadway', _off_road, flush=True)
+_paths = road_trees.walkways(groups.get('path', []) + groups.get('sidewalk', []))
+_aside = road_trees.move_off_walkways(
+    instanced_trees, tree_row_ranges, _paths,
+    road_trees.corridors(road_segments) + road_trees.deck_strips(drive_bridges)
+    + [poly.buffer(1.0) for poly in building_polys],
+    lambda x, z: terrain_at(x, z, heights, cell_x, cell_z))
+print('trees moved off paths and pavements %d, dropped %d' % _aside, flush=True)
 canopy_stats = {'total': len(instanced_trees), 'used': 0, 'fallback': len(instanced_trees)}
 if instanced_trees:
     canopy_chm = fetch_meta_canopy.load_canopy(CANOPY_CHM_PATH)

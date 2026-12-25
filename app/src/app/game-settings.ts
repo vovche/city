@@ -37,7 +37,8 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     set: value => deps.setDiag(key, value),
   });
   const applyDisplay = (): void => {
-    const { minimap, mouseSpeed, invertY } = loadPreferences(deps.storage);
+    const { minimap, mouseSpeed, invertY, stunts } = loadPreferences(deps.storage);
+    s.stuntsOn = stunts;
     document.body.classList.toggle('bell--no-minimap', !minimap);
     mouseLook.speed = mouseSpeed;
     mouseLook.invertY = invertY;
@@ -75,5 +76,6 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     touch: { get: deps.getTouch, set: live(stored.touch, deps.setTouch).set },
     mouseSpeed: live(stored.mouseSpeed, applyDisplay),
     invertY: live(stored.invertY, applyDisplay),
+    stunts: live(stored.stunts, applyDisplay),
   };
 }

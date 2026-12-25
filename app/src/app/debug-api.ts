@@ -8,6 +8,7 @@ import { staticTiles } from '../render/static-tiles';
 import { stepDrivenCar } from './driving';
 import type { Frame } from './frame';
 import type { Session } from './session';
+import { leaveSite } from './sites';
 
 const NOWHERE: PlayerState = {
   x: 0,
@@ -22,7 +23,7 @@ const NOWHERE: PlayerState = {
 };
 
 function cityState(s: Session): ReturnType<NonNullable<BellDebug['city']>> {
-  const walker = s.schoolActive ? s.current : s.walker?.get();
+  const walker = s.site ? s.current : s.walker?.get();
   const { enterCandidate: candidate, drivenCar: driven, pedestrians } = s;
   const heli = s.heliCandidate;
   return {
@@ -137,13 +138,10 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
     player: {
       acting: () => s.playerCamera.body.acting(),
       staged: () => s.stage !== null,
-      get: () => (s.schoolActive ? s.current : s.walker?.get()) ?? { ...NOWHERE },
+      get: () => (s.site ? s.current : s.walker?.get()) ?? { ...NOWHERE },
       teleport: (x, y, z, yawArg) => {
         if (!s.walker) return;
-        if (s.schoolActive) {
-          s.schoolActive = false;
-          s.walker.place(x, z, s.current?.yaw ?? 0);
-        }
+        leaveSite(s);
         const yaw = teleportYaw(yawArg, s.current?.yaw);
         s.walk = true;
         scene.activeCamera = s.playerCamera.camera;
@@ -197,7 +195,8 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
         pose: () => helicopter.pose(),
         active: () => s.heliActive,
         landed: () => helicopter.landed(),
-        place: (x: number, z: number, yaw: number) => helicopter.place(x, z, yaw),
+        place: (x: number, z: number, yaw: number, altitude?: number) =>
+          helicopter.place(x, z, yaw, altitude),
       };
     },
     get school() {
@@ -205,7 +204,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       if (!school) return undefined;
       return {
         loaded: () => school.loaded,
-        active: () => s.schoolActive,
+        active: () => s.site === school,
         spawn: () =>
           school.world
             ? {
@@ -214,7 +213,35 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
                 yaw: school.world.spawn.yaw,
               }
             : null,
-        walker: () => (s.schoolActive ? s.current : null),
+        walker: () => (s.site === school ? s.current : null),
+      };
+    },
+    get cathedral() {
+      const cathedral = s.cathedral;
+      if (!cathedral) return undefined;
+      return {
+        loaded: () => cathedral.loaded,
+        active: () => s.site === cathedral,
+        place: (u: number, v: number, yaw: number, pitch: number) => {
+          if (s.site !== cathedral) return;
+          cathedral.place(u, v, yaw);
+          s.previous = s.current = cathedral.get();
+          s.input.setLook(yaw, pitch);
+        },
+      };
+    },
+    get lyceum() {
+      const lyceum = s.lyceum;
+      if (!lyceum) return undefined;
+      return {
+        loaded: () => lyceum.loaded,
+        active: () => s.site === lyceum,
+        place: (u: number, v: number, y: number, yaw: number, pitch: number) => {
+          if (s.site !== lyceum) return;
+          lyceum.place(u, v, y, yaw);
+          s.previous = s.current = lyceum.get();
+          s.input.setLook(yaw, pitch);
+        },
       };
     },
     get destruction() {
