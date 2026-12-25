@@ -27,6 +27,7 @@ import { createFrame, type Frame } from './frame';
 import { createLayerControls } from './layer-controls';
 import { loadCity } from './load-city';
 import { parseParams } from './params';
+import { createPlayStats } from './play-stats';
 import { startPace, townRows } from './page-pace';
 import { createRestart, followLostContext } from './restart';
 import { Session } from './session';
@@ -99,6 +100,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     window.setTimeout(() => markWebGpuBoot(storage, 'ok'), WEBGPU_BOOT_PROOF_MS);
   }
   const shaderGuard = installShaderGuard(scene);
+  s.shaderErrors = () => shaderGuard.getErrors().length;
   s.engine = engine;
   s.scene = scene;
   s.lighting = createLighting(scene);
@@ -201,6 +203,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   });
   locate.setEnabled(diag.locate);
 
+  s.stats = createPlayStats(s);
   const frame = createFrame(s, driving, panels);
   const ready = deferred();
   const worldComplete = deferred();
@@ -239,12 +242,14 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       renderOnce: () => frame.renderOnce(),
       onReady() {
         carRadio.begin();
+        s.stats?.ready();
         ready.resolve();
       },
       onComplete: worldComplete.resolve,
     });
   } catch (error) {
     s.problem(`Не вдалося завантажити місто: ${error instanceof Error ? error.message : error}`);
+    s.stats?.error('load');
     // The technical reason stays in the console; the child sees what to do.
     overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
     ready.reject(error);

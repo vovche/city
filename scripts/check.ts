@@ -1,5 +1,5 @@
 // `bun run check`: every fast check of the repository, in parallel. Failures print their output at the end.
-//   bun scripts/check.ts        app (format, types, unit tests) + map sources, edits and tiler tests
+//   bun scripts/check.ts        app and server (format, types, unit tests) + map sources, edits and tiler tests
 //   bun scripts/check.ts map    everything about the map, with the Python generator tests (needs uv)
 import { existsSync, readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dir, '..');
 const APP = join(ROOT, 'app');
 const MAP = join(ROOT, 'map');
+const SERVER = join(ROOT, 'server');
 const UNIT_SHARDS = Math.min(4, availableParallelism());
 
 type Task = { name: string; cwd: string; cmd: string[] };
@@ -43,6 +44,10 @@ function appTasks(): Task[] {
   return [
     { name: 'app format', cwd: APP, cmd: ['bunx', 'prettier', '--check', '--log-level', 'warn', '.'] },
     { name: 'app types', cwd: APP, cmd: ['bunx', 'tsc', '-p', 'tsconfig.json'] },
+    // The server has no packages of its own: it borrows the tools of the game.
+    { name: 'server format', cwd: APP, cmd: ['bunx', 'prettier', '--check', '--log-level', 'warn', '../server/{src,tests}/**/*.ts', '../server/*.ts'] },
+    { name: 'server types', cwd: APP, cmd: ['bunx', 'tsc', '-p', '../server/tsconfig.json'] },
+    { name: 'server tests', cwd: SERVER, cmd: ['bun', 'test', './tests'] },
     ...shards.map((shard, i) => ({ name: `app unit tests ${i + 1}/${UNIT_SHARDS}`, cwd: APP, cmd: ['bun', 'test', ...shard] })),
   ];
 }

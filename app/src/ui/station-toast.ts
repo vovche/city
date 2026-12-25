@@ -9,9 +9,10 @@ export interface StationToast {
   dispose(): void;
 }
 
-export function createStationToast(): StationToast {
+/** `id` must be unique in the page: every caller but the radio names its own. */
+export function createStationToast(id = 'bell-station'): StationToast {
   const element = document.createElement('div');
-  element.id = 'bell-station';
+  element.id = id;
   element.className = 'bell-toast';
   element.setAttribute('role', 'status');
   element.hidden = true;

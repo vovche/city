@@ -11,7 +11,8 @@ export interface WantedHud {
 export function createWantedHud(): WantedHud {
   const chip = document.createElement('div');
   chip.id = 'bell-wanted';
-  chip.className = 'bell-chip bell-wanted';
+  // Not a `bell-chip`: those are hints, hidden on phones and in the minimal HUD.
+  chip.className = 'bell-wanted';
   chip.hidden = true;
   const stars = document.createElement('div');
   stars.className = 'bell-wanted__stars';

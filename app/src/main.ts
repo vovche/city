@@ -1,4 +1,5 @@
-import { isStartPage } from './app/params';
+import { isStartPage, parseModePath } from './app/params';
+import { STATS_URL } from './stats/address';
 
 // `/` greets the player; the mode pages load the engine and go straight to the city.
 if (isStartPage(location.pathname)) {
@@ -15,4 +16,10 @@ if (isStartPage(location.pathname)) {
   ]);
   const { startApp } = await import('./app/app');
   void startApp(canvas);
+}
+
+// After the page is on its way; without a server this code is not even loaded.
+if (STATS_URL) {
+  const page = isStartPage(location.pathname) ? 'start' : parseModePath(location.pathname);
+  void import('./stats/browser').then(stats => stats.reportPage(page)).catch(() => undefined);
 }

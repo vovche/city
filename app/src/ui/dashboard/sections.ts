@@ -5,6 +5,7 @@ import { MOUSE_SPEED, type CameraChoice } from '../preferences';
 import type { TimeChoice } from '../../app/day-clock';
 import type { WeatherChoice } from '../../weather/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
+import { STATS_URL } from '../../stats/address';
 import { createHelp } from './help';
 import type { SettingsPort, TouchChoice } from './settings-port';
 
@@ -42,6 +43,18 @@ const QUALITY: ReadonlyArray<readonly [Quality | null, string]> = [
   [null, 'Авто'],
   ...QUALITIES.map(q => [q, QUALITY_LABELS[q]] as const),
 ];
+
+const STATS_NOTE =
+  'Раз на 5 хвилин гра надсилає числа: скільки грали, де були, що сталося. Без імен і чату.';
+
+/** Nothing to switch while there is no server for it. */
+const statsRows = (port: SettingsPort): Row[] =>
+  STATS_URL
+    ? [
+        switchRow('bell-settings-stats', 'Анонімна статистика', port.stats),
+        { element: element('p', 'dash__note', STATS_NOTE), sync: () => undefined },
+      ]
+    : [];
 
 const FULLSCREEN_NOTE =
   'На iPhone повний екран дає «Поділитися → На головний екран»: гра відкриється без панелі Safari.';
@@ -94,6 +107,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
         switchRow('bell-settings-police', 'Поліція', port.police),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
         ...(extra.game ?? []),
+        ...statsRows(port),
       ],
     },
     {

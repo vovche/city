@@ -38,11 +38,14 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const culling = createOutdoorCulling(scene, () => s.world);
   installStaticTiles(scene, () => (s.editor ? null : s.world));
   let lastSample: PlayerInput | null = null;
+  /** The player presses to move, for the statistics. */
+  let asks = false;
   const stunts = createStuntMode(s);
   const weather = createWeatherDirector(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
+    asks = sample.forward !== 0 || sample.strafe !== 0;
     if (s.site) {
       s.emotes?.steer(sample);
       s.previous = s.current ?? s.site.get();
@@ -95,12 +98,14 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const movePlayer = (dt: number, alpha: number): void => {
     if (s.heliActive && s.helicopter) {
       const sample = s.input.sampleInput(++s.sequence);
+      asks = false;
       s.helicopter.update(dt, sample);
       s.helicopter.applyCamera(s.playerCamera.camera, dt);
     } else if (s.driveActive && s.drive) {
       const sample = s.input.sampleInput(++s.sequence);
       const boost = (sample.buttons & BUTTON.SPRINT) !== 0;
       const handbrake = (sample.buttons & BUTTON.HANDBRAKE) !== 0;
+      asks = sample.forward !== 0 && !handbrake;
       const nitro = stunts.nitro((sample.buttons & BUTTON.NITRO) !== 0, dt);
       const lost = s.sinking?.step(dt) ?? false;
       if (!lost)
@@ -154,6 +159,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   /** `ticking`: real time passes for the walker; otherwise its newest state is drawn. */
   const step = (elapsed: number, ticking: boolean): void => {
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
+    if (ticking) s.stats?.frame(elapsed, asks);
     if (s.replays?.playing) {
       showReplay(dt);
       return;
