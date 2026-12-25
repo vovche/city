@@ -7,7 +7,7 @@ const SHOWN_MS = 8000;
 const TEXT = '🌊 Кібертрак плаває: на ньому можна їхати по воді!';
 
 export function createCybertruckHint(): () => void {
-  const toast = createStationToast();
+  const toast = createStationToast('bell-cybertruck-hint');
   let seen = false;
   return () => {
     if (seen) return;
