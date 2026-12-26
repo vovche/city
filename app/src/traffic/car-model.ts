@@ -61,6 +61,18 @@ export const CAR_DIMENSIONS: Record<CarKind, CarDimensions> = {
   van: { length: 4.52, width: 1.9, height: 2.08 },
 };
 
+/** Models much smaller than the box of their kind, m. */
+const SMALL_FOOTPRINTS: Readonly<Record<string, CarDimensions>> = {
+  microlino: { length: 2.52, width: 1.47, height: 1.5 },
+  smart: { length: 2.7, width: 1.66, height: 1.56 },
+  jimny: { length: 3.66, width: 1.72, height: 1.72 },
+  inster: { length: 3.85, width: 1.61, height: 1.6 },
+};
+
+/** The box of a car for collisions and boarding. */
+export const carDimensions = (kind: CarKind, model?: string): CarDimensions =>
+  (model ? SMALL_FOOTPRINTS[model] : undefined) ?? CAR_DIMENSIONS[kind];
+
 /** Triangle budget per car (brief: ≤ 350). */
 export const CAR_TRIANGLE_BUDGET = 350;
 

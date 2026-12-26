@@ -13,7 +13,7 @@ import type { Session } from './session';
 /** The list of places is made anew this often, s; the markers move every frame. */
 const PICK_EVERY_S = 0.3;
 /** Places further than this are not worth a marker, m. */
-const WITHIN_M = { food: 1500, bike: 1000, boat: 1000, station: 2000 } as const;
+const WITHIN_M = { food: 1500, bike: 1000, boat: 1000, station: 2000, bus: 600 } as const;
 const CHASERS = 3;
 /** The marker stands this far above the ground of its place, m. */
 const ABOVE_M = 2.5;
@@ -61,6 +61,7 @@ export function createCompassFeed(s: Session): void {
     if (onFoot && !s.walker?.riding()) {
       add('bike', '🚲', nearest(s.rides?.waiting(at.x, at.z, WITHIN_M.bike) ?? [], at));
       add('boat', '🛶', nearest(boatRows, at, WITHIN_M.boat));
+      add('bus', '🚌', s.buses?.nearestStop(at.x, at.z, WITHIN_M.bus) ?? null);
     }
     add('station', '🚔', nearest([stationDoor()], at, WITHIN_M.station));
     return list;

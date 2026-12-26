@@ -1,0 +1,15 @@
+{
+  "id": "class-lake-small",
+  "class": "lake",
+  "upToHa": 1,
+  "mean": {
+    "value": 0.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 1.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  }
+}

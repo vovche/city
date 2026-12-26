@@ -1,0 +1,14 @@
+{
+  "id": "class-oxbow",
+  "class": "oxbow",
+  "mean": {
+    "value": 1.2,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 2.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  }
+}

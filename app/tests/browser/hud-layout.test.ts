@@ -208,8 +208,8 @@ for (const screen of SCREENS) {
     expect(await fly.locator('.bell-radio__toggle').isVisible()).toBe(false);
     await fly.keyboard.press('Escape');
     await fly.locator('#bell-dashboard').waitFor();
-    expect(await fly.locator('#bell-dashboard [data-mode=build]').getAttribute('href')).toBe(
-      '/build',
+    expect(await fly.locator('#bell-dashboard [data-mode=drive]').getAttribute('href')).toBe(
+      '/drive',
     );
     await fly.context().close();
 

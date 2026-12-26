@@ -33,9 +33,20 @@ export const BESIDE_DOOR_S = 1.1;
 /** Where the clips have the handle, m, for the man they were made with. */
 const HANDLE = { side: 0.93, behind: 0.32 };
 /** Where the clips begin, beside the door. */
-const START = { side: 1.26, behind: 0.37 };
+const START = { side: 1.42, behind: 0.42 };
 /** The handle is this far from the rear edge of the door, m. */
 const HANDLE_FROM_END_M = 0.12;
+
+export function sceneYaw(door: CarDoor): number {
+  return door.cabin === 'front' ? -Math.PI / 2 : 0;
+}
+export function boardingClip(door: CarDoor, clip: EntryClip | 'carjack_npc') {
+  return door.cabin ? (`${clip}_${door.cabin}` as const) : clip;
+}
+/** Rotate the whole staging area with the hinge, including camera and approach. */
+export function doorway(door: CarDoor, at: CarPoint): CarPoint {
+  return door.cabin === 'front' ? { x: -at.z, z: at.x } : at;
+}
 
 /** The angle of the door at a moment of a clip, rad. */
 export function doorAngle(clip: EntryClip, timeS: number): number {
@@ -122,6 +133,11 @@ export function wayRound(
   const ways: CarPoint[][] = [[to]];
   for (const end of [-(halfLength + PASS_M), halfLength + PASS_M]) {
     ways.push([{ x: -side, z: end }, to]);
+    if (to.z < -halfLength) {
+      ways.push([{ x: side, z: end }, to]);
+      for (const x of [-side, side])
+        ways.push([{ x, z: end }, { x, z: -(halfLength + PASS_M) }, to]);
+    }
     ways.push([{ x: side, z: end }, { x: -side, z: end }, to]);
   }
   let best: CarPoint[] | null = null;
@@ -140,4 +156,45 @@ export function wayRound(
     best = way;
   }
   return best;
+}
+
+/** Handle in body axes (+z towards the face). The outer latch is pulled with the right,
+ * the inside pull with the left. Both follow the same hinge as car-vertex.ts. */
+export function handleTarget(door: CarDoor, scale: number, clip: EntryClip, time: number) {
+  const close = DOOR_KEYS[clip][2]![0];
+  const left = time > close - 0.25;
+  const start = left ? close : 0.55;
+  const phase = time - start;
+  const weight = Math.max(
+    0,
+    Math.min(1, 1 - Math.max(-phase, phase - (left ? 0.51 : 0.55)) / 0.22),
+  );
+  if (!weight) return;
+  const angle = doorAngle(clip, time),
+    c = Math.cos(angle),
+    s = Math.sin(angle);
+  const origin = clipOrigin(door, scale);
+  const side = door.cabin === 'front' ? 1.12 : door.side - 0.03;
+  const end = door.end - (left ? 0.33 : HANDLE_FROM_END_M);
+  const z = end - door.hinge;
+  const x = left ? 0.09 : -0.03;
+  const y = door.sill + (left ? 0.37 : 0.53);
+  if (door.cabin === 'wing') {
+    const roof = 1.42;
+    const offset = -side * 0.45 + x;
+    return {
+      left,
+      weight,
+      x: origin.x + side * 0.55 - c * offset - s * (y - roof),
+      y: roof + c * (y - roof) - s * offset,
+      z: origin.z - end,
+    };
+  }
+  return {
+    left,
+    weight,
+    x: origin.x + side - c * x + s * z,
+    y,
+    z: origin.z - door.hinge - c * z - s * x,
+  };
 }

@@ -1,7 +1,7 @@
 // Right of way: may this car enter the junction in front of it? The more important street goes
 // first, then whoever is not turning left, then whoever came first. Two cars whose ways do not
 // cross drive together. The order is total, so nobody waits in a circle. Pure; no allocation.
-import { NO_BLOCKER, STANDING_MPS, type TrafficCar } from './traffic-car';
+import { NO_BLOCKER, SIGNAL_BLOCKER, STANDING_MPS, type TrafficCar } from './traffic-car';
 import { RIBBON_STEP_M } from './traffic-ribbon';
 import { junctionAt, type JunctionAhead } from './traffic-route';
 
@@ -78,6 +78,7 @@ function mustYield(
   other: TrafficCar,
   otherIndex: number,
 ): boolean {
+  if (other.blocker === SIGNAL_BLOCKER) return false;
   const { route } = other;
   for (let k = route.junctionFirst; k < route.junctionEnd; k++) {
     const theirs = junctionAt(route, k);

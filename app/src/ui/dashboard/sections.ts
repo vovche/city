@@ -3,8 +3,9 @@ import { QUALITIES, QUALITY_LABELS, type Quality } from '../../render/quality-le
 import { isFullscreen, isFullscreenSupported, toggleFullscreen } from '../fullscreen';
 import { MOUSE_SPEED, type CameraChoice } from '../preferences';
 import type { TimeChoice } from '../../app/day-clock';
+import type { PhysicsChoice } from '../../drive/realistic';
 import type { WeatherChoice } from '../../weather/state';
-import type { SkySource } from '../../sky/state';
+import type { SeasonChoice } from '../../season/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
 import { STATS_URL } from '../../stats/address';
 import { createHelp } from './help';
@@ -26,16 +27,18 @@ const TIMES: ReadonlyArray<readonly [TimeChoice, string]> = [
 ];
 const WEATHER: ReadonlyArray<readonly [WeatherChoice, string]> = [
   ['clear', 'Ясно'],
-  ['rain', 'Дощ'],
+  ['rain', 'Дощ / сніг'],
   ['fog', 'Туман'],
   ['random', 'Мінлива'],
 ];
-const SKIES: ReadonlyArray<readonly [SkySource, string]> = [
-  ['today', 'Сьогодні'],
-  ['winter', 'Зима'],
-  ['spring', 'Весна'],
+const SEASONS: ReadonlyArray<readonly [SeasonChoice, string]> = [
+  ['auto', 'За календарем'],
   ['summer', 'Літо'],
-  ['autumn', 'Осінь'],
+  ['winter', 'Зима'],
+];
+const PHYSICS: ReadonlyArray<readonly [PhysicsChoice, string]> = [
+  ['real', 'Реалістична'],
+  ['arcade', 'Спрощена'],
 ];
 const CAMERAS: ReadonlyArray<readonly [CameraChoice, string]> = [
   ['first', 'З очей'],
@@ -107,9 +110,10 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
       rows: [
         time,
         restart,
+        choiceRow('bell-settings-season', 'Пора року', SEASONS, port.season),
         choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
-        choiceRow('bell-settings-sky', 'Зоряне небо вночі', SKIES, port.sky),
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
+        choiceRow('bell-settings-physics', 'Фізика водіння', PHYSICS, port.physics),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
         switchRow('bell-diag-speed', 'Спідометр', port.speed),
         switchRow('bell-settings-stunts', 'Трюки й турбо (аркада)', port.stunts),

@@ -25,6 +25,8 @@ BUILD_GLB = Path(__file__).with_name('build_glb.py')
 FORMAT = 'bell-okhtyrka.asset'
 COLLIDERS = ('osm-mrr', 'none')
 ANCHORS = ('osm-centroid', 'site')
+# Surfaces of the town's pages in a colour of their own: allowed besides the palette.
+KIT_MATERIAL = re.compile(r'^[a-z_]+__[0-9a-f]{6}$')
 JSON_CHUNK, BIN_CHUNK = 0x4E4F534A, 0x004E4942
 # Metres per tile for world materials projected on (x, z); mirrors build_data.AUTO_UV_TILE_M.
 WORLD_UV_TILE_M = {'path': 2.4}
@@ -119,7 +121,7 @@ def load_assets(root=None, include_suspended=False):
         if sorted(declared) != used:
             fail('materials', f'asset.json {sorted(declared)} != model {used}')
         for name in declared:
-            if name not in known:
+            if name not in known and not KIT_MATERIAL.match(name):
                 fail('materials', f'{name} is not in the build_glb.py palette')
         # Optional hero LOD (panel-9 pilot): a textured box model merged into tiles instead of
         # the full model, which ships separately and is switched in by the client. Its single
@@ -146,19 +148,27 @@ def load_assets(root=None, include_suspended=False):
                 fail('lod.budget.triangles', f"{lod_triangles} > {lod_meta.get('trianglesMax', 6000)}")
             if lod_meta.get('triangles') is not None and lod_meta['triangles'] != lod_triangles:
                 fail('lod.triangles', f"asset.json {lod_meta['triangles']} != file {lod_triangles}")
+            # A flat LOD is plain geometry in world materials; the other kind carries one atlas.
+            flat = bool(lod_meta.get('flat'))
             want_mat = f"panel9_lod_{aid.replace('-', '_')}"
             lod_mats = [m.get('name') for m in lod_doc.get('materials', [])]
-            if lod_mats != [want_mat]:
-                fail('lod.materials', f'{lod_mats} != [{want_mat}]')
-            tex_ref = ((lod_doc['materials'][0].get('pbrMetallicRoughness') or {}).get('baseColorTexture') or {})
-            image = (lod_doc.get('images') or [{}])[lod_doc['textures'][tex_ref['index']]['source']] \
-                if tex_ref and lod_doc.get('textures') else {}
-            if image.get('mimeType') not in ('image/jpeg', 'image/png', 'image/webp'):
-                fail('lod.texture', f"baseColorTexture image mime {image.get('mimeType')!r}")
-            if 'atlas' not in (image.get('name') or ''):
-                fail('lod.texture', 'atlas image name expected (the tile pipeline shares it by name)')
+            if flat:
+                odd = [n for n in lod_mats if n not in known and not KIT_MATERIAL.match(n or '')]
+                if odd or lod_doc.get('textures'):
+                    fail('lod.materials', f'flat LOD with textures or unknown materials {odd}')
+            else:
+                if lod_mats != [want_mat]:
+                    fail('lod.materials', f'{lod_mats} != [{want_mat}]')
+                tex_ref = ((lod_doc['materials'][0].get('pbrMetallicRoughness') or {}).get('baseColorTexture') or {})
+                image = (lod_doc.get('images') or [{}])[lod_doc['textures'][tex_ref['index']]['source']] \
+                    if tex_ref and lod_doc.get('textures') else {}
+                if image.get('mimeType') not in ('image/jpeg', 'image/png', 'image/webp'):
+                    fail('lod.texture', f"baseColorTexture image mime {image.get('mimeType')!r}")
+                if 'atlas' not in (image.get('name') or ''):
+                    fail('lod.texture', 'atlas image name expected (the tile pipeline shares it by name)')
             lod_info = {'path': lod_path, 'sha256': lod_digest, 'triangles': lod_triangles,
-                        'bytes': len(lod_blob), 'material': want_mat}
+                        'bytes': len(lod_blob), 'material': None if flat else want_mat,
+                        'flat': flat}
         src = meta.get('source') or {}
         if src.get('refs') is None:
             # A building with no published photo: the reason is recorded, the model stays plain.
@@ -241,7 +251,8 @@ def merge_into(world_glb_path, records, placements, out_path=None):
         # LOD textures/materials are remapped into the world document (indices in the LOD file
         # mean nothing there); other assets keep the flat-colour path below untouched.
         tex_remap, mat_remap = {}, {}
-        if lod:
+        atlas = bool(lod) and not lod.get('flat')
+        if atlas:
             w_textures = world_doc.setdefault('textures', [])
             w_images = world_doc.setdefault('images', [])
             w_samplers = world_doc.setdefault('samplers', [])
@@ -304,13 +315,13 @@ def merge_into(world_glb_path, records, placements, out_path=None):
                 attrs[semantic] = len(world_doc['accessors']) - 1
             uv_data = None
             textured = False
-            if not lod:
+            if not atlas:
                 # The world material of the same name replaces the asset's flat colour, texture included.
                 material_name = doc['materials'][prim['material']]['name']
                 world_mat = next((m for m in mats if m.get('name') == material_name), {})
                 slots = (*world_mat.get('pbrMetallicRoughness', {}).values(), *world_mat.values())
                 textured = any(isinstance(v, dict) and 'index' in v and not v.get('texCoord') for v in slots)
-            if (lod or textured) and 'TEXCOORD_0' in prim.get('attributes', {}):
+            if (atlas or textured) and 'TEXCOORD_0' in prim.get('attributes', {}):
                 uv_data = raw(prim['attributes']['TEXCOORD_0'], '<2f', 8)
             elif textured and material_name in WORLD_UV_TILE_M:
                 # v is flipped as in build_glb.py's Blender glTF export.
@@ -330,7 +341,7 @@ def merge_into(world_glb_path, records, placements, out_path=None):
             binary += payload + b'\0' * ((-len(payload)) % 4)
             world_doc['accessors'].append({'bufferView': len(world_doc['bufferViews']) - 1, 'componentType': 5125,
                                            'count': len(idx), 'type': 'SCALAR'})
-            if lod:
+            if atlas:
                 mat_index = mat_remap[prim['material']]
             else:
                 mat_index = next((i for i, m in enumerate(mats) if m.get('name') == material_name), None)

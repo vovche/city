@@ -8,7 +8,7 @@ export type NatureLayer = (typeof NATURE_LAYERS)[number];
 /** Where the listener sits: it muffles what comes from outside. */
 export type Shelter = 'open' | 'car' | 'indoor' | 'helicopter';
 
-/** June to August, until the winter map brings its own rule. */
+/** June to August: the rest of the year the woods and the water are silent. */
 export const SUMMER_MONTHS: readonly number[] = [6, 7, 8];
 /** Water is at full voice up to here and silent from `WATER_REACH_M`, m. */
 export const WATER_FULL_M = 6;

@@ -13,6 +13,10 @@ export const STANDING_MPS = 0.2;
 export const NO_BLOCKER = -1;
 /** `blocker` of a car that waits for a walker or a level-crossing arm. */
 export const OTHER_BLOCKER = -2;
+/** `blocker` of a car at a red light: it keeps nobody's way at the junction. */
+export const SIGNAL_BLOCKER = -3;
+/** `blocker` of a car that waits for somebody on foot. */
+export const PERSON_BLOCKER = -4;
 
 export interface TrafficCar {
   /** Pose of the body centre on the road; yaw 0 looks to −z. */

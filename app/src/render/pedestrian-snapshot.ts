@@ -28,6 +28,8 @@ export interface PedestrianDebug {
     z: number;
     yaw: number;
     down: boolean;
+    /** Stage of a walk over a zebra. */
+    crossing: string | null;
   }[];
 }
 
@@ -66,6 +68,7 @@ export function snapshotPedestrians(
       z: rounded(ped.z, 10),
       yaw: rounded(ped.yaw, 100),
       down: ped.knock !== null,
+      crossing: ped.crossing?.phase ?? null,
     });
   }
   return { count: sim.count(), visible, near, ...sim.info(), slots };

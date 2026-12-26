@@ -10,7 +10,7 @@ export const LARGE_SCREEN = '(min-width: 1200px) and (min-height: 700px) and (po
 /** A thing this near needs no marker, m. */
 const HERE_M = 6;
 
-export type MarkKind = 'quest' | 'police' | 'heli' | 'food' | 'bike' | 'boat' | 'station';
+export type MarkKind = 'quest' | 'police' | 'heli' | 'food' | 'bike' | 'boat' | 'bus' | 'station';
 
 export interface Mark {
   id: string;

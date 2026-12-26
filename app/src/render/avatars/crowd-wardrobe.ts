@@ -1,4 +1,5 @@
 // Dresses a pedestrian: which hair, hat, clothes and things, in which colours. No Babylon imports.
+import { seasonNow } from '../../season/state';
 import { APPEARANCE_SKINS } from './appearance-palette';
 import type { ShapePieces } from './crowd-format';
 import { PATTERN } from './crowd-pattern';
@@ -75,6 +76,10 @@ const HAT_SHARE: Record<PeopleCategory, number> = {
 const HATS = [
   'cap', 'bucket', 'sunhat', 'beanie', 'catears', 'flatcap', 'scarf', 'wreath',
 ]; // prettier-ignore
+/** By winter: warm hats, coats and long trousers. */
+const WINTER_HATS = ['beanie', 'beanie', 'scarf', 'flatcap'];
+const WINTER_TOPS = ['jacket', 'jacket', 'jacket', 'hoodie'];
+const WINTER_BOTTOMS = ['jeans', 'baggy', 'cargo', 'sweatpants'];
 /** Hats that sit on top of any hair. */
 const LIGHT_HATS = new Set(['wreath', 'catears']);
 const TOPS = ['tee', 'shirt', 'longsleeve', 'hoodie', 'oversize', 'jacket'];
@@ -135,8 +140,13 @@ function choose(person: DressedAs, has: (part: string) => boolean, names: string
     const light = all.filter(name => SPORTY.has(name));
     return running && light.length > 0 ? light : all;
   };
-  const hats = HATS.filter(has);
-  const share = running || evening ? HAT_SHARE[category] * 0.4 : HAT_SHARE[category];
+  const winter = seasonNow.winter;
+  const hats = (winter ? WINTER_HATS : HATS).filter(has);
+  const share = winter
+    ? 0.95
+    : running || evening
+      ? HAT_SHARE[category] * 0.4
+      : HAT_SHARE[category];
   const hat =
     habit !== 'headphones' && hats.length > 0 && roll(SALT.hat) < share
       ? pick(hats, roll(SALT.whichHat))
@@ -144,13 +154,18 @@ function choose(person: DressedAs, has: (part: string) => boolean, names: string
   const covers = hat !== null && !LIGHT_HATS.has(hat);
   const hair = names.filter(name => !NOT_HAIR.has(name) && name.endsWith('-hat') === covers);
   // Skirts take turns with everything else: half of those who can wear one do.
-  const skirt = !running && has('skirt') && roll(SALT.skirt) < 0.5;
+  const skirt = !winter && !running && has('skirt') && roll(SALT.skirt) < 0.5;
   return {
     hat,
     // A kerchief hides the hair.
     hair: hat === 'scarf' || hair.length === 0 ? null : pick(hair, roll(SALT.hair)),
-    top: pick(own(TOPS), roll(SALT.top)),
-    bottom: skirt ? 'skirt' : pick(own(BOTTOMS.filter(b => b !== 'skirt')), roll(SALT.bottom)),
+    top: pick(winter ? WINTER_TOPS.filter(has) : own(TOPS), roll(SALT.top)),
+    bottom: skirt
+      ? 'skirt'
+      : pick(
+          winter ? WINTER_BOTTOMS.filter(has) : own(BOTTOMS.filter(b => b !== 'skirt')),
+          roll(SALT.bottom),
+        ),
     shoes: running ? 'sneakers' : pick(own(SHOE_KINDS), roll(SALT.whichShoes)),
   };
 }

@@ -1,0 +1,32 @@
+{
+  "id": "husochka",
+  "river": [
+    "Гусочка"
+  ],
+  "mean": {
+    "value": 1.0,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 1.6,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.7,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "points": [
+    {
+      "lat": 50.35,
+      "lon": 35.06,
+      "depth": 1.65,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-59",
+      "width": 8,
+      "note": "канали басейну: 1,6–1,7 м"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import { createSpeedometer } from './speedometer';
 export type HudCameraMode = 'first' | 'third' | 'orbit';
 /** One-line keyboard cheat for the free fly camera, shown on screen while flying on desktop. */
 export const FLY_KEYBOARD_HINT =
-  'WASD — рух · Q/E — вниз/вгору · Shift — швидше · миша — огляд після кліку по грі';
+  'WASD — рух · Q/E — вниз/вгору · Shift — швидше · C — повільно · миша — огляд після кліку по грі';
 
 /** A fine (mouse/trackpad-class) primary pointer: the device has a keyboard-class input path. */
 export function hasFinePointer(): boolean {
@@ -54,6 +54,8 @@ export interface Hud {
   setAltitude(metres: number | null): void;
   /** Desktop free-fly keyboard line; touch flight shows its own buttons and hint instead. */
   setFlyControlsHint(show: boolean): void;
+  /** A line under the speed gauge naming a special speed mode; null hides it. */
+  setSpeedMode(text: string | null): void;
   /** Whether the minimal screen HUD is active. */
   readonly minimal: boolean;
   toggleMinimal(force?: boolean): void;
@@ -133,6 +135,9 @@ export function createHud(options: HudOptions): Hud {
     },
     setSpeed(kmh) {
       speed.setSpeed(kmh);
+    },
+    setSpeedMode(text) {
+      speed.setMode(text);
     },
     setAltitude(metres) {
       speed.setAltitude(metres);

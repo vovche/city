@@ -1,5 +1,6 @@
 // Near trees: thousands of leaf cards around a trunk of wood, many trees per draw. What differs
 // between two trees comes from a texture: the row `gl_InstanceID` of the group `gl_DrawID`.
+import { TWIGS_GLSL } from './twigs-glsl';
 import { WIND_GLSL } from '../city/wind-glsl';
 import { FRAME_GLSL } from '../light/frame-block';
 import { LIGHT_GLSL, LIGHT_SAMPLERS_GLSL, NOISE_GLSL, SKY_GLSL } from '../light/light-glsl';
@@ -13,6 +14,8 @@ const ALPHA = TREE_ALPHA_TEST.toFixed(2);
 /** Rows of the instance texture: three texels per tree, then the first tree of every group. */
 export const BASE_ROW = 3;
 export const INSTANCE_ROWS = 4;
+/** Added to the layer of a leaf card that is bare in winter, for the depth shader. */
+const BARE_LAYER = 16;
 /** What the twigs of a tree of 12 m give in a gust, m. */
 const TWIG_SWAY_M = 0.42;
 
@@ -24,6 +27,7 @@ ${way} vec4 vLeaf;          // openness inside the crown, light that shines thro
 ${way} highp vec4 vSite;    // height above the foot, shade around, sky around, seed
 ${way} vec3 vAmbient;
 ${way} vec3 vTone;
+${way} float vEvergreen;
 `;
 
 /** `MULTI`: groups in one call; without it one call per group, told by `uGroup`. */
@@ -85,8 +89,15 @@ void main() {
 #else
   vUv = vec3(aUv / 65535.0, aKind.x);
 #endif
+#if defined(DEPTH_ONLY) && !defined(WOOD)
+  // The shade of a bare tree is as thin as its crown: its layer says so to the depth shader.
+  if (uSeason.x > 0.0 && aKind.y < 1.5) vUv.z += ${BARE_LAYER}.0;
+#endif
 #ifndef DEPTH_ONLY
   vec4 site = texelFetch(uInstances, ivec2(i, 2), 0);
+#ifndef WOOD
+  vEvergreen = aKind.y > 1.5 ? 1.0 : 0.0;
+#endif
   vPlace = p;
   vNormal = n;
   vLeaf = vec4(aNormal.w, aKind.w / 255.0, shape.z, site.z);
@@ -120,9 +131,13 @@ Site siteOfTree() {
 export const LEAF_FRAGMENT = `${FRAGMENT_HEAD}
 uniform sampler2DArray uLeaves;
 uniform sampler2DArray uLeafNormals;
+${TWIGS_GLSL}
 void main() {
   if (isFadedOut(vLeaf.z, gl_FragCoord.xy)) discard;
   vec4 leaf = texture(uLeaves, vUv);
+  // Winter: a broad leaf is gone, its card shows the twigs that carried it, hoar on top.
+  bool bare = uSeason.x > 0.0 && vEvergreen < 0.5;
+  if (bare) leaf.a *= twigsAt(vUv.xy);
 #ifdef SMOOTH_EDGE
   // The rim is one pixel wide at every distance; the samples of the pixel are covered by it.
   leaf.a = clamp((leaf.a - ${ALPHA}) / max(fwidth(leaf.a), 1e-3) + 0.5, 0.0, 1.0);
@@ -136,7 +151,11 @@ void main() {
   vec3 T = normalize(vec3(N.z, 0.0, -N.x) + vec3(1e-4, 0.0, 0.0));
   N = normalize(N + (T * bend.x + cross(N, T) * bend.y) * 0.7);
 #endif
-  vec3 light = litCrown(leaf.rgb * vTone, vPlace, N, vAmbient, siteOfTree(), vLeaf.x, vLeaf.y);
+  vec3 albedo = leaf.rgb * vTone;
+  if (bare) albedo = mix(vec3(0.075, 0.058, 0.048), vec3(0.5, 0.54, 0.62), smoothstep(0.1, 0.8, N.y + 0.35 * noise(vUv.xy * 300.0) - 0.1));
+  else if (uSeason.x > 0.0)
+    albedo = mix(albedo, vec3(0.72, 0.76, 0.82), smoothstep(0.05, 0.6, N.y + 0.5 * (noise(vUv.xy * 220.0) - 0.5)));
+  vec3 light = litCrown(albedo, vPlace, N, vAmbient, siteOfTree(), vLeaf.x, vLeaf.y);
   colour = vec4(display(throughAir(light, vPlace)), leaf.a);
 }`;
 
@@ -160,6 +179,10 @@ precision highp float;
 precision mediump sampler2DArray;
 in highp vec3 vUv;
 uniform sampler2DArray uLeaves;
+${TWIGS_GLSL}
 void main() {
-  if (texture(uLeaves, vUv).a < ${ALPHA}) discard;
+  bool bare = vUv.z > ${BARE_LAYER}.0 - 0.5;
+  float alpha = texture(uLeaves, vec3(vUv.xy, bare ? vUv.z - ${BARE_LAYER}.0 : vUv.z)).a;
+  if (bare) alpha *= twigsAt(vUv.xy);
+  if (alpha < ${ALPHA}) discard;
 }`;

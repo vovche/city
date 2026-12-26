@@ -2,8 +2,9 @@
 // values as they are; the game wraps them so a change is also applied at once.
 import type { TimeChoice } from '../../app/day-clock';
 import type { Quality } from '../../render/quality-levels';
+import type { PhysicsChoice } from '../../drive/realistic';
 import type { WeatherChoice } from '../../weather/state';
-import type { SkySource } from '../../sky/state';
+import type { SeasonChoice } from '../../season/state';
 import { loadRadio, saveRadio } from '../../audio/radio-store';
 import { loadSettings, saveSettings } from '../../audio/settings';
 import { loadDiagSettings, saveDiagSettings, type DiagKey } from '../diag-settings';
@@ -33,7 +34,7 @@ export interface SettingsPort {
   quality: Binding<Quality | null>;
   time: Binding<TimeChoice>;
   weather: Binding<WeatherChoice>;
-  sky: Binding<SkySource>;
+  season: Binding<SeasonChoice>;
   camera: Binding<CameraChoice>;
   minimal: Binding<boolean>;
   minimap: Binding<boolean>;
@@ -49,6 +50,7 @@ export interface SettingsPort {
   invertY: Binding<boolean>;
   stunts: Binding<boolean>;
   police: Binding<boolean>;
+  physics: Binding<PhysicsChoice>;
   stats: Binding<boolean>;
 }
 
@@ -74,7 +76,7 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     quality: preference('quality'),
     time: preference('time'),
     weather: preference('weather'),
-    sky: preference('sky'),
+    season: preference('season'),
     camera: preference('camera'),
     minimal: {
       get: () => resolveMinimalSetting(null, readMinimalPreference(storage), isMobileOrCoarse()),
@@ -111,6 +113,7 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     invertY: preference('invertY'),
     stunts: preference('stunts'),
     police: preference('police'),
+    physics: preference('physics'),
     stats: preference('stats'),
   };
 }

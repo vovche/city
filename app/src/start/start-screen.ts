@@ -95,11 +95,9 @@ export function showStartScreen(root: HTMLElement = document.body): void {
     link.dataset.mode = mode;
     return link;
   });
-  const gear = element('button', 'city-button', '⚙');
+  const gear = element('button', 'city-button', 'Налаштування');
   gear.type = 'button';
   gear.id = 'start-settings';
-  gear.setAttribute('aria-label', 'Налаштування');
-  gear.append(element('span', 'start__settings-label', 'Налаштування'));
   menu.append(...links, gear);
 
   const dropped = new Set<Overruled>();

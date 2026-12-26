@@ -226,7 +226,13 @@ def export_clips(repo, out):
     person = source.Character(load_simplify(repo), repo, "man", {})
     motions = Motions(person)
     write_clips(motions, CLIPS, f"{out}/clips.bin")
-    write_clips(motions, MOVES, f"{out}/moves.bin")
+    from boarding import CABINS
+
+    moves = dict(MOVES)
+    for profile in CABINS:
+        for clip in ("car_enter", "carjack_player", "carjack_npc"):
+            moves[f"{clip}_{profile}"] = MOVES[clip]
+    write_clips(motions, moves, f"{out}/moves.bin")
 
 
 def write_clips(motions, wanted, path):

@@ -27,6 +27,7 @@ export function fallDamage(drop: number): number {
 export interface Health {
   value(): number;
   /** Takes health away; true when none is left. */
+  heal(points: number): void;
   damage(points: number): boolean;
   update(dt: number): void;
   reset(): void;
@@ -37,6 +38,9 @@ export function createHealth(): Health {
   let calm = 0;
   return {
     value: () => value,
+    heal(points) {
+      if (value > 0 && points > 0) value = Math.min(HEALTH.max, value + points);
+    },
     damage(points) {
       if (!(points > 0)) return value <= 0;
       value = Math.max(0, value - points);

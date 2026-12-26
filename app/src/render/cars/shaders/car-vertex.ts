@@ -133,9 +133,19 @@ void main() {
   float side = rowTexel(model, ${MODEL_TEXEL.frontWheel}).w;
   vDoorway = vec4(rowTexel(model, ${MODEL_TEXEL.cabinMin}).y, rowTexel(model, ${MODEL_TEXEL.cabinMax}).y, side, who.w);
   if (who.w > 0.0) {
-    vec2 hinge = vec2(0.03 - side, vDoor.x);
-    p.xz = hinge + turned(p.xz - hinge, -who.w);
-    n.xz = turned(n.xz, -who.w);
+    if (vDoor.w <= -2.0) {
+      vec2 pivot = vec2(-vDoor.x, -1.12);
+      p.xz = pivot + turned(p.xz - pivot, -who.w);
+      n.xz = turned(n.xz, -who.w);
+    } else if (vDoor.w <= -1.0) {
+      vec2 pivot = vec2(-0.55 * side, vDoorway.y);
+      p.xy = pivot + turned(p.xy - pivot, who.w);
+      n.xy = turned(n.xy, who.w);
+    } else {
+      vec2 hinge = vec2(0.03 - side, vDoor.x);
+      p.xz = hinge + turned(p.xz - hinge, -who.w);
+      n.xz = turned(n.xz, -who.w);
+    }
   }
 #endif
   vec3 v = X.xyz * p.x + Y.xyz * p.y + Z.xyz * p.z + vec3(X.w, Y.w, Z.w);

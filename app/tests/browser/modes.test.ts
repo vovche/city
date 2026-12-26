@@ -117,13 +117,13 @@ for (const [name, width, height, touch] of [
     await page.locator('#bell-dashboard').waitFor();
     await shot(page, `start-${name}-settings`);
     // A choice is saved for every mode and replaces the one in the address.
-    // The free flight is a secret address: the menu does not offer it.
-    expect(await page.locator('[data-mode=fly]').count()).toBe(0);
-    const build = page.locator('.start__menu [data-mode=build]');
-    expect(await build.getAttribute('href')).toBe('/build?quality=low');
+    // The editor and the free flight are secret addresses: the menu does not offer them.
+    expect(await page.locator('[data-mode=fly], [data-mode=build]').count()).toBe(0);
+    const drive = page.locator('.start__menu [data-mode=drive]');
+    expect(await drive.getAttribute('href')).toBe('/drive?quality=low');
     await page.locator('#bell-tab-graphics').click();
     await page.locator('#bell-settings-quality [data-value=high]').click();
-    expect(await build.getAttribute('href')).toBe('/build');
+    expect(await drive.getAttribute('href')).toBe('/drive');
     expect(
       await page.evaluate(() => JSON.parse(localStorage.getItem('bell.preferences')!).quality),
     ).toBe('high');
@@ -142,13 +142,12 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
     return page;
   };
   const keyboard = await open(false);
-  await keyboard.keyboard.press('ArrowDown');
   await keyboard.keyboard.press('Enter');
-  await keyboard.waitForURL('**/build', { waitUntil: 'commit' });
+  await keyboard.waitForURL('**/drive', { waitUntil: 'commit' });
   await keyboard.close();
   const mouse = await open(false);
-  await mouse.locator('.start__menu [data-mode=build]').click({ noWaitAfter: true });
-  await mouse.waitForURL('**/build', { waitUntil: 'commit' });
+  await mouse.locator('.start__menu [data-mode=drive]').click({ noWaitAfter: true });
+  await mouse.waitForURL('**/drive', { waitUntil: 'commit' });
   await mouse.close();
   const touch = await open(true);
   await touch.locator('.start__menu [data-mode=drive]').tap({ noWaitAfter: true });

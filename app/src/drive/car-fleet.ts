@@ -3,7 +3,7 @@
 // GLB model from public/assets/cars; plus the session's parked cars and their footprint queries.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { carDimensions, type CarKind } from '../traffic/car-model';
 import type { CarLibrary } from '../traffic/car-library';
 import { createCarBodies, type CarDamage } from './car-bodies';
 import { createHeroCars } from './hero/hero-car';
@@ -67,8 +67,9 @@ export function carFootprintDistance(
   z: number,
   pose: { x: number; z: number; yaw: number },
   kind: CarKind,
+  model?: string,
 ): number {
-  const size = CAR_DIMENSIONS[kind];
+  const size = carDimensions(kind, model);
   const sin = Math.sin(pose.yaw);
   const cos = Math.cos(pose.yaw);
   const dx = x - pose.x;
@@ -124,7 +125,7 @@ export function createCarFleet(scene: Scene, options: CarFleetOptions = {}): Car
       let best: FleetHit | null = null;
       let bestDistance = maxDist;
       for (const car of cars) {
-        const dist = carFootprintDistance(x, z, car, car.kind);
+        const dist = carFootprintDistance(x, z, car, car.kind, car.model);
         if (dist > bestDistance) continue;
         bestDistance = dist;
         best = { car, dist };

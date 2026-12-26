@@ -1,5 +1,6 @@
 // What is in the hands while eating: the bite, the bowl with a spoon or fork, the bottle or cup.
-// They follow the fists of the posed body; which way they point follows how high the hand is.
+// Each grip is fixed in the rest frame of its wrist, including during blends.
+import { bowlGrip, gripOf } from './avatars/meal-grip';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -14,23 +15,18 @@ import type { PlayerFigure } from './avatars/player-figure';
 
 /** The part of the name that the indoor view lets through (site/indoor/view.ts). */
 const NAME = 'ped-crowd-player-food';
-/** Heights in hip heights of the body: the mouth, and where a hand starts to tip a thing to it. */
-const MOUTH = 1.52;
-const TIP_FROM = 1.15;
-const TIP_FULL = 1.38;
-const MOUTH_AHEAD_M = 0.09;
-const STEEL: Rgb = [0.75, 0.77, 0.8];
+const STEEL: Rgb = [0.88, 0.91, 0.96];
 const BREAD: Rgb = [0.72, 0.45, 0.18];
 
 type Rgb = readonly [number, number, number];
 
 export interface FoodProps {
-  /** Once a frame while a food is eaten; `feet` and `yaw` are those of the body. */
+  /** Only the spoonful appears and disappears. The utensil always follows the wrist. */
   show(
     food: Food,
     body: Pick<PlayerFigure, 'handAt' | 'hipM'>,
-    feet: { x: number; y: number; z: number },
-    yaw: number,
+    timeS: number,
+    seated?: boolean,
   ): void;
   hide(): void;
   dispose(): void;
@@ -44,8 +40,8 @@ export function createFoodProps(scene: Scene): FoodProps {
     if (!material) {
       material = new StandardMaterial(`${NAME}-${key}`, scene);
       material.diffuseColor = new Color3(...colour);
-      material.emissiveColor = new Color3(...colour).scale(0.3);
-      material.specularColor = Color3.Black();
+      material.emissiveColor = new Color3(...colour).scale(colour === STEEL ? 0.54 : 0.3);
+      material.specularColor = colour === STEEL ? Color3.White() : Color3.Black();
       materials.set(key, material);
     }
     return material;
@@ -70,6 +66,8 @@ export function createFoodProps(scene: Scene): FoodProps {
   /** Right hand, pointing along its `y`; left hand, upright. */
   let right: TransformNode | null = null;
   let left: TransformNode | null = null;
+  let held: ReturnType<typeof gripOf>;
+  let spoonful: Mesh | null = null;
   let made = '';
 
   const make = (food: Food): void => {
@@ -77,27 +75,32 @@ export function createFoodProps(scene: Scene): FoodProps {
     left?.dispose();
     right = new TransformNode(NAME, scene);
     left = null;
+    spoonful = null;
     made = food.id;
+    held = gripOf(food);
     const colour = food.colour;
     if (food.id === 'apple') {
       part(ball(0.085, 0.08, 0.085), right, colour, 0, 0.02);
       part(box(0.008, 0.025, 0.008), right, BREAD, 0, 0.07);
-    } else if (food.id === 'bun') {
+    } else if (food.id === 'bun' || food.id === 'bread') {
       part(ball(0.12, 0.07, 0.1), right, colour, 0, 0.02);
-      part(ball(0.07, 0.02, 0.06), right, [0.2, 0.12, 0.1], 0, 0.052);
+      if (food.id === 'bun') part(ball(0.07, 0.02, 0.06), right, [0.2, 0.12, 0.1], 0, 0.052);
     } else if (food.id === 'sandwich') {
       part(box(0.11, 0.022, 0.1), right, BREAD, 0, 0.005);
       part(box(0.115, 0.012, 0.105), right, colour, 0, 0.022);
       part(box(0.11, 0.022, 0.1), right, BREAD, 0, 0.039);
     } else if (food.eating === 'eat_bowl') {
-      part(box(0.012, 0.15, 0.006), right, STEEL, 0, 0.05);
+      // Leave a visible shaft between the curled fingers and the scoop.
+      part(box(0.014, 0.176, 0.009), right, STEEL, 0, 0.058);
       if (food.id === 'varenyky') {
         for (const x of [-0.012, 0, 0.012]) part(box(0.004, 0.045, 0.004), right, STEEL, x, 0.145);
         part(box(0.03, 0.006, 0.006), right, STEEL, 0, 0.125);
-        part(ball(0.04, 0.025, 0.02), right, colour, 0, 0.165);
+        spoonful = ball(0.04, 0.025, 0.02);
+        part(spoonful, right, colour, 0, 0.165);
       } else {
-        part(ball(0.036, 0.055, 0.016), right, STEEL, 0, 0.14);
-        part(ball(0.026, 0.04, 0.014), right, colour, 0, 0.142);
+        part(ball(0.044, 0.058, 0.015), right, STEEL, 0, 0.158);
+        spoonful = ball(0.035, 0.044, 0.012);
+        part(spoonful, right, colour, 0, 0.158, -0.007);
       }
       left = new TransformNode(NAME, scene);
       part(tube(0.065, 0.16, 0.085), left, [0.92, 0.9, 0.85]);
@@ -113,46 +116,48 @@ export function createFoodProps(scene: Scene): FoodProps {
     } else if (food.id === 'water') {
       part(tube(0.17, 0.062, 0.062), right, colour, 0, 0.03);
       part(tube(0.04, 0.028, 0.062), right, colour, 0, 0.135);
-      part(tube(0.022, 0.03, 0.03), right, [0.1, 0.3, 0.75], 0, 0.166);
+      part(tube(0.022, 0.03, 0.03), right, colour, 0, 0.166);
+      part(tube(0.006, 0.033, 0.033), right, [0.1, 0.3, 0.75], 0, 0.158);
+      part(tube(0.044, 0.063, 0.063), right, [0.12, 0.44, 0.78], 0, 0.044);
     } else {
       part(tube(0.11, 0.075, 0.055), right, [0.93, 0.93, 0.95], 0, 0.035);
+      part(tube(0.006, 0.08, 0.08), right, [1, 0.99, 0.93], 0, 0.087);
+      if (food.id === 'coffee')
+        part(tube(0.034, 0.071, 0.065), right, [0.58, 0.32, 0.17], 0, 0.043);
       part(tube(0.004, 0.066, 0.066), right, colour, 0, 0.092);
     }
   };
 
-  const hands = [new Vector3(), new Vector3()] as const;
-  const way = new Vector3();
-  const low = new Vector3();
-  const up = Vector3.Up();
-
+  const wrist = new Quaternion();
+  const delta = new Vector3();
+  function attach(
+    body: Pick<PlayerFigure, 'handAt'>,
+    node: TransformNode,
+    hand: 0 | 1,
+    local: ReturnType<typeof gripOf>,
+    scale: number,
+  ) {
+    const at = body.handAt(hand, node.position, wrist);
+    node.setEnabled(at !== null && scale > 0);
+    if (!at) return;
+    local.offset.rotateByQuaternionToRef(wrist, delta);
+    at.addInPlace(delta.scaleInPlace(scale));
+    node.scaling.setAll(scale);
+    node.rotationQuaternion ??= new Quaternion();
+    wrist.multiplyToRef(local.turn, node.rotationQuaternion);
+  }
   return {
-    show(food, body, feet, yaw) {
+    show(food, body, timeS, seated = false) {
       if (made !== food.id) make(food);
-      const fist = body.handAt(0, hands[0]);
-      const other = body.handAt(1, hands[1]);
-      const hipM = body.hipM();
-      const seen = fist !== null && other !== null && hipM !== null;
-      right!.setEnabled(seen);
-      left?.setEnabled(seen);
-      if (!seen) return;
-      right!.position.copyFrom(fist);
-      if (left) {
-        left.position.copyFrom(other);
-        left.position.y += 0.035;
+      if (spoonful) {
+        const phase = seated ? timeS % 2.2 : (timeS - 0.6) % 1.3;
+        spoonful.setEnabled(
+          seated ? phase >= 0.35 && phase < 1.4 : timeS < 4 && phase >= 0 && phase < 0.72,
+        );
       }
-      const share = Math.min(1, Math.max(0, ((fist.y - feet.y) / hipM - TIP_FROM) / (TIP_FULL - TIP_FROM))); // prettier-ignore
-      way.set(
-        feet.x - Math.sin(yaw) * MOUTH_AHEAD_M,
-        feet.y + hipM * MOUTH,
-        feet.z - Math.cos(yaw) * MOUTH_AHEAD_M,
-      );
-      way.subtractInPlace(fist).normalize();
-      // A spoon goes down into the bowl, everything else stands upright, until it nears the mouth.
-      if (left) low.copyFrom(left.position).subtractInPlace(fist).normalize();
-      else low.copyFrom(up);
-      Vector3.LerpToRef(low, way, share, way);
-      right!.rotationQuaternion ??= new Quaternion();
-      Quaternion.FromUnitVectorsToRef(up, way.normalize(), right!.rotationQuaternion);
+      const scale = (body.hipM() ?? 0) / 1.0254;
+      attach(body, right!, 0, held, scale);
+      if (left) attach(body, left, 1, bowlGrip, scale);
     },
     hide() {
       right?.setEnabled(false);

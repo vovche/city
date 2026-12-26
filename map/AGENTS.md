@@ -32,6 +32,7 @@
 | `no-infill`       | polygon where no private houses are invented, with `reason`; `everyHouse`: found ones go too |
 | `sports-grounds`  | pitch: size, turn, surface                                                  |
 | `road-exceptions` | building that may touch a carriageway: `x`, `z`, `radius`, `reason`         |
+| `water-depths` | bed of rivers and lakes: `mean`, `max`, measured `points`; every value says `measured` or `estimate` |
 | `embankments` | raised road: OSM `wayIds`, `height` above the fields and water, `halfWidth`, `taper` ends |
 
 One item per file means that parallel branches do not conflict. Nobody commits build results, so map changes

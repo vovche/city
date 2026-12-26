@@ -189,6 +189,8 @@ def main():
         digest.update(entry['id'].encode('ascii'))
         digest.update(len(raw).to_bytes(8, 'little'))
         digest.update(hashlib.sha256(raw).digest())
+    if (out / 'water-bed.bin').exists():
+        digest.update((out / 'water-bed.bin').read_bytes())
     if atlas_uri:
         digest.update(atlas_uri.encode('ascii'))
         digest.update((out / atlas_uri).read_bytes())

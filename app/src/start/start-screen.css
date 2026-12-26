@@ -48,10 +48,6 @@
   white-space: nowrap;
 }
 
-.start__settings-label {
-  display: none;
-}
-
 .start__version {
   position: absolute;
   top: calc(6px + env(safe-area-inset-top, 0px));
@@ -86,10 +82,5 @@
   .start__menu .city-button {
     padding: 3.6vw;
     font-size: clamp(15px, 6vw, 48px);
-  }
-
-  .start__settings-label {
-    display: inline;
-    margin-left: 0.35em;
   }
 }

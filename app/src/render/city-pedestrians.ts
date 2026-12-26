@@ -39,6 +39,7 @@ import { CROWD_BUDGET, levelFor, listDue, onScreen, poseEvery, wantsNear } from 
 import type { PedestrianSurface } from './pedestrian-network';
 import { createPedestrianSim, type SimPed } from './pedestrian-sim';
 import { snapshotPedestrians, type PedestrianDebug } from './pedestrian-snapshot';
+import type { RoadRules } from '../traffic/road-rules';
 import type { Quality } from './quality-levels';
 
 export interface CityPedestrians {
@@ -103,6 +104,8 @@ export interface PedestrianOptions {
   raining?(): boolean;
   /** Water: nobody walks there. */
   wet?(x: number, z: number): boolean;
+  /** Zebras and lights people cross by. */
+  rules?: RoadRules;
 }
 const SHADOW_STRENGTH = { day: 1, dusk: 0.55, night: 0.2 };
 
@@ -133,6 +136,7 @@ export function createCityPedestrians(
       onBlow: ped => options.onBlow?.(ped),
       onKnock: ped => options.onKnock?.(ped, ped.officer),
       ...(options.wet && { wet: options.wet }),
+      ...(options.rules && { rules: options.rules }),
     },
   );
   sim.setHour(options.time);

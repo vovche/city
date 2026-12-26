@@ -28,6 +28,8 @@ REQUIRED = {
     'road-exceptions': ('x', 'z', 'radius', 'reason'),
     'villages': ('id', 'name', 'x', 'z', 'radius', 'reason'),
     'embankments': ('id', 'wayIds', 'height', 'halfWidth', 'reason'),
+    'footbridges': ('id', 'wayIds', 'length', 'width', 'reason'),
+    'water-depths': ('id', 'mean', 'max'),
 }
 # Field with the OSM-like id, per kind. Session edits and private houses refer to these ids.
 WAY_ID = {'roads': 'osmId', 'buildings': 'id', 'areas': 'id'}

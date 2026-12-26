@@ -68,6 +68,7 @@ heightfield() {
   py "$G/build_heightfield.py" --data "$B/data.json" --glb "$B/okhtyrka.glb" --out "$CITY"
   cp "$INPUTS/microsoft-footprints-license.txt" "$CITY/"
 }
+bed() { py "$G/build_water_bed.py" --inner "$INPUTS/osm.json" --outer "$REGION_INPUTS/osm-region.json" --out "$CITY"; }
 region() {
   rm -rf "$B/region-build" "$MERGED"
   py "$G/build_region.py" --work "$REGION_INPUTS" --inner-data "$B/data.json" --out "$B/region-build"
@@ -124,6 +125,7 @@ step world world
 step tiles tile
 step heroes heroes
 step heightfield heightfield
+step bed bed
 step region region
 step verify verify
 step install install

@@ -1,5 +1,6 @@
 // Colour of rivers, lakes and ponds: a dark body, the sky and the far shore mirrored in ripples, and
 // a soft edge where the bottom shows. LEAN: three pictures, no mirrored shore.
+import { ICE_GLSL } from './ice-glsl';
 import { SHORE_GLSL, TOPS_RANGE_M } from '../water/shore-glsl';
 import { WATER_KIND } from '../water/water-kinds';
 import { FRAGMENT_HEAD } from './fragment-kit';
@@ -61,6 +62,7 @@ vec4 mirroredShore(vec3 P, vec3 R) {
   return vec4(albedo, share);
 #endif
 }
+${ICE_GLSL}
 void main() {
   vec3 P = vPlace + uEye.xyz;
   float distance = length(vPlace);
@@ -73,6 +75,10 @@ void main() {
   else if (inside < 1.5 && distance < 25.0) inside = insideWaterNear(P.xz);
   float deep = inside < 2.0 ? inside - waterline(P.xz) : inside - 0.4;
   vec3 bottom = vec3(0.0);
+  if (uSeason.x > 0.0 && deep >= 0.0) {
+    colour = iceColour(P, site, inside);
+    return;
+  }
   if (deep < 1.2) {
     bottom = bankSoil(P.xz, max(-deep, 0.0), texture(uColours, vec3(vScan, vTint.a)).rgb * vTint.rgb).rgb;
     if (deep < 0.0) {

@@ -150,12 +150,15 @@ card, gets the classic town, and the diagnostics say why (`app/page-support.ts`)
 - Everybody shares `clips.bin`; `moves.bin` (blows, falls, car scenes, dances) follows once a body is there.
   `player-jump.ts` plays the jump by the walker's vertical speed: a crouch, the flight, bent knees, or a leap from
   a run. `player-motion.ts` plays single moves (`act`) and holds a moment of a clip for a scene (`hold`).
-- `Session.stage` is a scene that moves the player while the keys wait. `app/car-entry.ts` is the only one: the
+- `Session.stage` is a scene that moves the player while the keys wait. `app/car-entry.ts` starts when the
   car brakes, the player runs round it (`drive/car-entry.ts` has the way, the place of the clips and the door
   times), pulls the driver out and sits down; G again skips it. The driver is a guest of the crowd
   (`render/pedestrian-guests.ts`) and walks off to the pavement afterwards. During the scene the car is a parked
   one of the fleet, so an interrupted scene leaves nothing broken. `traffic/car-doors.ts` says where the door of
-  each model is; the car shader cuts it out of the closed shell. A model without an entry is boarded at once.
+  each model is. The car shader cuts it out of the closed shell. A model without an entry is boarded at once.
+  Low, high, truck, front and roof-hinged variants come from Humans. The front door rotates the whole approach
+  to the nose. `app/car-exit.ts` reverses the boarding motion if the driver’s landing is clear. Forced exits
+  and blocked landings keep the safe placement chosen by `drive/onfoot.ts`.
 - `app/brawl.ts` turns a click or tap on somebody into a run-up and a blow; `render/pedestrian-deeds.ts` is what
   they do about it (stagger, fall, hit back, scold, run). Only grown men and women are ever hit, only the two
   older bodies of the player hit and pull (`playsRough`); for everybody else it is a loud «Бу!».

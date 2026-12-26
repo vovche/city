@@ -94,3 +94,16 @@ Reference distribution notes
 Sketchfab license pages for all nine models report "Creative Commons Attribution"
 (CC BY 4.0) as read from the public Sketchfab API on 2026-12-18; the Objaverse copies
 are the CC BY 4.0 3D-model release of the same Sketchfab uploads.
+
+Modern cars (original models of the game)
+-----------------------------------------
+Modelled in code by app/tools/cars/modern from published dimensions and the look of the real
+cars; no outside model, scan or picture is used.
+Volkswagen Jetta 2017 US (jetta.glb): the player's own car, plate «ВМ 6114 ЕО» (the owner's wish)
+Hyundai Inster (inster.glb)
+Skoda Enyaq (enyaq.glb)
+Suzuki Jimny (jimny.glb)
+Microlino (microlino.glb)
+smart fortwo (smart.glb)
+Skoda Octavia Combi 2017 (octavia-combi.glb)
+Volkswagen Passat B3 (passat-b3.glb)

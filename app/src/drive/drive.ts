@@ -2,6 +2,7 @@
 // It is deliberately independent of the walk/race simulation: the city package has no nav graph
 // or vehicle colliders, so the car samples the DEM height grid and pushes out of building and
 // parked-car OBBs through the shared city collision index (city-collision.ts).
+import { iceAt } from '../season/ice';
 import type { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Scene } from '@babylonjs/core/scene';
 import { createDriveHud, type DriveHudOptions } from './drive-hud';
@@ -34,6 +35,8 @@ import type { VehicleContacts } from './vehicle-contacts';
 import type { StuckIn } from './bog';
 import { createHop, HOP_MIN_MPS, type Hop } from './stunts/hop';
 import { FLOAT_MAX_MPS, rideHeight } from './water-rules';
+import type { Handling } from './handling';
+import type { RealCar } from './realistic';
 import { createRoughRide } from './rough-ride';
 import { createStuckHud } from './stuck-hud';
 import { nearestRoadSpot } from './tow';
@@ -110,6 +113,10 @@ export interface DriveMode {
   applyCamera(camera: TargetCamera, dt: number): void;
   /** Tractors and the like cope with soft ground. */
   setOffroad(offroad: boolean): void;
+  /** Pull, top speed, turning and size of the boarded model. */
+  setHandling(handling: Handling): void;
+  /** Realistic figures of the boarded car; null = the arcade physics. */
+  setReal(real: RealCar | null): void;
   /** Current pose for parking the car on exit. */
   pose(): { x: number; y: number; z: number; yaw: number; speed: number };
   /** Tyres of the running car for its visuals; the object is reused. */
@@ -147,6 +154,11 @@ const RAIL_KEEP = 0.7;
 /** A drop deeper than this through a broken railing is a fall, m. */
 const FALL_FROM_M = 0.3;
 const FALL_MPS2 = 9.8;
+/** Shift adds pull only to the arcade car. */
+const HINT = {
+  arcade: 'W/S — газ і гальма · A/D — кермо · Пробіл — дрифт · Shift — прискорення · G — вийти',
+  real: 'W/S — газ і гальма · A/D — кермо · Пробіл — дрифт · G — вийти',
+};
 /** The body follows the road height at this rate, 1/s. */
 const HEIGHT_FOLLOW_PER_S = 14;
 /** The asphalt sits a few centimetres above the DEM; keep the wheels on the road surface. */
@@ -203,7 +215,9 @@ export function createDriveMode(
   /** Rendered road/track surface under the car, falling back to DEM + ROAD_LIFT. */
   const supportAt = (x: number, z: number): number => {
     const rendered = groundSurface?.heightAt(x, z) ?? null;
-    return rendered !== null ? rendered + SURFACE_CLEARANCE_M : heightAt(x, z) + ROAD_LIFT;
+    return rendered !== null
+      ? rendered + SURFACE_CLEARANCE_M
+      : Math.max(heightAt(x, z) + ROAD_LIFT, iceAt(x, z) ?? -Infinity);
   };
   let nearProbe: NearProbe | null = null;
   const arm = createArmCollision();
@@ -269,14 +283,14 @@ export function createDriveMode(
   let floatOn: ((x: number, z: number) => number | null) | null = null;
   /** Downward speed after leaving a bridge through its railing, m/s. */
   let fallMps = 0;
+  let radius = CAR_RADIUS;
 
   const hud = showHud ? createDriveHud(surface, hudOptions) : null;
   const hint = showHud ? document.createElement('div') : null;
   if (hint) {
     hint.id = 'bell-drive-hint';
     hint.className = 'bell-chip';
-    hint.textContent =
-      'W/S — газ і гальма · A/D — кермо · Пробіл — дрифт · Shift — прискорення · G — вийти';
+    hint.textContent = HINT.arcade;
     hint.style.display = 'none';
     mountHud(hint, 'bottom');
   }
@@ -324,21 +338,21 @@ export function createDriveMode(
     const toX = x + velocity.x * dt;
     const toZ = z + velocity.z * dt;
     if (contacts) {
-      const broken = collision.breakRails(toX, toZ, CAR_RADIUS, velocity.x, velocity.z);
+      const broken = collision.breakRails(toX, toZ, radius, velocity.x, velocity.z);
       if (broken.length) {
         contacts.rails(broken, velocity.x, velocity.z);
         scaleVelocity(car, RAIL_KEEP);
         crashed = true;
       }
     }
-    const pushed = collision.collideCar(toX, toZ, CAR_RADIUS, !!contacts);
+    const pushed = collision.collideCar(toX, toZ, radius, !!contacts);
     if (pushed.hit) {
       const depth = Math.hypot(pushed.x - toX, pushed.z - toZ);
       if (depth > 1e-9) {
         const nx = (pushed.x - toX) / depth;
         const nz = (pushed.z - toZ) / depth;
         const into = -(velocity.x * nx + velocity.z * nz);
-        contacts?.wall(pushed.x - nx * CAR_RADIUS, pushed.z - nz * CAR_RADIUS, nx, nz, into);
+        contacts?.wall(pushed.x - nx * radius, pushed.z - nz * radius, nx, nz, into);
         hitWall(car, nx, nz, dt);
         if (into > CRASH_MPS) crashed = true;
       }
@@ -375,6 +389,15 @@ export function createDriveMode(
 
   const mode: DriveMode = {
     setOffroad: ride.setOffroad,
+    setHandling(handling) {
+      input.handling = handling;
+      radius = handling.radius;
+    },
+    setReal(real) {
+      if (real) input.real = real;
+      else delete input.real;
+      if (hint) hint.textContent = real ? HINT.real : HINT.arcade;
+    },
     setArcade(on) {
       if (on === (hop !== null)) return;
       hop = on ? createHop() : null;

@@ -290,6 +290,7 @@ drive = {
     'bumps': data.get('driveBumps', []),
     'bridges': bridges,
     'railings': data.get('driveRailings', []),
+    'carStops': data.get('driveCarStops', []),
 }
 (OUT / 'drive.json').write_text(json.dumps(drive, separators=(',', ':')))
 _valley = ROOT / 'river-valley.json'

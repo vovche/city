@@ -83,7 +83,7 @@ export function woodFirst(
   const leaves: number[] = [];
   let to = first;
   for (let i = first; i < first + count; i += 3) {
-    const isLeaf = vertices[indices[i]! * VERTEX.bytes + VERTEX.kind + 1] === 1;
+    const isLeaf = vertices[indices[i]! * VERTEX.bytes + VERTEX.kind + 1]! > 0;
     for (let k = 0; k < 3; k++)
       if (isLeaf) leaves.push(indices[i + k]!);
       else indices[to++] = indices[i + k]!;

@@ -35,7 +35,7 @@ export const heroKind: ActorKind = {
     const passed = Math.min(0.2, (now - fallenAt) / 1000);
     fallenAt = now;
     fallen = s.impacts.kind() ? Math.min(1, fallen + passed / FALL_S) : 0;
-    const state = s.onFoot() && !s.rides?.riding() ? s.current : null;
+    const state = s.onFoot() && !s.rides?.riding() && !s.buses?.aboard() ? s.current : null;
     if (!state) return;
     const meal = s.economy?.eating.view();
     const hit = s.playerCamera.fall();
@@ -96,7 +96,7 @@ export const heroKind: ActorKind = {
             else if (v.climb) body.hold({ clip: 'ladder_climb', timeS: Math.max(0, v.climb - 1) });
             else body.hold(meal ? { clip: meal.eating, timeS: v.mealS ?? 0 } : null);
             body.step({ ...step, vy: v.vy ?? 0, swim: !!v.swim }, ground);
-            if (meal) props.show(meal, body, feet, v.yaw!);
+            if (meal) props.show(meal, body, v.mealS ?? 0);
             else props.hide();
           },
           dispose() {

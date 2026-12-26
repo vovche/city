@@ -2,6 +2,8 @@
 // Pure arithmetic in flat arrays without allocations; the result is one row of the bone texture.
 //
 // Body space: metres, y up, the person looks to +z and their left hand is at +x.
+import { handleContact, type HandTarget } from './reach';
+import { mealContact } from './meal-contact';
 import { BONE, BONE_PARENT, PEOPLE_BONES } from './people-bones';
 import { ANCHOR_BASE } from './crowd-format';
 import { mulQuat, rotate, setAxisAngle, setTurnBetween } from './crowd-math';
@@ -35,6 +37,7 @@ export interface ArmPose {
 export const restingArm = (): ArmPose => ({ weight: 0, upper: [0, -1, 0], lower: [0, -1, 0] });
 
 export interface CrowdPose {
+  target?: HandTarget | undefined;
   /** Steps taken, in cycles of two; see `advanceGait`. */
   phase: number;
   timeS: number;
@@ -123,6 +126,7 @@ const GIRTH_BONES = new Set<number>([
 
 /** What posing needs to know about one body, prepared once. */
 export interface CrowdRig {
+  body?: import('./player-wardrobe').PlayerBody | undefined;
   /** Place of every bone in its parent and in the body. No bone is turned in rest. */
   local: Float32Array;
   restPlace: Float32Array;
@@ -138,14 +142,18 @@ const q = new Float64Array(8);
 const v = new Float64Array(6);
 
 /** `local` is the place of every bone of a shape in the body, RIG_FLOATS. */
-export function createCrowdRig(restPlace: Float32Array, clips: PeopleClips): CrowdRig {
+export function createCrowdRig(
+  restPlace: Float32Array,
+  clips: PeopleClips,
+  body?: CrowdRig['body'],
+): CrowdRig {
   const local = new Float32Array(restPlace);
   for (let i = 0; i < BONES; i++) {
     const parent = BONE_PARENT[i]!;
     if (parent < 0) continue;
     for (let k = 0; k < 3; k++) local[i * 3 + k]! -= restPlace[parent * 3 + k]!;
   }
-  return { local, restPlace, clips, hipM: restPlace[BONE.pelvis * 3 + 1]! };
+  return { body, local, restPlace, clips, hipM: restPlace[BONE.pelvis * 3 + 1]! };
 }
 
 /** Length of two steps of a clip for a body of this size, m. */
@@ -262,6 +270,8 @@ export function writeCrowdPose(
   at: number,
 ): void {
   poseBody(rig, pose);
+  mealContact(pose, rig.hipM, place, turn, rig.body);
+  if (pose.target) handleContact(pose.target, pose.scale, place, turn);
   const { root, scale } = pose;
   for (let i = 0; i < BONES; i++) {
     const o = at + i * BONE_FLOATS;

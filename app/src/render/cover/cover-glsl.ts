@@ -1,5 +1,6 @@
 // What all shaders of the plants share: numbers from a place, the tone of the ground, gusts, and
 // the end of the colour shader.
+import { TWIGS_GLSL } from '../forest/twigs-glsl';
 import { FRAME_GLSL } from '../light/frame-block';
 import { LIGHT_GLSL, LIGHT_SAMPLERS_GLSL, NOISE_GLSL, SKY_GLSL } from '../light/light-glsl';
 import { GROUND_KIND } from '../city/ground-kinds';
@@ -76,6 +77,7 @@ export const PLANT_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
 ${FRAME_GLSL}
+${TWIGS_GLSL}
 ${SKY_GLSL}
 uniform sampler2DArray uPlants;
 in highp vec3 vUv;
@@ -88,6 +90,8 @@ void main() {
   // The foot melts into the ground: no card ends in a line.
   float risen = smoothstep(0.0, 0.22, vFoot.w);
   leaf.rgb = mix(vFoot.rgb, leaf.rgb, 0.25 + 0.75 * risen);
+  // Winter strips bushes and weeds to their twigs.
+  if (uSeason.x > 0.0) leaf.a *= twigsAt(vUv.xy * 0.7);
 #ifdef SOFT
   float seen = clamp((leaf.a - ${CUT}) / max(fwidth(leaf.a), 0.02) + 0.5, 0.0, 1.0) * (0.15 + 0.85 * risen);
   if (seen < 0.03) discard;

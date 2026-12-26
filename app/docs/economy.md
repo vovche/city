@@ -29,4 +29,14 @@ files in `src/game/quiz-topics/`: `forms` maps a person to the word, `items` are
 ## Food in the hands
 
 Clips `eat_bite`, `eat_bowl`, `drink` come from Humans (`build/eating.py`) in `moves.bin`; the items are
-drawn by `src/render/food-props.ts` at the fists. Replays keep them (`meal`, `mealS` of the hero).
+drawn by `src/render/food-props.ts` at the wrists. Replays keep them (`meal`, `mealS` of the hero).
+
+The street models `kiosk_a` (ХЛІБ) and `kiosk_b` (КАВА) register their serving windows as
+the map loads in `page-things.ts`. Use G at the window. Bread, buns and sandwiches are sold at
+the bakery. Coffee, water and uzvar are sold at the coffee booth. They share the vending machine
+checkout and bag. Eating from the bag also restores half the item's food points as health,
+rounded up, capped at 100. An unconscious player cannot be revived this way.
+
+Meal grips use the posed wrist rotation and translation. `meal-contact.ts` adjusts the elbow and
+shoulder for the lips of each body and the bowl in the opposite hand. Rebuild moves from the
+Humans full models and `build/boarding.py` with `tools/people/humans/export.py`.

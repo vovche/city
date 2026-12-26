@@ -119,6 +119,8 @@ async function loadThings(
     for (const [x, y, z, yaw, seed] of rows) {
       if (onHelipad(x, z)) continue;
       const thing = { model, x, y, z, yaw, seed };
+      if (name === 'kiosk_a' || name === 'kiosk_b')
+        s.kiosks.push({ kind: name, x: x - Math.sin(yaw) * 1.25, z: z - Math.cos(yaw) * 1.25 });
       layer.store.add(thing);
       places.take(model, thing);
       solids.push(thing);

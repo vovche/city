@@ -41,6 +41,7 @@ out = {
     'driveRails': embankment_rails,
     'driveBridges': drive_bridges,
     'driveRailings': drive_railings,
+    'driveCarStops': drive_car_stops,
     'crossings': crossings_manifest,
     'riverBanks': river_banks,
 }

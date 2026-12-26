@@ -1,5 +1,6 @@
 // Keeps the summer nature sounding in the running game: a few times a second it looks round the
 // listener, and once a piece it draws the next piece of every audible layer.
+import { seasonMonth, seasonNow } from '../season/state';
 import { wetAt } from '../app/wet';
 import type { Session } from '../app/session';
 import { weatherNow } from '../weather/state';
@@ -45,7 +46,9 @@ export function createNatureSound(s: Session) {
       x + WOOD_HALF_M,
       z + WOOD_HALF_M,
     ).length;
-    const month = s.params.date ? Number(s.params.date.slice(0, 2)) : new Date().getMonth() + 1;
+    const today = s.params.date ? Number(s.params.date.slice(0, 2)) : new Date().getMonth() + 1;
+    // The summer voices keep their months; a season chosen by hand stands for its own.
+    const month = seasonNow.winter ? 1 : seasonMonth(seasonNow.choice, today);
     const mix = natureMix({
       month,
       time: s.params.time,

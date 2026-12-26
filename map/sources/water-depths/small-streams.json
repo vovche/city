@@ -1,0 +1,25 @@
+{
+  "id": "small-streams",
+  "river": [
+    "Кринична",
+    "Буймер",
+    "Кам’янка",
+    "Кислиця",
+    ""
+  ],
+  "mean": {
+    "value": 0.4,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 0.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.25,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  }
+}

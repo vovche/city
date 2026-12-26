@@ -1,0 +1,61 @@
+{
+  "id": "vorskla",
+  "river": [
+    "Ворскла"
+  ],
+  "mean": {
+    "value": 1.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 3.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.7,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "periodWidthM": {
+    "value": 35,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "points": [
+    {
+      "lat": 50.4,
+      "lon": 34.952,
+      "depth": 2.0,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-58",
+      "width": 65
+    },
+    {
+      "lat": 50.362,
+      "lon": 34.879,
+      "depth": 1.3,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-58",
+      "width": 50
+    },
+    {
+      "lat": 50.38,
+      "lon": 35.08,
+      "depth": 2.0,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-59",
+      "width": 70
+    },
+    {
+      "lat": 50.257,
+      "lon": 34.777,
+      "depth": 1.5,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-70",
+      "width": 70,
+      "note": "літера ґрунту нечітка"
+    }
+  ]
+}

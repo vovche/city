@@ -1,0 +1,21 @@
+{
+  "id": "khukhra-reservoir",
+  "reservoirAt": {
+    "lat": 50.201,
+    "lon": 34.854
+  },
+  "mean": {
+    "value": 1.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 2.8,
+    "kind": "estimate",
+    "source": "перепад на греблі 111,9/108,9 (топо): ≤3 м"
+  },
+  "dam": {
+    "lat": 50.201,
+    "lon": 34.854
+  }
+}

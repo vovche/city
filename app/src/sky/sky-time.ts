@@ -1,17 +1,12 @@
-// The moment whose stars the night shows: an evening in Okhtyrka, today's or of a chosen season.
-// The game has one night hour and no season of its own. Pure.
-import type { SkySource } from './state';
+// The moment whose stars the night shows: an evening in Okhtyrka, today's or of the chosen season
+// (season/state.ts). The game has one night hour. Pure.
+import type { SeasonChoice } from '../season/state';
 
 const ZONE = 'Europe/Kyiv';
 /** The clock of the game's «Ніч». */
 export const NIGHT_CLOCK_H = 22;
-/** Month (1..12) of the middle of a season. */
-const SEASON_MONTH: Readonly<Record<Exclude<SkySource, 'today'>, number>> = {
-  winter: 1,
-  spring: 4,
-  summer: 7,
-  autumn: 10,
-};
+/** The evening that stands for a season chosen by hand: month (1..12) and day. */
+const SEASON_MONTH = { summer: 7, winter: 1 } as const;
 const SEASON_DAY = 15;
 
 const kyiv = new Intl.DateTimeFormat('en-US', {
@@ -37,11 +32,11 @@ export function okhtyrkaTime(year: number, month: number, day: number, hour: num
 }
 
 /** `forced`: the `?date=MM-DD` of the address, which stands for today. */
-export function skyInstant(source: SkySource, now: Date, forced: string | null): Date {
+export function skyInstant(source: SeasonChoice, now: Date, forced: string | null): Date {
   const clock = kyivClock(now);
   let month = clock.month!;
   let day = clock.day!;
-  if (source !== 'today') [month, day] = [SEASON_MONTH[source], SEASON_DAY];
+  if (source !== 'auto') [month, day] = [SEASON_MONTH[source], SEASON_DAY];
   else if (forced) [month, day] = forced.split('-').map(Number) as [number, number];
   return okhtyrkaTime(clock.year!, month, day, NIGHT_CLOCK_H);
 }

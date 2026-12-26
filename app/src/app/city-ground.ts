@@ -1,5 +1,7 @@
 // The city under the player: drive.json, collision, water, parked cars and the tile registration
 // that keeps them in step with streaming.
+import { createWinterFir } from './winter-fir';
+import { setIceWater } from '../season/ice';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { createCarFleet } from '../drive/car-fleet';
 import { boxFromPose, createCityCollision } from '../drive/city-collision';
@@ -17,6 +19,7 @@ import { loadDriveData } from '../drive/drive-data';
 import { createCityWalker, type CityWalker } from '../drive/onfoot';
 import { createParkedCars } from '../drive/parked-cars';
 import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
+import { loadWaterBed, type WaterBed } from '../drive/water-bed';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { createBridgeRailings } from '../render/bridge-railings';
@@ -52,6 +55,8 @@ function tileIdFor(s: Session, x: number, z: number): string {
 const railed = new WeakSet<Session>();
 
 /** Collision, water, the walker and the parked cars; safe to call again, it only fills gaps. */
+const beds = new WeakMap<Session, Promise<WaterBed | null>>();
+
 export async function ensureCityGround(
   s: Session,
 ): Promise<{ surface: DriveSurface; walker: CityWalker }> {
@@ -60,16 +65,27 @@ export async function ensureCityGround(
   ));
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe));
   const water = (s.water ??= createWaterField());
+  setIceWater((x, z) => water.surfaceAt(x, z));
+  let bedComing = beds.get(s);
+  if (!bedComing) beds.set(s, (bedComing = loadWaterBed(s.cityRoot + '/water-bed.bin')));
+  water.setBed?.(await bedComing);
+  s.surfaceIndex.setUnder?.((x, z, ground) => water.under?.(x, z, ground) ?? ground);
   s.fleet ??= createCarFleet(s.scene, { library: () => s.carLibrary });
   s.parkedMask ??= createParkedMask({
     tileIdFor: (x, z) => tileIdFor(s, x, z),
     meshesOf: id => s.world?.chunkMeshes.get(id),
     baseHeight: (x, z) => s.collision?.heightAt(x, z) ?? 0,
   });
+  const classic = s.city ? null : createGroundProbe(s.scene);
   const walker = (s.walker ??= createCityWalker(
     collision,
     water,
-    s.city ? s.surfaceIndex.heightAt : createGroundProbe(s.scene).surfaceYAt,
+    classic
+      ? (x, z) => {
+          const drawn = classic.surfaceYAt(x, z);
+          return drawn === null ? null : (water.under?.(x, z, drawn) ?? drawn);
+        }
+      : s.surfaceIndex.heightAt,
   ));
   attachParkedCars(s);
   registerLoadedTiles(s);
@@ -174,7 +190,10 @@ export async function ensureCityGround(
       if (s.station === station) s.station = null;
     });
   }
-  if (!s.cinema && s.params.mode !== 'build') createCinema(s, collision);
+  if (!s.cinema && s.params.mode !== 'build') {
+    createCinema(s, collision);
+    createWinterFir(s, collision);
+  }
   return { surface, walker };
 }
 

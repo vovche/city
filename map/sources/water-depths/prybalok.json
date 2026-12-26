@@ -1,0 +1,14 @@
+{
+  "id": "prybalok",
+  "lake": "Прибалок",
+  "mean": {
+    "value": 1.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 3.0,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  }
+}

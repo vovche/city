@@ -67,11 +67,20 @@ class Motions:
             return self.tumble(fps)
         if name == "sit":
             return self.sit(fps)
+        from boarding import CABINS, adapt
+
+        base, _, profile = name.rpartition("_")
+        variant = profile in CABINS and base in ("car_enter", "carjack_player", "carjack_npc")
+        if variant:
+            of = base
         info = self.person.info["clips"][of or name]
         whole = start is None
         start, end = (0, info["duration"]) if whole else (start, end)
         times = np.linspace(start, end, max(2, round((end - start) * fps) + 1))
         turns, way = self.at(of or name, times)
+        if variant or name in ("car_enter", "carjack_player", "carjack_npc"):
+            joints = [self.person.names[j] for j in self.kept]
+            adapt(profile if variant else "saloon", of or name, joints, times, turns, way, self.rest)
         speed = info["root_speed_mps"] / self.hip[1]
         return Motion(turns, way, end - start, bool(info["loop"]) and whole, speed)
 

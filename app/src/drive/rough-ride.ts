@@ -1,4 +1,6 @@
 // What the ground and the weather do to the driven car, substep by substep.
+import { blackIce, iceAt } from '../season/ice';
+import { seasonNow } from '../season/state';
 import { weatherNow } from '../weather/state';
 import { createBog, stepBog, type BogEvent } from './bog';
 import { spotAt } from './potholes';
@@ -34,9 +36,17 @@ export function createRoughRide(kindAt: (x: number, z: number) => SurfaceKind) {
       paved: boolean,
       dt: number,
     ): BogEvent {
-      const wet = weatherNow.wet;
-      const kind = paved ? 'asphalt' : kindAt(x, z);
-      const spot = paved ? null : spotAt(x, z, kindAt);
+      // Frozen ground neither soaks nor swallows a wheel.
+      const winter = seasonNow.winter;
+      const wet = winter ? 0 : weatherNow.wet;
+      const under = paved ? 'asphalt' : kindAt(x, z);
+      const kind = winter ? 'asphalt' : under;
+      const spot = paved || winter ? null : spotAt(x, z, kindAt);
+      const slick = !winter
+        ? null
+        : blackIce(x, z) || (!paved && iceAt(x, z) !== null)
+          ? 'ice'
+          : 'snow';
       const speed = travelSpeed(car);
       const throttle = input.throttle;
       const event = stepBog(
@@ -48,7 +58,7 @@ export function createRoughRide(kindAt: (x: number, z: number) => SurfaceKind) {
         car.speed *= JOLT_KEEP;
         car.slip *= JOLT_KEEP;
       }
-      traction = tractionFor(kind, wet, offroad);
+      traction = tractionFor(under, wet, offroad, slick);
       if (spot && !spot.hole) traction.grip *= 1 - (1 - PUDDLE_GRIP) * wet;
       traction.top *= 1 - 0.6 * bog.sink;
       input.traction = traction;

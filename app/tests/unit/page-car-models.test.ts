@@ -37,8 +37,9 @@ describe.each(specs.map(spec => [spec.id, spec] as const))('%s', (id, spec) => {
     const texel = (at: number, k: number): number => car.row[at * 4 + k]!;
     expect(texel(MODEL_TEXEL.cabinMin, 1)).toBeGreaterThan(0.5);
     expect(texel(MODEL_TEXEL.cabinMax, 1)).toBeLessThan(height + 0.05);
-    expect(texel(MODEL_TEXEL.frontLamp, 2)).toBeLessThan(-1);
-    expect(texel(MODEL_TEXEL.rearLamp, 2)).toBeGreaterThan(1);
+    // Ahead of the middle and behind it; a bubble car carries its headlamps far back.
+    expect(texel(MODEL_TEXEL.frontLamp, 2)).toBeLessThan(-length * 0.25);
+    expect(texel(MODEL_TEXEL.rearLamp, 2)).toBeGreaterThan(length * 0.25);
     if (process.env.PRINT_CARS)
       console.log(
         id,

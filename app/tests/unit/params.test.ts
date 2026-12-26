@@ -52,6 +52,7 @@ describe('query', () => {
       pagesAsked: false,
       governor: null,
       zp: true,
+      season: 'auto',
       date: null,
     });
   });

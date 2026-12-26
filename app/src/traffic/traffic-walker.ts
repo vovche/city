@@ -19,6 +19,8 @@ const SAME_LEVEL_M = 1.5;
 const HOLD_AHEAD_M = WALKER_STOP_GAP_M + 0.5;
 /** Halvings of one step when looking for the first contact: under 1 cm at any frame rate. */
 const CONTACT_HALVINGS = 8;
+/** A way within about 45° of the street passes its gates. */
+const ACROSS_COS = 0.7;
 
 export interface BumperCar {
   x: number;
@@ -60,6 +62,32 @@ export function walkerRoom(
     ) {
       return Math.max(0, distance - half - WALKER_STOP_GAP_M);
     }
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Metres the car's centre may travel along its ribbon until it is level with (x, z), a point of
+ * the street running along (hx, hz) within `half` of it; Infinity when its way does not pass
+ * there. `oneWay` also wants the car to drive along (hx, hz), not against it.
+ */
+export function ribbonDistance(
+  ribbon: Ribbon,
+  travel: number,
+  at: { x: number; z: number; hx: number; hz: number; half: number },
+  oneWay: boolean,
+): number {
+  for (let k = Math.max(Math.floor(travel / RIBBON_STEP_M), ribbon.first); k < ribbon.end; k++) {
+    const hx = ribbon.hx(k);
+    const hz = ribbon.hz(k);
+    const dx = at.x - ribbon.x(k);
+    const dz = at.z - ribbon.z(k);
+    const along = dx * hx + dz * hz;
+    if (Math.abs(along) > RIBBON_STEP_M / 2 + 0.1 || Math.abs(dz * hx - dx * hz) > at.half)
+      continue;
+    const way = hx * at.hx + hz * at.hz;
+    if ((oneWay ? way : Math.abs(way)) < ACROSS_COS) continue;
+    return k * RIBBON_STEP_M - travel + along;
   }
   return Number.POSITIVE_INFINITY;
 }

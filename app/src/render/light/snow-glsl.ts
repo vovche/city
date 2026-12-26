@@ -1,4 +1,5 @@
-// Snow lying on whatever faces the sky inside the discs of uSnow (render/snow.ts). Needs FRAME_GLSL.
+// Snow lying on whatever faces the sky: inside the discs of uSnow (render/snow.ts), and all over the
+// town in winter (uSeason.x). Needs FRAME_GLSL.
 import { SNOW_DISCS } from '../snow';
 
 /** Full depth up to this share of the radius; thins out to nothing at the radius. */
@@ -21,7 +22,8 @@ float snowNoise(vec2 p) {
 }
 /** Share of snow at world place P on a surface whose normal rises by 'up'. */
 float snowAt(vec3 P, float up) {
-  float share = 0.0;
+  float share = uSeason.x;
+  if (share >= 1.0) return smoothstep(0.3, 0.7, up);
   for (int i = 0; i < ${SNOW_DISCS}; i++) {
     vec4 d = uSnow[i];
     if (d.w <= 0.0) continue;

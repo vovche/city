@@ -1,5 +1,5 @@
 // The driver of one traffic car: how fast to go this step. Keeps a gap to the car in front, waits
-// at junctions, level crossings and for people, slows down for bends, blinks before turning.
+// at junctions, level crossings, traffic lights and zebras and for people, slows down for bends, blinks before turning.
 // Pure; the step allocates nothing.
 import type { ImpactPoint } from '../drive/impact-geometry';
 import { createArmScanner, type TrafficObstacles } from './traffic-arms';
@@ -8,7 +8,8 @@ import { NO_BLOCKER, OTHER_BLOCKER, STANDING_MPS, type TrafficCar } from './traf
 import { readJunction, type JunctionWait } from './traffic-junction';
 import { junctionAt } from './traffic-route';
 import { PANIC_RADIUS_M } from '../police/panic';
-import { WALKER_BRAKE_MPS2, inBumperZone, walkerRoom } from './traffic-walker';
+import { inBumperZone } from './traffic-walker';
+import { createYieldLook, type Yield, type YieldView } from './traffic-yield';
 
 const ACCEL_MPS2 = 2.6;
 const BUS_ACCEL_MPS2 = 1.5;
@@ -93,7 +94,7 @@ function turnSignal(car: TrafficCar): number {
 /** A frightened driver drives this much faster than the street asks. */
 const GETAWAY_PACE = 1.5;
 
-export interface DriverWorld {
+export interface DriverWorld extends YieldView {
   cars: readonly TrafficCar[];
   bodies: BodyTable;
   obstacles: TrafficObstacles | null;
@@ -109,6 +110,8 @@ export function createDriver() {
   const ahead: BodyAhead = { slot: -1, gap: 0, speed: 0, shift: 0 };
 
   const junction: JunctionWait = { room: 0, yieldTo: NO_BLOCKER };
+  const look = createYieldLook();
+  const give: Yield = { limit: 0, blocker: NO_BLOCKER, halted: false };
 
   const stand = (car: TrafficCar, dt: number, blocker: number, yielding = false): number => {
     car.currentSpeed = 0;
@@ -186,22 +189,22 @@ export function createDriver() {
         blocker = OTHER_BLOCKER;
       }
     }
-    if (walker) {
-      const stop = stopWithin(walkerRoom(car.ribbon, car.travel, car, walker), WALKER_BRAKE_MPS2);
-      if (stop < limit) {
-        limit = stop;
-        blocker = OTHER_BLOCKER;
-      }
+    look(car, world, walker, give);
+    if (give.limit < limit) {
+      limit = give.limit;
+      blocker = give.blocker;
     }
     const standing = ahead.slot >= 0 && ahead.speed < STANDING_MPS;
-    readJunction(
-      cars,
-      index,
-      world.now,
-      standing ? ahead.slot : NO_BLOCKER,
-      nose + ahead.gap,
-      junction,
-    );
+    if (give.halted) junction.room = Number.POSITIVE_INFINITY;
+    else
+      readJunction(
+        cars,
+        index,
+        world.now,
+        standing ? ahead.slot : NO_BLOCKER,
+        nose + ahead.gap,
+        junction,
+      );
     const turn = stopWithin(junction.room, JUNCTION_BRAKE_MPS2);
     const yielding = turn < limit;
     if (yielding) {

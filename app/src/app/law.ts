@@ -169,6 +169,8 @@ export function createLaw(s: Session, driving: () => Driving): Law {
     const at = player();
     // Nobody is held on the water: the police wait until the player comes ashore.
     if (!at || stars === 0 || s.impacts.kind() || s.stage || playerOnWater(s)) return false;
+    // A driving bus cannot be boarded by the police.
+    if (s.buses?.sealed()) return false;
     const near = (other: Point, reach: number): boolean =>
       Math.hypot(other.x - at.x, other.z - at.z) <= reach;
     const list = force?.officers() ?? [];

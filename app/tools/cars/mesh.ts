@@ -94,7 +94,10 @@ function weld(triangles: readonly ModelTriangle[]): Vertices {
   return out;
 }
 
-export async function buildMesh(triangles: readonly ModelTriangle[]): Promise<CarMesh> {
+export async function buildMesh(
+  triangles: readonly ModelTriangle[],
+  occlusionDarkest = OCCLUSION_DARKEST,
+): Promise<CarMesh> {
   await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
   smoothNormals(triangles);
   const welded = weld(triangles);
@@ -144,11 +147,12 @@ export async function buildMesh(triangles: readonly ModelTriangle[]): Promise<Ca
       vertices: counts[i]!,
     })),
   };
-  bakeOcclusion(mesh);
+  bakeOcclusion(mesh, occlusionDarkest);
   return mesh;
 }
 
-function bakeOcclusion({ positions, normals, colours, levels }: CarMesh): void {
+function bakeOcclusion(mesh: CarMesh, darkest: number): void {
+  const { positions, normals, colours, levels } = mesh;
   const at = (from: Float32Array, i: number): Vec3 => [
     from[i * 3]!,
     from[i * 3 + 1]!,
@@ -167,7 +171,7 @@ function bakeOcclusion({ positions, normals, colours, levels }: CarMesh): void {
   const points = Array.from({ length: count }, (_, i) => at(positions, i));
   const directions = Array.from({ length: count }, (_, i) => at(normals, i));
   skyAccess(triangles, points, directions).forEach((open, i) => {
-    const light = OCCLUSION_DARKEST + (1 - OCCLUSION_DARKEST) * Math.min(1, open * 1.15);
+    const light = darkest + (1 - darkest) * Math.min(1, open * 1.15);
     for (let c = 0; c < 3; c++) colours[i * 4 + c] = Math.round(colours[i * 4 + c]! * light);
   });
 }

@@ -25,8 +25,9 @@ export const FRAME = {
   moon: 140,
   moonSun: 144,
   snow: 148,
+  season: 172,
 } as const;
-export const FRAME_FLOATS = 172;
+export const FRAME_FLOATS = 176;
 
 export function writeVec4(
   values: Float32Array,
@@ -63,6 +64,7 @@ layout(std140) uniform CityFrame {
   vec4 uMoon;      // direction to the moon, lit share of its disc (0: none)
   vec4 uMoonSun;   // direction to the sun under the horizon, 0
   vec4 uSnow[6];    // discs of lying snow: x, z, radius m, amount (render/snow.ts)
+  vec4 uSeason;    // winter 0 or 1, 0, 0, 0 (season/state.ts)
 };
 `;
 

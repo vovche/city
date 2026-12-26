@@ -32,18 +32,8 @@
       "levels": [6838, 4500, 1499],
       "paint": [0.62, 0.12, 0.1],
       "wheels": {
-        "front": {
-          "x": 0.71,
-          "z": -1.45,
-          "radius": 0.31,
-          "width": 0.21
-        },
-        "rear": {
-          "x": 0.71,
-          "z": 0.95,
-          "radius": 0.31,
-          "width": 0.21
-        }
+        "front": { "x": 0.71, "z": -1.45, "radius": 0.31, "width": 0.21 },
+        "rear": { "x": 0.71, "z": 0.95, "radius": 0.31, "width": 0.21 }
       }
     },
     {
@@ -62,18 +52,8 @@
       "levels": [5554, 4453, 1364],
       "paint": [0.86, 0.83, 0.7],
       "wheels": {
-        "front": {
-          "x": 0.64,
-          "z": -1.435,
-          "radius": 0.285,
-          "width": 0.19
-        },
-        "rear": {
-          "x": 0.64,
-          "z": 1.035,
-          "radius": 0.285,
-          "width": 0.19
-        }
+        "front": { "x": 0.64, "z": -1.435, "radius": 0.285, "width": 0.19 },
+        "rear": { "x": 0.64, "z": 1.035, "radius": 0.285, "width": 0.19 }
       }
     },
     {
@@ -92,18 +72,8 @@
       "levels": [10589, 4497, 1499],
       "paint": [0.3, 0.4, 0.62],
       "wheels": {
-        "front": {
-          "x": 0.765,
-          "z": -1.545,
-          "radius": 0.335,
-          "width": 0.19
-        },
-        "rear": {
-          "x": 0.765,
-          "z": 1.095,
-          "radius": 0.335,
-          "width": 0.19
-        }
+        "front": { "x": 0.765, "z": -1.545, "radius": 0.335, "width": 0.19 },
+        "rear": { "x": 0.765, "z": 1.095, "radius": 0.335, "width": 0.19 }
       }
     },
     {
@@ -122,18 +92,8 @@
       "levels": [2264, 2264, 1500],
       "paint": [0.7, 0.06, 0.05],
       "wheels": {
-        "front": {
-          "x": 0.62,
-          "z": -1.28,
-          "radius": 0.29,
-          "width": 0.2
-        },
-        "rear": {
-          "x": 0.62,
-          "z": 1.28,
-          "radius": 0.29,
-          "width": 0.2
-        }
+        "front": { "x": 0.62, "z": -1.28, "radius": 0.29, "width": 0.2 },
+        "rear": { "x": 0.62, "z": 1.28, "radius": 0.29, "width": 0.2 }
       }
     },
     {
@@ -152,18 +112,8 @@
       "levels": [4790, 4499, 1500],
       "paint": [0.16, 0.42, 0.4],
       "wheels": {
-        "front": {
-          "x": 0.69,
-          "z": -1.165,
-          "radius": 0.28,
-          "width": 0.19
-        },
-        "rear": {
-          "x": 0.69,
-          "z": 1.155,
-          "radius": 0.28,
-          "width": 0.19
-        }
+        "front": { "x": 0.69, "z": -1.165, "radius": 0.28, "width": 0.19 },
+        "rear": { "x": 0.69, "z": 1.155, "radius": 0.28, "width": 0.19 }
       }
     },
     {
@@ -182,18 +132,8 @@
       "levels": [12634, 4500, 1500],
       "paint": [0.13, 0.2, 0.42],
       "wheels": {
-        "front": {
-          "x": 0.755,
-          "z": -1.32,
-          "radius": 0.29,
-          "width": 0.175
-        },
-        "rear": {
-          "x": 0.755,
-          "z": 1.19,
-          "radius": 0.29,
-          "width": 0.175
-        }
+        "front": { "x": 0.755, "z": -1.32, "radius": 0.29, "width": 0.175 },
+        "rear": { "x": 0.755, "z": 1.19, "radius": 0.29, "width": 0.175 }
       }
     },
     {
@@ -212,18 +152,8 @@
       "levels": [14000, 4496, 1499],
       "paint": [0.74, 0.76, 0.78],
       "wheels": {
-        "front": {
-          "x": 0.725,
-          "z": -1.34,
-          "radius": 0.33,
-          "width": 0.21
-        },
-        "rear": {
-          "x": 0.725,
-          "z": 1.16,
-          "radius": 0.33,
-          "width": 0.21
-        }
+        "front": { "x": 0.725, "z": -1.34, "radius": 0.33, "width": 0.21 },
+        "rear": { "x": 0.725, "z": 1.16, "radius": 0.33, "width": 0.21 }
       }
     },
     {
@@ -242,18 +172,8 @@
       "levels": [13999, 4500, 1500],
       "paint": [0.9, 0.9, 0.86],
       "wheels": {
-        "front": {
-          "x": 0.98,
-          "z": -2.575,
-          "radius": 0.365,
-          "width": 0.28
-        },
-        "rear": {
-          "x": 0.92,
-          "z": 1.285,
-          "radius": 0.365,
-          "width": 0.42
-        }
+        "front": { "x": 0.98, "z": -2.575, "radius": 0.365, "width": 0.28 },
+        "rear": { "x": 0.92, "z": 1.285, "radius": 0.365, "width": 0.42 }
       }
     },
     {
@@ -272,18 +192,175 @@
       "levels": [5400, 4499, 1500],
       "paint": [0.96, 0.72, 0.16],
       "wheels": {
-        "front": {
-          "x": 0.7,
-          "z": -1.525,
-          "radius": 0.315,
-          "width": 0.26
-        },
-        "rear": {
-          "x": 0.55,
-          "z": 1.03,
-          "radius": 0.32,
-          "width": 0.42
-        }
+        "front": { "x": 0.7, "z": -1.525, "radius": 0.315, "width": 0.26 },
+        "rear": { "x": 0.55, "z": 1.03, "radius": 0.32, "width": 0.42 }
+      }
+    },
+    {
+      "id": "jetta",
+      "name": "Volkswagen Jetta 2017 US",
+      "file": "jetta.glb",
+      "kind": "sedan",
+      "role": "hero",
+      "length": 4.659,
+      "width": 2.04,
+      "height": 1.48,
+      "triangles": 3620,
+      "bytes": 68872,
+      "sha256": "06e2268030f5218243a0c36691cd2641530f12af88243f234dff6eb0b808e04b",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [3620, 3620, 1500],
+      "paint": [0.933, 0.941, 0.953],
+      "wheels": {
+        "front": { "x": 0.767, "z": -1.391, "radius": 0.318, "width": 0.205 },
+        "rear": { "x": 0.767, "z": 1.26, "radius": 0.318, "width": 0.205 }
+      }
+    },
+    {
+      "id": "inster",
+      "name": "Hyundai Inster",
+      "file": "inster.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 1,
+      "length": 3.854,
+      "width": 1.88,
+      "height": 1.593,
+      "triangles": 3428,
+      "bytes": 66348,
+      "sha256": "dc0a77f9709493f294777386e02678e71cb975ecac51d6b420d7e3c6db31c772",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [3428, 3428, 1500],
+      "paint": [0.337, 0.463, 0.298],
+      "wheels": {
+        "front": { "x": 0.7, "z": -1.283, "radius": 0.31, "width": 0.195 },
+        "rear": { "x": 0.7, "z": 1.297, "radius": 0.31, "width": 0.195 }
+      }
+    },
+    {
+      "id": "enyaq",
+      "name": "Skoda Enyaq",
+      "file": "enyaq.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 1,
+      "length": 4.681,
+      "width": 2.14,
+      "height": 1.618,
+      "triangles": 4108,
+      "bytes": 76780,
+      "sha256": "c28ad24f67a35f484f87f2a9616e5451f45c1467c62141a2a7cb3c30ac3d0079",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [4108, 4108, 1499],
+      "paint": [0.914, 0.925, 0.937],
+      "wheels": {
+        "front": { "x": 0.793, "z": -1.465, "radius": 0.365, "width": 0.235 },
+        "rear": { "x": 0.793, "z": 1.301, "radius": 0.365, "width": 0.235 }
+      }
+    },
+    {
+      "id": "jimny",
+      "name": "Suzuki Jimny",
+      "file": "jimny.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 1,
+      "length": 3.732,
+      "width": 1.78,
+      "height": 1.72,
+      "triangles": 3570,
+      "bytes": 67108,
+      "sha256": "b7fac3db3dc65e774d15d7ac7cf52ce15f2933766398fb985dc0c69b50e693ad",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [3570, 3570, 1499],
+      "paint": [0.494, 0.804, 0.086],
+      "wheels": {
+        "front": { "x": 0.7, "z": -1.14, "radius": 0.35, "width": 0.215 },
+        "rear": { "x": 0.7, "z": 1.11, "radius": 0.35, "width": 0.215 }
+      }
+    },
+    {
+      "id": "microlino",
+      "name": "Microlino",
+      "file": "microlino.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 1,
+      "length": 2.535,
+      "width": 1.61,
+      "height": 1.5,
+      "triangles": 2272,
+      "bytes": 50928,
+      "sha256": "bab36a0925af3cd35d76639c61f2c03f32303352615d0448152f0fc30940f7fc",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [2272, 2272, 1500],
+      "paint": [0.502, 0.8, 0.722],
+      "wheels": {
+        "front": { "x": 0.655, "z": -0.77, "radius": 0.262, "width": 0.135 },
+        "rear": { "x": 0.5, "z": 0.796, "radius": 0.262, "width": 0.135 }
+      }
+    },
+    {
+      "id": "smart",
+      "name": "smart fortwo",
+      "file": "smart.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 1,
+      "length": 2.723,
+      "width": 1.92,
+      "height": 1.555,
+      "triangles": 2432,
+      "bytes": 57424,
+      "sha256": "9c2fcd8342fe0b7b96a8c27f2c236dea2f80c808e2731d8f49d06df100576558",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [2432, 2432, 1499],
+      "paint": [0.941, 0.714, 0.094],
+      "wheels": {
+        "front": { "x": 0.725, "z": -0.877, "radius": 0.3, "width": 0.18 },
+        "rear": { "x": 0.725, "z": 0.996, "radius": 0.3, "width": 0.18 }
+      }
+    },
+    {
+      "id": "octavia-combi",
+      "name": "Skoda Octavia Combi 2017",
+      "file": "octavia-combi.glb",
+      "kind": "hatchback",
+      "role": "car",
+      "weight": 2,
+      "length": 4.697,
+      "width": 2.08,
+      "height": 1.475,
+      "triangles": 3772,
+      "bytes": 71848,
+      "sha256": "442f8c5a7353d3d668eba4a2c390ef0fd260f1f7c92bdf9ed784e7741ef9edef",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [3772, 3772, 1500],
+      "paint": [0.322, 0.424, 0.549],
+      "wheels": {
+        "front": { "x": 0.775, "z": -1.453, "radius": 0.32, "width": 0.205 },
+        "rear": { "x": 0.775, "z": 1.233, "radius": 0.32, "width": 0.205 }
+      }
+    },
+    {
+      "id": "passat-b3",
+      "name": "Volkswagen Passat B3",
+      "file": "passat-b3.glb",
+      "kind": "sedan",
+      "role": "car",
+      "weight": 3,
+      "length": 4.602,
+      "width": 1.98,
+      "height": 1.433,
+      "triangles": 3748,
+      "bytes": 68908,
+      "sha256": "1181eef678f9d0bd51be0f81e429986cca0d4bbf05dd5e4853e06d3ca342cd72",
+      "credits": "Original model of the game, made in code by app/tools/cars/modern",
+      "levels": [3748, 3748, 1500],
+      "paint": [0.698, 0.094, 0.11],
+      "wheels": {
+        "front": { "x": 0.74, "z": -1.377, "radius": 0.305, "width": 0.195 },
+        "rear": { "x": 0.74, "z": 1.248, "radius": 0.305, "width": 0.195 }
       }
     }
   ]

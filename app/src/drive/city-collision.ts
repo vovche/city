@@ -1,7 +1,8 @@
 // Shared 2D collision and terrain queries for the Okhtyrka city: the driving car, the walker
 // and the exit placement search all read the same building OBBs, tight convex parts,
 // parked-car rows and terrain grid.
-import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { iceAt } from '../season/ice';
+import { carDimensions, type CarKind } from '../traffic/car-model';
 import { createFences, type ThingSource } from './fences';
 import { RAIL_BREAK_MPS, railRows } from './rail-colliders';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
@@ -27,6 +28,8 @@ export interface CollisionSurface {
   railings?: number[][];
   /** [halfWidth, x,z,height, …] bridge decks/ramps; absent in older packages. */
   bridges?: number[][];
+  /** Rows like `buildings` that only a car meets: the ends of a footbridge. */
+  carStops?: number[][];
 }
 
 /** True when the point lies in a tile that is currently drawn in full detail ("near"). */
@@ -177,6 +180,8 @@ interface IndexedBox extends GroundBox {
   carIndex: number;
   gated: boolean;
   rail?: boolean;
+  /** Stops cars; walkers and bicycles pass. */
+  carOnly?: boolean;
   /** Broken through: the way out, a unit vector. */
   broken?: { x: number; z: number } | undefined;
 }
@@ -409,6 +414,36 @@ export function createCityCollision(
     addToBuckets(index, box, MAX_RADIUS);
     buildingCount++;
   }
+  for (const row of surface.carStops ?? []) {
+    const [ax, az, bx, bz, , , dx, dz] = row as [
+      number,
+      number,
+      number,
+      number,
+      0,
+      0,
+      number,
+      number,
+    ];
+    const ul = Math.hypot(bx - ax, bz - az);
+    const vl = Math.hypot(dx - ax, dz - az);
+    const box: IndexedBox = {
+      kind: 'box',
+      cx: (bx + dx) / 2,
+      cz: (bz + dz) / 2,
+      ux: (bx - ax) / ul,
+      uz: (bz - az) / ul,
+      vx: (dx - ax) / vl,
+      vz: (dz - az) / vl,
+      hu: ul / 2,
+      hv: vl / 2,
+      parked: false,
+      carIndex: -1,
+      gated: false,
+      carOnly: true,
+    };
+    addToBuckets(colliders.push(box) - 1, box, MAX_RADIUS);
+  }
   const fences = createFences((surface.regionFences ?? []) as number[][]);
   /** Row of a parked car → its place in `colliders`. */
   const parkedColliders = new Map<number, number>();
@@ -443,7 +478,8 @@ export function createCityCollision(
     return { halfWidth, points };
   });
   const deckAt = (x: number, z: number): number | null => {
-    let best: number | null = null;
+    // Ice carries like a deck of a bridge that lies on the water.
+    let best: number | null = iceAt(x, z);
     for (const bridge of bridges) {
       for (let i = 1; i < bridge.points.length; i++) {
         const a = bridge.points[i - 1]!;
@@ -550,6 +586,7 @@ export function createCityCollision(
         }
         if ((entry.rail && (!withRails || entry.broken)) || (buildingsOnly && entry.parked))
           continue;
+        if (entry.carOnly && !car) continue;
         // The probe walks over all tiles, so only a car that is touched asks it.
         if (!resolveBox(x, z, radius, entry)) continue;
         if (entry.parked) {
@@ -748,7 +785,10 @@ export function readParkedCars(cars: unknown): (ParkedCarInfo | null)[] {
 }
 
 /** Convenience: half extents of a driven car kind for collision and exit placement. */
-export function carHalfExtents(kind: CarKind): { halfLength: number; halfWidth: number } {
-  const size = CAR_DIMENSIONS[kind];
+export function carHalfExtents(
+  kind: CarKind,
+  model?: string,
+): { halfLength: number; halfWidth: number } {
+  const size = carDimensions(kind, model);
   return { halfLength: size.length / 2, halfWidth: size.width / 2 };
 }

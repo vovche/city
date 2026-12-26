@@ -67,6 +67,8 @@ import {
   spawnCandidates,
   type SpawnPlacement,
 } from './pedestrian-spawn';
+import type { RoadRules } from '../traffic/road-rules';
+import { createCrossingWalks, type CrossingWalk } from './pedestrian-crossing';
 
 const REFRESH_INTERVAL_S = 0.6;
 /** Seeds spent by a refresh that finds no place, which keeps later crowds the same. */
@@ -140,6 +142,8 @@ export interface SimPed {
   medic?: boolean;
   /** Stands up to the player, see pedestrian-resistance.ts. */
   brave: boolean;
+  /** On the way over a zebra. */
+  crossing?: CrossingWalk | null;
 }
 
 export interface PedestrianSimInfo {
@@ -215,6 +219,8 @@ export function createPedestrianSim(
     /** A vehicle has knocked somebody down. */
     onKnock?(ped: SimPed): void;
     wet?(x: number, z: number): boolean;
+    /** Zebras and lights to cross the streets by; without them nobody crosses. */
+    rules?: RoadRules;
   } = {},
 ): PedestrianSim {
   const network = buildSidewalkNetwork(surface);
@@ -645,6 +651,15 @@ export function createPedestrianSim(
     }
   };
 
+  const crossings =
+    deeds.rules &&
+    createCrossingWalks(network, deeds.rules, {
+      groundAt,
+      turn(ped, dt) {
+        ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
+      },
+    });
+
   const categoryOf = (ped: SimPed): PeopleCategory => PEOPLE_VARIANTS[ped.variantId]!.category;
 
   const heightOf = (ped: SimPed): number =>
@@ -705,6 +720,11 @@ export function createPedestrianSim(
         if (step > 0 && !ped.officer && !ped.knock) {
           if (panicStep(ped, categoryOf(ped), shootingAt)) leaveLane(ped);
         }
+        // Whatever happens to somebody on a zebra ends the crossing.
+        if (ped.crossing && (ped.officer || ped.knock || ped.deed || ped.hurryS > 0)) {
+          ped.crossing = null;
+          rejoin(ped);
+        }
         // A paused step changes nothing.
         if (step > 0 && ped.officer) {
           standUp(ped, step, stoppedCar);
@@ -712,8 +732,10 @@ export function createPedestrianSim(
           stepDeed(ped, step, groundDeeds);
           if (!ped.deed) leaveLane(ped);
         } else if (step > 0 && !standUp(ped, step, stoppedCar)) {
-          stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
-          walkAround(ped, step, stoppedCar);
+          if (!(ped.hurryS <= 0 && crossings?.step(ped, step, vehicles))) {
+            stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
+            walkAround(ped, step, stoppedCar);
+          }
         }
         // A paused step carries no motion, so it cannot knock anyone down.
         if (step > 0 && vehicles?.length && (ped.officer || ped.deed?.kind !== 'scene')) {

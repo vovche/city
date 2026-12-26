@@ -8,8 +8,8 @@ import type { Section } from './sections';
 
 /** The free flight (`/fly`) is left out on purpose: it is a secret address, players fly the helicopter. */
 export const MODE_TITLES: ReadonlyArray<readonly [CityMode, string]> = [
+  // The editor (`/build`) and the free flight (`/fly`) are secret addresses.
   ['drive', 'Грати'],
-  ['build', 'Редактор мапи'],
 ];
 
 export interface DashboardOptions {
@@ -52,6 +52,8 @@ export function createDashboard(options: DashboardOptions): Dashboard {
   nav.append(resume);
   const links = new Map<CityMode, HTMLAnchorElement>();
   for (const [mode, text] of MODE_TITLES) {
+    // Already playing: a link to the same mode says nothing.
+    if (mode === options.mode && mode === 'drive') continue;
     const link = element('a', 'city-button', text);
     link.dataset.mode = mode;
     if (mode === options.mode) link.setAttribute('aria-current', 'page');

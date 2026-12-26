@@ -1,6 +1,6 @@
 // A detention inside the station: the duty desk, the handcuffs and the photo, the walk along the
 // corridor, then the cell with its bench, bunk and dinner, and the way out.
-import { foodById, FOODS } from '../game/economy';
+import { FOODS } from '../game/economy';
 import type { PlayerState } from '../game/state';
 import type { Phase } from '../police/detention';
 import { createFoodProps, type FoodProps } from '../render/food-props';
@@ -139,9 +139,8 @@ export function createInside(s: Session, { station, blink, feed }: InsideOptions
     const body = s.playerCamera.body;
     const food = FOODS.find(each => each.eating === 'eat_bowl');
     if (food) {
-      const feet = body.at();
       props ??= createFoodProps(s.scene);
-      props.show(foodById(food.id)!, body, feet, feet.yaw);
+      props.show(food, body, meal % (DINNER_S / 2), true);
     }
     // Two bowls' worth of spoonfuls, then the bowl goes back.
     if (meal > DINNER_S / 2 && meal - dt <= DINNER_S / 2) pending = { clip: 'sit_eat', inS: 0 };

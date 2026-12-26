@@ -2,6 +2,9 @@
 // vending machines and on rentals, and eaten out of the bag.
 import {
   buy,
+  healing,
+  stock,
+  type Shop,
   eat,
   foodById,
   FOODS,
@@ -37,10 +40,14 @@ const LONGEST_FRAME_S = 0.25;
 export interface Economy {
   /** Once a frame of the game being played. */
   update(dt: number): void;
-  openShop(): void;
+  openShop(kind?: Shop): void;
   toggleBag(): void;
   /** Takes the unlock fee; false, with a hint, when the money does not reach. */
   rent(kind: RideKind): boolean;
+  /** Pays a ticket; false when the money does not reach. */
+  ticket(fare: number): boolean;
+  /** A line on the money panel. */
+  say(text: string): void;
   /** Fees of a ride that lasts `rideS` seconds by now. */
   charge(kind: RideKind, rideS: number): void;
   /** After WASTED there is something in the stomach again. */
@@ -82,9 +89,12 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
     redraw();
   };
 
+  let kind: Shop = 'machine';
   const shop = createShopPanel({
+    kind: () => kind,
     onBuy(id) {
-      const food = foodById(id)!;
+      const food = stock(kind).find(item => item.id === id);
+      if (!food) return;
       const result = buy(state, food);
       if (result === 'money') hud.say(`Не вистачає грошей. ${EARN}`);
       else if (result === 'full') hud.say('У сумці немає місця');
@@ -99,7 +109,13 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
   const consume = (slot: number): void => {
     const food: Food | undefined = foodById(state.bag[slot] ?? '');
     if (!food) return;
-    if (!s.walk || !(s.onFoot() || s.site) || s.rides?.riding() || s.impacts.kind()) {
+    if (
+      !s.walk ||
+      !(s.onFoot() || s.site) ||
+      s.rides?.riding() ||
+      s.buses?.aboard() ||
+      s.impacts.kind()
+    ) {
       hud.say('Їсти можна, коли стоїте на ногах');
       return;
     }
@@ -108,7 +124,7 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       hud.say('Зараз не вийде — спробуйте за мить');
       return;
     }
-    eat(state, slot);
+    if (eat(state, slot)) s.vitals?.heal(healing(food));
     warned = state.stomach <= HUNGER.low;
     changed();
   };
@@ -185,8 +201,9 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       return sum;
     },
     toggleBag,
-    openShop() {
+    openShop(next = 'machine') {
       if (s.keyboardOwned()) return;
+      kind = next;
       shop.open();
       shop.show(state);
     },
@@ -227,6 +244,12 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       changed();
       return true;
     },
+    ticket(fare) {
+      if (!pay(state, fare)) return false;
+      changed();
+      return true;
+    },
+    say: text => hud.say(text),
     charge(kind, rideS) {
       const due = rideMinutes(rideS);
       if (due <= minutes) return;

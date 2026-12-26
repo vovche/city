@@ -1,6 +1,7 @@
 // On-foot physics for the Okhtyrka city: terrain following, slopes that slide, wading and
 // swimming, building and parked-car collision, plus the safe exit placement search.
 // Pure of Babylon and DOM so unit tests can drive it with synthetic surfaces.
+import { footGrip, iceAt } from '../season/ice';
 import { BUTTON, type PlayerInput, type PlayerState } from '../game/state';
 import { boxDistance, boxFromPose, type CityCollision, type GroundBox } from './city-collision';
 import {
@@ -50,6 +51,7 @@ const WADE_SPEED_FACTOR = 0.55;
 const STANDING_INPUT = 0.3;
 
 export interface CarFootprint {
+  preferredExit?: { x: number; z: number } | undefined;
   x: number;
   z: number;
   yaw: number;
@@ -144,6 +146,8 @@ export function createCityWalker(
   const state = blankState();
   let slideVx = 0;
   let slideVz = 0;
+  let iceVx = 0;
+  let iceVz = 0;
   /** Where the walker was last in the water. */
   let lastWet: { x: number; z: number } | null = null;
   /** Set while the walker is above the street. */
@@ -159,20 +163,34 @@ export function createCityWalker(
 
   const groundAt = (x: number, z: number): number => {
     const surfaceY = surfaceYAt?.(x, z);
-    if (surfaceY !== null && surfaceY !== undefined) return surfaceY + SOLE_SURFACE_LIFT_M;
+    if (surfaceY !== null && surfaceY !== undefined) {
+      // A wooden footbridge can be absent from the road mesh index, leaving only the bed.
+      const level = water.surfaceAt(x, z);
+      const deck = level !== null && surfaceY <= level ? collision.deckAt(x, z) : null;
+      return Math.max(surfaceY, deck ?? surfaceY) + SOLE_SURFACE_LIFT_M;
+    }
     return collision.walkHeight(x, z) + GROUND_LIFT_M;
   };
   /** Water over what is under the feet at height `y`: none for who stands on a bridge. */
   const depthAt = (x: number, z: number, y: number): number => {
+    if (iceAt(x, z) !== null) return 0;
     const surface = water.surfaceAt(x, z);
     if (surface === null) return 0;
     const deck = collision.deckAt(x, z);
-    const bed = deck !== null && y >= deck - UNDER_DECK_M ? deck : collision.heightAt(x, z);
+    const bed = deck !== null && y >= deck - UNDER_DECK_M ? deck : bedAt(x, z, deck !== null);
     return Math.max(0, surface - bed);
+  };
+  /** What is under the water: the drawn ground, which the bed grid has lowered where it knows. */
+  const bedAt = (x: number, z: number, underDeck = false): number => {
+    // Under a bridge the highest drawn ground is its deck: ask the bed grid directly.
+    const drawn = underDeck ? null : (surfaceYAt?.(x, z) ?? null);
+    if (drawn !== null) return drawn;
+    const terrain = collision.heightAt(x, z);
+    return water.under?.(x, z, terrain) ?? terrain;
   };
   /** Where a swimmer's feet are at (x, z). */
   const floatAt = (x: number, z: number): number =>
-    floatY(water.surfaceAt(x, z)!, collision.heightAt(x, z));
+    floatY(water.surfaceAt(x, z)!, bedAt(x, z, collision.deckAt(x, z) !== null));
 
   const placeWalker = (x: number, z: number, yaw: number): void => {
     state.x = x;
@@ -187,6 +205,8 @@ export function createCityWalker(
     state.buttons = 0;
     slideVx = 0;
     slideVz = 0;
+    iceVx = 0;
+    iceVz = 0;
     lastWet = null;
     above = null;
     ladder = null;
@@ -338,6 +358,17 @@ export function createCityWalker(
         slideVz = 0;
       }
 
+      // On ice and packed snow the feet take up and lose speed slowly.
+      const grip = state.grounded && !swimming && !above ? footGrip(state.x, state.z) : null;
+      if (grip === null) [iceVx, iceVz] = [dx / step, dz / step];
+      else {
+        const blend = 1 - Math.exp(-grip * step);
+        iceVx += (dx / step - iceVx) * blend;
+        iceVz += (dz / step - iceVz) * blend;
+        dx = iceVx * step;
+        dz = iceVz * step;
+      }
+
       let nx = state.x + dx;
       let nz = state.z + dz;
       // Never leave the terrain grid (its edge is the map edge).
@@ -449,6 +480,7 @@ export function findExitPlacement(
     z: car.z - lx * sin + lz * cos,
   });
   const candidates: { lx: number; lz: number }[] = [];
+  if (car.preferredExit) candidates.push({ lx: car.preferredExit.x, lz: car.preferredExit.z });
   const sideOffsets = [0.55, 0.85, 1.2, 1.65, 2.2, 2.8, 3.5];
   const alongOffsets = [0, -0.45, 0.45, -0.95, 0.95];
   // Driver door is on the left of the car (−x); try it first, closest to the seat.

@@ -17,6 +17,15 @@ if _street_overrides:
     print('street overrides', len(_street_way_ids), flush=True)
 
 
+# A footbridge replaces the road bridge of its way: no car route, no road deck
+# (31_footbridges.py builds what stands there).
+FOOTBRIDGES = sources.entries('footbridges')
+_footway_ids = {way_id for item in FOOTBRIDGES for way_id in item['wayIds']}
+for _el in osm['elements']:
+    if _el.get('id') in _footway_ids and 'highway' in (_el.get('tags') or {}):
+        _el['tags']['highway'] = 'footway'
+
+
 def apply_road_edits(elements, changes, fence_mix):
     """WT-136: session changes of existing roads, applied after `map/sources/streets` so the session
     wins field by field. `remove` drops the way before every pass; `fences` replaces the whole mix."""

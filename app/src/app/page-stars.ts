@@ -4,7 +4,7 @@ import { FRAME, writeVec4 } from '../render/light/frame-block';
 import { realSky } from '../sky/real-sky';
 import { skyInstant } from '../sky/sky-time';
 import { MAP_HEIGHT, MAP_WIDTH } from '../sky/star-map';
-import { skyNow } from '../sky/state';
+import { seasonNow } from '../season/state';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
 
@@ -28,7 +28,7 @@ export function startStars({ params: { date } }: Session, { renderer }: PageCity
 
   const update = (): void => {
     if (disposed) return;
-    const at = skyInstant(skyNow.source, new Date(), date);
+    const at = skyInstant(seasonNow.choice, new Date(), date);
     if (at.getTime() === shown) return;
     shown = at.getTime();
     const { stars, moon, sun } = realSky(at);
@@ -58,7 +58,7 @@ export function startStars({ params: { date } }: Session, { renderer }: PageCity
   renderer.add({
     ready: () => true,
     prepare() {
-      const wanted = `${skyNow.source} ${Math.floor(performance.now() / DATE_CHECK_MS)}`;
+      const wanted = `${seasonNow.choice} ${Math.floor(performance.now() / DATE_CHECK_MS)}`;
       if (wanted === asked) return;
       asked = wanted;
       // Uploads belong between two frames.

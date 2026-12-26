@@ -6,6 +6,7 @@
 //
 // Two programs share this text, so that neither has to keep room for the other: ONLY_SEALED draws
 // asphalt, markings and pavements, ONLY_SOIL all the rest (the vertex shader drops what is not its own).
+import { WINTER_SEALED_GLSL, WINTER_SOIL_GLSL } from './ground/winter-glsl';
 import { ROAD_UV_M, WALK, WALK_UV_M, WIDTH_STEPS } from '../ground/ribbons';
 import { GROUND_MAP_GLSL } from '../ground-map/ground-map-glsl';
 import { LAY_COVER_GLSL } from '../ground-map/lay-cover-glsl';
@@ -30,11 +31,13 @@ ${EARTH_GLSL}
 #ifdef ONLY_SEALED
 ${ASPHALT_GLSL}
 ${WALKED_GLSL}
+${WINTER_SEALED_GLSL}
 #else
 ${GROUND_MAP_GLSL}
 ${LAY_COVER_GLSL}
 ${BANK_GLSL}
 ${LAND_GLSL}
+${WINTER_SOIL_GLSL}
 #endif
 
 #ifndef LEAN
@@ -147,6 +150,17 @@ void main() {
 #endif
   float wet = max(uHalo.w, uGroundMode.y);
   if (wet > 0.0) soak(s, wet, wide.r * 0.6 + close.r * 0.4, dense);
+  if (uSeason.x > 0.0) {
+    winterDone = true;
+#ifdef ONLY_SEALED
+    if (isPaving) winterWalk(s, P.xz, isVerge, street.y, close);
+    else if (kind == ${LOOK_KIND.marking}) winterPaint(s, P.xz);
+    else winterRoad(s, street, isRoad ? ribbon / ${WIDTH_STEPS}.0 : 0.0, isMain, P.xz, pixel, wide, close);
+#else
+    int road = kind == ${LOOK_KIND.gravel} ? 2 : kind == ${LOOK_KIND.earth} ? 1 : 0;
+    winterSoil(s, P.xz, road, e, wide, close);
+#endif
+  }
   Site site = siteAt(P, s.normal);
   vec3 glow = vGlow;
 #ifdef ONLY_SEALED

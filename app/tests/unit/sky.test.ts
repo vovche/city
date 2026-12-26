@@ -68,9 +68,9 @@ describe('astronomy over Okhtyrka', () => {
 
   test('the evening of the sky is 22:00 by the clock of Okhtyrka', () => {
     const now = new Date(Date.UTC(2026, 11, 26, 12));
-    expect(skyInstant('today', now, null).toISOString()).toBe('2026-12-26T20:00:00.000Z');
+    expect(skyInstant('auto', now, null).toISOString()).toBe('2026-12-26T20:00:00.000Z');
     expect(skyInstant('summer', now, null).toISOString()).toBe('2026-07-15T19:00:00.000Z');
-    expect(skyInstant('today', now, '03-01').toISOString()).toBe('2026-03-01T20:00:00.000Z');
+    expect(skyInstant('auto', now, '03-01').toISOString()).toBe('2026-03-01T20:00:00.000Z');
   });
 });
 

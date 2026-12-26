@@ -201,6 +201,8 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.rescue?.update(dt);
     driving.update(dt);
     s.hud.setSpeed(speedKmh());
+    const slowFlight = !s.walk && !s.driveActive && !s.heliActive && !s.gliding && s.free.isSlow();
+    s.hud.setSpeedMode(slowFlight ? 'повільно · C' : null);
     s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
     weather.update(dt);
     nature.update(dt);

@@ -9,6 +9,8 @@ export interface Speedometer {
   element: HTMLDivElement;
   setSpeed(kmh: number | null): void;
   setVisible(visible: boolean): void;
+  /** A line naming a special speed mode; null hides it. */
+  setMode(text: string | null): void;
   /** Height above the ground in metres while flying; null hides the line. */
   setAltitude(metres: number | null): void;
   dispose(): void;
@@ -58,7 +60,11 @@ export function createSpeedometer(initialVisible = true): Speedometer {
   const altitude = document.createElement('div');
   altitude.className = 'bell-speed__alt';
   altitude.hidden = true;
-  root.append(svg, altitude);
+  const mode = document.createElement('div');
+  mode.className = 'bell-speed__alt';
+  mode.hidden = true;
+  root.append(svg, altitude, mode);
+  let lastMode: string | null = null;
   let lastAltitude: number | null = null;
 
   let visible = initialVisible;
@@ -75,14 +81,15 @@ export function createSpeedometer(initialVisible = true): Speedometer {
       root.hidden = !show;
     }
     if (!show || current === null) return;
-    const kmh = Math.max(0, Math.min(MAX_KMH, current));
+    // The number is the real speed; only the arc is full at MAX_KMH (boosted flight doubles it).
+    const kmh = Math.max(0, current);
     const rounded = Math.round(kmh);
     if (rounded !== lastValue) {
       lastValue = rounded;
       valueText.textContent = String(rounded);
       root.setAttribute('aria-label', `Швидкість ${rounded} кілометрів за годину`);
     }
-    const offset = (100 - (kmh / MAX_KMH) * 100).toFixed(1);
+    const offset = (100 - (Math.min(kmh, MAX_KMH) / MAX_KMH) * 100).toFixed(1);
     if (offset !== lastOffset) {
       lastOffset = offset;
       progress.setAttribute('stroke-dashoffset', offset);
@@ -94,6 +101,12 @@ export function createSpeedometer(initialVisible = true): Speedometer {
     setSpeed(kmh) {
       current = kmh === null || !Number.isFinite(kmh) ? null : Math.max(0, kmh);
       render();
+    },
+    setMode(text) {
+      if (text === lastMode) return;
+      lastMode = text;
+      mode.hidden = text === null;
+      mode.textContent = text ?? '';
     },
     setAltitude(metres) {
       const rounded = metres === null || !Number.isFinite(metres) ? null : Math.round(metres);

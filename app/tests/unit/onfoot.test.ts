@@ -222,6 +222,9 @@ describe('city walker', () => {
     walker.place(0, 0, 0);
     const state = walker.step(input({ forward: 1, yaw: 0 }), 1 / 30);
     expect(state.y).toBeCloseTo(15.12, 4);
+    const overBed = createCityWalker(collision, water, () => -1);
+    overBed.place(0, 0, 0);
+    expect(overBed.step(input({ forward: 1 }), 1 / 30).y).toBeCloseTo(15.01, 4);
     // Exiting on the bridge deck next to deep water is allowed (the hero stands on the deck).
     const car = { x: 0, z: 0, yaw: 0, halfLength: 2.1, halfWidth: 0.9 };
     const spot = findExitPlacement(collision, water, car);

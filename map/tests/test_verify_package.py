@@ -60,6 +60,7 @@ def build_package(root, *, near_tris=3, far_mats=('tree_canopy_b',), panel_tile_
     }]), encoding='utf-8')
     (pkg / 'heightfield.json').write_text(json.dumps(
         {'format': 1, 'image': 'heightfield.png', 'size': 4}), encoding='utf-8')
+    (pkg / 'water-bed.bin').write_bytes(b'\x1f\x8b')
     if heightfield_png:
         (pkg / 'heightfield.png').write_bytes(PNG_SIGNATURE + b'\x00' * 16)
     (pkg / 'crossings.json').write_text('{}', encoding='utf-8')

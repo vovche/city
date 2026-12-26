@@ -12,6 +12,7 @@ import type { CityCollision, NearProbe } from '../drive/city-collision';
 import type { EnterCandidate } from '../drive/city-enter';
 import type { CrossingDynamics } from '../drive/crossing-dynamics';
 import type { DriveMode, DriveSurface } from '../drive/drive';
+import type { PhysicsChoice } from '../drive/realistic';
 import type { DriftEffects } from '../drive/drift-effects';
 import type { Destruction } from '../destruction/destruction';
 import type { PropTown } from '../destruction/prop-stage';
@@ -48,6 +49,7 @@ import type { Hud } from '../ui/hud';
 import type { Dashboard } from '../ui/dashboard/dashboard';
 import type { TouchControls } from '../ui/touch-controls';
 import type { Brawl } from './brawl';
+import type { Buses } from './buses';
 import type { Stage } from './car-entry';
 import type { CityImpacts } from './city-impacts';
 import type { Economy } from './economy';
@@ -107,6 +109,7 @@ export interface LayerControls {
 }
 
 export class Session {
+  readonly kiosks: { x: number; z: number; kind: 'kiosk_a' | 'kiosk_b' }[] = [];
   // Created before the first frame (app.ts), in this order.
   scene!: Scene;
   engine!: Engine;
@@ -158,6 +161,8 @@ export class Session {
   ladders: Ladders | null = null;
   /** Bicycles and scooters (rides.ts). */
   rides: Rides | null = null;
+  /** City and intercity buses (buses.ts). */
+  buses: Buses | null = null;
   /** The driven car going down in the river (sinking.ts). */
   sinking: Sinking | null = null;
   /** The rowing boats of the rivers (boating.ts). */
@@ -170,6 +175,8 @@ export class Session {
   holiday: Holiday | null = null;
   rescue: Rescue | null = null;
   policeOn = true;
+  /** The saved option «Фізика водіння». */
+  physics: PhysicsChoice = 'real';
   /** Recording and showing the epic moments (replays.ts). */
   replays: Replays | null = null;
   /** Anonymous statistics; null where nothing is counted (play-stats.ts). */

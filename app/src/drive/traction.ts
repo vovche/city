@@ -38,17 +38,35 @@ const WET: Readonly<Record<SurfaceKind, Traction>> = {
   field: row(0.15, 0.3, 0.45, 0.2, 1.2, 5),
   mud: row(0.12, 0.25, 0.4, 0.16, 1.5, 6),
 };
+/** Packed snow and slush by winter. */
+const WINTER: Readonly<Record<SurfaceKind, Traction>> = {
+  asphalt: row(0.85, 0.65, 0.5, 0.45),
+  gravel: row(0.55, 0.55, 0.5, 0.4, 0.1, 1),
+  dirt: row(0.45, 0.5, 0.45, 0.38, 0.15, 2),
+  grass: row(0.35, 0.45, 0.45, 0.35, 0.4, 1),
+  field: row(0.2, 0.35, 0.45, 0.3, 1),
+  mud: row(0.4, 0.45, 0.4, 0.3, 0.3, 1),
+};
+/** Black ice on a road, and the frozen water. */
+const ICE: Traction = row(0.85, 0.35, 0.2, 0.18);
+
 /** How much of a surface's penalty an off-road vehicle is spared. */
 const OFFROAD_SPARED = 0.6;
-const OFFROAD_MODEL = /tractor|cybertruck|uaz|offroad/i;
+const OFFROAD_MODEL = /tractor|cybertruck|uaz|jimny|offroad/i;
 
 export const isOffroadModel = (model: string | undefined): boolean =>
   OFFROAD_MODEL.test(model ?? '');
 
-/** `wet`: 0 dry … 1 pouring. */
-export function tractionFor(kind: SurfaceKind, wet: number, offroad = false): Traction {
-  const dry = DRY[kind];
-  const rain = WET[kind];
+/** `wet`: 0 dry … 1 pouring. `winter` replaces both. */
+export function tractionFor(
+  kind: SurfaceKind,
+  wet: number,
+  offroad = false,
+  winter: 'snow' | 'ice' | null = null,
+): Traction {
+  const frozen = winter === 'ice' ? ICE : winter === 'snow' ? WINTER[kind] : null;
+  const dry = frozen ?? DRY[kind];
+  const rain = frozen ?? WET[kind];
   const share = Math.min(Math.max(wet, 0), 1);
   const out = {} as Traction;
   for (const key of Object.keys(dry) as (keyof Traction)[]) {

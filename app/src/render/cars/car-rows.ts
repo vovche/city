@@ -111,6 +111,12 @@ export function pushRow(
   data[edges] = door?.hinge ?? 0;
   data[edges + 1] = door?.end ?? 0;
   data[edges + 2] = door?.sill ?? 0;
-  data[edges + 3] = door?.rake ?? 0;
+  // Encode the hinge axis with the rake so the instance row stays the same size.
+  data[edges + 3] =
+    door?.cabin === 'front'
+      ? -2 - door.rake
+      : door?.cabin === 'wing'
+        ? -1 - door.rake
+        : (door?.rake ?? 0);
   return index;
 }

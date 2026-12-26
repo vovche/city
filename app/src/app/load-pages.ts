@@ -1,5 +1,6 @@
 // Loads the town as pages behind the loading screen and starts the chosen mode. Everything that
 // can run side by side does: downloads, shader links, the packing of the first tiles.
+import { setIceWater } from '../season/ice';
 import { createNearProbe } from '../drive/drive';
 import { createWaterField } from '../drive/water-field';
 import { isCityGraded, setCityGradeAllowed } from '../render/classic-look';
@@ -82,6 +83,7 @@ export async function loadPages(
   if (!preview) startCityDownloads(CITY_ROOT, { trees: false });
   if (preview) s.cityRoot = (await sourceComing).source.cityRoot;
   s.water ??= createWaterField();
+  setIceWater((x, z) => s.water?.surfaceAt(x, z) ?? null);
   s.layers = attachLayers(scene, { initial: options.initialLayers });
   s.settings.update();
   s.zp.prepare();

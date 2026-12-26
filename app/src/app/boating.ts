@@ -1,4 +1,5 @@
 // The rowing boats on the river banks: drawn when the player is near, boarded and left with G.
+import { seasonNow } from '../season/state';
 import rows from '../drive/boats.json';
 import { beachBoat, type BoatSpot } from '../drive/boat-spots';
 import { findExitPlacement } from '../drive/onfoot';
@@ -82,6 +83,15 @@ export function createBoating(s: Session): Boating {
 
   /** Boats come and go round the camera; a boat appears once its river is loaded. */
   const stream = (x: number, z: number): void => {
+    // Ice: the boats are taken in for the winter.
+    if (seasonNow.winter) {
+      for (const [spot, boat] of boats) {
+        if (ridden?.boat === boat) continue;
+        boat.mesh.dispose();
+        boats.delete(spot);
+      }
+      return;
+    }
     for (const spot of SPOTS) {
       const boat = boats.get(spot);
       const far = Math.hypot((boat?.x ?? spot.x) - x, (boat?.z ?? spot.z) - z);
@@ -194,6 +204,11 @@ export function createBoating(s: Session): Boating {
       if (!s.collision || !s.water) return;
       const eye = s.scene.activeCamera?.globalPosition;
       if (eye) stream(eye.x, eye.z);
+      // The river froze under the boat: step out onto the ice where it stands.
+      if (ridden && seasonNow.winter && ridden.site.phase() === 'row') {
+        const { x, z, yaw } = ridden.site.boat;
+        ridden.site.disembark({ x, z, yaw });
+      }
       // Left the site: climbed out, or moved away by the map.
       if (ridden && s.site !== ridden.site) finish();
       if (ridden) {

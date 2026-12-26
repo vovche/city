@@ -17,6 +17,7 @@ export interface Vitals {
   starve(points: number): void;
   /** A hit as hard as a fall of `drop` metres. */
   impact(drop: number): void;
+  heal(points: number): void;
   health(): number;
 }
 
@@ -42,6 +43,7 @@ export function createVitals(s: Session): Vitals {
       // Only a walker falls down; behind the wheel a sliver of health stays.
       if (health.damage(s.onFoot() ? points : Math.min(points, health.value() - 1))) knockOut();
     },
+    heal: health.heal,
     health: health.value,
     blow: () => health.damage(HEALTH.blow),
     hurt: points => health.damage(points),
