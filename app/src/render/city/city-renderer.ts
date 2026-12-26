@@ -28,6 +28,8 @@ import { offerSavings, weighMaps } from './renderer-savings';
 import { loadSurfaces } from './surface-library';
 import { ARRAY_MAPS, type OpenMap, type SharedMap } from './texture-units';
 import { createUploadQueue } from './upload-queue';
+import { snowDiscs } from '../snow';
+import { seasonNow } from '../../season/state';
 
 export type { CityRenderer, CityRendererOptions } from './city-renderer-api';
 
@@ -170,6 +172,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     uRipples: emptyMap(gl, 'uRipples'),
     uNoiseMap: emptyMap(gl, 'uNoiseMap'),
     uLandMap: emptyMap(gl, 'uLandMap'),
+    uStarMap: emptyMap(gl, 'uStarMap'),
   };
   const textures: Record<SharedMap, WebGLTexture> = {
     uLightMap: lightMap,
@@ -220,6 +223,8 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     values[FRAME.horizon + 3]! += hours.air.murk;
     writeVec4(values, FRAME.right, view.right, view.depthPerPixel);
     writeVec4(values, FRAME.up, view.up, hiddenLayers);
+    values.set(snowDiscs, FRAME.snow);
+    values[FRAME.season] = seasonNow.winter ? 1 : 0;
     frame.upload();
     textures.uColours = surfaces.colours;
     textures.uReliefs = surfaces.reliefs;

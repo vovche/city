@@ -1,0 +1,81 @@
+.room-dialog {
+  background: #201d28;
+  color: white;
+  border: 3px solid #111;
+  width: min(390px, 85vw);
+  max-height: 85dvh;
+  padding: 20px;
+}
+.room-dialog::backdrop {
+  background: #13111dcc;
+}
+.room-card,
+.room-dialog[open] {
+  display: grid;
+  gap: 14px;
+  font: 600 16px/1.4 system-ui;
+}
+.room-card strong {
+  font-size: 21px;
+  color: #ffb02e;
+}
+.room-card ol {
+  margin: 0;
+  padding-left: 26px;
+}
+.room-card small {
+  opacity: 0.8;
+}
+.room-options {
+  display: flex;
+  gap: 10px;
+}
+.room-options label {
+  flex: 1;
+  min-width: 0;
+}
+.room-options label:has(input[inputmode]) {
+  flex: 0.45;
+}
+.room-card input,
+.room-card select {
+  display: block;
+  background: white;
+  color: #17131b;
+  padding: 8px;
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  margin-top: 4px;
+}
+.room-card [role='alert']:empty {
+  display: none;
+}
+.room-card [role='alert'] {
+  color: #ffd496;
+}
+.room-card button:disabled {
+  opacity: 0.65;
+}
+.friend-name {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  background: #14101ee6;
+  color: white;
+  border-bottom: 2px solid #ffb02e;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font: bold 14px/1.4 system-ui;
+}
+.dash .room-card strong {
+  color: #8a4800;
+}
+.dash:has(#bell-tab-friends) .dash__tabs {
+  flex-wrap: wrap;
+}
+.dash:has(#bell-tab-friends) .dash__tab {
+  min-width: max-content;
+}

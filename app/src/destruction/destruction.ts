@@ -14,7 +14,7 @@ import { createBrokenProps, type LampDown } from './broken-props';
 import { createCarContacts, type CarHit, type CrashTraffic } from './car-contacts';
 import { createCrashEffects, type HitMaterial } from './crash-effects';
 import { createDrivenBody, readDriven, writeDriven, type DrivenBody } from './driven-body';
-import { onBody } from './impulse';
+import { carMass, onBody, setMass } from './impulse';
 import { createPlayerDamage } from './player-damage';
 import { createMeshTown } from './mesh-stage';
 import type { PropIndex, TileProvider } from './prop-index';
@@ -35,6 +35,9 @@ const LOUD_KNOCK_MPS = 2;
 const RAM_MPS = 3;
 /** Chips fly off at this height of the bodywork, m. */
 const BUMPER_M = 0.6;
+/** A car of this mass pays the usual speed for what it breaks, kg. */
+const PLAIN_MASS_KG = 1300;
+const TOLL = { least: 0.5, most: 1.6 };
 /** Street signals this close to the hinge of a level-crossing arm belong to the crossing, m. */
 const CROSSING_M = 3.5;
 /** Hits on cars and walls dent fully, on street furniture only a little. */
@@ -75,6 +78,8 @@ export interface Destruction {
   readonly contacts: VehicleContacts;
   /** The player sat down in this car: it is as good as new. */
   board(mesh: Mesh, size: { length: number; width: number }): void;
+  /** Mass of the driven car in crashes, kg; null = guessed from its footprint. */
+  weigh(mass: number | null): void;
   /** The breakable things that stand within `reach` of a point. */
   forEachThing: PropIndex['forEachNear'];
   /** Once per frame; `driven` is the running car, null on foot. */
@@ -200,6 +205,12 @@ export function createDestruction(options: DestructionOptions): Destruction {
       knock(material === 'tree' ? 'tree' : 'wall', x, z, closing),
   });
 
+  const standing: PropIndex['forEachNear'] = (x, z, reach, visit) =>
+    index.forEachNear(x, z, reach, thing => {
+      if (!props.has(thing)) visit(thing);
+    });
+  collision.setThings(standing);
+
   const bridges = createBridgeBreaks({
     scene,
     collision,
@@ -251,15 +262,17 @@ export function createDestruction(options: DestructionOptions): Destruction {
         props.kick(me.box, me.vx, me.vz, terrainAt(me.x, me.z));
       },
     },
-    forEachThing: (x, z, reach, visit) =>
-      index.forEachNear(x, z, reach, thing => {
-        if (!props.has(thing)) visit(thing);
-      }),
+    forEachThing: standing,
     board(next, { length, width }) {
       mesh = next;
       me = createDrivenBody(length, width);
       damage.reset();
       options.dent(next, 0, 0, 0);
+    },
+    weigh(mass) {
+      const { length, width } = me;
+      setMass(me, mass ?? carMass(length, width), length, width);
+      me.toll = mass ? Math.min(TOLL.most, Math.max(TOLL.least, PLAIN_MASS_KG / mass)) : 1;
     },
     update(dt, player, driving) {
       knockIn -= dt;
@@ -269,7 +282,8 @@ export function createDestruction(options: DestructionOptions): Destruction {
         const { vx, vz } = me;
         index.pump(player.x + vx * LOOK_AHEAD_S, player.z + vz * LOOK_AHEAD_S, INDEX_BUDGET_MS);
         steam(dt, player);
-      } else if (props.count().broken) index.pump(player.x, player.z, INDEX_BUDGET_MS);
+        // On foot too: fences stop whoever walks.
+      } else index.pump(player.x, player.z, INDEX_BUDGET_MS);
       props.update(dt, player);
       if (damage.update(dt) && mesh) options.dent(mesh, 0, 0, 0);
       bridges.update(dt, player);
@@ -296,6 +310,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
     dispose() {
       bridges.dispose();
       props.dispose();
+      collision.setThings(null);
       index.clear();
       shoved.clear();
       effects.dispose();

@@ -22,8 +22,12 @@ export const FRAME = {
   sky: 128,
   beamAt: 132,
   beamTo: 136,
+  moon: 140,
+  moonSun: 144,
+  snow: 148,
+  season: 172,
 } as const;
-export const FRAME_FLOATS = 140;
+export const FRAME_FLOATS = 176;
 
 export function writeVec4(
   values: Float32Array,
@@ -57,6 +61,10 @@ layout(std140) uniform CityFrame {
   vec4 uSky;       // picture of the sky: its turn, level of a rough mirror, share 0..1, light of the disc of the sun
   vec4 uBeamAt;    // headlights of the player: place on the road under them, strength
   vec4 uBeamTo;    // their direction x, z, slope of the road ahead, strength of other cars'
+  vec4 uMoon;      // direction to the moon, lit share of its disc (0: none)
+  vec4 uMoonSun;   // direction to the sun under the horizon, 0
+  vec4 uSnow[6];    // discs of lying snow: x, z, radius m, amount (render/snow.ts)
+  vec4 uSeason;    // winter 0 or 1, 0, 0, 0 (season/state.ts)
 };
 `;
 

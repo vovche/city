@@ -1,0 +1,74 @@
+/* The empty stomach (hunger-alert.ts). Not a `bell-chip`: it shows on phones and in minimal. */
+.bell-hunger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  max-width: min(420px, 100%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 2px solid #ffd23e;
+  border-radius: 12px;
+  background: rgb(150 70 10 / 92%);
+  color: #fff;
+  font:
+    500 13px/1.3 system-ui,
+    sans-serif;
+  text-align: center;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 40%);
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.bell-hunger:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+.bell-hunger[hidden] {
+  display: none;
+}
+.bell-hunger b {
+  font-size: 17px;
+}
+.bell-hunger__way {
+  color: #ffd766;
+  font-weight: 700;
+}
+.bell-hunger__way:empty {
+  display: none;
+}
+.bell-hunger[data-level='critical'] {
+  border-color: #fff;
+  background: rgb(185 20 20 / 95%);
+  animation: bell-hunger-pulse 0.9s ease-in-out infinite;
+}
+@keyframes bell-hunger-pulse {
+  50% {
+    transform: scale(1.07);
+    box-shadow:
+      0 0 0 8px rgb(255 60 40 / 35%),
+      0 0 34px 14px rgb(255 60 40 / 55%);
+  }
+}
+/* No movement: the glow only breathes slowly. */
+@keyframes bell-hunger-glow {
+  50% {
+    box-shadow: 0 0 0 4px rgb(255 90 70 / 60%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-hunger[data-level='critical'] {
+    animation: bell-hunger-glow 2.4s ease-in-out infinite;
+  }
+}
+@media (min-width: 1200px) and (min-height: 700px) and (pointer: fine) {
+  body:not(.bell--touch, .bell--minimal) .bell-hunger {
+    max-width: 520px;
+    padding: 12px 28px;
+    font-size: 16px;
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-hunger b {
+    font-size: 24px;
+  }
+}

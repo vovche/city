@@ -1,5 +1,6 @@
 // Rings on the water around a wading person or a car that drives in: a few squares that lie on the
 // water, each with one train of waves that runs outwards and dies.
+import { seasonNow } from '../../../season/state';
 import { FRAME, FRAME_GLSL } from '../../light/frame-block';
 import { LIGHT_GLSL, LIGHT_SAMPLERS_GLSL, SKY_GLSL } from '../../light/light-glsl';
 import { createCityProgram, type CityContext, type CityLayer } from '../city-layer';
@@ -104,6 +105,7 @@ export function createRings(context: CityContext, wader: () => Wader | null): Ci
       lastZ = who.z;
     },
     drawLate() {
+      if (seasonNow.winter) return;
       if (time() - newest > LIFE_S) return;
       gl.useProgram(program.program);
       gl.uniform4fv(program.uniform('uRings'), rings);

@@ -26,6 +26,9 @@ ${LIGHT_GLSL}
  */
 struct Surface { vec3 albedo; float rough; vec3 normal; float shade; vec3 f0; };
 
+/** Set by a shader that laid its own snow (the ground). */
+bool winterDone = false;
+
 /** Axes of the scan on a surface with normal N: right and up of its picture. */
 void scanAxes(vec3 N, out vec3 T, out vec3 B) {
   T = abs(N.y) > 0.75 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(N.z, 0.0, -N.x));
@@ -68,6 +71,7 @@ vec4 finish(Surface s, Site site, vec3 glow) {
   s.rough = 1.0;
   s.f0 = vec3(0.0);
 #endif
+  if (!winterDone) snowOver(s.albedo, s.rough, s.normal, vPlace + uEye.xyz, 1.0);
   vec3 light = litSurface(s.albedo, s.rough, s.f0, vPlace, s.normal, vAmbient, site, s.shade);
   return vec4(display(throughAir(light + glow, vPlace)), 1.0);
 }

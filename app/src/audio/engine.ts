@@ -57,6 +57,8 @@ export interface AudioEngine {
   readonly volume: number;
   setMuted(muted: boolean): void;
   setVolume(volume: number): void;
+  /** Scales the game's own sounds for a while, 1 = as set; not saved. */
+  setDuck(share: number): void;
   /** Notified after every volume/mute change. */
   onChange(listener: () => void): () => void;
   debug(): AudioDebug;
@@ -91,12 +93,13 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
   const played: PlayedEntry[] = [];
   const listeners = new Set<() => void>();
   let unlocked = false;
+  let duck = 1;
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   let noise: AudioBuffer | null = null;
 
   const applyVolume = (): void => {
-    if (master) master.gain.value = settings.muted ? 0 : settings.volume;
+    if (master) master.gain.value = settings.muted ? 0 : settings.volume * duck;
   };
 
   const ensureContext = (): AudioContext | null => {
@@ -175,6 +178,10 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
       applyVolume();
       saveSettings(storage, settings);
       notify();
+    },
+    setDuck(share) {
+      duck = share;
+      applyVolume();
     },
     onChange(cb) {
       listeners.add(cb);

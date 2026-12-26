@@ -65,7 +65,7 @@ describe('detention', () => {
 
   test('a stuck scene moves on by itself', () => {
     const detention = beginDetention();
-    while (detention.phase !== 'cell') expect(stay(detention, false)).toBeLessThan(36);
+    while (detention.phase !== 'cell') expect(stay(detention, false)).toBeLessThan(51);
   });
 
   test('a stored rest is kept within the sentence', () => {

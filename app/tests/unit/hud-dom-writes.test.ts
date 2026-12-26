@@ -59,4 +59,7 @@ test('the speedometer writes only what changed', () => {
   expect(during(() => speed.setVisible(false))).toEqual(['div.hidden=true']);
   expect(during(() => speed.setSpeed(90))).toEqual([]);
   expect(during(() => speed.setVisible(true))).toContain('text.textContent=90');
+  // Boosted flight: the number goes past the arc, which stays full.
+  expect(during(() => speed.setSpeed(400))).toContain('text.textContent=400');
+  expect(during(() => speed.setSpeed(400))).toEqual([]);
 });

@@ -1,6 +1,8 @@
 // What moves in the city besides the player: traffic, pedestrians, level crossings and the train.
+import { seasonNow } from '../season/state';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCityPedestrians } from '../render/city-pedestrians';
+import { weatherNow } from '../weather/state';
 import { wetAt } from './wet';
 import type { GroundProbe } from '../render/pedestrian-ground';
 import type { PedestrianSurface } from '../render/pedestrian-network';
@@ -8,11 +10,12 @@ import { GROUND_KIND } from '../render/city/ground-kinds';
 import type { FleetCar } from '../drive/car-fleet';
 import { createStandingCars } from '../traffic/standing-cars';
 import type { RoadBody } from '../traffic/traffic-bodies';
-import { CAR_DIMENSIONS } from '../traffic/car-model';
+import { carDimensions } from '../traffic/car-model';
 import { createTraffic, TRAFFIC_LIMIT } from '../traffic/traffic';
 import { tone } from '../audio/synth';
 import { loadCars } from './city-ground';
 import { drivenSize } from './driving';
+import { roadRules } from './road-rules';
 import type { PageCity } from './page-city';
 import type { DrivenCar, Session } from './session';
 
@@ -39,7 +42,7 @@ function honk(s: Session, x: number, z: number): void {
 const NO_CARS: readonly FleetCar[] = [];
 
 export function startTraffic(s: Session): void {
-  const addStandingCars = createStandingCars<FleetCar>(car => CAR_DIMENSIONS[car.kind]);
+  const addStandingCars = createStandingCars<FleetCar>(car => carDimensions(car.kind, car.model));
   s.traffic = createTraffic(s.scene, s.surface!, {
     library: loadCars(s),
     surface: s.surfaceIndex,
@@ -53,6 +56,11 @@ export function startTraffic(s: Session): void {
         s.fleet?.list() ?? NO_CARS,
         add,
       ),
+    rules: roadRules(s),
+    people: add => {
+      for (const ped of s.pedestrians?.people() ?? [])
+        add(ped.x, ped.y, ped.z, ped.crossing?.margin ?? 0);
+    },
     onHorn: (x, z) => honk(s, x, z),
     onProblem: message => console.warn(message),
   });
@@ -83,7 +91,7 @@ function playerOnRoad(s: Session): RoadBody | null {
 
 /** One step of the traffic round the camera at `eye`. */
 export function updateTraffic(s: Session, dt: number, eye: Vector3): void {
-  s.traffic?.update(dt, eye, s.walkerOnRoad(), playerOnRoad(s));
+  s.traffic?.update(dt, eye, s.walkerOnRoad(), playerOnRoad(s) ?? s.buses?.roadBody());
 }
 
 /** People keep to paving and paths, as the maps of the shown tiles tell. */
@@ -105,6 +113,8 @@ export function startPedestrians(s: Session): void {
     onBlow: from => s.brawl?.onBlow(from),
     onKnock: (at, officer) => s.law?.knocked(at, officer),
     wet: wetAt(s),
+    rules: roadRules(s),
+    raining: () => weatherNow.kind === 'rain' && !seasonNow.winter,
     ...(s.city && { ground: pageGround(s, s.city) }),
   });
 }

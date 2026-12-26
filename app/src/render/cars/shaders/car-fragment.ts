@@ -64,10 +64,19 @@ void main() {
   if (vDoorway.w != 0.0) {
     // The driver's door is cut out of the shell; what is left shows its other face through the hole.
     float up = clamp((vLocal.y - vDoorway.x) / (vDoorway.y - vDoorway.x), 0.0, 1.0);
-    float post = vDoor.x + vDoor.w * up;
+    bool nose = vDoor.w <= -2.0;
+    float rake = nose ? -2.0-vDoor.w : (vDoor.w <= -1.0 ? -1.0-vDoor.w : vDoor.w);
+    float post = vDoor.x + rake * up;
     // The outer panel alone: floor and wheel arch stay. The glass leans in towards the roof.
     bool door = vLocal.x < -mix(0.74, 0.45, up) * vDoorway.z && vLocal.z > post && vLocal.z < vDoor.y
       && vLocal.y > vDoor.z && vLocal.y < vDoorway.y + 0.02;
+    if (nose) {
+      // Follow the curved windscreen all the way from the nose to the header.
+      float screen = clamp((vLocal.y - 0.80) / 0.62, 0.0, 1.0);
+      float arch = 0.11 * (1.0 - smoothstep(0.4, 0.59, vLocal.y));
+      door = vLocal.z < -0.98 - arch + rake * screen && vLocal.x > -vDoor.y && vLocal.x < -vDoor.x
+        && vLocal.y > vDoor.z && vLocal.y < 1.43;
+    }
     if (door != (vDoorway.w > 0.0)) discard;
     lining = !gl_FrontFacing;
   }
@@ -89,7 +98,7 @@ void main() {
   bool pane = ${isPart('glass')} || ${isPart('body')} && texel.a < ${between(glass, plain, 0.5)};
   bool painted = sheet > 0.5;
 #ifdef FADE
-  if (vDoorway.w > 0.0 && pane) discard;
+  if (vDoorway.w > 0.0 && pane && vDoor.w > -2.0) discard;
   if (lining) {
     vec3 d = normalize(vWay);
     vec3 inside = vec3(0.045) * (vAmbient + uSunLight.rgb * 0.12);

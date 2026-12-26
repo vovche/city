@@ -39,6 +39,17 @@ export interface RainMesh {
 }
 
 export function createRainMesh(scene: Scene, drops: number): RainMesh {
+  return createFallMesh(scene, drops, 'weather/rain', VERTEX, FRAGMENT);
+}
+
+/** Quads with a random place each, moved by their own vertex shader round the eye. */
+export function createFallMesh(
+  scene: Scene,
+  drops: number,
+  name: string,
+  vertexSource: string,
+  fragmentSource: string,
+): RainMesh {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -56,12 +67,12 @@ export function createRainMesh(scene: Scene, drops: number): RainMesh {
     const a = i * 4;
     indices.push(a, a + 1, a + 2, a, a + 2, a + 3);
   }
-  const mesh = new Mesh('weather/rain', scene);
+  const mesh = new Mesh(name, scene);
   Object.assign(new VertexData(), { positions, uvs, indices }).applyToMesh(mesh);
   const material = new ShaderMaterial(
-    'weather/rain',
+    name,
     scene,
-    { vertexSource: VERTEX, fragmentSource: FRAGMENT },
+    { vertexSource, fragmentSource },
     {
       attributes: ['position', 'uv'],
       uniforms: ['viewProjection', 'eye', 'time', 'light'],

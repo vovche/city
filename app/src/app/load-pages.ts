@@ -1,5 +1,6 @@
 // Loads the town as pages behind the loading screen and starts the chosen mode. Everything that
 // can run side by side does: downloads, shader links, the packing of the first tiles.
+import { setIceWater } from '../season/ice';
 import { createNearProbe } from '../drive/drive';
 import { createWaterField } from '../drive/water-field';
 import { isCityGraded, setCityGradeAllowed } from '../render/classic-look';
@@ -82,6 +83,7 @@ export async function loadPages(
   if (!preview) startCityDownloads(CITY_ROOT, { trees: false });
   if (preview) s.cityRoot = (await sourceComing).source.cityRoot;
   s.water ??= createWaterField();
+  setIceWater((x, z) => s.water?.surfaceAt(x, z) ?? null);
   s.layers = attachLayers(scene, { initial: options.initialLayers });
   s.settings.update();
   s.zp.prepare();
@@ -145,9 +147,10 @@ export async function loadPages(
   const streamer = followPlayer(s, source, city, start, options.onComplete);
   const { walker } = await ensureCityGround(s);
   markStart('drive data');
-  walker.place(spawn.x, spawn.z, spawn.yaw);
+  const at = (!s.resume && s.friends?.spawn(s, spawn)) || spawn;
+  walker.place(at.x, at.z, at.yaw);
   s.snapToWalker();
-  s.input.setLook(spawn.yaw, 0);
+  s.input.setLook(at.yaw, 0);
   await looked;
   applyHour(s);
   await streamer.around(0, FIRST_TILE_LIMIT_MS);

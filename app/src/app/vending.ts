@@ -1,4 +1,5 @@
 // The vending machines in the running game: drawn when the camera is near, and a shop at the key.
+import { SHOP_NAMES, type Shop } from '../game/economy';
 import rows from '../drive/vending-spots.json';
 import type { Spot } from '../drive/vending-spots';
 import { createMachines, type Machines } from '../render/vending-mesh';
@@ -26,15 +27,17 @@ export function createVending(s: Session): Vending {
   let next = 0;
   s.onDispose(() => machines?.dispose());
 
-  const near = (): boolean => {
+  const nearby = (): Shop | null => {
     const walker = s.walker;
-    if (!walker || !s.onFoot() || walker.aloft() || walker.riding()) return false;
+    if (!walker || !s.onFoot() || walker.aloft() || walker.riding()) return null;
     const { x, z, grounded } = walker.get();
-    return grounded && MACHINES.some(m => Math.hypot(m.x - x, m.z - z) < REACH_M);
+    if (!grounded) return null;
+    if (MACHINES.some(m => Math.hypot(m.x - x, m.z - z) < REACH_M)) return 'machine';
+    return s.kiosks.find(m => Math.hypot(m.x - x, m.z - z) < REACH_M)?.kind ?? null;
   };
 
   return {
-    near,
+    near: () => nearby() !== null,
     frame() {
       const eye = s.scene.activeCamera?.globalPosition;
       const walker = s.walker;
@@ -47,14 +50,17 @@ export function createVending(s: Session): Vending {
       machines.set(close.map(m => ({ ...m, y: walker.groundAt(m.x, m.z) })));
     },
     prompt(hint) {
-      if (!near()) return;
-      hint.textContent = 'G — автомат із їжею';
+      const kind = nearby();
+      if (!kind) return;
+      hint.textContent =
+        kind === 'machine' ? 'G — автомат із їжею' : `G — кіоск «${SHOP_NAMES[kind]}»`;
       hint.style.display = '';
       s.touchControls.setCanEnter(true);
     },
     toggle() {
-      if (!near() || !s.economy) return false;
-      s.economy.openShop();
+      const kind = nearby();
+      if (!kind || !s.economy) return false;
+      s.economy.openShop(kind);
       return true;
     },
   };

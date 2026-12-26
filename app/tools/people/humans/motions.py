@@ -10,6 +10,10 @@ import humans_source as source
 PELVIS, HEAD = 0, 5
 # How long the fallen lie before the captured way up begins, and how the two are joined, s.
 FALL_S, REST_S, JOIN_S, RISE_FROM_S = 1.25, 0.25, 0.45, 1.5
+# Run over by a car; drive/run-over.ts holds the same three, s. The captured get-ups are played faster.
+HIT_FALL_S, HIT_LIE_S, HIT_RISE_S = 0.9, 0.8, 2.6
+# Where each captured fall begins: the person still stands, or has just left the ground, s.
+HIT_FALL_FROM_S = {"back": 0.2, "front": 0.0}
 # Sitting on the ground: height of the pelvis, of the ankles and way to them, in hip heights.
 SEAT, ANKLE, REACH = 0.13, 0.1, 0.62
 SIT_DOWN_S, SIT_S = 1.1, 4.0
@@ -57,15 +61,26 @@ class Motions:
 
     def get(self, name, how):
         fps, start, end, of = (*(how if isinstance(how, tuple) else (how,)), None, None, None)[:4]
+        if name in ("hit_back", "hit_front"):
+            return self.hit(name.removeprefix("hit_"), fps)
         if name == "tumble":
             return self.tumble(fps)
         if name == "sit":
             return self.sit(fps)
+        from boarding import CABINS, adapt
+
+        base, _, profile = name.rpartition("_")
+        variant = profile in CABINS and base in ("car_enter", "carjack_player", "carjack_npc")
+        if variant:
+            of = base
         info = self.person.info["clips"][of or name]
         whole = start is None
         start, end = (0, info["duration"]) if whole else (start, end)
         times = np.linspace(start, end, max(2, round((end - start) * fps) + 1))
         turns, way = self.at(of or name, times)
+        if variant or name in ("car_enter", "carjack_player", "carjack_npc"):
+            joints = [self.person.names[j] for j in self.kept]
+            adapt(profile if variant else "saloon", of or name, joints, times, turns, way, self.rest)
         speed = info["root_speed_mps"] / self.hip[1]
         return Motion(turns, way, end - start, bool(info["loop"]) and whole, speed)
 
@@ -102,6 +117,36 @@ class Motions:
             turn.append(own if up < 0 else turn[up] * own)
             place.append(np.zeros(3) if up < 0 else place[up] + turn[up].apply(self.rest[bone] - self.rest[up]))
         return np.arctan2(place[HEAD][0], place[HEAD][2])
+
+    def hit(self, way_of, fps):
+        """Thrown on the back or on the face by a car that pushes along -z or +z, lies, gets up."""
+        total = HIT_FALL_S + HIT_LIE_S + HIT_RISE_S
+        times = np.linspace(0, total, round(total * fps) + 1)
+        lengths = {n: self.person.info["clips"][n]["duration"] for n in (f"fall_{way_of}", f"get_up_{way_of}")}
+        fall_s, rise_s = lengths[f"fall_{way_of}"], lengths[f"get_up_{way_of}"]
+        start = HIT_FALL_FROM_S[way_of]
+        fall, fall_way = self.at(f"fall_{way_of}", start + np.minimum(times / HIT_FALL_S, 1) * (fall_s - start))
+        rise_times = np.clip((times - HIT_FALL_S - HIT_LIE_S) / HIT_RISE_S, 0, 1) * rise_s
+        rise, rise_way = self.at(f"get_up_{way_of}", rise_times)
+        idle, idle_way = self.at("idle", np.zeros(1))
+        # The head ends up behind the feet of a body thrown back, ahead of them when thrown forward.
+        want = np.pi if way_of == "back" else 0.0
+        turned = Rotation.from_rotvec([0, want - self.heading(fall[-1]), 0])
+        fall[:, PELVIS] = (turned * Rotation.from_quat(fall[:, PELVIS])).as_quat()
+        fall_way = turned.apply(fall_way - fall_way[0] * [1, 0, 1])
+        # A captured dive flies higher than somebody pushed over by a bumper.
+        fall_way[:, 1] = np.minimum(fall_way[:, 1], idle_way[0, 1])
+        again = Rotation.from_rotvec([0, want - self.heading(rise[0]), 0])
+        rise[:, PELVIS] = (again * Rotation.from_quat(rise[:, PELVIS])).as_quat()
+        rise_way = again.apply(rise_way - rise_way[0] * [1, 0, 1]) + fall_way[-1] * [1, 0, 1]
+        # From standing into the fall, and from how one has landed into the way up.
+        into = smooth(times / (JOIN_S * 0.6))[:, None]
+        turns = blend(idle, fall, into[:, None])
+        way = idle_way + (fall_way - idle_way) * into
+        share = smooth((times - HIT_FALL_S - HIT_LIE_S * 0.4) / (HIT_LIE_S * 0.6 + JOIN_S * 0.5))[:, None]
+        turns = blend(turns, rise, share[:, None])
+        way = way + (rise_way - way) * share
+        return Motion(turns, way, total, False, 0)
 
     def tumble(self, fps):
         """Falls on the back, rests and gets up at the same place."""

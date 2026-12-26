@@ -35,6 +35,7 @@ varying vec2 vExtra;
 varying vec4 vColor;
 uniform sampler2D atlas;
 uniform vec3 eye;
+uniform float dim;
 float hash(vec3 p) {
   return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 }
@@ -66,7 +67,7 @@ void main() {
       color += tex.rgb * vColor.rgb * spark * gloss * 1.3 + vec3(1.0, 0.95, 0.8) * spark * gloss * 0.25;
     }
     // A gentle shoulder keeps whitewash near the windows from burning out.
-    color = min(color, vec3(0.82) + (color - 0.82) * 0.35);
+    color = min(color, vec3(0.82) + (color - 0.82) * 0.35) * dim;
   }
   gl_FragColor = vec4(color, 1.0);
 }`;
@@ -110,11 +111,13 @@ export function createMaterials(scene: Scene, atlas: BaseTexture): Materials {
     { vertexSource: VERTEX, fragmentSource: SURFACE },
     {
       attributes: ['position', 'normal', 'uv', 'uv2', 'color'],
-      uniforms: ['worldViewProjection', 'eye'],
+      uniforms: ['worldViewProjection', 'eye', 'dim'],
       samplers: ['atlas'],
     },
   );
   surface.setTexture('atlas', atlas);
+  // A house that never dims its lamps leaves it so.
+  surface.setFloat('dim', 1);
   surface.backFaceCulling = false;
   const light = new ShaderMaterial(
     'cathedral-light',

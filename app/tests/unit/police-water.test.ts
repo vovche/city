@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { driveWay } from '../../src/police/pursuit';
+import { driveWay, roadFrom } from '../../src/police/pursuit';
 import { dryLine, nearestBank } from '../../src/police/shore';
 import { isOnWater, isWet } from '../../src/drive/water-rules';
 
@@ -31,8 +31,8 @@ describe('police and water', () => {
   });
 
   test('a car by road stops before the water', () => {
-    const car = { x: 0, z: 0, yaw: 0, speed: 0, next: 0 };
-    const way = [{ x: 40, z: 0 }];
+    const car = { x: 0, z: 0, yaw: -Math.PI / 2, speed: 0, s: 0 };
+    const way = roadFrom(car, [{ x: 40, z: 0 }]);
     for (let i = 0; i < 600; i++) driveWay(car, way, 20, 1 / 60, wet);
     expect(car.x).toBeLessThanOrEqual(10);
     expect(car.x).toBeGreaterThan(5);

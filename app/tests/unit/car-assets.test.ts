@@ -31,7 +31,17 @@ const EXPECTED_IDS = [
   'octavia',
   'bogdan',
   'gazelle',
+  'jetta',
+  'inster',
+  'enyaq',
+  'jimny',
+  'microlino',
+  'smart',
+  'octavia-combi',
+  'passat-b3',
 ];
+/** Modelled in code by tools/cars/modern. */
+const OWN_MODELS = new Set(EXPECTED_IDS.slice(9));
 const AUTHORS: Record<string, string[]> = {
   vaz2107: ['Arkady Gribachev', 'prephonat'],
   vaz2101: ['Houdou'],
@@ -99,7 +109,7 @@ describe('licensed car manifest and credits', () => {
       expect(model.triangles).toBeLessThanOrEqual(CAR_MODEL_TRIANGLE_BUDGET);
       const hash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
       expect(hash).toBe(model.sha256);
-      expect(model.credits).toContain('CC BY 4.0');
+      expect(model.credits).toContain(OWN_MODELS.has(model.id) ? 'Original model' : 'CC BY 4.0');
       const gltf = glbJson(file) as {
         meshes?: { primitives: { indices: number }[] }[];
         accessors: { count: number }[];
@@ -136,7 +146,7 @@ describe('licensed car manifest and credits', () => {
       expect(text).toContain(model.file);
       expect(text).toContain(model.name);
       for (const author of AUTHORS[model.id] ?? []) expect(text).toContain(author);
-      expect(model.credits).toContain('https://');
+      if (!OWN_MODELS.has(model.id)) expect(model.credits).toContain('https://');
     }
     // Reference-project-only assets and branding must not be shipped with the cars.
     expect(text.toLowerCase()).not.toContain('khorta');
@@ -182,7 +192,8 @@ describe('shipped GLB library', () => {
         expect(
           material.diffuseColor.r + material.diffuseColor.g + material.diffuseColor.b,
         ).toBeGreaterThan(1.5);
-        expect(mesh.getBoundingInfo().boundingBox.extendSize.z * 2).toBeGreaterThan(3.5);
+        // The Microlino is the shortest of all.
+        expect(mesh.getBoundingInfo().boundingBox.extendSize.z * 2).toBeGreaterThan(2.4);
       }
       library.dispose();
     } finally {

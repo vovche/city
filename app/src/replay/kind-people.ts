@@ -80,7 +80,7 @@ export const peopleKind: ActorKind = {
                 ? null
                 : { elapsedS: down, dirX: Math.sin(v.way ?? 0), dirZ: Math.cos(v.way ?? 0) };
             if (!entry) {
-              const figure = createFigure(ped, data, clips, renderer, rows.take, false);
+              const figure = createFigure(ped, data, clips, renderer, rows.take, false, false);
               entry = { ped, figure };
               figure.wanted = 1;
               people.add(entry);

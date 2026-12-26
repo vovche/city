@@ -1,0 +1,14 @@
+{
+  "id": "gnatenkove",
+  "lake": "Гнатенкове озеро",
+  "mean": {
+    "value": 0.7,
+    "kind": "estimate",
+    "source": "форум okhtyrka.net 2007: замулене, 0,6–0,7 м (ненадійно)"
+  },
+  "max": {
+    "value": 1.5,
+    "kind": "estimate",
+    "source": "форум okhtyrka.net 2007: замулене, 0,6–0,7 м (ненадійно)"
+  }
+}

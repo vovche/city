@@ -1,4 +1,5 @@
 // Where the water is for those who must keep off it, and whether the player is on it.
+import { seasonNow } from '../season/state';
 import { isOnWater, isWet } from '../drive/water-rules';
 import type { Session } from './session';
 
@@ -14,5 +15,5 @@ export const wetAt =
 /** Floating, rowing, sinking or wading. */
 export function playerOnWater(s: Session): boolean {
   const at = s.driveActive ? s.drive?.pose() : s.current;
-  return !!at && isOnWater(at.y, s.water?.surfaceAt(at.x, at.z) ?? null);
+  return !!at && !seasonNow.winter && isOnWater(at.y, s.water?.surfaceAt(at.x, at.z) ?? null);
 }

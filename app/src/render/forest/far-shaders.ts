@@ -13,7 +13,7 @@ import { OPEN_FROM } from './far-camera';
 import { TILE_COLUMNS, TILE_ROWS } from './far-pictures';
 import { LEAF_LIGHT_GLSL, TREE_TONE_GLSL } from './leaf-light';
 import { SHADE_STEP_M, WIDTHS } from './plants';
-import { SPECIES } from './species';
+import { SPECIES, SPECIES_NUMBER, type Species } from './species';
 import { HEIGHT_RANGE_M, NORMAL_HEIGHT_M } from './tree-choice';
 import { LIGHT_HEIGHTS_M, LIGHT_HEIGHTS_FROM_M } from './far-light';
 
@@ -30,7 +30,12 @@ ${way} vec3 vLeaves;
 ${way} vec3 vWood;
 ${way} vec3 vSkyUp;
 ${way} vec3 vSkySide;
+${way} float vBare;
 `;
+
+const EVERGREEN_TEST = ['spruce', 'pine', 'blue_spruce', 'thuja']
+  .map(name => `species == ${SPECIES_NUMBER[name as Species]}`)
+  .join(' || ');
 
 export const FAR_VERTEX = `#version 300 es
 precision highp float;
@@ -118,6 +123,10 @@ void main() {
   vec3 leaves = texelFetch(uFarColours, ivec2(int(kind.x), 0), 0).rgb;
   vec3 wood = texelFetch(uFarColours, ivec2(int(kind.x), 1), 0).rgb;
   vLeaves = leaves * leaves * tone;
+  // Spruce, pine, blue spruce, thuja stay green under their snow; the others stand bare.
+  bool evergreen = ${EVERGREEN_TEST};
+  vBare = uSeason.x > 0.0 && !evergreen ? 1.0 : 0.0;
+  if (uSeason.x > 0.0 && evergreen) vLeaves = mix(vLeaves, vec3(0.45, 0.5, 0.57), 0.45);
   vWood = wood * wood;
   vSkyUp = ambientLight(vec3(0.0, 1.0, 0.0));
   vSkySide = ambientLight(vec3(back.x, 0.0, back.z));
@@ -163,6 +172,12 @@ void main() {
   vec4 picture = rowAt(vTile.z);
   if (vPick.y > 0.01) picture = blend(picture, rowAt(vTile.z + 1.0), vPick.y);
 #endif
+  if (vBare > 0.5) {
+    // A lace of twigs: most of the crown lets the sky through, the trunk stays.
+    float leafy = smoothstep(${(OPEN_FROM * 0.25).toFixed(2)}, ${(OPEN_FROM * 0.75).toFixed(2)}, picture.z);
+    float lace = step(0.62, ditherAt(gl_FragCoord.xy + 17.0));
+    picture.a *= mix(1.0, lace, leafy);
+  }
 #ifdef SMOOTH_EDGE
   float cover = clamp(picture.a * 1.35 - 0.08, 0.0, 1.0);
   if (cover < 0.06) discard;
@@ -181,7 +196,7 @@ void main() {
   // Where bark meets leaves the channel means neither, so nothing gets darker than the inside.
   float leafOpen = (picture.z - ${OPEN_FROM.toFixed(2)}) / ${(1 - OPEN_FROM).toFixed(2)};
   float open = max(leafOpen * 1.35 - 0.2, mix(0.22, 0.7, wood));
-  vec3 albedo = mix(vLeaves, vWood, wood);
+  vec3 albedo = mix(vBare > 0.5 ? vec3(0.17, 0.16, 0.17) : vLeaves, vWood, wood);
   vec3 sky = mix(vSkySide, vSkyUp, clamp(N.y, 0.0, 1.0)) * (0.7 + 0.3 * clamp(N.y + 1.0, 0.0, 1.0));
   vec3 light = litCrown(albedo, vPlace, N, sky, s, open, 0.5 * (1.0 - wood));
   colour = vec4(display(throughAir(light, vPlace)), cover);

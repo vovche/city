@@ -76,6 +76,9 @@ void main() {
   if (aCorner.z > 0 && aCorner.z >= int(form.z)) return;
   if (more.z > 0.0 && noise(xz / more.z + float(chosen) * 7.3) < 0.52) return;
 
+  // Snow buries nearly all of it.
+  float snowed = snowAt(vec3(xz.x, g.height, xz.y), 1.0);
+  if (q.y < 0.94 * snowed || (form.z < 0.5 && snowed > 0.2)) return;
   float distance = length(vec3(from, g.height - uEye.y));
   float size = (form.x + form.y * q.z) * (1.0 - smoothstep(last - 3.0, last, distance));
   // Trodden and mown lower towards the edge, fuller and taller at a fence.

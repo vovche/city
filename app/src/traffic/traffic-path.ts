@@ -4,7 +4,15 @@ import type { SurfaceHeightSource } from '../drive/surface-index';
 import type { ImpactPoint } from '../drive/impact-geometry';
 import type { TrafficObstacles } from './traffic-arms';
 import { BodyTable, type RoadBody } from './traffic-bodies';
-import { STANDING_MPS, createTrafficCar, resetTrafficCar, type TrafficCar } from './traffic-car';
+import { createPeopleGrid, type AddPerson } from './people-grid';
+import type { RoadRules } from './road-rules';
+import {
+  PERSON_BLOCKER,
+  STANDING_MPS,
+  createTrafficCar,
+  resetTrafficCar,
+  type TrafficCar,
+} from './traffic-car';
 import { createContactStep } from './traffic-contact';
 import { createDriver, startSpeed, type DriverWorld } from './traffic-driver';
 import { buildTrafficGraph, type TrafficGraph } from './traffic-graph';
@@ -52,6 +60,10 @@ const HORN_REST_S = 9;
 const HORN_REACH_M = 55;
 /** After this long a driver who cannot get past turns round, s. */
 const TURN_BACK_S = 13;
+/** And one who waits this long for somebody who will not get out of the road, s. */
+const PERSON_PATIENCE_S = 30;
+/** The player on foot counts on a zebra this far beside the road, m. */
+const WALKER_MARGIN_M = 0.8;
 /** Fixed so every client and every test builds the same streets, speeds and colours. */
 const SEED = 0x57a3c1;
 
@@ -94,6 +106,10 @@ export interface TrafficPath {
   setObstacles(obstacles: TrafficObstacles | null): void;
   /** Shooting at `at`: drivers round it stop or speed away; null when it is over. */
   panic(at: { x: number; z: number } | null): void;
+  /** Zebras and traffic lights the drivers obey; null: none. */
+  setRules(rules: RoadRules | null): void;
+  /** Whoever is on foot; asked once a step. */
+  setPeople(visit: ((add: AddPerson) => void) | null): void;
   /** Visits standing cars the player left on the road. */
   setParked(visit: ((add: (body: RoadBody) => void) => void) | null): void;
   /** Cars allowed on the road; the others leave when nobody looks. */
@@ -118,7 +134,17 @@ export function createTrafficPath(
     createTrafficCar(SEED + index * 7919, index % TRAFFIC_COLOR_COUNT),
   );
   const bodies = new BodyTable(total + 1 + EXTRA_BODIES);
-  const world: DriverWorld = { cars, bodies, obstacles: null, walker: null, now: 0 };
+  const people = createPeopleGrid();
+  const world: DriverWorld = {
+    cars,
+    bodies,
+    obstacles: null,
+    walker: null,
+    now: 0,
+    rules: null,
+    people,
+  };
+  let visitPeople: ((add: AddPerson) => void) | null = null;
   let limit = total;
   let visitParked: ((add: (body: RoadBody) => void) => void) | null = null;
   const addBody = (body: RoadBody): void => bodies.add(body);
@@ -168,8 +194,10 @@ export function createTrafficPath(
 
   /** A driver who cannot get past the player or a wreck turns round in the end. */
   const turnBack = (car: TrafficCar): void => {
-    if (car.wait < TURN_BACK_S * car.route.pace || car.blocker < 0 || car.yielding) return;
-    if (bodies.loose[car.blocker] !== 1 || car.route.bus) return;
+    if (car.route.bus || car.yielding) return;
+    if (car.blocker === PERSON_BLOCKER) {
+      if (car.wait < PERSON_PATIENCE_S * car.route.pace) return;
+    } else if (car.wait < TURN_BACK_S * car.route.pace || bodies.loose[car.blocker] !== 1) return;
     car.wait = 0;
     const index = Math.floor(car.travel / RIBBON_STEP_M);
     if (!pen.turnBack(car.route, car.ribbon, index)) return;
@@ -250,6 +278,12 @@ export function createTrafficPath(
     panic(at) {
       world.shooting = at;
     },
+    setRules(rules) {
+      world.rules = rules;
+    },
+    setPeople(visit) {
+      visitPeople = visit;
+    },
     setParked(visit) {
       visitParked = visit;
     },
@@ -274,6 +308,9 @@ export function createTrafficPath(
       }
       if (step === 0) return;
       fillBodies(player);
+      people.clear();
+      visitPeople?.(people.add);
+      if (walker) people.add(walker.x, walker.y, walker.z, WALKER_MARGIN_M);
       for (let i = 0; i < cars.length; i++) {
         const car = cars[i]!;
         if (!car.active) continue;

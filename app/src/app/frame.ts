@@ -14,6 +14,7 @@ import type { Panels } from './panels';
 import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
+import { createNatureSound } from '../nature/sound';
 import { handOver } from './sites';
 import { flightAltitude } from './travel';
 
@@ -42,6 +43,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   let asks = false;
   const stunts = createStuntMode(s);
   const weather = createWeatherDirector(s);
+  const nature = createNatureSound(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -161,6 +163,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
     if (ticking) s.stats?.frame(elapsed, asks);
     if (s.replays?.playing) {
+      s.friends?.frame(dt);
       showReplay(dt);
       return;
     }
@@ -185,6 +188,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.cathedral?.update(siteEye.x, siteEye.z);
       s.lyceum?.update(siteEye.x, siteEye.z);
       s.station?.update(siteEye.x, siteEye.z);
+      s.cinema?.update(siteEye.x, siteEye.z);
     }
     updateDriftEffects(s, dt);
     s.crossings?.update(dt);
@@ -198,10 +202,14 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.rescue?.update(dt);
     driving.update(dt);
     s.hud.setSpeed(speedKmh());
+    const slowFlight = !s.walk && !s.driveActive && !s.heliActive && !s.gliding && s.free.isSlow();
+    s.hud.setSpeedMode(slowFlight ? 'повільно · C' : null);
     s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
     weather.update(dt);
+    nature.update(dt);
     panels.update();
     s.economy?.update(dt);
+    s.friends?.frame(dt);
     s.replays?.record(dt);
     s.dayCycle?.update(dt);
     s.city?.renderer.prepareFrame();

@@ -2,8 +2,12 @@
 // vending machines and on rentals, and eaten out of the bag.
 import {
   buy,
+  healing,
+  stock,
+  type Shop,
   eat,
   foodById,
+  FOODS,
   HUNGER,
   parseEconomy,
   passTime,
@@ -16,11 +20,13 @@ import { payTest, shareToday } from '../game/quiz';
 import type { RideKind } from '../drive/ride-spots';
 import { createBagPanel, createShopPanel } from '../ui/food-panels';
 import { createEconomyHud } from '../ui/economy-hud';
+import { createHungerAlert } from '../ui/hunger-alert';
+import { hungerText } from '../ui/hunger-text';
 import { isTextField } from '../ui/escape';
 import { createEating, type Meal } from './eating';
 import type { Session } from './session';
-import { FOOD_ICON } from '../ui/food-pin';
 import { wayArrow } from '../ui/way-arrow';
+import { nearest } from '../ui/compass-math';
 import { MACHINES } from './vending';
 
 const KEY = 'bell.economy';
@@ -34,15 +40,21 @@ const LONGEST_FRAME_S = 0.25;
 export interface Economy {
   /** Once a frame of the game being played. */
   update(dt: number): void;
-  openShop(): void;
+  openShop(kind?: Shop): void;
   toggleBag(): void;
   /** Takes the unlock fee; false, with a hint, when the money does not reach. */
   rent(kind: RideKind): boolean;
+  /** Pays a ticket; false when the money does not reach. */
+  ticket(fare: number): boolean;
+  /** A line on the money panel. */
+  say(text: string): void;
   /** Fees of a ride that lasts `rideS` seconds by now. */
   charge(kind: RideKind, rideS: number): void;
   /** After WASTED there is something in the stomach again. */
   revive(): void;
   money(): number;
+  /** 0 = starving; for the warning and the direction markers. */
+  stomach(): number;
   /** Pays the player, such as for a quest of the calendar. */
   earn(sum: number): void;
   /** What a test topic pays today, share of the full pay. */
@@ -64,20 +76,28 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
     }
   };
   const hud = createEconomyHud(() => toggleBag());
+  const alert = createHungerAlert(() => toggleBag());
+  const cheapest = Math.min(...FOODS.map(food => food.price));
   const eating = createEating(s);
   let minutes = 0;
   let unsaved = 0;
   let warned = state.stomach <= HUNGER.low;
 
-  const redraw = (): void => hud.show(state.money, state.stomach / HUNGER.max, state.bag.length);
+  const redraw = (): void => {
+    hud.setHunger(s.hungerOn);
+    hud.show(state.money, state.stomach / HUNGER.max, state.bag.length);
+  };
   const changed = (): void => {
     save();
     redraw();
   };
 
+  let kind: Shop = 'machine';
   const shop = createShopPanel({
+    kind: () => kind,
     onBuy(id) {
-      const food = foodById(id)!;
+      const food = stock(kind).find(item => item.id === id);
+      if (!food) return;
       const result = buy(state, food);
       if (result === 'money') hud.say(`Не вистачає грошей. ${EARN}`);
       else if (result === 'full') hud.say('У сумці немає місця');
@@ -92,7 +112,13 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
   const consume = (slot: number): void => {
     const food: Food | undefined = foodById(state.bag[slot] ?? '');
     if (!food) return;
-    if (!s.walk || !(s.onFoot() || s.site) || s.rides?.riding() || s.impacts.kind()) {
+    if (
+      !s.walk ||
+      !(s.onFoot() || s.site) ||
+      s.rides?.riding() ||
+      s.buses?.aboard() ||
+      s.impacts.kind()
+    ) {
       hud.say('Їсти можна, коли стоїте на ногах');
       return;
     }
@@ -101,7 +127,7 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       hud.say('Зараз не вийде — спробуйте за мить');
       return;
     }
-    eat(state, slot);
+    if (eat(state, slot)) s.vitals?.heal(healing(food));
     warned = state.stomach <= HUNGER.low;
     changed();
   };
@@ -134,23 +160,27 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
     bag.dispose();
     eating.dispose();
     hud.dispose();
+    alert.dispose();
   });
   redraw();
 
-  /** «🍔 Їжа · ↗ 120 м» while the hunger bar is in the warning range. */
-  const foodWay = (): string | null => {
+  /** The warning of hunger, with the way to the nearest food machine. */
+  const warn = (): void => {
+    const playing = s.hungerOn && s.walk && !s.editor && !s.law?.inCell();
+    const text = playing
+      ? hungerText(
+          { stomach: state.stomach, items: state.bag.length, money: state.money, cheapest },
+          s.touchControls.visible,
+        )
+      : null;
     const camera = s.scene.activeCamera;
-    if (!camera || !s.walk || s.editor || state.stomach > HUNGER.low || s.law?.inCell())
-      return null;
-    const eye = camera.globalPosition;
-    let best = MACHINES[0]!;
-    for (const machine of MACHINES)
-      if (
-        Math.hypot(machine.x - eye.x, machine.z - eye.z) <
-        Math.hypot(best.x - eye.x, best.z - eye.z)
-      )
-        best = machine;
-    return `${FOOD_ICON} Автомат з їжею · ${wayArrow(eye, camera.getForwardRay().direction, best)}`;
+    let way = '';
+    if (text && camera) {
+      const eye = camera.globalPosition;
+      const machine = nearest(MACHINES, eye)!;
+      way = wayArrow(eye, camera.getForwardRay().direction, machine);
+    }
+    alert.show(text, way, state.bag.length > 0);
   };
 
   return {
@@ -161,6 +191,7 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       changed();
     },
     money: () => state.money,
+    stomach: () => state.stomach,
     earn(sum) {
       state.money += sum;
       changed();
@@ -173,8 +204,9 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       return sum;
     },
     toggleBag,
-    openShop() {
+    openShop(next = 'machine') {
       if (s.keyboardOwned()) return;
+      kind = next;
       shop.open();
       shop.show(state);
     },
@@ -182,19 +214,21 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       const dt = Math.min(LONGEST_FRAME_S, Math.max(0, elapsed));
       eating.update(dt);
       hud.setVisible(s.walk && !s.editor);
-      hud.way(foodWay());
+      hud.setHunger(s.hungerOn);
+      warn();
       // Menus, the free camera and the editor stop the clock.
       if (!s.walk || s.editor || s.keyboardOwned() || document.hidden) return;
-      const paid = passTime(state, dt, s.law?.inCell() ? HUNGER.cellRate : 1);
+      const rate = !s.hungerOn ? 0 : s.law?.inCell() ? HUNGER.cellRate : 1;
+      const paid = passTime(state, dt, rate);
       if (paid) {
         hud.say(`Допомога від міста: +${paid} ₴`);
         save();
       }
-      if (state.stomach <= HUNGER.low && !warned) {
+      if (s.hungerOn && state.stomach <= HUNGER.low && !warned) {
         warned = true;
         hud.say('Ви зголодніли: їжу продають автомати 🍔 (на карті, M). З’їжте її із сумки (I)');
       }
-      if (state.stomach <= 0) {
+      if (s.hungerOn && state.stomach <= 0) {
         if (!s.impacts.kind()) s.vitals?.starve(HUNGER.starveHpPerS * dt);
       }
       unsaved += dt;
@@ -215,6 +249,12 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       changed();
       return true;
     },
+    ticket(fare) {
+      if (!pay(state, fare)) return false;
+      changed();
+      return true;
+    },
+    say: text => hud.say(text),
     charge(kind, rideS) {
       const due = rideMinutes(rideS);
       if (due <= minutes) return;

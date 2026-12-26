@@ -3,7 +3,8 @@
 import { mulQuat, setAxisAngle, type Floats } from './avatars/crowd-math';
 import { PEOPLE_VARIANTS, type PeopleVariant } from './avatars/people-variants';
 import { PEDESTRIAN_HEIGHT_SCALE } from './pedestrian-network';
-import { fallAmount, type Knockdown } from './pedestrian-impact';
+import { fallAmount } from '../drive/run-over';
+import type { Knockdown } from './pedestrian-impact';
 
 /** Half thickness of a lying body: on the back or face, and on the side. */
 const LIE_HALF_DEPTH_M = 0.13;

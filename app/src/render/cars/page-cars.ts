@@ -84,10 +84,13 @@ function ordersOf(specs: readonly CarModelSpec[]): CarOrder[] {
   return [
     { id: 'hero/sedan', hero: 'sedan', size: CAR_DIMENSIONS.sedan },
     { id: CYBERTRUCK_MODEL, hero: 'cybertruck', size: CYBERTRUCK_SIZE },
-    ...specs.map(({ id, file, wheels, length, width, height }): CarOrder => {
-      const size = { length, width, height };
-      return { id, url: `${root}/${file}`, size, ...(wheels && { wheels }) };
-    }),
+    // The player's own car before the others.
+    ...[...specs]
+      .sort((a, b) => Number(b.role === 'hero') - Number(a.role === 'hero'))
+      .map(({ id, file, wheels, length, width, height }): CarOrder => {
+        const size = { length, width, height };
+        return { id, url: `${root}/${file}`, size, ...(wheels && { wheels }) };
+      }),
   ];
 }
 

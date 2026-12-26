@@ -22,6 +22,13 @@ import {
   type SidewalkPath,
 } from './pedestrian-network';
 import {
+  crowdAtHour,
+  isMinor,
+  mayLeaveUnseen,
+  minorMayAppear,
+  type CrowdHour,
+} from './pedestrian-hours';
+import {
   CHAT_M,
   companyOf,
   createMood,
@@ -35,6 +42,7 @@ import {
   type Mood,
 } from './pedestrian-behaviour';
 import {
+  moveBy,
   FLEE_MPS,
   scene,
   startle,
@@ -52,12 +60,15 @@ import { calm, resist } from './pedestrian-resistance';
 import { alarm, layDown } from './pedestrian-casualty';
 import { createRecovery } from './pedestrian-recovery';
 import { besideCar, detectKnockdown, type Knockdown } from './pedestrian-impact';
+import { RUN_OVER_S, runOver } from '../drive/run-over';
 import {
   buildForcedSidewalkPool,
   pickSidewalkSpawn,
   spawnCandidates,
   type SpawnPlacement,
 } from './pedestrian-spawn';
+import type { RoadRules } from '../traffic/road-rules';
+import { createCrossingWalks, type CrossingWalk } from './pedestrian-crossing';
 
 const REFRESH_INTERVAL_S = 0.6;
 /** Seeds spent by a refresh that finds no place, which keeps later crowds the same. */
@@ -71,6 +82,7 @@ const MAX_FORCED = 100;
 /** Radius of somebody whom a deed moves off the pavement, m. */
 const DEED_RADIUS_M = 0.3;
 const COLLISION_EVERY_S = 0.45;
+const HELD_S = 1.5;
 /** Somebody left behind hurries after their friend, times the usual speed. */
 const CATCH_UP = 1.6;
 const SPEED_BY_CATEGORY: Record<string, [number, number]> = {
@@ -130,6 +142,8 @@ export interface SimPed {
   medic?: boolean;
   /** Stands up to the player, see pedestrian-resistance.ts. */
   brave: boolean;
+  /** On the way over a zebra. */
+  crossing?: CrossingWalk | null;
 }
 
 export interface PedestrianSimInfo {
@@ -152,6 +166,8 @@ export interface PedestrianSim {
   get(id: number): SimPed | undefined;
   count(): number;
   info(): PedestrianSimInfo;
+  /** Fewer people late, see pedestrian-hours.ts. Those in view stay until unseen. */
+  setHour(hour: CrowdHour): void;
   force(count: number | null): void;
   /** The player on foot, whom fighters look for. */
   setHero(at: Spot | null): void;
@@ -203,6 +219,8 @@ export function createPedestrianSim(
     /** A vehicle has knocked somebody down. */
     onKnock?(ped: SimPed): void;
     wet?(x: number, z: number): boolean;
+    /** Zebras and lights to cross the streets by; without them nobody crosses. */
+    rules?: RoadRules;
   } = {},
 ): PedestrianSim {
   const network = buildSidewalkNetwork(surface);
@@ -226,14 +244,19 @@ export function createPedestrianSim(
   let density = 0;
   let target = 0;
   let forced: number | null = null;
+  let hour: CrowdHour = 'day';
   let forcedSlot = 0;
   let forcedPool: SpawnPlacement[] | null = null;
   const isValidAt = (x: number, z: number): boolean =>
     isSidewalkPoint(network, x, z, isWalkableGround);
 
   const pickKey = (pedId: number, attempt: number, category?: PeopleCategory): number => {
-    const ofKind = (key: number): boolean =>
-      !category || PEOPLE_VARIANTS[Math.floor(key / 2)]!.category === category;
+    const minors = minorMayAppear(pedId, hour);
+    const wanted = category && !minors && isMinor(category) ? 'woman' : category;
+    const ofKind = (key: number): boolean => {
+      const own = PEOPLE_VARIANTS[Math.floor(key / 2)]!.category;
+      return wanted ? own === wanted : minors || !isMinor(own);
+    };
     const fits = (key: number): boolean => !used.has(key) && ofKind(key);
     const total = PEOPLE_VARIANTS.length * 2;
     const used = new Set<number>();
@@ -416,7 +439,15 @@ export function createPedestrianSim(
       forcedSlot = 0;
     }
     density = densityNear(network, px, pz);
-    target = forced ?? targetPedestrianCount(density, mostPeople());
+    target = forced ?? crowdAtHour(targetPedestrianCount(density, mostPeople()), hour);
+    const unseen = (ped: SimPed): boolean => mayLeaveUnseen(ped.x - px, ped.z - pz, yaw);
+    // Children go home at night, once nobody is looking.
+    if (hour === 'night' && forced === null) {
+      for (const ped of [...peds.values()]) {
+        const out = !ped.guest && !ped.knock && isMinor(PEOPLE_VARIANTS[ped.variantId]!.category);
+        if (out && unseen(ped)) peds.delete(ped.id);
+      }
+    }
     if (recycle) {
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
@@ -437,7 +468,7 @@ export function createPedestrianSim(
       let farthest: SimPed | null = null;
       let farDist = -1;
       for (const ped of peds.values()) {
-        if (ped.guest) continue;
+        if (ped.guest || !unseen(ped)) continue;
         const dist = Math.hypot(ped.x - px, ped.z - pz);
         if (dist > farDist) {
           farDist = dist;
@@ -472,6 +503,15 @@ export function createPedestrianSim(
 
   /** The car of the player while it stands. */
   let playerCar: MovingBody | null = null;
+  const heldS = new WeakMap<SimPed, number>();
+  const rejoin = (ped: SimPed): void => {
+    const lane = nearestLane(network, ped.x, ped.z);
+    if (!lane) return;
+    ped.path = lane.path;
+    ped.s = lane.s;
+    ped.mood.follows = false;
+    leaveLane(ped);
+  };
   /** Comes back to the lane from where a deed has left them; `ped` stands at its place there. */
   const walkOff = (ped: SimPed, dt: number): void => {
     const laneX = ped.x;
@@ -486,6 +526,15 @@ export function createPedestrianSim(
       laneZ + ped.offZ * left,
       DEED_RADIUS_M,
     );
+    // Held by a fence or a wall for long: they take up the lane on this side of it.
+    const short = Math.hypot(to.x - laneX - ped.offX * left, to.z - laneZ - ped.offZ * left);
+    const held = short > reach / 2 && reach > 0 ? (heldS.get(ped) ?? 0) + dt : 0;
+    heldS.set(ped, held);
+    if (held > HELD_S) {
+      heldS.delete(ped);
+      rejoin(ped);
+      return;
+    }
     if (playerCar) to = besideCar(playerCar, to, dt);
     ped.offX = left === 0 ? 0 : to.x - laneX;
     ped.offZ = left === 0 ? 0 : to.z - laneZ;
@@ -534,6 +583,20 @@ export function createPedestrianSim(
     settle(ped, dt);
   };
 
+  /** A fence across the lane: they turn back like at its end, running or not. */
+  const fenceAhead = (ped: SimPed, nextS: number): boolean => {
+    if (ped.offX !== 0 || ped.offZ !== 0) return false;
+    samplePathAt(ped.path, nextS, sampleScratch);
+    const { x, z, tx, tz } = sampleScratch;
+    const side = ped.mood.sideM;
+    // Optional: the tests walk people through a town of walls only.
+    const { fenced } = collision;
+    return (
+      !!fenced?.(x - tz * side, z + tx * side, DEED_RADIUS_M) &&
+      !fenced(ped.x, ped.z, DEED_RADIUS_M)
+    );
+  };
+
   const updatePed = (ped: SimPed, dt: number): void => {
     const { path, mood } = ped;
     const partner = peds.get(mood.partner);
@@ -563,6 +626,7 @@ export function createPedestrianSim(
         if (blockAhead) ped.strayed = false;
       }
     }
+    blockAhead ||= fenceAhead(ped, nextS);
     if (blockAhead && ped.hurryS === 0) pauseAtEnd(ped.id, mood);
     if (nextS >= path.total - 0.2) {
       ped.s = path.total - 0.2;
@@ -587,6 +651,15 @@ export function createPedestrianSim(
     }
   };
 
+  const crossings =
+    deeds.rules &&
+    createCrossingWalks(network, deeds.rules, {
+      groundAt,
+      turn(ped, dt) {
+        ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
+      },
+    });
+
   const categoryOf = (ped: SimPed): PeopleCategory => PEOPLE_VARIANTS[ped.variantId]!.category;
 
   const heightOf = (ped: SimPed): number =>
@@ -606,6 +679,22 @@ export function createPedestrianSim(
   };
 
   const stayDown = createRecovery({ collision, groundAt, isValidAt, heightOf });
+
+  /** `stayDown`, and the feet follow the clip once somebody is up again. */
+  const standUp = (ped: SimPed, dt: number, car: MovingBody | null): boolean => {
+    const knock = ped.knock;
+    const down = stayDown(ped, dt, car);
+    if (knock && !ped.knock) {
+      const hit = runOver(ped.yaw, knock.dirX, knock.dirZ);
+      const end = groundDeeds.placeIn(ped, hit.clip, RUN_OVER_S);
+      if (end) {
+        ped.yaw = hit.yaw;
+        moveBy(ped, end);
+        if (!ped.officer) leaveLane(ped);
+      }
+    }
+    return down;
+  };
 
   return {
     update(dt, viewerX, viewerZ, viewerYaw, vehicles, stoppedCar = null): void {
@@ -631,15 +720,22 @@ export function createPedestrianSim(
         if (step > 0 && !ped.officer && !ped.knock) {
           if (panicStep(ped, categoryOf(ped), shootingAt)) leaveLane(ped);
         }
+        // Whatever happens to somebody on a zebra ends the crossing.
+        if (ped.crossing && (ped.officer || ped.knock || ped.deed || ped.hurryS > 0)) {
+          ped.crossing = null;
+          rejoin(ped);
+        }
         // A paused step changes nothing.
         if (step > 0 && ped.officer) {
-          stayDown(ped, step, stoppedCar);
+          standUp(ped, step, stoppedCar);
         } else if (step > 0 && ped.deed) {
           stepDeed(ped, step, groundDeeds);
           if (!ped.deed) leaveLane(ped);
-        } else if (step > 0 && !stayDown(ped, step, stoppedCar)) {
-          stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
-          walkAround(ped, step, stoppedCar);
+        } else if (step > 0 && !standUp(ped, step, stoppedCar)) {
+          if (!(ped.hurryS <= 0 && crossings?.step(ped, step, vehicles))) {
+            stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
+            walkAround(ped, step, stoppedCar);
+          }
         }
         // A paused step carries no motion, so it cannot knock anyone down.
         if (step > 0 && vehicles?.length && (ped.officer || ped.deed?.kind !== 'scene')) {
@@ -658,6 +754,9 @@ export function createPedestrianSim(
     get: id => peds.get(id),
     count: () => peds.size,
     info: () => ({ density, target, forced }),
+    setHour(next) {
+      hour = next;
+    },
     force(count: number | null): void {
       if (disposed) return;
       if (count === null) {

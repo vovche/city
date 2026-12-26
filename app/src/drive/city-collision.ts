@@ -1,7 +1,9 @@
 // Shared 2D collision and terrain queries for the Okhtyrka city: the driving car, the walker
 // and the exit placement search all read the same building OBBs, tight convex parts,
 // parked-car rows and terrain grid.
-import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { iceAt } from '../season/ice';
+import { carDimensions, type CarKind } from '../traffic/car-model';
+import { createFences, type ThingSource } from './fences';
 import { RAIL_BREAK_MPS, railRows } from './rail-colliders';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
 import { terrainHeight, type TerrainGrid } from './terrain-grid';
@@ -26,6 +28,8 @@ export interface CollisionSurface {
   railings?: number[][];
   /** [halfWidth, x,z,height, …] bridge decks/ramps; absent in older packages. */
   bridges?: number[][];
+  /** Rows like `buildings` that only a car meets: the ends of a footbridge. */
+  carStops?: number[][];
 }
 
 /** True when the point lies in a tile that is currently drawn in full detail ("near"). */
@@ -117,7 +121,6 @@ export function boxDistance(box: GroundBox, x: number, z: number): number {
 }
 
 const CELL = 80;
-const FENCE_HALF_M = 0.08;
 /** A car through a railing takes what is this far past its own radius, m. */
 const RAIL_HOLE_M = 0.6;
 /** Two signed 26-bit bucket numbers fit exactly in a double. */
@@ -177,6 +180,8 @@ interface IndexedBox extends GroundBox {
   carIndex: number;
   gated: boolean;
   rail?: boolean;
+  /** Stops cars; walkers and bicycles pass. */
+  carOnly?: boolean;
   /** Broken through: the way out, a unit vector. */
   broken?: { x: number; z: number } | undefined;
 }
@@ -226,6 +231,20 @@ export interface CityCollision {
     /** Bridge railing counts: not for sight and cameras, which look over it. */
     rails?: boolean,
   ): { x: number; z: number; hit: boolean };
+  /** The same for a car: a fence with a drawn panel does not stop it, it breaks. */
+  collideCar(
+    x: number,
+    z: number,
+    radius: number,
+    buildingsOnly?: boolean,
+  ): { x: number; z: number; hit: boolean };
+  /** True when a fence that still stands is within `radius` of (x, z). */
+  fenced(x: number, z: number, radius: number): boolean;
+  /** Where the standing breakable things come from. */
+  setThings(source: ThingSource | null): void;
+  /** A car has broken the thing `key`: whoever walks passes here until it stands again. */
+  openGap(key: string, box: GroundBox): void;
+  closeGap(key: string): void;
   /**
    * Solid cars without a driver within `reach` of (x, z): package rows and cars left behind.
    * `visit` must not ask the collision itself.
@@ -395,27 +414,37 @@ export function createCityCollision(
     addToBuckets(index, box, MAX_RADIUS);
     buildingCount++;
   }
-  for (const [ax, az, bx, bz] of (surface.regionFences ?? []) as number[][]) {
-    const length = Math.hypot(bx! - ax!, bz! - az!);
-    if (length < 0.1) continue;
-    const ux = (bx! - ax!) / length;
-    const uz = (bz! - az!) / length;
+  for (const row of surface.carStops ?? []) {
+    const [ax, az, bx, bz, , , dx, dz] = row as [
+      number,
+      number,
+      number,
+      number,
+      0,
+      0,
+      number,
+      number,
+    ];
+    const ul = Math.hypot(bx - ax, bz - az);
+    const vl = Math.hypot(dx - ax, dz - az);
     const box: IndexedBox = {
       kind: 'box',
-      cx: (ax! + bx!) / 2,
-      cz: (az! + bz!) / 2,
-      ux,
-      uz,
-      vx: -uz,
-      vz: ux,
-      hu: length / 2,
-      hv: FENCE_HALF_M,
+      cx: (bx + dx) / 2,
+      cz: (bz + dz) / 2,
+      ux: (bx - ax) / ul,
+      uz: (bz - az) / ul,
+      vx: (dx - ax) / vl,
+      vz: (dz - az) / vl,
+      hu: ul / 2,
+      hv: vl / 2,
       parked: false,
       carIndex: -1,
       gated: false,
+      carOnly: true,
     };
     addToBuckets(colliders.push(box) - 1, box, MAX_RADIUS);
   }
+  const fences = createFences((surface.regionFences ?? []) as number[][]);
   /** Row of a parked car → its place in `colliders`. */
   const parkedColliders = new Map<number, number>();
   const parkedCars: (ParkedCarInfo | null)[] = Array.isArray(surface.cars)
@@ -449,7 +478,8 @@ export function createCityCollision(
     return { halfWidth, points };
   });
   const deckAt = (x: number, z: number): number | null => {
-    let best: number | null = null;
+    // Ice carries like a deck of a bridge that lies on the water.
+    let best: number | null = iceAt(x, z);
     for (const bridge of bridges) {
       for (let i = 1; i < bridge.points.length; i++) {
         const a = bridge.points[i - 1]!;
@@ -536,6 +566,7 @@ export function createCityCollision(
     skipRuntimeId?: number,
     buildingsOnly = false,
     withRails = !buildingsOnly,
+    car = false,
   ): { x: number; z: number; hit: boolean } => {
     let x = startX;
     let z = startZ;
@@ -555,6 +586,7 @@ export function createCityCollision(
         }
         if ((entry.rail && (!withRails || entry.broken)) || (buildingsOnly && entry.parked))
           continue;
+        if (entry.carOnly && !car) continue;
         // The probe walks over all tiles, so only a car that is touched asks it.
         if (!resolveBox(x, z, radius, entry)) continue;
         if (entry.parked) {
@@ -565,6 +597,12 @@ export function createCityCollision(
         z = pushed.z;
         hit = true;
       }
+      fences.forEach(x, z, radius, car, !buildingsOnly, box => {
+        if (!resolveBox(x, z, radius, box)) return;
+        x = pushed.x;
+        z = pushed.z;
+        hit = true;
+      });
       for (const [id, box] of runtimeBoxes) {
         if (buildingsOnly || id === skipRuntimeId) continue;
         if (!resolveBox(x, z, radius, box)) continue;
@@ -597,6 +635,16 @@ export function createCityCollision(
       nearProbe = probe;
     },
     collideCircle,
+    collideCar: (x, z, radius, buildingsOnly = false) =>
+      collideCircle(x, z, radius, undefined, buildingsOnly, true, true),
+    fenced(x, z, radius) {
+      let found = false;
+      fences.forEach(x, z, radius, false, true, () => void (found = true));
+      return found;
+    },
+    setThings: fences.setThings,
+    openGap: fences.openGap,
+    closeGap: fences.closeGap,
     breakRails(x, z, radius, vx, vz) {
       const found: RailBreak[] = [];
       /** Where the car meets the iron first, and the way out. */
@@ -737,7 +785,10 @@ export function readParkedCars(cars: unknown): (ParkedCarInfo | null)[] {
 }
 
 /** Convenience: half extents of a driven car kind for collision and exit placement. */
-export function carHalfExtents(kind: CarKind): { halfLength: number; halfWidth: number } {
-  const size = CAR_DIMENSIONS[kind];
+export function carHalfExtents(
+  kind: CarKind,
+  model?: string,
+): { halfLength: number; halfWidth: number } {
+  const size = carDimensions(kind, model);
   return { halfLength: size.length / 2, halfWidth: size.width / 2 };
 }

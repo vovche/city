@@ -1,6 +1,7 @@
 // The stored settings with their effect on the running game.
 import { mouseLook } from '../input/mouse-look';
 import { weatherNow } from '../weather/state';
+import { applySeason, seasonNow } from '../season/state';
 import type { Quality } from '../render/quality-levels';
 import {
   createStoredSettings,
@@ -46,14 +47,21 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     set: value => deps.setDiag(key, value),
   });
   const applyDisplay = (): void => {
-    const { minimap, mouseSpeed, invertY, stunts, police } = loadPreferences(deps.storage);
+    const { minimap, mouseSpeed, invertY, stunts, police, hunger, physics } = loadPreferences(
+      deps.storage,
+    );
     s.stuntsOn = stunts;
     s.policeOn = police;
+    s.hungerOn = hunger;
+    s.physics = physics;
     document.body.classList.toggle('bell--no-minimap', !minimap);
     mouseLook.speed = mouseSpeed;
     mouseLook.invertY = invertY;
   };
   applyDisplay();
+  const season = (): void => applySeason(s.params.date, navigator.webdriver);
+  seasonNow.choice = s.params.season;
+  season();
   /** `?quality=` holds until the player picks another level. */
   let quality: Quality | null = s.params.quality;
 
@@ -81,6 +89,14 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
         weatherNow.choice = value;
       },
     },
+    season: {
+      get: () => seasonNow.choice,
+      set(value) {
+        stored.season.set(value);
+        seasonNow.choice = value;
+        season();
+      },
+    },
     camera: {
       get: () => s.playerCamera.mode,
       set(mode) {
@@ -102,6 +118,8 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     invertY: live(stored.invertY, applyDisplay),
     stunts: live(stored.stunts, applyDisplay),
     police: live(stored.police, applyDisplay),
+    hunger: live(stored.hunger, applyDisplay),
+    physics: live(stored.physics, applyDisplay),
     stats: live(stored.stats, on => s.stats?.setOn(on)),
   };
 }

@@ -1,3 +1,4 @@
+import { sample } from '../../src/friends/smoothing';
 import { expect, test } from 'bun:test';
 import { decodeMotion, encodeMotion, isNewer, MOTION_BYTES } from '../../src/net/motion';
 import type { Motion } from '../../src/net/motion';
@@ -96,6 +97,34 @@ test('messages are taken only whole and valid', () => {
 
 test('the choice of a room', () => {
   const choice = { mode: 'peace', time: 'dusk', weather: 'rain', map: 'M61' } as const;
+  expect(readChoice({ ...choice, season: 'winter' })?.season).toBe('winter');
+  expect(readChoice({ ...choice, season: 'autumn' })).toBeNull();
   expect(readChoice({ ...choice, x: 1 })).toEqual(choice);
   expect(readChoice({ ...choice, mode: 'war' })).toBeNull();
+});
+
+test('relay interpolates across north and coasts for a quarter second at most', () => {
+  const a = { ...motion, x: 0, vx: 4, yaw: Math.PI * 2 - 0.1 };
+  const b = { ...a, x: 1, yaw: 0.1 };
+  const queue = [
+    { m: a, at: 0 },
+    { m: b, at: 100 },
+  ];
+  expect(sample(queue, 250).x).toBeCloseTo(0.5);
+  expect(sample(queue, 250).yaw).toBeCloseTo(Math.PI * 2);
+  expect(sample(queue, 400).x).toBeCloseTo(1.4);
+  expect(sample(queue, 2000).x).toBeCloseTo(2);
+  expect(queue).toHaveLength(1);
+});
+
+test('relay never slides through the town on a teleport or vehicle change', () => {
+  const before = { m: motion, at: 0 };
+  for (const after of [
+    { ...motion, x: 500 },
+    { ...motion, mode: 'foot' as const, x: motion.x + 1 },
+  ]) {
+    const queue = [before, { m: after, at: 100 }];
+    expect(sample(queue, 299)).toBe(motion);
+    expect(sample(queue, 300).mode).toBe(after.mode);
+  }
 });

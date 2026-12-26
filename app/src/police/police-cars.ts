@@ -3,7 +3,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { CarFleet } from '../drive/car-fleet';
 import type { CarModelSpec } from '../traffic/car-catalog';
 import { createPoliceCar, type PoliceCar } from './police-car-mesh';
-import { createTrail, driveWay, type Chaser, type TrailPoint } from './pursuit';
+import { createTrail, driveWay, roadFrom, type Chaser, type TrailPoint } from './pursuit';
+import type { Line } from './smooth-way';
 
 /** Full speed by stars, m/s. */
 const TOP_MPS = [0, 0, 14, 17, 21, 24] as const;
@@ -39,7 +40,7 @@ export interface PoliceCars {
 type Car = Chaser &
   PoliceCar & {
     /** Off the trail since the player took to the water: goes by road from now on. */
-    road?: { way: TrailPoint[]; untilS: number };
+    road?: { line: Line | null; untilS: number };
   };
 
 export function createPoliceCars(scene: Scene, ports: PoliceCarPorts): PoliceCars {
@@ -75,8 +76,8 @@ export function createPoliceCars(scene: Scene, ports: PoliceCarPorts): PoliceCar
         const goal = shore ?? (car.road ? at : null);
         if (goal) {
           if (!car.road || timeS > car.road.untilS)
-            car.road = { way: ports.way(car, goal) ?? [], untilS: timeS + WAY_S };
-          driveWay(car, car.road.way, TOP_MPS[stars] ?? 0, dt, ports.wet);
+            car.road = { line: roadFrom(car, ports.way(car, goal) ?? []), untilS: timeS + WAY_S };
+          driveWay(car, car.road.line, TOP_MPS[stars] ?? 0, dt, ports.wet);
         } else if (at) trail.drive(car, at, TOP_MPS[stars] ?? 0, dt);
         const y = ports.heightAt(car.x, car.z);
         ports.fleet()?.setPose(car.mesh, car.x, y, car.z, car.yaw);

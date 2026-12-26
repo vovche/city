@@ -45,9 +45,8 @@ export function createEating(s: Session): Meal {
       const body = s.playerCamera.body;
       // Walking off, a fall or another move ends it.
       if (age > LONGEST_S || (age > SOONEST_END_S && body.acting() !== food.eating)) return stop();
-      const at = body.at();
       props ??= createFoodProps(s.scene);
-      props.show(food, body, at, at.yaw);
+      props.show(food, body, age);
     },
     view: () => (food ? { index: FOODS.indexOf(food), timeS: age } : null),
     dispose() {

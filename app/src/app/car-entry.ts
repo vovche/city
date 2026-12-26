@@ -3,7 +3,11 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import {
   BESIDE_DOOR_S,
+  boardingClip,
+  sceneYaw,
+  doorway,
   bodyScale,
+  handleTarget,
   clipOrigin,
   DOOR_OPEN_RAD,
   doorAngle,
@@ -93,7 +97,7 @@ export function playCarEntry(
   const collision = s.collision!;
   const walker = s.walker!;
   const fleet = s.fleet!;
-  const box = carHalfExtents(car.kind);
+  const box = carHalfExtents(car.kind, car.model);
   const grown = playsRough(s.look.body);
   body.stop();
   body.preload();
@@ -113,6 +117,8 @@ export function playCarEntry(
     const eye = new Vector3();
     const aim = new Vector3();
 
+    const world = (pt: CarPoint) => toWorld(car, doorway(door, pt));
+    const facing = () => car.yaw + sceneYaw(door);
     const put = (nextX: number, nextZ: number, nextYaw: number): void => {
       x = nextX;
       z = nextZ;
@@ -146,13 +152,13 @@ export function playCarEntry(
     const showGuest = (from: Guest, clipName: 'carjack_npc' | 'car_enter', at: number): void => {
       const seat = from.placeIn('car_enter', 0);
       if (seat) guestScale = bodyScale(seat.x);
-      const place = toWorld(car, clipOrigin(door, guestScale));
-      from.hold({ ...place, y: car.y, yaw: car.yaw }, clipName, at);
+      const place = world(clipOrigin(door, guestScale));
+      from.hold({ ...place, y: car.y, yaw: facing() }, boardingClip(door, clipName), at);
     };
     const finishGuest = (from: Guest, seated: boolean): void => {
       let at = Math.max(clock, OUT_OF_CAR_S);
       if (!seated || !grown) {
-        from.release(from.placeIn('car_enter', BESIDE_DOOR_S), true);
+        from.release(from.placeIn(boardingClip(door, 'car_enter'), BESIDE_DOOR_S), true);
         return;
       }
       aftermath.add(dt => {
@@ -161,23 +167,23 @@ export function playCarEntry(
           showGuest(from, 'carjack_npc', at);
           return false;
         }
-        from.release(from.placeIn('carjack_npc', DRIVER_ENDS_S), true);
+        from.release(from.placeIn(boardingClip(door, 'carjack_npc'), DRIVER_ENDS_S), true);
         return true;
       });
     };
 
     /** The driver goes a few steps out of the way of the child before they complain. */
     const stepAside = (from: Guest): void => {
-      const end = from.placeIn('car_enter', BESIDE_DOOR_S);
+      const end = from.placeIn(boardingClip(door, 'car_enter'), BESIDE_DOOR_S);
       const origin = clipOrigin(door, guestScale);
       const beside = { x: origin.x - (end?.x ?? 1.4), z: origin.z - (end?.z ?? 0) };
-      const heading = car.yaw + ASIDE_TURN_RAD;
+      const heading = facing() + ASIDE_TURN_RAD;
       let gone = 0;
       let walkedS = 0;
       aftermath.add(dt => {
         walkedS += dt;
         gone = Math.min(ASIDE_WALK_M, gone + ASIDE_WALK_MPS * dt);
-        const place = toWorld(car, beside);
+        const place = world(beside);
         place.x -= Math.sin(heading) * gone;
         place.z -= Math.cos(heading) * gone;
         from.hold({ ...place, y: car.y, yaw: heading }, 'walk', walkedS);
@@ -188,9 +194,9 @@ export function playCarEntry(
     };
 
     const watch = (): void => {
-      const at = toWorld(car, { x: -(door.side + EYE.side), z: door.end + EYE.behind });
+      const at = world({ x: -(door.side + EYE.side), z: door.end + EYE.behind });
       eye.set(at.x, car.y + EYE.up, at.z);
-      const middle = toWorld(car, { x: -door.side - 0.35, z: (door.hinge + door.end) / 2 });
+      const middle = world({ x: -door.side - 0.35, z: (door.hinge + door.end) / 2 });
       aim.set(middle.x, car.y + AIM_UP_M, middle.z);
       s.playerCamera.setScene({ eye, aim });
     };
@@ -224,7 +230,7 @@ export function playCarEntry(
       return yaw + by * Math.min(1, dt * TURN_PER_S);
     };
     const faceCar = (dt: number): boolean => {
-      const to = car.yaw - Math.PI / 2;
+      const to = facing() - Math.PI / 2;
       put(x, z, turned(to, dt));
       return Math.abs(Math.sin((to - yaw) / 2)) < 0.12;
     };
@@ -233,7 +239,7 @@ export function playCarEntry(
       const scale = heroScale() ?? 1;
       const spot = doorSpot(door, scale);
       if (!grown && driver !== null) spot.z += ASIDE_M;
-      if (!findWay(spot)) {
+      if (!findWay(doorway(door, spot))) {
         end(true);
         return;
       }
@@ -277,9 +283,13 @@ export function playCarEntry(
       },
       play(dt) {
         clock += dt * PLAY_SPEED[clip];
-        const place = toWorld(car, clipOrigin(door, heroScale() ?? 1));
-        body.hold({ clip, timeS: clock });
-        put(place.x, place.z, car.yaw);
+        const place = world(clipOrigin(door, heroScale() ?? 1));
+        body.hold({
+          clip: boardingClip(door, clip),
+          timeS: clock,
+          target: handleTarget(door, heroScale() ?? 1, clip, clock),
+        });
+        put(place.x, place.z, facing());
         swing(doorAngle(clip, clock));
         if (guest) showGuest(guest, 'carjack_npc', clock);
         if (clock >= SEATED_S[clip]) end(true);
@@ -301,7 +311,7 @@ export function playCarEntry(
         swing(Math.min(DOOR_OPEN_RAD, angle + (DOOR_OPEN_RAD / DOOR_S) * dt));
         if (angle < DOOR_OPEN_RAD) return;
         const spot = doorSpot(door, heroScale() ?? 1);
-        way = [spot, { x: -CHILD_SEAT_M, z: spot.z - 0.3 }];
+        way = [spot, { x: -CHILD_SEAT_M, z: spot.z - 0.3 }].map(p => doorway(door, p));
         phase = 'step-in';
       },
       'step-in'(dt) {

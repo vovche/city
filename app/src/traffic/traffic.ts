@@ -16,6 +16,9 @@ import {
   type TrafficObstacles,
   type TrafficSurface,
 } from './traffic-path';
+import type { AddPerson } from './people-grid';
+import type { RoadRules } from './road-rules';
+import { createSignalLamps } from './signal-lamps';
 import { aimViewer, type TrafficViewer } from './traffic-pool';
 import type { TrafficPoint } from './traffic-roads';
 import type { CollideCircle, TrafficHit } from './traffic-wreck';
@@ -99,6 +102,10 @@ export interface TrafficOptions {
   collide?: CollideCircle;
   /** Standing cars the player left on the road. */
   parked?: (add: (body: RoadBody) => void) => void;
+  /** Zebras and traffic lights; their lamps are drawn with the traffic. */
+  rules?: RoadRules | null;
+  /** Whoever is on foot besides the player. */
+  people?: (add: AddPerson) => void;
   /** A driver honks at (x, z). */
   onHorn?: (x: number, z: number) => void;
   onProblem?: (message: string) => void;
@@ -163,6 +170,10 @@ export function createTraffic(
   if (cars.length === 0) return null;
   if (options.limit !== undefined) path.setLimit(options.limit);
   path.setParked(options.parked ?? null);
+  const rules = options.rules ?? null;
+  path.setRules(rules);
+  path.setPeople(options.people ?? null);
+  const lamps = rules && createSignalLamps(scene, rules);
 
   const batches: CarBatch[] = [];
   const batchOf = new Array<CarBatch | null>(cars.length).fill(null);
@@ -294,6 +305,7 @@ export function createTraffic(
     update(dt, cameraPosition, walker = null, player = null) {
       if (disposed) return;
       moving.fill(0);
+      lamps?.update();
       aimViewer(viewer, cameraPosition, scene.activeCamera?.getWorldMatrix().m);
       // Cars change places first: a jump to another street is not a movement.
       path.populate(dt, viewer);
@@ -373,6 +385,7 @@ export function createTraffic(
     count: () => cars.reduce((live, car) => live + (car.absent ? 0 : 1), 0),
     dispose() {
       disposed = true;
+      lamps?.dispose();
       moving.fill(0);
       for (const batch of batches) batch.dispose();
       batches.length = 0;

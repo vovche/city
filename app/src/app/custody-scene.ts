@@ -7,11 +7,13 @@ import { createPoliceCar, type PoliceCar } from '../police/police-car-mesh';
 import {
   lanePose,
   lengthOf,
+  lineOf,
   routeBetween,
   shownStretches,
   type Point,
   type RoadRow,
 } from '../police/route';
+import { cornerSpeed, turnBy } from '../police/smooth-way';
 import type { Officer } from '../render/pedestrian-officers';
 import type { Session } from './session';
 
@@ -19,6 +21,8 @@ const WALK_MPS = 1.7;
 const DRIVE_MPS = 13;
 const DRIVE_ACCEL_MPS2 = 4;
 const CAR_DOOR_M = 1.5;
+/** The camera of the ride comes round after the car at this rate, 1/s. */
+const CAMERA_TURN_PER_S = 3;
 
 export interface CustodyScene {
   /** One step of the stage; true when its action is over. */
@@ -44,6 +48,8 @@ export function createCustodyScene(s: Session, blink: () => void): CustodyScene 
   let stretch = 0;
   let driven = 0;
   let speed = 0;
+  /** Where the camera of the ride looks; null: straight behind the car at once. */
+  let behind: number | null = null;
   const eye = new Vector3();
   const aim = new Vector3();
 
@@ -152,15 +158,19 @@ export function createCustodyScene(s: Session, blink: () => void): CustodyScene 
         const room = Math.max(0, end - driven);
         const last = stretch === stretches.length - 1;
         const top = last ? Math.sqrt(2 * DRIVE_ACCEL_MPS2 * room) + 0.5 : DRIVE_MPS;
-        speed = Math.min(DRIVE_MPS, top, speed + DRIVE_ACCEL_MPS2 * dt);
+        const turn = cornerSpeed(lineOf(way), driven, DRIVE_MPS);
+        speed = Math.min(turn, top, speed + DRIVE_ACCEL_MPS2 * dt);
         driven = Math.min(end, driven + speed * dt);
         const pose = parkCar(driven);
         // The town streams in round the player, who rides along.
         put(pose.x, pose.z, pose.yaw);
-        watch(pose, pose.yaw, 9, 0, 4);
+        const share = Math.min(1, dt * CAMERA_TURN_PER_S);
+        behind = behind === null ? pose.yaw : behind + turnBy(behind, pose.yaw) * share;
+        watch(pose, behind, 9, 0, 4);
         if (driven < end) return false;
         if (last) return true;
         driven = stretches[++stretch]![0];
+        behind = null;
         blink();
         return false;
       }

@@ -1,5 +1,13 @@
 // The shop of a vending machine and the bag of food: two small panels of buttons.
-import { BAG_SLOTS, FOODS, foodById, type Economy } from '../game/economy';
+import {
+  BAG_SLOTS,
+  stock,
+  SHOP_NAMES,
+  type Shop,
+  healing,
+  foodById,
+  type Economy,
+} from '../game/economy';
 import './economy.css';
 import { pushEscapeLayer } from './escape';
 import { mountHud, unmountHud } from './hud-regions';
@@ -119,15 +127,17 @@ interface Hooks {
   onClose(): void;
 }
 
-export const createShopPanel = (hooks: Hooks & { onBuy(id: string): void }): FoodPanel =>
+export const createShopPanel = (
+  hooks: Hooks & { kind(): Shop; onBuy(id: string): void },
+): FoodPanel =>
   createPanel({
     ...hooks,
     id: 'bell-shop',
-    title: 'Автомат із їжею',
+    title: 'Купити їжу',
     key: 'KeyG',
     items: state => ({
-      heading: `Автомат · у вас ${state.money} ₴`,
-      items: FOODS.map(food => ({
+      heading: `${SHOP_NAMES[hooks.kind()]} · у вас ${state.money} ₴`,
+      items: stock(hooks.kind()).map(food => ({
         icon: food.icon,
         name: food.name,
         note: `${food.price} ₴`,
@@ -153,7 +163,7 @@ export const createBagPanel = (hooks: Hooks & { onEat(slot: number): void }): Fo
         return {
           icon: food.icon,
           name: food.name,
-          note: food.eating === 'drink' ? 'Випити' : 'З’їсти',
+          note: `+${food.food} 🍴 · +${healing(food)} ❤️`,
           choose: () => hooks.onEat(slot),
         };
       }),

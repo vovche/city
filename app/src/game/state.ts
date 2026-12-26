@@ -33,6 +33,8 @@ export interface PlayerState {
   /** vertical velocity, m/s */
   vy: number;
   grounded: boolean;
+  /** Too deep to stand: floats with the feet under the surface. */
+  swimming?: boolean;
   /** Time left of the crouch before a jump on the spot, s. */
   windup?: number;
   /** buttons of the last applied input (jump edge detection) */

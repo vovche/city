@@ -86,14 +86,14 @@ test('some people wave at a calm viewer in front of them, nobody at a racing one
   expect(waves(0, 6)).toBe(0);
 });
 
-test('habits are stable, runners keep their hands free, umbrellas come out in the evening', () => {
+test('habits are stable, runners keep their hands free, umbrellas come out only in rain', () => {
   const ids = Array.from({ length: 400 }, (_, i) => i + 1);
   expect(ids.map(id => habitOf(id, 'woman', false, false))).toEqual(
     ids.map(id => habitOf(id, 'woman', false, false)),
   );
   expect(ids.every(id => habitOf(id, 'man', true, true) === 'plain')).toBe(true);
-  const umbrellas = (evening: boolean): number =>
-    ids.filter(id => habitOf(id, 'man', false, evening) === 'umbrella').length;
+  const umbrellas = (raining: boolean): number =>
+    ids.filter(id => habitOf(id, 'man', false, raining) === 'umbrella').length;
   expect(umbrellas(false)).toBe(0);
   expect(umbrellas(true)).toBeGreaterThan(30);
   expect(new Set(ids.map(id => habitOf(id, 'girl', false, false))).has('balloon')).toBe(true);

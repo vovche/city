@@ -27,7 +27,8 @@ modelled in code in `tools/people/crowd/`.
   wardrobe, things to carry and dogs.
 - `player/*.bin` — the four bodies of the player with everything the appearance editor offers.
 - `clips.bin` — motions, shared by everybody.
-- `moves.bin` — rarer moves: cartoon blows and falls, getting into cars, dances. The blows and car scenes are
+- `moves.bin` — rarer moves: cartoon blows and falls, getting into cars, dances, swimming, falls after a car and the ways
+  up (motion capture from the CMU database, as shipped by Humans). The blows and car scenes are
   played by grown bodies only.
 
 Rebuild all of them with `HUMANS=<checkout of Humans> bun tools/people/crowd/bake.ts` (about two minutes; needs

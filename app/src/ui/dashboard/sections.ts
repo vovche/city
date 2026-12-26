@@ -3,7 +3,9 @@ import { QUALITIES, QUALITY_LABELS, type Quality } from '../../render/quality-le
 import { isFullscreen, isFullscreenSupported, toggleFullscreen } from '../fullscreen';
 import { MOUSE_SPEED, type CameraChoice } from '../preferences';
 import type { TimeChoice } from '../../app/day-clock';
+import type { PhysicsChoice } from '../../drive/realistic';
 import type { WeatherChoice } from '../../weather/state';
+import type { SeasonChoice } from '../../season/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
 import { STATS_URL } from '../../stats/address';
 import { createHelp } from './help';
@@ -25,9 +27,18 @@ const TIMES: ReadonlyArray<readonly [TimeChoice, string]> = [
 ];
 const WEATHER: ReadonlyArray<readonly [WeatherChoice, string]> = [
   ['clear', 'Ясно'],
-  ['rain', 'Дощ'],
+  ['rain', 'Дощ / сніг'],
   ['fog', 'Туман'],
   ['random', 'Мінлива'],
+];
+const SEASONS: ReadonlyArray<readonly [SeasonChoice, string]> = [
+  ['auto', 'За календарем'],
+  ['summer', 'Літо'],
+  ['winter', 'Зима'],
+];
+const PHYSICS: ReadonlyArray<readonly [PhysicsChoice, string]> = [
+  ['real', 'Реалістична'],
+  ['arcade', 'Спрощена'],
 ];
 const CAMERAS: ReadonlyArray<readonly [CameraChoice, string]> = [
   ['first', 'З очей'],
@@ -71,6 +82,7 @@ function fullscreenRow(): Row {
 }
 
 export interface SharedRows {
+  room?: boolean;
   game?: readonly Row[];
   controls?: readonly Row[];
   /** `?hud=0` hides the sound tab; the sound itself keeps playing. */
@@ -97,14 +109,21 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
       id: 'game',
       title: 'Гра',
       rows: [
-        time,
-        restart,
-        choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
+        ...(extra.room
+          ? []
+          : [
+              time,
+              restart,
+              choiceRow('bell-settings-season', 'Пора року', SEASONS, port.season),
+              choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
+            ]),
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
+        choiceRow('bell-settings-physics', 'Фізика водіння', PHYSICS, port.physics),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
         switchRow('bell-diag-speed', 'Спідометр', port.speed),
         switchRow('bell-settings-stunts', 'Трюки й турбо (аркада)', port.stunts),
         switchRow('bell-settings-police', 'Поліція', port.police),
+        switchRow('bell-settings-hunger', 'Голод', port.hunger),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
         ...(extra.game ?? []),
         ...statsRows(port),

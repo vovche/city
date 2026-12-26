@@ -220,6 +220,9 @@ def check_package(c: Checker, package: Path, build_dir):
     for uri in chunks_doc.get('reliefs', []):
         c.check((package / uri).is_file(), f'chunks.json relief {uri}: missing from package')
 
+    bed = package / 'water-bed.bin'
+    c.check(bed.is_file() and bed.read_bytes()[:2] == b'\x1f\x8b', 'water-bed.bin: missing or not gzip')
+
     hf_meta = load_json(c, package / 'heightfield.json', 'heightfield.json')
     hf_png = package / 'heightfield.png'
     if c.check(hf_png.is_file(), 'heightfield.png: missing from package'):

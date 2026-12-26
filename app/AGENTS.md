@@ -10,24 +10,28 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`,
 `city=classic` (the renderer before the pages of the town, [architecture](docs/architecture.md)).
 
-| Folder             | Responsibility                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                                                                 |
-| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes                                                              |
-| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                                                                  |
-| `src/game/`        | fixed-step loop and the player state                                                                                                        |
-| `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md), the [police station](docs/police.md) |
-| `src/police/`      | police and the wanted level: rules, officers, police cars ([police](docs/police.md))                                                        |
-| `src/replay/`      | recorded moments: format, retention, stand-ins ([replays](docs/replays.md))                                                                 |
-| `src/traffic/`     | cars, buses, trains                                                                                                                         |
-| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects                                                 |
-| `src/camera/`      | free, first and third person, orbit cameras                                                                                                 |
-| `src/input/`       | keyboard, mouse, touch                                                                                                                      |
-| `src/build/`       | map editor; the only folder that knows the session format                                                                                   |
-| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                                                                 |
-| `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md))                                                   |
-| `src/audio/`       | synthesised sounds and the city radio                                                                                                       |
-| `src/weather/`     | rain and fog: the director, drops, pothole puddles; grip and getting stuck are in `src/drive/`                                              |
+| Folder             | Responsibility                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                                                                                                      |
+| `src/render/`      | engine, lights, materials, tile import, LOD, people; knows nothing about modes                                                                                                   |
+| `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                                                                                                       |
+| `src/game/`        | fixed-step loop and the player state                                                                                                                                             |
+| `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md), the [police station](docs/police.md), the [cinema](docs/cinema.md)        |
+| `src/police/`      | police and the wanted level: rules, officers, police cars ([police](docs/police.md))                                                                                             |
+| `src/replay/`      | recorded moments: format, retention, stand-ins ([replays](docs/replays.md))                                                                                                      |
+| `src/traffic/`     | cars, buses, trains                                                                                                                                                              |
+| `src/bus/`         | the [buses one rides](docs/buses.md): timetable, routes, seats (pure)                                                                                                            |
+| `src/destruction/` | what the driven car breaks and pushes: street furniture, parked cars, debris, crash effects                                                                                      |
+| `src/camera/`      | free, first and third person, orbit cameras                                                                                                                                      |
+| `src/input/`       | keyboard, mouse, touch                                                                                                                                                           |
+| `src/build/`       | map editor; the only folder that knows the session format                                                                                                                        |
+| `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                                                                                                      |
+| `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md))                                                                                        |
+| `src/sky/`         | the real night sky over Okhtyrka: stars, constellations, Sun, Moon ([sources](src/sky/SOURCES.md))                                                                               |
+| `src/audio/`       | synthesised sounds and the city radio                                                                                                                                            |
+| `src/nature/`      | summer sounds of water and woods: frogs, crickets, nightingales (`mix.ts` holds the rules)                                                                                       |
+| `src/season/`      | summer or winter (one choice for town, weather, sounds and night sky), ice underfoot, the holiday fir. `?season=summer\|winter`; automated browsers without `?date=` stay summer |
+| `src/weather/`     | rain and fog: the director, drops, pothole puddles; grip and getting stuck are in `src/drive/`                                                                                   |
 
 More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [materials and models](docs/okhtyrka-art.md),
 [mesh rebuild checklist](docs/render-geometry.md),
@@ -38,7 +42,8 @@ More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [mat
 - Import Babylon by file (`@babylonjs/core/scene`), never from the package root. Side-effect imports live
   in `src/render/babylon-side-effects.ts`.
 - Units are metres, right-handed, `y` up, `yaw = 0` looks to `-z`.
-- Colliders come from `drive.json`, never from meshes.
+- Colliders come from `drive.json`, never from meshes. One exception: the plot fences are the standing
+  breakable panels of the destruction (`src/drive/fences.ts`).
 - A HUD element is mounted into a region (`mountHud`, `src/ui/hud-regions.ts`), never positioned by itself;
   a closable panel registers with `pushEscapeLayer`. See "HUD and Escape" in the architecture.
 - Magic numbers are named constants with units.

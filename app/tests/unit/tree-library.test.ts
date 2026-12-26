@@ -120,7 +120,8 @@ describe('tree library', () => {
       const at = { layer: 16, kind: 17 };
       for (let v = 0; v < library.vertices.length; v += TREE_VERTEX_BYTES) {
         const leaf = library.vertices[v + at.kind]!;
-        if (leaf > 1) throw new Error(`kind ${leaf}`);
+        // 0 bark, 1 leaf card, 2 a leaf card that stays through the winter.
+        if (leaf > 2) throw new Error(`kind ${leaf}`);
         if (library.vertices[v + at.layer]! >= (leaf ? TREE_LEAF_LAYERS : TREE_BARK_LAYERS))
           throw new Error('layer');
         const n = Math.hypot(bytes.getInt8(v + 8), bytes.getInt8(v + 9), bytes.getInt8(v + 10));

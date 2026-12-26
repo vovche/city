@@ -8,8 +8,8 @@ export type { Paint, Rgb, Vec };
 /** Which way a plate looks. */
 export type Look = 'front' | 'back' | 'left' | 'right';
 
-export function createPen(white: Region) {
-  const builder = createBuilder<'room'>(white, lightAt, 'room');
+export function createPen(white: Region, light: typeof lightAt = lightAt) {
+  const builder = createBuilder<'room'>(white, light, 'room');
   const box = (
     u0: number,
     u1: number,

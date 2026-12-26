@@ -43,6 +43,7 @@ MOVES = {
     "scooter_ride": 10, "ladder_climb": 30, "salute": 15, "facepalm": 12, "peace": 15, "come_here": 15, "stop": 15,
     "eat_bite": 15, "eat_bowl": 15, "drink": 15,
     "sit_bench": 10, "sit_eat": 15, "lie_bunk": 10, "rub_wrists": 15,
+    "swim_idle": 20, "swim": 24, "swim_fast": 24, "hit_back": 24, "hit_front": 24,
 }  # fmt: skip
 PELVIS_RANGE = 3.0
 STAND_ON = "sneakers"
@@ -225,7 +226,13 @@ def export_clips(repo, out):
     person = source.Character(load_simplify(repo), repo, "man", {})
     motions = Motions(person)
     write_clips(motions, CLIPS, f"{out}/clips.bin")
-    write_clips(motions, MOVES, f"{out}/moves.bin")
+    from boarding import CABINS
+
+    moves = dict(MOVES)
+    for profile in CABINS:
+        for clip in ("car_enter", "carjack_player", "carjack_npc"):
+            moves[f"{clip}_{profile}"] = MOVES[clip]
+    write_clips(motions, moves, f"{out}/moves.bin")
 
 
 def write_clips(motions, wanted, path):

@@ -12,6 +12,7 @@ import type { CityCollision, NearProbe } from '../drive/city-collision';
 import type { EnterCandidate } from '../drive/city-enter';
 import type { CrossingDynamics } from '../drive/crossing-dynamics';
 import type { DriveMode, DriveSurface } from '../drive/drive';
+import type { PhysicsChoice } from '../drive/realistic';
 import type { DriftEffects } from '../drive/drift-effects';
 import type { Destruction } from '../destruction/destruction';
 import type { PropTown } from '../destruction/prop-stage';
@@ -29,6 +30,7 @@ import type { CityPedestrians } from '../render/city-pedestrians';
 import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
 import type { CathedralSite } from '../site/cathedral/site';
+import type { CinemaSite } from '../site/cinema/site';
 import type { LyceumSite } from '../site/lyceum/site';
 import type { StationSite } from '../site/police/site';
 import type { SchoolSite } from '../site/school-site';
@@ -47,6 +49,7 @@ import type { Hud } from '../ui/hud';
 import type { Dashboard } from '../ui/dashboard/dashboard';
 import type { TouchControls } from '../ui/touch-controls';
 import type { Brawl } from './brawl';
+import type { Buses } from './buses';
 import type { Stage } from './car-entry';
 import type { CityImpacts } from './city-impacts';
 import type { Economy } from './economy';
@@ -55,6 +58,7 @@ import type { Emotes } from './emotes';
 import type { Law } from './law';
 import type { Rescue } from './rescue';
 import type { Sinking } from './sinking';
+import type { Boating } from './boating';
 import type { Vitals } from './vitals';
 import type { Ladders } from '../drive/climb';
 import type { Rides } from './rides';
@@ -105,6 +109,8 @@ export interface LayerControls {
 }
 
 export class Session {
+  friends: Awaited<ReturnType<typeof import('../friends/game').enter>> | null = null;
+  readonly kiosks: { x: number; z: number; kind: 'kiosk_a' | 'kiosk_b' }[] = [];
   // Created before the first frame (app.ts), in this order.
   scene!: Scene;
   engine!: Engine;
@@ -156,8 +162,12 @@ export class Session {
   ladders: Ladders | null = null;
   /** Bicycles and scooters (rides.ts). */
   rides: Rides | null = null;
+  /** City and intercity buses (buses.ts). */
+  buses: Buses | null = null;
   /** The driven car going down in the river (sinking.ts). */
   sinking: Sinking | null = null;
+  /** The rowing boats of the rivers (boating.ts). */
+  boating: Boating | null = null;
   /** Health of the player (vitals.ts). */
   vitals: Vitals | null = null;
   /** Money, hunger and the bag of food (economy.ts). */
@@ -166,6 +176,9 @@ export class Session {
   holiday: Holiday | null = null;
   rescue: Rescue | null = null;
   policeOn = true;
+  hungerOn = true;
+  /** The saved option «Фізика водіння». */
+  physics: PhysicsChoice = 'real';
   /** Recording and showing the epic moments (replays.ts). */
   replays: Replays | null = null;
   /** Anonymous statistics; null where nothing is counted (play-stats.ts). */
@@ -213,6 +226,7 @@ export class Session {
   cathedral: CathedralSite | null = null;
   lyceum: LyceumSite | null = null;
   station: StationSite | null = null;
+  cinema: CinemaSite | null = null;
   site: WalkSite | null = null;
 
   // Cars, trains and people

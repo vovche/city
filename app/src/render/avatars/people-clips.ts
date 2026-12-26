@@ -7,13 +7,15 @@ import { BONE, PEOPLE_BONES } from './people-bones';
 
 /** Clips of moves.bin: there only after `addMoves`. */
 export type MoveName =
+  | `${'car_enter'|'carjack_npc'|'carjack_player'}_${import('../../traffic/car-doors').Cabin}`
   | 'jab' | 'hook' | 'punch' | 'kick' | 'guard' | 'hit_head' | 'hit_body' | 'tumble'
   | 'carjack_player' | 'carjack_npc' | 'car_enter' | 'shake_no' | 'sit' | 'squat' | 'dance_salsa'
   | 'dance_lambada' | 'dance_moonwalk' | 'bow' | 'salute' | 'facepalm' | 'peace' | 'come_here'
   | 'stop' | 'boat_board' | 'row' | 'boat_exit' | 'mount' | 'dismount' | 'ride_wait' | 'bike_ride'
   | 'scooter_start' | 'scooter_stop' | 'scooter_ride' | 'ladder_climb'
   | 'eat_bite' | 'eat_bowl' | 'drink'
-  | 'sit_bench' | 'sit_eat' | 'lie_bunk' | 'rub_wrists'; // prettier-ignore
+  | 'sit_bench' | 'sit_eat' | 'lie_bunk' | 'rub_wrists'
+  | 'swim_idle' | 'swim' | 'swim_fast' | 'hit_back' | 'hit_front'; // prettier-ignore
 export type ClipName =
   | MoveName
   | 'idle' | 'walk' | 'run' | 'jump' | 'talk' | 'wave' | 'wave_both' | 'clap' | 'cheer' | 'think'

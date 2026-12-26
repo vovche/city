@@ -19,7 +19,7 @@ const CORE_INSET = { side: 0.36, bottom: 0.24, ends: 0.42 };
 const CORE_HEIGHT_SHARE = 0.4;
 
 /** Outermost hit of a line parallel to `axis` (0 = x, 2 = z) at the other two coordinates. */
-function castAt(
+export function castAt(
   triangles: readonly Triangle[],
   axis: 0 | 2,
   side: 1 | -1,

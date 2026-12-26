@@ -35,6 +35,8 @@ export interface Day {
   about: string;
   /** false: no observance worth telling, a discovery quest instead. */
   observance: boolean;
+  /** Its things make sense only in winter: snow lies round each of them. */
+  snow?: boolean;
   task: string;
   steps: readonly Step[];
   /** Opens when every other step is done: deliver, decorate, build. */

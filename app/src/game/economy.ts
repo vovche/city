@@ -17,6 +17,8 @@ export const HUNGER = {
   perS: 100 / (18 * 60),
   /** Below this the player is told to eat. */
   low: 30,
+  /** From here the warning pulses: under two minutes of food are left. */
+  critical: 10,
   /** Share of the usual rate in the police cell. */
   cellRate: 0.25,
   /** Health lost each second on an empty stomach: full health lasts over three minutes. */
@@ -56,7 +58,22 @@ export const FOODS: readonly Food[] = [
   { id: 'varenyky', name: 'Вареники', icon: '🥟', price: 45, food: 60, eating: 'eat_bowl', colour: [0.95, 0.88, 0.65] },
   { id: 'water', name: 'Вода', icon: '💧', price: 10, food: 4, eating: 'drink', colour: [0.45, 0.72, 0.95] },
   { id: 'uzvar', name: 'Узвар', icon: '🥤', price: 18, food: 14, eating: 'drink', colour: [0.55, 0.24, 0.1] },
+  { id: 'bread', name: 'Хліб', icon: '🍞', price: 14, food: 20, eating: 'eat_bite', colour: [0.81, 0.54, 0.27] },
+  { id: 'coffee', name: 'Кава', icon: '☕', price: 22, food: 12, eating: 'drink', colour: [0.21, 0.09, 0.04] },
 ]; // prettier-ignore
+
+export const SHOP_NAMES = { machine: 'Автомат', kiosk_a: 'Хліб', kiosk_b: 'Кава' };
+export type Shop = keyof typeof SHOP_NAMES;
+export function stock(shop: Shop): readonly Food[] {
+  const ids =
+    shop === 'kiosk_a'
+      ? ['bread', 'bun', 'sandwich']
+      : shop === 'kiosk_b'
+        ? ['coffee', 'water', 'uzvar']
+        : null;
+  return FOODS.filter(f => (ids ? ids.includes(f.id) : f.id !== 'coffee' && f.id !== 'bread'));
+}
+export const healing = (food: Food): number => Math.ceil(food.food / 2);
 
 export const BAG_SLOTS = 8;
 

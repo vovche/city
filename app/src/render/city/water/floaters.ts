@@ -1,4 +1,5 @@
 // Draws the ducks and the boats: one instanced draw per model. Ducks swim their rounds in the shader.
+import { seasonNow } from '../../../season/state';
 import { FRAME_GLSL } from '../../light/frame-block';
 import { LIGHT_GLSL, LIGHT_SAMPLERS_GLSL, SKY_GLSL } from '../../light/light-glsl';
 import { createCityProgram, type CityContext, type CityLayer } from '../city-layer';
@@ -166,6 +167,8 @@ export function createFloaters(context: CityContext): Floaters {
       fill(lastX, lastZ);
     },
     drawLate() {
+      // Ducks have left and boats are pulled out while the water is ice.
+      if (seasonNow.winter) return;
       if (!counts[0] && !counts[1] && !counts[2]) return;
       gl.useProgram(program.program);
       for (let kind = 0; kind < MODELS; kind++) {

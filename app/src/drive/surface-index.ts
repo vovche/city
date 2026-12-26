@@ -3,6 +3,7 @@
 // dirt tracks, yards, terrain); cars query this index instead of the DEM so their tyres
 // rest on what the player actually sees. Buildings, props, trees, water and other cars are
 // excluded by their material family.
+import { iceAt } from '../season/ice';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -41,6 +42,8 @@ export interface SurfaceIndex extends SurfaceHeightSource {
   installPreparedTile?(id: string, tile: PreparedSurface | null): SurfaceBounds | null;
   /** Ground that no tile draws (a site's own terrain); it wins where it is higher. */
   setOverlay(ground: ((x: number, z: number) => number | null) | null): void;
+  /** Lowers the drawn ground to the bed where water covers it (`WaterField.under`). */
+  setUnder?(under: ((x: number, z: number, ground: number) => number) | null): void;
   clear(): void;
 }
 
@@ -64,6 +67,7 @@ function* geometry(meshes: readonly AbstractMesh[]): Generator<SurfaceGeometry> 
 export function createSurfaceIndex(): SurfaceIndex {
   const tiles = new Map<string, PreparedSurface>();
   let overlay: ((x: number, z: number) => number | null) | null = null;
+  let under: ((x: number, z: number, ground: number) => number) | null = null;
   function install(id: string, tile: PreparedSurface | null) {
     if (tile) tiles.set(id, tile);
     else tiles.delete(id);
@@ -95,7 +99,9 @@ export function createSurfaceIndex(): SurfaceIndex {
         const y = surfaceHeightAt(tile, x, z);
         if (y !== null && (best === null || y > best)) best = y;
       }
-      return best;
+      const ground = best === null || !under ? best : under(x, z, best);
+      const ice = iceAt(x, z);
+      return ice !== null && (ground === null || ice > ground) ? ice : ground;
     },
     kindAt(x, z) {
       let best: { y: number; kind: SurfaceKind } | null = null;
@@ -107,6 +113,9 @@ export function createSurfaceIndex(): SurfaceIndex {
     },
     setOverlay(ground) {
       overlay = ground;
+    },
+    setUnder(next) {
+      under = next;
     },
     clear: () => tiles.clear(),
   };

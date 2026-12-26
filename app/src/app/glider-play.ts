@@ -8,7 +8,7 @@ import { boxFromPose } from '../drive/city-collision';
 import { roofHeights } from '../drive/roof-walk';
 import { findSafeLandingSpot } from '../drive/city-places';
 import { HELI_HALF_LENGTH_M, HELI_HALF_WIDTH_M } from '../drive/helicopter-site';
-import { WADE_MAX_DEPTH_M } from '../drive/onfoot';
+import { SWIM_DEPTH_M } from '../drive/swim';
 import type { Session } from './session';
 
 /** On the roof of the nine-storey block with a fire ladder by the helipad. */
@@ -51,7 +51,7 @@ export function createGliderPlay(s: Session): GliderPlay {
 
   const deep = (x: number, z: number): boolean => {
     const surface = s.water?.surfaceAt(x, z) ?? null;
-    return surface !== null && surface - s.collision!.heightAt(x, z) > WADE_MAX_DEPTH_M;
+    return surface !== null && surface - s.collision!.heightAt(x, z) > SWIM_DEPTH_M;
   };
 
   const heights = () => {

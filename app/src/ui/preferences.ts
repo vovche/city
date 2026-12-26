@@ -2,7 +2,9 @@
 // screen and by the game, so nothing here may import the engine.
 import type { TimeChoice } from '../app/day-clock';
 import { parseQuality, type Quality } from '../render/quality-levels';
+import type { PhysicsChoice } from '../drive/realistic';
 import type { StorageLike } from '../audio/settings';
+import { parseSeason, type SeasonChoice } from '../season/state';
 import { parseWeather, type WeatherChoice } from '../weather/state';
 
 export const PREFERENCES_KEY = 'bell.preferences';
@@ -16,6 +18,8 @@ export interface Preferences {
   quality: Quality | null;
   time: TimeChoice;
   weather: WeatherChoice;
+  /** Summer, winter or by the calendar: the town, its weather and the night sky. */
+  season: SeasonChoice;
   camera: CameraChoice;
   /** The car radio works at all. */
   radio: boolean;
@@ -29,6 +33,10 @@ export interface Preferences {
   stunts: boolean;
   /** Police patrol the city and keep a wanted level. */
   police: boolean;
+  /** The player gets hungry and may starve. */
+  hunger: boolean;
+  /** How the car drives: by the figures of its model, or the arcade way. */
+  physics: PhysicsChoice;
   /** Anonymous statistics may be sent (stats/). */
   stats: boolean;
 }
@@ -37,6 +45,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   quality: null,
   time: 'day',
   weather: 'clear',
+  season: 'auto',
   camera: 'first',
   radio: true,
   stationName: true,
@@ -45,6 +54,8 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   invertY: false,
   stunts: false,
   police: true,
+  hunger: true,
+  physics: 'real',
   stats: true,
 };
 
@@ -68,6 +79,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
     quality: parseQuality(typeof saved.quality === 'string' ? saved.quality : null),
     time: oneOf(TIME_CHOICES, saved.time, d.time),
     weather: parseWeather(saved.weather) ?? d.weather,
+    season: parseSeason(saved.season) ?? d.season,
     camera: oneOf(CAMERA_MODES, saved.camera, d.camera),
     radio: flag(saved.radio, d.radio),
     stationName: flag(saved.stationName, d.stationName),
@@ -78,6 +90,8 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
     invertY: flag(saved.invertY, d.invertY),
     stunts: flag(saved.stunts, d.stunts),
     police: flag(saved.police, d.police),
+    hunger: flag(saved.hunger, d.hunger),
+    physics: oneOf(['real', 'arcade'] as const, saved.physics, d.physics),
     stats: flag(saved.stats, d.stats),
   };
 }

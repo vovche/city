@@ -161,6 +161,8 @@ void main() {
 #if defined(SHOW_COLOUR) || defined(SHOW_LAYER) || defined(SHOW_AMBIENT) || defined(SHOW_NORMAL) || defined(SHOW_OPEN) || defined(SHOW_SHADE) || defined(SHOW_SUN)
   colour = finish(s, site, vGlow);
 #else
+  // Roofs and ledges hold snow; needles and leaves only a little.
+  snowOver(s.albedo, s.rough, s.normal, vPlace + uEye.xyz, 0.9);
   vec3 light = vec3(0.0);
   if (kind == ${LOOK_KIND.metal}) {
     s.f0 = vTint.rgb * 0.6; // the tint is worked out over a grey scan of 0.6

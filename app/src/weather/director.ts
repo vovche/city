@@ -1,5 +1,7 @@
 // Runs the weather of the game: the choice of the player, the random changes, the slow wetting of
 // the ground, and what shows and sounds of it.
+import { seasonNow } from '../season/state';
+import { createSnowMesh } from './snow-mesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { Session } from '../app/session';
 import type { CityRenderer } from '../render/city/city-renderer';
@@ -17,6 +19,8 @@ const RANDOM_MAX_S = 300;
 /** The renderer is told when the wetness has moved this far. */
 const WET_STEP = 0.02;
 const DROPS = { low: 500, medium: 1400, high: 2600 } as const;
+/** Flakes are small and slow: more of them than drops. */
+const FLAKES_PER_DROP = 2;
 const PUDDLE_REACH_M = { low: 24, medium: 40, high: 45 } as const;
 /** Brightness of drops and water by the hour. */
 const LIGHT = { day: 1, dusk: 0.6, night: 0.25 } as const;
@@ -36,9 +40,11 @@ export function createWeatherDirector(s: Session) {
   let classic: { start: number; end: number } | null = null;
   const level = s.quality.get();
   const rain = createRainMesh(s.scene, DROPS[level]);
+  const snow = createSnowMesh(s.scene, DROPS[level] * FLAKES_PER_DROP);
   const puddles = createPuddleDecals(s.scene, s.surfaceIndex, PUDDLE_REACH_M[level]);
   s.onDispose(() => {
     rain.dispose();
+    snow.dispose();
     puddles.dispose();
     Object.assign(weatherNow, { choice: 'clear', kind: 'clear', wet: 0 });
   });
@@ -75,11 +81,14 @@ export function createWeatherDirector(s: Session) {
       if (s.editor) return;
       time += dt;
       weatherNow.kind = pick(dt);
-      const target = WET[weatherNow.kind];
+      // In winter the same precipitation is snow, and nothing gets wet.
+      const winter = seasonNow.winter;
+      const target = winter ? 0 : WET[weatherNow.kind];
       const step = (target > weatherNow.wet ? WETTING_PER_S : DRYING_PER_S) * dt;
-      weatherNow.wet = !started
-        ? target
-        : weatherNow.wet + Math.min(Math.max(target - weatherNow.wet, -step), step);
+      weatherNow.wet =
+        !started || winter
+          ? target
+          : weatherNow.wet + Math.min(Math.max(target - weatherNow.wet, -step), step);
       started = true;
       const { kind, wet } = weatherNow;
 
@@ -99,13 +108,14 @@ export function createWeatherDirector(s: Session) {
       const raining = kind === 'rain' && outside;
       const wanted = LIGHT[s.params.time];
       light += Math.min(Math.max(wanted - light, -LIGHT_PER_S * dt), LIGHT_PER_S * dt);
-      rain.update(raining, time, light);
+      rain.update(raining && !winter, time, light);
+      snow.update(raining && winter, time, light);
       const eye = s.scene.activeCamera?.globalPosition;
       const player = s.driveActive && s.drive ? s.drive.pose() : eye;
       // Dry potholes show on dirt roads in any weather.
-      puddles.update(outside && player ? player : null, dt, wet, light);
+      puddles.update(outside && player && !winter ? player : null, dt, wet, light);
       untilSound -= dt;
-      if (raining && untilSound <= 0) {
+      if (raining && !winter && untilSound <= 0) {
         untilSound = RAIN_SOUND_EVERY_S;
         playRain(s.audio, 1);
       }

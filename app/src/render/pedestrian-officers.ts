@@ -16,6 +16,9 @@ const STUCK_SHARE = 0.35;
 const STUCK_S = 0.35;
 const DETOUR_S = 1.2;
 const DETOUR_RAD = 1.4;
+const TRIES_PER_SIDE = 3;
+/** Longest single step against the walls, m. */
+const HOP_M = 0.25;
 const FLINCH_S = 1.2;
 
 export interface Officer {
@@ -59,6 +62,7 @@ export function createOfficer(ped: SimPed, world: OfficerWorld): Officer {
   let stuckS = 0;
   let detourS = 0;
   let side = 1;
+  let tries = 0;
   let strayed = false;
   let posed = false;
 
@@ -86,18 +90,26 @@ export function createOfficer(ped: SimPed, world: OfficerWorld): Officer {
       detourS -= dt;
       yaw += side * DETOUR_RAD;
     }
-    let to: { x: number; z: number } = world.collision.collideCircle(
-      ped.x - Math.sin(yaw) * reach,
-      ped.z - Math.cos(yaw) * reach,
-      RADIUS_M,
-    );
+    // In short hops: a fence is thinner than a long step.
+    const hops = Math.ceil(reach / HOP_M);
+    let to: { x: number; z: number } = ped;
+    for (let i = 0; i < hops; i++)
+      to = world.collision.collideCircle(
+        to.x - (Math.sin(yaw) * reach) / hops,
+        to.z - (Math.cos(yaw) * reach) / hops,
+        RADIUS_M,
+      );
     if (world.wet?.(to.x, to.z) && !world.wet(ped.x, ped.z)) to = { x: ped.x, z: ped.z };
     const gone = Math.hypot(to.x - ped.x, to.z - ped.z);
     stuckS = gone < reach * STUCK_SHARE ? stuckS + dt : 0;
     if (stuckS > STUCK_S) {
       stuckS = 0;
-      detourS = DETOUR_S;
-      side = -side;
+      // Along the same side for a few longer tries: a fence is long, its gap is at one end.
+      if (++tries > TRIES_PER_SIDE) {
+        tries = 1;
+        side = -side;
+      }
+      detourS = DETOUR_S * tries;
     }
     ped.distanceWalked += gone;
     ped.x = to.x;

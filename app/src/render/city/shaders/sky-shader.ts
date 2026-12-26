@@ -19,6 +19,7 @@ precision highp float;
 in vec3 vDirection;
 out vec4 colour;
 uniform mediump sampler2D uSkyMap;
+uniform mediump sampler2D uStarMap;
 ${FRAME_GLSL}
 ${SKY_GLSL}
 ${NOISE_GLSL}

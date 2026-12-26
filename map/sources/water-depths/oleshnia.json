@@ -1,0 +1,36 @@
+{
+  "id": "oleshnia",
+  "river": [
+    "Олешня"
+  ],
+  "mean": {
+    "value": 0.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 1.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.4,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "periodWidthM": {
+    "value": 8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "points": [
+    {
+      "lat": 50.385,
+      "lon": 34.83,
+      "depth": 1.5,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-58",
+      "width": 5
+    }
+  ]
+}

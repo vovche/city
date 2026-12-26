@@ -2,6 +2,7 @@
 // the tiles, and when it comes back.
 import type { Scene } from '@babylonjs/core/scene';
 import type { GroundBox } from '../drive/city-collision';
+import { blocksPeople } from '../drive/fences';
 import type { Quality } from '../render/quality-levels';
 import type { CrashEffects } from './crash-effects';
 import { createMeshStage } from './mesh-stage';
@@ -104,6 +105,7 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
 
   const restore = ({ thing }: Broken): void => {
     broken.delete(thing.key);
+    options.walls.closeGap?.(thing.key);
     stage.putBack(thing);
     if (LIT.has(thing.kind)) options.lampDown?.(thing.key, null);
     drop(body => body.key === thing.key);
@@ -158,6 +160,7 @@ export function createBrokenProps(options: BrokenPropsOptions): BrokenProps {
     break(thing, blow) {
       const started = performance.now();
       broken.set(thing.key, { thing, age: 0 });
+      if (blocksPeople(thing)) options.walls.openGap?.(thing.key, thing.box);
       bodies.push(...breakUp(thing, stage.read(thing), blow, PLANK_M[quality]));
       if (bodies.length > BODIES[quality]) bodies = bodies.slice(-BODIES[quality]);
       repack = true;

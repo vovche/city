@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { CityCollision } from '../../src/drive/city-collision';
 import { hitsPerson, type MovingBody } from '../../src/drive/impact-geometry';
 import { rotate } from '../../src/render/avatars/crowd-math';
-import { fallAmount, IMMUNE_S, KNOCKDOWN_S } from '../../src/render/pedestrian-impact';
+import { fallAmount, RISE_S } from '../../src/drive/run-over';
+import { IMMUNE_S, KNOCKDOWN_S } from '../../src/render/pedestrian-impact';
 import type { PedestrianSurface } from '../../src/render/pedestrian-network';
 import { createPedestrianSim, type SimPed } from '../../src/render/pedestrian-sim';
 import { placePedestrian } from '../../src/render/pedestrian-place';
@@ -139,7 +140,7 @@ describe('stopped player car', () => {
       runStopped(sim, KNOCKDOWN_S + 6, car);
       expect(fallAmount(ped.knock!.elapsedS)).toBe(1);
       expect([ped.x, ped.z]).toEqual([x, z]);
-      runStopped(sim, 1.2, null);
+      runStopped(sim, RISE_S + 0.1, null);
       expect(ped.knock).toBeNull();
       expect(ped.distanceWalked).toBeGreaterThan(distanceWalked);
     });

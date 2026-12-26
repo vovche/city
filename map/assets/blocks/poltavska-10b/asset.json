@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "poltavska-10b",
+  "name": "Панельна 12-поверхівка, вулиця Полтавська 10-Б",
+  "osm": {
+    "type": "way",
+    "id": 443075761
+  },
+  "placement": {
+    "x": -312.9,
+    "z": 139.0,
+    "yaw": 0.0,
+    "anchor": "osm-centroid"
+  },
+  "collider": "osm-mrr",
+  "drive": {
+    "top": 36.7
+  },
+  "keepBuildingRow": true,
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "259afe4c63eaf084ded5890e32b6e5a097a8e8041f6363fd4a9062678b071a4a",
+    "triangles": 22374
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 9000,
+    "bytesMax": 700000,
+    "sha256": "0e5177bed8f412b72913bec5adc62972002f5bc79a74d56e7da9e898f7163724",
+    "triangles": 5328,
+    "bytes": 296708
+  },
+  "materials": [
+    "glass__2a343c",
+    "metal_painted__3c3c3e",
+    "metal_painted__dcdcd6",
+    "panel_concrete__8e8c86",
+    "panel_tile__764236",
+    "plain__2a2624",
+    "plain__4a6890",
+    "plain__b04038",
+    "plain__b8c4c0",
+    "plain__c9b9a0",
+    "plain__d6d2ca",
+    "plain__d8cfd4",
+    "plain__d8e0d0",
+    "plain__e4ded0",
+    "plain__e6e6e0",
+    "plain__e8e4d8",
+    "plaster_worn__946058",
+    "plaster_worn__9e5245",
+    "plaster_worn__d2cec6",
+    "roof_felt__4a4844",
+    "wood_planks__6a4a36"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Власник показав знімок із Google Street View (червень 2015) лише як орієнтир; знімок не можна зберігати в репозиторії, і пікселі з нього не бралися.",
+    "notes": "notes.md"
+  }
+}

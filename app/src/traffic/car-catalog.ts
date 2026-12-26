@@ -4,7 +4,8 @@
 import { CAR_KINDS, type CarKind } from './car-model';
 import type { WheelSpec } from './car-wheels';
 
-export type CarRole = 'car' | 'bus';
+/** `hero`: the player's own car; never in traffic or at the kerb. */
+export type CarRole = 'car' | 'bus' | 'hero';
 
 /** One optimised GLB from public/assets/cars/manifest.json. */
 export interface CarModelSpec {
@@ -13,6 +14,8 @@ export interface CarModelSpec {
   file: string;
   kind: CarKind;
   role: CarRole;
+  /** Share among the cars of the town; absent = OLD_CAR_WEIGHT. */
+  weight?: number;
   /** Normalised model bounds: nose at −z, ground at y = 0, centred in x/z, m. */
   length: number;
   width: number;
@@ -45,6 +48,17 @@ export const MAIN_ROAD_KINDS: ReadonlySet<string> = new Set([
 ]);
 /** Number of main-road traffic cars promoted to buses. */
 export const BUS_TRAFFIC_SLOTS = 2;
+/** Weight of the old cars; the modern ones weigh less, so that they stay a minority. */
+export const OLD_CAR_WEIGHT = 3;
+/** Cars shorter than this never stretch over a parked row and take one row in COMPACT_ONE_IN. */
+const COMPACT_LENGTH_M = 3.2;
+const COMPACT_ONE_IN = 24;
+/** The player's own car, where the game starts. */
+export const HERO_CAR_MODEL = 'jetta';
+
+/** Each model as often as its weight says. */
+const weighted = (specs: readonly CarModelSpec[]): CarModelSpec[] =>
+  specs.flatMap(spec => Array<CarModelSpec>(spec.weight ?? OLD_CAR_WEIGHT).fill(spec));
 
 const FLEET_PREFERENCE: Record<CarKind, readonly string[]> = {
   sedan: ['vaz2107', 'vaz2101', 'nexia', 'octavia'],
@@ -103,7 +117,7 @@ export function parseCarManifest(value: unknown): CarModelSpec[] | null {
       !nonEmptyString(file) ||
       file.includes('/') ||
       !CAR_KINDS.includes(kind as CarKind) ||
-      (role !== 'car' && role !== 'bus') ||
+      (role !== 'car' && role !== 'bus' && role !== 'hero') ||
       !positiveNumber(length) ||
       !positiveNumber(width) ||
       !positiveNumber(height) ||
@@ -124,6 +138,7 @@ export function parseCarManifest(value: unknown): CarModelSpec[] | null {
       file,
       kind: kind as CarKind,
       role,
+      ...(positiveNumber(r.weight) ? { weight: Math.round(r.weight) } : {}),
       length,
       width,
       height,
@@ -157,7 +172,7 @@ export function assignTrafficModels(
   inCity?: readonly boolean[],
 ): string[] {
   const ordinary = specs.filter(spec => spec.role === 'car');
-  const pool = ordinary.length > 0 ? ordinary : specs;
+  const pool = weighted(ordinary.length > 0 ? ordinary : specs);
   const buses = specs.filter(spec => spec.role === 'bus');
   const models = roadKinds.map((_, index) => pool[hashIndex(index) % pool.length]!.id);
   if (buses.length === 0) return models;
@@ -189,13 +204,17 @@ export function carModelForParked(
   if (gazelle && length >= 4.7 && width >= 1.85 && hashIndex(index * 7 + 3) % 3 === 0)
     return gazelle;
   const cars = specs.filter(spec => spec.role === 'car');
-  const pool = cars.length > 0 ? cars : specs;
+  const compact = cars.filter(spec => spec.length < COMPACT_LENGTH_M);
+  if (compact.length > 0 && hashIndex(index * 11 + 5) % COMPACT_ONE_IN === 0)
+    return compact[hashIndex(index * 13 + 1) % compact.length]!;
+  const full = cars.filter(spec => spec.length >= COMPACT_LENGTH_M);
+  const pool = full.length > 0 ? full : cars.length > 0 ? cars : specs;
   const ranked = [...pool].sort((a, b) => {
     const score = (spec: CarModelSpec): number =>
       Math.abs(spec.length - length) * 2.2 + Math.abs(spec.width - width);
     return score(a) - score(b) || a.id.localeCompare(b.id);
   });
-  const top = ranked.slice(0, Math.min(3, ranked.length));
+  const top = weighted(ranked.slice(0, Math.min(4, ranked.length)));
   return top[hashIndex(index) % top.length]!;
 }
 
@@ -205,6 +224,7 @@ export function parkedScale(
   length: number,
   width: number,
 ): { x: number; y: number; z: number } {
+  if (spec.length < COMPACT_LENGTH_M) return { x: 1, y: 1, z: 1 };
   const z = length / spec.length;
   const x = width / spec.width;
   const y = Math.min(1.25, Math.max(0.8, (x + z) / 2));
@@ -225,8 +245,9 @@ export function carModelForFleet(
     const slot = ((paint % preferred.length) + preferred.length) % preferred.length;
     return preferred[slot]!;
   }
-  const sameKind = specs.filter(spec => spec.kind === kind);
-  const pool = sameKind.length > 0 ? sameKind : specs;
+  const others = specs.filter(spec => spec.role !== 'hero');
+  const sameKind = others.filter(spec => spec.kind === kind);
+  const pool = sameKind.length > 0 ? sameKind : others.length > 0 ? others : specs;
   const slot = ((paint % pool.length) + pool.length) % pool.length;
   return pool[slot]!;
 }

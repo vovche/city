@@ -1,6 +1,7 @@
 // How the own body moves: walks, runs and jumps by what the player does, plays the moves it is told
 // to, and does not stand like a post while waiting. No Babylon imports.
 import { advanceGait, changeAct, strideM, type CrowdPose, type CrowdRig } from './crowd-pose';
+import { swimClip } from '../../drive/swim';
 import { hasClip, type ClipName } from './people-clips';
 import { createPlayerJump } from './player-jump';
 
@@ -14,6 +15,8 @@ export interface PlayerStep {
   windup?: boolean;
   /** Vertical speed, m/s. */
   vy?: number;
+  /** In water too deep to stand in. */
+  swim?: boolean;
 }
 
 export interface ActOptions {
@@ -44,6 +47,8 @@ const SPEED_PER_S = 12;
 const GAIT_PER_S = 9;
 const ACT_PER_S = 3.5;
 const FIRM_PER_S = 11;
+/** How fast the stroke takes over from walking and from another stroke. */
+const SWIM_PER_S = 5;
 /** Slower than this counts as standing, m/s. */
 const STILL_MPS = 0.25;
 /** Legs go no faster than this many times the clip; beyond it the steps get longer instead. */
@@ -101,7 +106,7 @@ export function createPlayerMotion(): PlayerMotion {
     hold(next) {
       moment = next;
     },
-    step(rig, pose, { dt, metres, airborne, windup = false, vy = 0 }) {
+    step(rig, pose, { dt, metres, airborne, windup = false, vy = 0, swim = false }) {
       if (dt <= 0) return;
       pose.timeS += dt;
       pose.pastS += dt;
@@ -125,6 +130,17 @@ export function createPlayerMotion(): PlayerMotion {
         pose.actWeight = 1;
         pose.pastWeight = 0;
         pose.tuck = pose.arms[0].weight = pose.arms[1].weight = 0;
+        return;
+      }
+      if (swim && hasClip(rig.clips, 'swim')) {
+        const stroke = swimClip(speed);
+        // No move is played in the water.
+        move = null;
+        stillS = 0;
+        if (pose.act !== stroke) changeAct(pose, stroke);
+        pose.actS += dt;
+        pose.actWeight = Math.min(1, pose.actWeight + dt * SWIM_PER_S);
+        pose.tuck = 0;
         return;
       }
       if (jump.step(rig, pose, { dt, airborne, windup, vy, speed })) {

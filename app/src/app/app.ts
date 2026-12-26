@@ -1,4 +1,5 @@
 // Boot order of the game. Each step lives in its own module; shared state lives in `session.ts`.
+import { flyFloor } from '../camera/fly-floor';
 import { createFreeCamera } from '../camera/free-camera';
 import { CITY_TOUCH_FLY_BOOST_FACTOR, CITY_TOUCH_FLY_SPEED_MPS } from '../camera/fly-touch';
 import { createPlayerCamera } from '../camera/player-camera';
@@ -38,6 +39,7 @@ const WEBGPU_BOOT_PROOF_MS = 8000;
 /** Fly mode: 200 km/h, 400 km/h with Shift. */
 const FLY_SPEED_MPS = 200 / 3.6;
 const FLY_BOOST_FACTOR = 2;
+const FLY_SLOW_SPEED_MPS = 50 / 3.6;
 
 /** localStorage, or null where the browser forbids it. */
 function browserStorage(): Storage | null {
@@ -72,7 +74,18 @@ function deferred(): Deferred {
 export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   const storage = browserStorage();
   const params = parseParams(location.search, location.pathname, loadPreferences(storage));
+  const friends =
+    params.mode === 'drive' && location.hash.startsWith('#play=')
+      ? await import('../friends/game').then(module => module.enter(params)).catch(() => null)
+      : null;
+  if (!friends && location.hash.startsWith('#play=')) {
+    alert('Не вдалося повернутися в кімнату. Увійди ще раз.');
+    location.replace('/');
+    return;
+  }
   const s = new Session(canvas, params);
+  s.friends = friends;
+  if (friends) s.onDispose(friends.close);
   captureErrors(s.errors);
   addEventListener('pagehide', () => s.dispose());
   // Back from the browser's cache of whole pages: this one let its town go when it was left.
@@ -112,7 +125,19 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   // Cameras
   s.walk = params.mode === 'drive' && params.freecam === null && s.resume?.kind !== 'air';
   s.free = createFreeCamera(scene, canvas);
-  if (!s.walk) s.free.setSpeeds(FLY_SPEED_MPS, FLY_BOOST_FACTOR);
+  if (!s.walk) s.free.setSpeeds(FLY_SPEED_MPS, FLY_BOOST_FACTOR, FLY_SLOW_SPEED_MPS);
+  s.free.setFloor((x, z, fromY) => {
+    if (!s.collision) return -Infinity;
+    const terrain = s.collision.heightAt(x, z);
+    const surface = s.surfaceIndex.heightAt(x, z);
+    // The coarse terrain can sit above the river. Trust the loaded bed where we see it.
+    const water = s.water?.surfaceAt(x, z) ?? null;
+    const ground =
+      surface !== null && water !== null && surface <= water
+        ? surface
+        : (s.water?.under?.(x, z, terrain) ?? terrain);
+    return flyFloor({ ground, surface, deck: s.collision.deckAt(x, z) }, fromY);
+  });
   // Touch flight cruises far slower so a small stick stays precise near buildings; holding the
   // on-screen boost brings it back to the desktop cruise.
   s.free.setTouchSpeeds(CITY_TOUCH_FLY_SPEED_MPS, CITY_TOUCH_FLY_BOOST_FACTOR);
@@ -241,6 +266,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       initialLayers: layers.initial,
       renderOnce: () => frame.renderOnce(),
       onReady() {
+        void friends?.start(s);
         carRadio.begin();
         s.stats?.ready();
         ready.resolve();

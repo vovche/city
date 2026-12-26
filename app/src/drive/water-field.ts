@@ -13,6 +13,10 @@ import {
   type PreparedSurface,
   type SurfaceGeometry,
 } from './surface-arrays';
+import type { WaterBed } from './water-bed';
+
+/** Ground this little over the water still lies under it: the drawn sheets sit a touch apart. */
+const SUBMERGED_M = 0.02;
 
 export interface WaterField {
   /** Registers the water triangles of one tile (9 floats per triangle: xyz, xyz, xyz). */
@@ -21,6 +25,12 @@ export interface WaterField {
   removeTile(id: string): void;
   /** Highest water surface height at (x, z), or null when the point is dry. */
   surfaceAt(x: number, z: number): number | null;
+  setBed?(bed: WaterBed | null): void;
+  /**
+   * What one stands on at (x, z): `ground`, or the bed where water covers that ground. Roads and
+   * decks above the water stay as they are.
+   */
+  under?(x: number, z: number, ground: number): number;
   /** Number of water triangles currently registered (debug/tests). */
   triangleCount(): number;
 
@@ -33,6 +43,15 @@ export interface WaterField {
 export function createWaterField(): WaterField {
   const tiles = new Map<string, PreparedSurface>();
   let total = 0;
+  let bed: WaterBed | null = null;
+  const surfaceAt = (x: number, z: number): number | null => {
+    let best: number | null = null;
+    for (const tile of tiles.values()) {
+      const y = surfaceHeightAt(tile, x, z);
+      if (y !== null && (best === null || y > best)) best = y;
+    }
+    return best;
+  };
   function install(id: string, tile: PreparedSurface | null) {
     total -= (tiles.get(id)?.triangles.length ?? 0) / 9;
     if (tile) {
@@ -52,13 +71,15 @@ export function createWaterField(): WaterField {
     addTile: (id, triangles) => install(id, buildWaterTile(triangles)),
     removeTile: id => install(id, null),
     triangleCount: () => total,
-    surfaceAt(x, z) {
-      let best: number | null = null;
-      for (const tile of tiles.values()) {
-        const y = surfaceHeightAt(tile, x, z);
-        if (y !== null && (best === null || y > best)) best = y;
-      }
-      return best;
+    surfaceAt,
+    setBed: next => {
+      bed = next;
+    },
+    under(x, z, ground) {
+      const depth = bed?.depthAt(x, z) ?? 0;
+      if (depth <= 0) return ground;
+      const water = surfaceAt(x, z);
+      return water === null || ground > water + SUBMERGED_M ? ground : water - depth;
     },
     clear() {
       tiles.clear();

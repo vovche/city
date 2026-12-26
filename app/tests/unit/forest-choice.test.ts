@@ -11,7 +11,7 @@ import {
   PICTURES_TO,
   type TreeList,
 } from '../../src/render/forest/tree-choice';
-import { readLibrary, VERTEX } from '../../src/render/forest/tree-library';
+import { readLibrary, VERTEX, woodFirst } from '../../src/render/forest/tree-library';
 
 const library = readLibrary(makeStandInShapes());
 const row = (x: number, z: number) => ({
@@ -27,6 +27,15 @@ const view = (x: number) => ({ eye: [x, 6, 0], planes: new Float64Array(16) });
 const REACH = { near: 30, middle: 80, low: 150, mostNear: 100, mostMiddle: 1000, mostLow: 5000 };
 
 describe('the tree library', () => {
+  test('evergreen and deciduous cards both go to the leaf shader', () => {
+    const vertices = new Uint8Array(9 * VERTEX.bytes);
+    const indices = Uint32Array.from({ length: 9 }, (_, i) => i);
+    for (let i = 0; i < 9; i++)
+      vertices[i * VERTEX.bytes + VERTEX.kind + 1] = i < 3 ? 2 : i < 6 ? 0 : 1;
+    expect(woodFirst(indices, vertices, 0, indices.length)).toBe(3);
+    expect([...indices]).toEqual([3, 4, 5, 0, 1, 2, 6, 7, 8]);
+  });
+
   test('every species has models with three levels, wood before leaves', () => {
     expect(library.species.length).toBe(SPECIES.length);
     for (const { wild, tended, pruned } of library.species)

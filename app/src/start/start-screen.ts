@@ -95,12 +95,11 @@ export function showStartScreen(root: HTMLElement = document.body): void {
     link.dataset.mode = mode;
     return link;
   });
-  const gear = element('button', 'city-button', '⚙');
+  const gear = element('button', 'city-button', 'Налаштування');
   gear.type = 'button';
   gear.id = 'start-settings';
-  gear.setAttribute('aria-label', 'Налаштування');
-  gear.append(element('span', 'start__settings-label', 'Налаштування'));
-  menu.append(...links, gear);
+  const friends = element('button', 'city-button', 'Грати з друзями');
+  menu.append(...links, friends, gear);
 
   const dropped = new Set<Overruled>();
   const href = (mode: CityMode): string => modeHref(mode, location.search, dropped);
@@ -131,7 +130,13 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   screen.append(createArt(), title, menu, version);
   root.append(screen);
 
-  const buttons: HTMLElement[] = [...links, gear];
+  const openRoom = async () => {
+    const { lobby } = await import('../ui/friends/lobby');
+    lobby(href('drive'));
+  };
+  friends.onclick = openRoom;
+  if (location.hash.startsWith('#room=')) void openRoom();
+  const buttons: HTMLElement[] = [...links, friends, gear];
   // Focus, hover and the arrow keys share one orange button.
   for (const button of buttons) {
     button.addEventListener('focus', () => {
@@ -142,7 +147,14 @@ export function showStartScreen(root: HTMLElement = document.body): void {
     });
   }
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || dashboard.isOpen) return;
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      dashboard.isOpen ||
+      document.querySelector('dialog[open]')
+    )
+      return;
     const step = NEXT_KEYS.has(event.code) ? 1 : PREVIOUS_KEYS.has(event.code) ? -1 : null;
     if (step === null) return;
     event.preventDefault();

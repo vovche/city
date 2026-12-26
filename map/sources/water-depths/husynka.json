@@ -1,0 +1,32 @@
+{
+  "id": "husynka",
+  "river": [
+    "Гусинка"
+  ],
+  "mean": {
+    "value": 0.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 1.8,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "points": [
+    {
+      "lat": 50.33,
+      "lon": 35.02,
+      "depth": 2.5,
+      "kind": "measured",
+      "source": "Топокарта Генштабу 1:100 000, стан 1984 р., аркуш M-36-71",
+      "width": 10,
+      "note": "канал біля Пологів"
+    }
+  ]
+}

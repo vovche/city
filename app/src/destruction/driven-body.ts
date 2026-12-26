@@ -12,6 +12,8 @@ export interface DrivenBody extends CrashBody {
   length: number;
   width: number;
   box: GroundBox;
+  /** Share of a broken thing's usual toll on the speed: less for a heavy car. */
+  toll: number;
 }
 
 const velocity = { x: 0, z: 0 };
@@ -28,6 +30,7 @@ export function createDrivenBody(length: number, width: number): DrivenBody {
     length,
     width,
     box: boxFromPose(0, 0, 0, length / 2, width / 2),
+    toll: 1,
   };
   setMass(body, carMass(length, width), length, width);
   return body;

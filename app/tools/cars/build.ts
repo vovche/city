@@ -119,6 +119,8 @@ if (import.meta.main) {
   };
   for (const [i, model] of manifest.models.entries()) {
     const id = String(model.id);
+    // Cars modelled in code have their own tool, modern/build.ts.
+    if (!ALL[id]) continue;
     if (only.length > 0 && !only.includes(id)) continue;
     const original = new Uint8Array(readFileSync(join(directory, `${id}.glb`)));
     const { recipe, mesh, glb } = await buildCar(id, original, manifest.plates.values[i]!);

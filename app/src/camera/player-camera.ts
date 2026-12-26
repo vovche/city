@@ -9,13 +9,8 @@ import { createPlayerFigure } from '../render/avatars/player-figure';
 import type { PlayerLook } from '../render/avatars/player-look';
 import { createCameraShake } from './shake';
 import { createTrafficView, type NearbyCars } from './traffic-view';
-import {
-  createKnockdown,
-  fallPose,
-  placeBody,
-  type FallDirection,
-  type FallKind,
-} from './player-knockdown';
+import { createKnockdown, placeBody, type FallDirection, type FallKind } from './player-knockdown';
+import { createThrownBody, type Place } from './thrown-body';
 
 const EYE_M = 1.5,
   BODY_HEIGHT_M = 1.6,
@@ -108,6 +103,7 @@ export function createPlayerCamera(scene: Scene) {
   let groundY = 0;
   const shake = createCameraShake();
   const knockdown = createKnockdown();
+  const thrown = createThrownBody(body, knockdown);
   const feet = { x: 0, y: 0, z: 0 };
   let bodyYaw = 0;
   /** Only a car knockdown is watched from above; 0 normal view .. 1 overhead. */
@@ -130,12 +126,13 @@ export function createPlayerCamera(scene: Scene) {
       z = interpolate(a.z, b.z, alpha);
     // The heading glides too: a raw tick-rate yaw made the car and its camera step at 30 Hz.
     const yaw = interpolateAngle(a.yaw, b.yaw, alpha);
-    const target = new Vector3(x, y + eyeHeight, z);
     const mode = borrowed ?? chosen;
     body.setVisible(!hidden && (mode !== 'first' || sceneOn));
     const now = performance.now();
     const dt = Math.max(0, (now - lastSeenAt) / 1000);
     const distance = Math.hypot(x - lastX, z - lastZ);
+    const behind = thrown.settle(dt);
+    const target = new Vector3(x + behind.x, y + eyeHeight, z + behind.z);
     lastX = x;
     lastZ = z;
     lastSeenAt = now;
@@ -144,8 +141,7 @@ export function createPlayerCamera(scene: Scene) {
     feet.y = y;
     feet.z = z;
     bodyYaw = yaw;
-    const pose = fallPose(yaw, knockdown.direction, fallen);
-    placeBody(body.root, feet, bodyHeight, pose.yaw, fallen, pose.backward);
+    thrown.pose(feet, yaw, bodyHeight, fallen);
     if (b.grounded || y < groundY) groundY = y;
     // A teleport is no step.
     const metres = distance > LONGEST_STEP_M ? 0 : distance;
@@ -156,6 +152,7 @@ export function createPlayerCamera(scene: Scene) {
         airborne: !b.grounded,
         windup: (b.windup ?? 0) > 0,
         vy: b.vy,
+        swim: b.swimming === true,
       },
       groundY,
     );
@@ -347,6 +344,14 @@ export function createPlayerCamera(scene: Scene) {
         placeBody(body.root, feet, bodyHeight, bodyYaw, 0);
       }
     },
+    /** Where the clip of a fall has carried the player, to be walked there before `standUp`. */
+    risenAt: (): Place | null => thrown.end(feet),
+    /** The walker now stands at `to`; the view glides after it from `from`. */
+    settleFrom(from: Place | null, to: Place) {
+      thrown.release(from, to);
+    },
+    /** The clip that shows the fall now, for the replay. */
+    fall: () => knockdown.clip(bodyYaw),
     dispose() {
       camera.dispose();
       body.dispose();

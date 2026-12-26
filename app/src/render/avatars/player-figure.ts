@@ -4,8 +4,10 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { swimLiftM } from '../../drive/swim';
 import { parseCrowd, rigOf } from './crowd-data';
-import { ANCHOR_BASE, levelOf, type ShapePieces } from './crowd-format';
+import { BONE } from './people-bones';
+import { levelOf, type ShapePieces } from './crowd-format';
 import {
   BONE_FLOATS,
   createCrowdPose,
@@ -50,13 +52,19 @@ export interface PlayerFigure {
   stopAct(): void;
   acting(): ClipName | null;
   /** A scene shows exactly this moment of a clip, until null. */
-  hold(moment: { clip: ClipName; timeS: number } | null): void;
+  hold(
+    moment: {
+      clip: ClipName;
+      timeS: number;
+      target?: import('./reach').HandTarget | undefined;
+    } | null,
+  ): void;
   /** Where a clip has the pelvis at a time, in metres of this body; null while it is not loaded. */
   placeIn(clip: ClipName, timeS: number): ClipPlace | null;
   /** Height of the hips of this body standing, m; null while it is not loaded. */
   hipM(): number | null;
-  /** Where the fist of the right (0) or left (1) hand was last drawn; null while unseen. */
-  handAt(hand: 0 | 1, out: Vector3): Vector3 | null;
+  /** Last drawn wrist position and rotation, right (0) or left (1); null while unseen. */
+  handAt(hand: 0 | 1, out: Vector3, rotation: Quaternion): Vector3 | null;
   /** Whether the body is loaded and drawn. */
   ready(): boolean;
   dispose(): void;
@@ -139,7 +147,7 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
     const renderer = createCrowdRenderer(scene, data, { name: 'ped-crowd-player', rows: 1 });
     const shape = data.manifest.shapes[0]!;
     loaded?.renderer.dispose();
-    loaded = { body, shape, rig: createCrowdRig(rigOf(data, 0), clips), renderer };
+    loaded = { body, shape, rig: createCrowdRig(rigOf(data, 0), clips, body), renderer };
     dress(loaded);
     draw(loaded);
     show();
@@ -196,12 +204,20 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
       if (!loaded || !visible) return;
       pose.scale = tall / TALLEST;
       motion.step(loaded.rig, pose, step);
+      if (step.swim && motion.playing() === null && hasClip(loaded.rig.clips, 'swim')) {
+        pose.y = swimLiftM(loaded.rig.hipM * pose.scale);
+        // No shadow floats in the river.
+        groundY = -Infinity;
+      }
       draw(loaded);
     },
     act: motion.act,
     stopAct: motion.stop,
     acting: motion.playing,
-    hold: motion.hold,
+    hold(moment) {
+      pose.target = moment?.target;
+      motion.hold(moment);
+    },
     placeIn(clip, timeS) {
       if (!loaded || !hasClip(loaded.rig.clips, clip)) return null;
       const { x, y, z, yaw } = clipPlace(loaded.rig.clips, clip, timeS);
@@ -209,11 +225,15 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
       return { x: x * hipM, y: y * hipM, z: z * hipM, yaw };
     },
     hipM: () => (loaded ? loaded.rig.hipM * (tall / TALLEST) : null),
-    handAt(hand, out) {
+    handAt(hand, out, rotation) {
       if (!loaded || !visible) return null;
-      const at = (ANCHOR_BASE + hand) * BONE_FLOATS + 4;
+      const bone = hand === 0 ? BONE.hand_r : BONE.hand_l;
+      const at = bone * BONE_FLOATS;
       const { rows } = loaded.renderer;
-      return out.set(rows[at]!, rows[at + 1]!, rows[at + 2]!);
+      Quaternion.FromArrayToRef(rows, at, rotation);
+      Vector3.FromArrayToRef(loaded.rig.restPlace, bone * 3, out);
+      out.scaleInPlace(rows[at + 7]!).rotateByQuaternionToRef(rotation, out);
+      return out.addInPlaceFromFloats(rows[at + 4]!, rows[at + 5]!, rows[at + 6]!);
     },
     ready: () => loaded !== null && visible,
     dispose() {

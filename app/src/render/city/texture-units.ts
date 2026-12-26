@@ -22,12 +22,21 @@ export const UNIT = {
    * samplers, but every WebGL2 device has 32 units: this one leaves the lower ones to the layers.
    */
   uLandMap: 16,
+  /** The stars over the town tonight (sky/star-map.ts). */
+  uStarMap: 17,
 } as const;
 
 export type SharedMap = keyof typeof UNIT;
 /** The maps that features of their own fill: black until one of them calls `setMap`. */
 export type OpenMap =
-  'uLampMap' | 'uGroundMap' | 'uSkyMap' | 'uShoreMap' | 'uRipples' | 'uNoiseMap' | 'uLandMap';
+  | 'uLampMap'
+  | 'uGroundMap'
+  | 'uSkyMap'
+  | 'uShoreMap'
+  | 'uRipples'
+  | 'uNoiseMap'
+  | 'uLandMap'
+  | 'uStarMap';
 
 /** The maps that are texture arrays. */
 export const ARRAY_MAPS: ReadonlySet<SharedMap> = new Set<SharedMap>([

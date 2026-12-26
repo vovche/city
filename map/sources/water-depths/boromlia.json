@@ -1,0 +1,21 @@
+{
+  "id": "boromlia",
+  "river": [
+    "Боромля"
+  ],
+  "mean": {
+    "value": 1.0,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "max": {
+    "value": 2.0,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  },
+  "riffle": {
+    "value": 0.5,
+    "kind": "estimate",
+    "source": "work/water-depths, пропозиція (не виміряно)"
+  }
+}

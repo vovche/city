@@ -52,6 +52,9 @@ export interface CellFrame {
   look: number;
 }
 
+/** Kinds of leaf that stay through the winter; their cards carry kind 2 instead of 1. */
+const EVERGREEN: ReadonlySet<string> = new Set(['spruce', 'spruce_blue', 'pine', 'thuja']);
+
 export function frameOf(cell: LeafCell): CellFrame {
   const [x, y, width, height] = cell.rect;
   const [left, top, right, bottom] = cell.box;
@@ -64,6 +67,9 @@ export function frameOf(cell: LeafCell): CellFrame {
     head: ((1 - cell.pivot[1]) * height - top) * k,
     u: [step(x + left), step(x + right)],
     v: [step(y + bottom), step(y + top)],
-    look: cell.layer | (1 << 8) | (Math.round(cell.through * 255) << 24),
+    look:
+      cell.layer |
+      ((EVERGREEN.has(cell.kind) ? 2 : 1) << 8) |
+      (Math.round(cell.through * 255) << 24),
   };
 }

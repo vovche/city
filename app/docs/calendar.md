@@ -20,6 +20,14 @@ loaded when shown; a missing file leaves no picture. Braille cells are drawn in 
 (`ui/holiday-art.ts`). Made with Google Nano Banana 3; sheets, prompts and the cutting script are
 in `bell/work/nb3/quests/`.
 
+## Snow and relief
+
+A day with `snow: true` (12-26, 12-30) lays snow round each of its places (`render/snow.ts`: up to
+six discs in the frame block; `light/snow-glsl.ts` puts it on ground, roofs and ledges and thins the
+grass). One disc with a huge radius is the way to a winter over the whole map. The pages renderer
+only: `?city=classic` has no snow. Footprints are height fields (`render/holiday-prints.ts`), snow
+things are lumpy balls (`holiday-shapes-snow.ts`).
+
 ## Candidate spots
 
 `spots.json` holds them, made by `bun tools/quest-spots.ts` from the built map and the OSM water.

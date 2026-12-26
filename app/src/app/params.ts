@@ -1,4 +1,5 @@
 // The URL is the whole start configuration: the path picks the mode, the query tunes it.
+import { parseSeason, type SeasonChoice } from '../season/state';
 import { parseMonthDay } from '../calendar/calendar';
 import type { CameraPose } from '../camera/pose';
 import type { TimeChoice } from './day-clock';
@@ -75,6 +76,8 @@ export interface AppParams {
   governor: boolean | null;
   /** `?zp=0`: disable the ZP rendering upgrade (post-process, probe, ground, trees). */
   zp: boolean;
+  /** `?season=auto|summer|winter` */
+  season: SeasonChoice;
   /** `?date=MM-DD`: the calendar takes this day instead of the device's. */
   date: string | null;
 }
@@ -97,7 +100,7 @@ export function parseSpot(text: string | null): AppParams['at'] {
 }
 
 /** Choices saved in the settings; the address wins over them. */
-export type SavedParams = Partial<Pick<AppParams, 'quality' | 'camera' | 'weather'>> & {
+export type SavedParams = Partial<Pick<AppParams, 'quality' | 'camera' | 'weather' | 'season'>> & {
   time?: TimeChoice;
 };
 
@@ -144,6 +147,7 @@ export function parseParams(search: string, pathname = '/', saved: SavedParams =
     pagesAsked: q.get('city') === 'pages',
     governor: q.get('gov') === '1' ? true : q.get('gov') === '0' ? false : null,
     zp: q.get('zp') !== '0',
+    season: parseSeason(q.get('season')) ?? saved.season ?? 'auto',
     date: parseMonthDay(q.get('date')),
   };
 }

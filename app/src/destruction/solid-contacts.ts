@@ -71,12 +71,15 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
     return closing;
   };
 
-  const goThrough = (me: CrashBody, thing: Prop, driven = true): void => {
+  const goThrough = (me: CrashBody, thing: Prop, driven = true, toll = 1): void => {
     const mps = Math.hypot(me.vx, me.vz);
     const dx = mps > 0.1 ? me.vx / mps : -contact.nx;
     const dz = mps > 0.1 ? me.vz / mps : -contact.nz;
     options.onBreak(thing, { dx, dz, mps, x: contact.x, z: contact.z }, driven);
-    const kept = Math.max(LEAST_KEPT, 1 - PROP_FEEL[thing.kind].loseMps / Math.max(mps, 0.1));
+    const kept = Math.max(
+      LEAST_KEPT,
+      1 - (toll * PROP_FEEL[thing.kind].loseMps) / Math.max(mps, 0.1),
+    );
     me.vx *= kept;
     me.vz *= kept;
   };
@@ -85,7 +88,7 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
     const { breakMps } = PROP_FEEL[thing.kind];
     const into = -(me.vx * contact.nx + me.vz * contact.nz);
     if (into >= breakMps) {
-      goThrough(me, thing);
+      goThrough(me, thing, true, me.toll);
       return true;
     }
     const closing = stop(me);
@@ -95,7 +98,7 @@ export function createSolidContacts(options: SolidContactsOptions): SolidContact
     if (closing > 1) options.onStop('prop', contact.x, contact.z, closing);
     if (pushed.seconds < PUSH_THROUGH_S) return false;
     pushed = null;
-    goThrough(me, thing);
+    goThrough(me, thing, true, me.toll);
     return true;
   };
 

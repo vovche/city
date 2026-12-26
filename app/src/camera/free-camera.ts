@@ -11,6 +11,7 @@ const NEAR_M = 0.1;
 /** Debug default: slow enough to inspect a model; the fly mode raises it via `setSpeeds`. */
 const SPEED_MPS = 4;
 const FAST_FACTOR = 3;
+const SLOW_KEY = 'KeyC';
 const MOUSE_RAD_PER_PX = 0.0022;
 const TOUCH_LOOK_RAD_PER_PX = 0.005;
 
@@ -22,8 +23,12 @@ export interface FreeCamera {
   update(dt: number): void;
   /** Current movement speed in metres per second (0 while still). */
   getSpeed(): number;
-  /** Base and Shift speeds in m/s; the city fly mode uses 200 and 400 km/h. */
-  setSpeeds(baseMps: number, fastFactor: number): void;
+  /** Base and Shift speeds in m/s; the city fly mode uses 200 and 400 km/h, or 50 when slow. */
+  setSpeeds(baseMps: number, fastFactor: number, slowMps?: number): void;
+  /** Whether C has switched keyboard flight to the slow speed (Shift still doubles it). */
+  isSlow(): boolean;
+  /** Keeps `update` from taking the camera below `floor(x, z, heightBefore)`; null: no floor. */
+  setFloor(floor: ((x: number, z: number, fromY: number) => number) | null): void;
   /** Analogue touch-stick flight input, or null when no finger holds the stick (set every frame). */
   setTouchMove(move: FlyMoveInput | null): void;
   /** Touch cruise and held-boost speeds in m/s; the city uses 40 km/h, x5 while boosting. */
@@ -34,7 +39,7 @@ export interface FreeCamera {
 }
 
 /**
- * Debug fly camera: WASD, Q/E down/up, Shift faster; mouse (pointer lock) to look. Touch flight
+ * Debug fly camera: WASD, Q/E down/up, Shift faster, C slow; mouse (pointer lock) to look. Touch flight
  * arrives from outside: player-input owns the stick and the right-thumb look swipe, the app
  * shapes them (fly-touch.ts) and feeds them in through `setTouchMove`/`addLook` each frame.
  */
@@ -50,6 +55,9 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
   let speed = 0;
   let baseMps = SPEED_MPS;
   let fastFactor = FAST_FACTOR;
+  let slowBaseMps = SPEED_MPS;
+  let slow = false;
+  let floor: ((x: number, z: number, fromY: number) => number) | null = null;
   let touchBaseMps = SPEED_MPS;
   let touchBoostFactor = FAST_FACTOR;
   let touchMove: FlyMoveInput | null = null;
@@ -85,6 +93,8 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
       return;
     }
     keys.add(e.code);
+    const plain = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (e.code === SLOW_KEY && plain && scene.activeCamera === camera) slow = !slow;
   };
   const onKeyUp = (e: KeyboardEvent): void => void keys.delete(e.code);
   const onBlur = (): void => keys.clear();
@@ -95,6 +105,15 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
   const onClick = (): void => {
     if (!('ontouchstart' in window)) lockPointer(canvas);
   };
+  /** Also on still frames: ground can stream in under a hovering camera. */
+  const keepAbove = (fromY: number): void => {
+    if (!floor) return;
+    const low = floor(camera.position.x, camera.position.z, fromY);
+    if (camera.position.y >= low) return;
+    camera.position.y = low;
+    apply();
+  };
+
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('blur', onBlur);
@@ -122,8 +141,10 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
       const touchActive =
         touchMove !== null &&
         (touchMove.forward !== 0 || touchMove.right !== 0 || touchMove.up !== 0);
+      const fromY = camera.position.y;
       if (!kbActive && !touchActive) {
         speed = 0;
+        keepAbove(fromY);
         return;
       }
       // Keyboard keeps its full discrete speed; the stick adds its analogue deflection on top
@@ -134,7 +155,7 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
       const vert = clampAxis(kbVert + (touchActive ? (touchMove?.up ?? 0) : 0));
       const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') ? fastFactor : 1;
       const scale = kbActive
-        ? baseMps * fast
+        ? (slow ? slowBaseMps : baseMps) * fast
         : flyTouchSpeedMps(touchBaseMps, touchBoostFactor, touchMove?.boost === true);
       const step = scale * dt;
       move(fwd * step, side * step, vert * step);
@@ -142,10 +163,16 @@ export function createFreeCamera(scene: Scene, canvas: HTMLCanvasElement): FreeC
       // while the keyboard keeps reporting its full discrete speed as before.
       speed = kbActive ? scale : scale * Math.min(1, Math.hypot(fwd, side, vert));
       apply();
+      keepAbove(fromY);
     },
-    setSpeeds(nextBase, nextFastFactor) {
+    setSpeeds(nextBase, nextFastFactor, nextSlow = nextBase) {
       baseMps = nextBase;
       fastFactor = nextFastFactor;
+      slowBaseMps = nextSlow;
+    },
+    isSlow: () => slow,
+    setFloor(next) {
+      floor = next;
     },
     setTouchMove(move) {
       touchMove = move;

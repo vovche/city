@@ -69,6 +69,11 @@ export const STANDARD_END = `
       color.rgb = pow(dust / ${SPARK_SHINE.toFixed(1)}, vec3(2.2)) * ${GLOW.toFixed(1)};
 #elif defined(${LIGHT_DEFINES.car})
     color.rgb = litCar(baseColor.rgb, pageV, normalW, pageSite);
+    // Snow left on roofs and bonnets, thinner than on the ground.
+    float capped = uSeason.x * smoothstep(0.82, 0.96, normalW.y) * smoothstep(0.25, 0.55, snowNoise(vPositionW.xz * 2.3));
+    if (capped > 0.0)
+      color.rgb = mix(color.rgb, litSurface(vec3(0.75, 0.77, 0.81), 0.9, vec3(0.04), pageV, normalW,
+        ambientLight(normalW), pageSite, 1.0), capped);
 #elif defined(${LIGHT_DEFINES.crowd})
     // Folds of the cloth see less sky; light goes a little way under the skin.
     float fold = vBellCrowdColor.a;

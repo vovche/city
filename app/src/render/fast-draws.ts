@@ -203,6 +203,10 @@ function follow(leader: Leader, subMesh: SubMesh, scene: Scene): boolean {
   const vao = m._geometry?._vertexArrayObjects?.[leader.effect.key];
   if (!vao || !m._geometry!._indexBuffer) return false;
   if (orientationOf(mesh, material) !== leader.orientation) return false;
+  const world = mesh.getWorldMatrix();
+  const moved = !sameTransform(world, leader.world);
+  // A ShaderMaterial takes `worldViewProjection` and the like from its own bind, not from the mesh.
+  if (moved && material.getClassName() === 'ShaderMaterial') return false;
 
   const active = m._internalAbstractMeshDataInfo;
   if (active._isActiveIntermediate) active._isActiveIntermediate = false;
@@ -210,8 +214,7 @@ function follow(leader: Leader, subMesh: SubMesh, scene: Scene): boolean {
 
   const engine = scene.getEngine();
   (engine as unknown as EngineInternals).bindVertexArrayObject(vao, m._geometry!._indexBuffer);
-  const world = mesh.getWorldMatrix();
-  if (!sameTransform(world, leader.world)) {
+  if (moved) {
     mesh.getMeshUniformBuffer().bindToEffect(leader.effect, 'Mesh');
     mesh.transferToEffect(world);
     leader.world = world;

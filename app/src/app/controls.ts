@@ -1,6 +1,7 @@
 // Everything the player touches: keyboard and mouse, on-screen buttons, HUD, settings and the
 // appearance editor. Panels that need the map are in `panels.ts`.
 import { createPlayerInput } from '../input/player-input';
+import { steers } from '../input/steering';
 import { loadLook, saveLook } from '../render/avatars/player-look';
 import { createAppearanceEditor } from '../ui/appearance-editor';
 import type { DiagKey, DiagSettings } from '../ui/diag-settings';
@@ -17,6 +18,7 @@ import { createEconomy } from './economy';
 import { createEmotes } from './emotes';
 import { createGameDashboard } from './game-dashboard';
 import { createGameSettings } from './game-settings';
+import { createCompassFeed } from './compass';
 import { createHoliday } from './holiday';
 import { createLaw } from './law';
 import { createRescue } from './rescue';
@@ -66,8 +68,8 @@ export function installControls(
   s.input = createPlayerInput(s.canvas, toggleCamera, {
     touch: touchMode,
     getCameraMode: () => playerCamera.shown,
-    // A driver in any camera keeps signed throttle and steering for the car.
-    getVehicle: () => s.driveActive || s.heliActive,
+    // A driver or a rower in any camera keeps signed throttle and steering.
+    getVehicle: () => steers(s),
     getPlayerYaw: () => s.current?.yaw ?? s.input.getLook().yaw,
     onTouchStick: state => s.touchControls?.updateStick(state),
   });
@@ -111,6 +113,7 @@ export function installControls(
   s.emotes = createEmotes(s);
   s.brawl = createBrawl(s);
   s.law = createLaw(s, () => driving);
+  if (s.params.mode !== 'build') createCompassFeed(s);
   s.replays = createReplays(s);
   s.rescue = createRescue(s);
   const onKeyDown = (event: KeyboardEvent): void => {

@@ -8,6 +8,9 @@ import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
 import { findExitPlacement } from '../drive/onfoot';
 import { CYBERTRUCK_SIZE } from '../drive/hero/cybertruck-geometry';
+import { handlingOf, isElectric } from '../drive/handling';
+import { realCarOf, type RealCar } from '../drive/realistic';
+import { playEvHum } from '../audio/ev-hum';
 import { CYBERTRUCK_MODEL, floats } from '../drive/water-rules';
 import { createBoating } from './boating';
 import { createCybertruck } from './cybertruck';
@@ -15,17 +18,20 @@ import { createCybertruckHint } from './cybertruck-hint';
 import { createSinking } from './sinking';
 import { fallbackParkedPaint } from '../drive/parked-mask';
 import { isOffroadModel } from '../drive/traction';
-import { carModelForFleet } from '../traffic/car-catalog';
+import { carModelForFleet, HERO_CAR_MODEL } from '../traffic/car-catalog';
 import { doorOf } from '../traffic/car-doors';
-import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { carDimensions, type CarKind } from '../traffic/car-model';
+import { exitScene } from './car-exit';
 import { createAftermath, playCarEntry } from './car-entry';
-import { ensureCityGround } from './city-ground';
+import { ensureCityGround, loadCars } from './city-ground';
+import type { Destruction } from '../destruction/destruction';
 import { createCrashes, effectLight } from './crashes';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { START_CAR_KEY, type DrivenCar, type Session } from './session';
 import { createHeliBoarding } from './heli-boarding';
 import { createLadderClimb } from './ladder-climb';
 import { createRides } from './rides';
+import { createBuses } from './buses';
 import { createSchoolTest } from './school-test';
 import { createVending } from './vending';
 import { createGliderPlay } from './glider-play';
@@ -47,13 +53,25 @@ export function syncDrivenVisual(s: Session): void {
 
 const STANDING: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
 
+/** What cars break, which is also where the fences that stop walkers come from. */
+function ensureCrashes(s: Session): Destruction | null {
+  if (s.destruction || !s.collision) return s.destruction ?? null;
+  const crashes = createCrashes(s);
+  s.destruction = crashes;
+  s.onDispose(() => crashes.dispose());
+  return crashes;
+}
+
 /** Every frame, also on foot and knocked out: smoke fades and debris falls whatever happens. */
 export function updateDriftEffects(s: Session, dt: number): void {
-  if (!s.drive) return;
-  const rolling = s.driveActive && !s.impacts.kind();
-  const pose = s.drive.pose();
-  s.drift?.update(dt, pose, rolling ? s.drive.motion() : STANDING);
-  s.destruction?.update(dt, (!s.driveActive && s.walker?.get()) || pose, s.driveActive);
+  // The town is complete once it has people: from then on its fences stand in the way.
+  if (s.pedestrians) ensureCrashes(s);
+  if (s.drive) {
+    const rolling = s.driveActive && !s.impacts.kind();
+    s.drift?.update(dt, s.drive.pose(), rolling ? s.drive.motion() : STANDING);
+  }
+  const at = (!s.driveActive && s.walker?.get()) || s.drive?.pose();
+  if (at) s.destruction?.update(dt, at, s.driveActive);
 }
 
 export function drivenPose(car: DriveMode): ImpactPose {
@@ -64,9 +82,27 @@ export function drivenPose(car: DriveMode): ImpactPose {
 /** Real model dimensions of the driven car, the generic kind box without a licensed model. */
 export function drivenSize(s: Session): { length: number; width: number; height: number } {
   const spec = s.carLibrary?.specs.find(known => known.id === s.drivenCar?.model);
-  const { length, width, height } = spec ?? CAR_DIMENSIONS[s.drivenCar?.kind ?? 'sedan'];
+  const { length, width, height } = spec ?? carDimensions(s.drivenCar?.kind ?? 'sedan');
   if (s.drivenCar?.model === CYBERTRUCK_MODEL) return { ...CYBERTRUCK_SIZE };
   return { length, width, height };
+}
+
+/** The mass the crash physics was last told, per car mode. */
+const applied = new WeakMap<DriveMode, { mesh: Mesh; real: RealCar | null }>();
+
+/** The setting «Фізика водіння» switches the driven car over at once. */
+function applyPhysics(s: Session, car: DriveMode): void {
+  const driven = s.drivenCar;
+  if (!driven) return;
+  const real = s.physics === 'real' ? realCarOf(driven.model, driven.kind) : null;
+  const last = applied.get(car);
+  if (last && last.mesh === driven.mesh && last.real === real) return;
+  if (last) {
+    last.mesh = driven.mesh;
+    last.real = real;
+  } else applied.set(car, { mesh: driven.mesh, real });
+  car.setReal(real);
+  s.destruction?.weigh(real?.mass ?? null);
 }
 
 /** One driving step; only this motion is swept for impacts, placements never are. */
@@ -81,8 +117,10 @@ export function stepDrivenCar(
   nitro?: boolean,
 ): void {
   if (s.impacts.kind()) return;
+  applyPhysics(s, car);
   const before = drivenPose(car);
   car.update(dt, throttle, steer, boost, handbrake, nitro);
+  if (s.driveActive && isElectric(s.drivenCar?.model)) playEvHum(s.audio, dt, car.pose().speed);
   if (s.driveActive) s.impacts.recordDrive(before, drivenPose(car), drivenSize(s), dt);
 }
 
@@ -142,6 +180,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const gliderPlay = createGliderPlay(s);
   const rides = createRides(s);
   s.rides = rides;
+  const buses = createBuses(s);
+  s.buses = buses;
   const vending = createVending(s);
   const schoolTest = createSchoolTest(s);
 
@@ -149,9 +189,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (s.drive) return s.drive;
     const { surface } = await ensureCityGround(s);
     // The city collision exists from here on; without it cars stay walls.
-    const crashes = s.collision ? createCrashes(s) : null;
-    s.destruction = crashes;
-    s.onDispose(() => crashes?.dispose());
+    const crashes = ensureCrashes(s);
     const car = createDriveMode(
       s.scene,
       surface,
@@ -188,12 +226,16 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (driven.model === CYBERTRUCK_MODEL) cybertruckHint();
     carKeys.set(driven.mesh, driven.key);
     car.setOffroad(isOffroadModel(driven.model));
+    car.setHandling(handlingOf(driven.model));
     car.setFloat(floats(driven.model) ? (wx, wz) => s.water?.surfaceAt(wx, wz) ?? null : null);
     car.place(x, z, yaw);
     car.setActive(true);
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
     s.driveActive = true;
     s.destruction?.board(driven.mesh, drivenSize(s));
+    // The new body starts with the mass of its footprint.
+    applied.delete(car);
+    applyPhysics(s, car);
     s.walk = true;
     s.scene.activeCamera = s.playerCamera.camera;
     s.playerCamera.setBodyVisible(false);
@@ -307,7 +349,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       const height = y ?? s.surfaceIndex.heightAt(x, z) ?? s.walker!.groundAt(x, z);
       const parked = { kind, paint, ...(model ? { model } : {}), mesh, x, y: height, z, yaw };
       const car = s.fleet!.park(parked);
-      const { halfLength, halfWidth } = carHalfExtents(kind);
+      const { halfLength, halfWidth } = carHalfExtents(kind, model);
       s.collision!.addRuntime(car.id, boxFromPose(x, z, yaw, halfLength, halfWidth));
       carKeys.set(mesh, driven.key);
       const ready = ensureDrive();
@@ -323,13 +365,23 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const start = (): Promise<void> =>
     boardOnce(async () => {
       const car = await ensureDrive();
+      // The player's own car; without the car files the game's plain sedan stands in.
+      const library = await loadCars(s).catch(() => null);
+      const model = library?.spec(HERO_CAR_MODEL) ? HERO_CAR_MODEL : undefined;
       // No car appears on a roof.
       if (s.law?.detained() || s.walker?.aloft()) return;
       const at = s.walker!.get();
-      const mesh = s.fleet!.createMesh('sedan', START_PAINT);
+      const mesh = s.fleet!.createMesh('sedan', START_PAINT, model);
       board(
         car,
-        { kind: 'sedan', paint: START_PAINT, mesh, source: 'free', key: START_CAR_KEY },
+        {
+          kind: 'sedan',
+          paint: START_PAINT,
+          ...(model ? { model } : {}),
+          mesh,
+          source: 'free',
+          key: START_CAR_KEY,
+        },
         at.x,
         at.z,
         at.yaw,
@@ -341,8 +393,17 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     const { drive, fleet, collision, walker, drivenCar } = s;
     if (!drive || !fleet || !collision || !walker || !drivenCar) return;
     const { x, y, z, yaw } = drive.pose();
-    const { halfLength, halfWidth } = carHalfExtents(drivenCar.kind);
-    const found = findExitPlacement(collision, s.water, { x, z, yaw, halfLength, halfWidth });
+    const { halfLength, halfWidth } = carHalfExtents(drivenCar.kind, drivenCar.model);
+    const door = doorOf(drivenCar.model ?? 'hero/sedan');
+    const exit = !forced && door ? exitScene(s, door, { x, z, yaw }) : null;
+    const found = findExitPlacement(collision, s.water, {
+      x,
+      z,
+      yaw,
+      halfLength,
+      halfWidth,
+      preferredExit: exit?.spot,
+    });
     const placement = found ?? (forced ? { x, z, yaw } : null);
     if (!placement) return;
     s.driveActive = false;
@@ -356,6 +417,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     walker.place(placement.x, placement.z, placement.yaw);
     s.snapToWalker();
     s.playerCamera.setBodyVisible(true);
+    if (exit && Math.hypot(placement.x - exit.landing.x, placement.z - exit.landing.z) < 0.01)
+      exit.play(parked);
     s.touchControls.setDriving(false);
     s.hud.setSpeed(null);
     s.pitch = s.input.getLook().pitch;
@@ -382,6 +445,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   s.sinking = sinking;
   const parkCybertruck = createCybertruck(s);
   const boating = createBoating(s);
+  s.boating = boating;
 
   const update = (dt: number): void => {
     const { collision, fleet } = s;
@@ -394,12 +458,14 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     boating.frame();
     ladderClimb.animate();
     rides.frame();
+    buses.frame();
     vending.frame();
     s.holiday?.frame();
     if (s.stage || s.impacts.kind() || !s.onFoot() || !collision || !fleet) {
       s.heliCandidate = null;
       setCandidate(null);
       if (boating.aboard()) s.touchControls.setCanEnter(true);
+      if (s.cinema && s.site === s.cinema) s.touchControls.setCanEnter(s.cinema.canAct());
       schoolTest.prompt(hint);
       return;
     }
@@ -407,6 +473,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.heliCandidate = null;
       setCandidate(null);
       if (rides.riding()) rides.prompt(hint);
+      else if (buses.aboard()) buses.prompt(hint);
       else gliderPlay.prompt(hint);
       return;
     }
@@ -439,6 +506,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       rides.prompt(hint);
     if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) vending.prompt(hint);
     if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) s.holiday?.prompt(hint);
+    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) buses.prompt(hint);
     if (!candidate && !near && !s.walker!.aloft() && boating.near(x, z))
       s.touchControls.setCanEnter(true);
   };
@@ -452,8 +520,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       if (s.impacts.kind() || s.law?.detained() || sinking.active()) return;
       if (s.stage) s.stage.skip();
       else if (schoolTest.toggle()) return;
+      else if (s.cinema && s.site === s.cinema) s.cinema.action();
       else if (boating.aboard()) boating.leave();
       else if (rides.riding()) rides.leave();
+      else if (!s.driveActive && !s.heliActive && buses.toggle()) return;
       else if (s.driveActive) leave();
       else if (s.heliActive) heliBoarding.leave();
       else if (s.onFoot() && s.heliCandidate) heliBoarding.board();

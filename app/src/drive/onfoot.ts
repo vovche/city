@@ -1,6 +1,7 @@
-// On-foot physics for the Okhtyrka city: terrain following, slopes that slide, wading in the
-// shallow river edge, building and parked-car collision, plus the safe exit placement search.
+// On-foot physics for the Okhtyrka city: terrain following, slopes that slide, wading and
+// swimming, building and parked-car collision, plus the safe exit placement search.
 // Pure of Babylon and DOM so unit tests can drive it with synthetic surfaces.
+import { footGrip, iceAt } from '../season/ice';
 import { BUTTON, type PlayerInput, type PlayerState } from '../game/state';
 import { boxDistance, boxFromPose, type CityCollision, type GroundBox } from './city-collision';
 import {
@@ -12,6 +13,7 @@ import {
   footOf,
   type Ladder,
 } from './climb';
+import { floatY, SWIM_SPEED_MPS, SWIM_SPRINT_MPS, swims } from './swim';
 import type { WaterField } from './water-field';
 
 /** Walker capsule radius against buildings and cars, m (player radius 0.35 + margin). */
@@ -27,17 +29,12 @@ export const JUMP_SPEED_MPS = 4;
 export const JUMP_WINDUP_S = 0.1;
 export const GRAVITY_MPS2 = 14;
 export const MAX_FALL_SPEED_MPS = 20;
-/**
- * Deepest water the walker may wade into, m (feet stay on the river bed, never on the surface).
- * The generator carves the river channel ~1 m below the water at the edge (no sub-0.45 m shelf),
- * so the wade limit sits above that edge depth: the hero steps into the shallow edge and stops
- * where the channel gets deeper.
- */
-export const WADE_MAX_DEPTH_M = 1.25;
 /** Exit placement keeps the hero out of the river: only a thin splash at the bank is allowed, m. */
 export const EXIT_MAX_WATER_DEPTH_M = 0.25;
-/** How far the hero may wade into the water from the shoreline, m (never crosses the river). */
-export const WADE_REACH_M = 3;
+/** A walker this far below a bridge deck is under the bridge, not on it, m. */
+const UNDER_DECK_M = 0.7;
+/** No bank is too steep this close to where one was last in the water, m: nobody is trapped. */
+const BANK_REACH_M = 6;
 /** Slopes steeper than this slide the walker downhill (about 32°). */
 export const SLIDE_SLOPE_TAN = Math.tan((32 * Math.PI) / 180);
 /** Slopes steeper than this cannot be climbed (about 42°). */
@@ -54,6 +51,7 @@ const WADE_SPEED_FACTOR = 0.55;
 const STANDING_INPUT = 0.3;
 
 export interface CarFootprint {
+  preferredExit?: { x: number; z: number } | undefined;
   x: number;
   z: number;
   yaw: number;
@@ -148,32 +146,57 @@ export function createCityWalker(
   const state = blankState();
   let slideVx = 0;
   let slideVz = 0;
-  /** Last dry point before entering water; bounds wading to a few metres from the shore. */
-  let waterEntry: { x: number; z: number } | null = null;
+  let iceVx = 0;
+  let iceVz = 0;
+  /** Where the walker was last in the water. */
+  let lastWet: { x: number; z: number } | null = null;
   /** Set while the walker is above the street. */
   let above: WalkerHeights | null = null;
   /** Height at which the feet left the ground. */
   let leftAt = 0;
   let fall: Fall | null = null;
+  /** The way down began in the river: where its water stands higher than the ground beside it. */
+  let leftSwimming = false;
   let ladder: Ladder | null = null;
   let ride: Ride | null = null;
   let rideOnGround = false;
 
   const groundAt = (x: number, z: number): number => {
     const surfaceY = surfaceYAt?.(x, z);
-    if (surfaceY !== null && surfaceY !== undefined) return surfaceY + SOLE_SURFACE_LIFT_M;
+    if (surfaceY !== null && surfaceY !== undefined) {
+      // A wooden footbridge can be absent from the road mesh index, leaving only the bed.
+      const level = water.surfaceAt(x, z);
+      const deck = level !== null && surfaceY <= level ? collision.deckAt(x, z) : null;
+      return Math.max(surfaceY, deck ?? surfaceY) + SOLE_SURFACE_LIFT_M;
+    }
     return collision.walkHeight(x, z) + GROUND_LIFT_M;
   };
-  const depthAt = (x: number, z: number): number => {
+  /** Water over what is under the feet at height `y`: none for who stands on a bridge. */
+  const depthAt = (x: number, z: number, y: number): number => {
+    if (iceAt(x, z) !== null) return 0;
     const surface = water.surfaceAt(x, z);
     if (surface === null) return 0;
-    return Math.max(0, surface - collision.walkHeight(x, z));
+    const deck = collision.deckAt(x, z);
+    const bed = deck !== null && y >= deck - UNDER_DECK_M ? deck : bedAt(x, z, deck !== null);
+    return Math.max(0, surface - bed);
   };
+  /** What is under the water: the drawn ground, which the bed grid has lowered where it knows. */
+  const bedAt = (x: number, z: number, underDeck = false): number => {
+    // Under a bridge the highest drawn ground is its deck: ask the bed grid directly.
+    const drawn = underDeck ? null : (surfaceYAt?.(x, z) ?? null);
+    if (drawn !== null) return drawn;
+    const terrain = collision.heightAt(x, z);
+    return water.under?.(x, z, terrain) ?? terrain;
+  };
+  /** Where a swimmer's feet are at (x, z). */
+  const floatAt = (x: number, z: number): number =>
+    floatY(water.surfaceAt(x, z)!, bedAt(x, z, collision.deckAt(x, z) !== null));
 
   const placeWalker = (x: number, z: number, yaw: number): void => {
     state.x = x;
     state.z = z;
-    state.y = groundAt(x, z);
+    state.swimming = swims(false, depthAt(x, z, Infinity));
+    state.y = state.swimming ? floatAt(x, z) : groundAt(x, z);
     state.yaw = yaw;
     state.pitch = 0;
     state.vy = 0;
@@ -182,18 +205,22 @@ export function createCityWalker(
     state.buttons = 0;
     slideVx = 0;
     slideVz = 0;
-    waterEntry = null;
+    iceVx = 0;
+    iceVz = 0;
+    lastWet = null;
     above = null;
     ladder = null;
     ride = null;
     leftAt = state.y;
     fall = null;
+    leftSwimming = false;
   };
 
   /** Stands the walker on something above the street. */
   const standOn = (x: number, y: number, z: number, yaw: number, heights: WalkerHeights): void => {
     placeWalker(x, z, yaw);
     above = heights;
+    state.swimming = false;
     state.y = y + SOLE_SURFACE_LIFT_M;
     leftAt = state.y;
   };
@@ -234,6 +261,7 @@ export function createCityWalker(
       placeWalker(foot.x, foot.z, climbYaw(held));
       above = heights;
       ladder = held;
+      state.swimming = false;
       state.y = y;
       leftAt = y;
     },
@@ -283,8 +311,16 @@ export function createCityWalker(
         strafe /= len;
       }
       const sprint = (input.buttons & BUTTON.SPRINT) !== 0;
-      const wading = depthAt(state.x, state.z) > 0;
-      const speed = (sprint ? RUN_SPEED_MPS : WALK_SPEED_MPS) * (wading ? WADE_SPEED_FACTOR : 1);
+      const swimming = state.swimming === true;
+      const depth = depthAt(state.x, state.z, state.y);
+      const speed = swimming
+        ? sprint
+          ? SWIM_SPRINT_MPS
+          : SWIM_SPEED_MPS
+        : (sprint ? RUN_SPEED_MPS : WALK_SPEED_MPS) * (depth > 0 ? WADE_SPEED_FACTOR : 1);
+      if (depth > 0) lastWet = { x: state.x, z: state.z };
+      const byWater =
+        lastWet !== null && Math.hypot(state.x - lastWet.x, state.z - lastWet.z) < BANK_REACH_M;
       const sin = Math.sin(input.yaw);
       const cos = Math.cos(input.yaw);
       let dx = (-sin * forward + cos * strafe) * speed * step;
@@ -293,7 +329,7 @@ export function createCityWalker(
       // Slopes: cancel the uphill part of a step that is too steep to climb, and let steeper
       // bank slopes slide the walker downhill while grounded.
       const gradient = walkGradient(collision, state.x, state.z);
-      if (!above && state.grounded && gradient.slope > 1e-4) {
+      if (!above && !byWater && state.grounded && gradient.slope > 1e-4) {
         if (gradient.slope > MAX_CLIMB_TAN) {
           const uphill = dx * gradient.gx + dz * gradient.gz;
           if (uphill > 0) {
@@ -322,31 +358,19 @@ export function createCityWalker(
         slideVz = 0;
       }
 
-      // Water: wade a few metres into the shallow edge; never deeper than WADE_MAX_DEPTH_M and
-      // never farther than WADE_REACH_M from the dry shore, so the river cannot be crossed.
-      const wasWading = depthAt(state.x, state.z) > 0;
-      if (!wasWading) waterEntry = null;
-      const entry = waterEntry ?? { x: state.x, z: state.z };
-      const canGo = (x: number, z: number): boolean => {
-        const depth = depthAt(x, z);
-        if (depth > WADE_MAX_DEPTH_M) return false;
-        if (depth > 0 && Math.hypot(x - entry.x, z - entry.z) > WADE_REACH_M) return false;
-        return true;
-      };
-      let moveX = dx;
-      let moveZ = dz;
-      if (!above && !canGo(state.x + moveX, state.z + moveZ)) {
-        if (canGo(state.x + moveX, state.z)) moveZ = 0;
-        else if (canGo(state.x, state.z + moveZ)) moveX = 0;
-        else {
-          moveX = 0;
-          moveZ = 0;
-        }
+      // On ice and packed snow the feet take up and lose speed slowly.
+      const grip = state.grounded && !swimming && !above ? footGrip(state.x, state.z) : null;
+      if (grip === null) [iceVx, iceVz] = [dx / step, dz / step];
+      else {
+        const blend = 1 - Math.exp(-grip * step);
+        iceVx += (dx / step - iceVx) * blend;
+        iceVz += (dz / step - iceVz) * blend;
+        dx = iceVx * step;
+        dz = iceVz * step;
       }
-      const beforeX = state.x;
-      const beforeZ = state.z;
-      let nx = state.x + moveX;
-      let nz = state.z + moveZ;
+
+      let nx = state.x + dx;
+      let nz = state.z + dz;
       // Never leave the terrain grid (its edge is the map edge).
       const bounds = collision.bounds();
       nx = Math.min(Math.max(nx, bounds.minX + 1), bounds.maxX - 1);
@@ -364,20 +388,16 @@ export function createCityWalker(
       }
       state.x = resolved.x;
       state.z = resolved.z;
-      if (depthAt(state.x, state.z) > 0) {
-        if (!waterEntry) waterEntry = { x: beforeX, z: beforeZ };
-      } else {
-        waterEntry = null;
-      }
-
       const street = groundAt(state.x, state.z);
       const roof = above?.floorAt(state.x, state.z, state.y + ROOF_STEP_M) ?? null;
-      const ground =
+      const solid =
         roof !== null && roof + SOLE_SURFACE_LIFT_M > street ? roof + SOLE_SURFACE_LIFT_M : street;
+      const deep = roof === null && swims(swimming, depthAt(state.x, state.z, state.y));
+      const ground = deep ? floatAt(state.x, state.z) : solid;
       const wasGrounded = state.grounded;
       const stoodAt = state.y;
       const jumpEdge = (input.buttons & BUTTON.JUMP) !== 0 && (state.buttons & BUTTON.JUMP) === 0;
-      if (!state.grounded) state.windup = 0;
+      if (!state.grounded || swimming) state.windup = 0;
       else {
         const gathering = (state.windup ?? 0) > 0;
         if (gathering) state.windup = Math.max(0, state.windup! - step);
@@ -407,11 +427,18 @@ export function createCityWalker(
         }
       }
 
-      if (wasGrounded && !state.grounded) leftAt = stoodAt;
-      else if (!wasGrounded && state.grounded)
-        fall = { drop: leftAt - state.y, wet: depthAt(state.x, state.z) > 0 };
-      // Down on the street again: the ordinary rules take over.
-      if (state.grounded && ground === street) above = null;
+      state.swimming = deep && state.grounded;
+
+      if (wasGrounded && !state.grounded) {
+        leftAt = stoodAt;
+        leftSwimming = swimming;
+      } else if (!wasGrounded && state.grounded)
+        fall = {
+          drop: leftAt - state.y,
+          wet: leftSwimming || depthAt(state.x, state.z, state.y) > 0,
+        };
+      // Down on the street or in the river again: the ordinary rules take over.
+      if (state.grounded && (deep || ground === street)) above = null;
 
       state.yaw = input.yaw;
       state.pitch = input.pitch ?? 0;
@@ -422,10 +449,20 @@ export function createCityWalker(
   };
 }
 
+function fenceBetween(collision: CityCollision, from: CarFootprint, x: number, z: number) {
+  const steps = Math.ceil(Math.hypot(x - from.x, z - from.z) / 0.25);
+  for (let i = 1; i < steps; i++) {
+    const share = i / steps;
+    if (collision.fenced(from.x + (x - from.x) * share, from.z + (z - from.z) * share, 0.1))
+      return true;
+  }
+  return false;
+}
+
 /**
  * Finds walkable ground next to the driver door first, then the rest of the car perimeter.
- * Rejects spots inside buildings or other cars, in the river (deeper than wading) and on steep
- * banks; returns null when nothing within reach is safe.
+ * Rejects spots inside buildings or other cars, in the river and on steep banks, unless the car
+ * itself is in water deep enough to swim in; returns null when nothing within reach is safe.
  */
 export function findExitPlacement(
   collision: CityCollision,
@@ -443,6 +480,7 @@ export function findExitPlacement(
     z: car.z - lx * sin + lz * cos,
   });
   const candidates: { lx: number; lz: number }[] = [];
+  if (car.preferredExit) candidates.push({ lx: car.preferredExit.x, lz: car.preferredExit.z });
   const sideOffsets = [0.55, 0.85, 1.2, 1.65, 2.2, 2.8, 3.5];
   const alongOffsets = [0, -0.45, 0.45, -0.95, 0.95];
   // Driver door is on the left of the car (−x); try it first, closest to the seat.
@@ -468,19 +506,25 @@ export function findExitPlacement(
   }
   const bounds = collision.bounds();
   const radius = WALKER_RADIUS_M + 0.1;
+  const level = water?.surfaceAt(car.x, car.z) ?? null;
+  const afloat =
+    !accept && level !== null && swims(false, level - collision.walkHeight(car.x, car.z));
   for (const local of candidates) {
     const { x, z } = toWorld(local.lx, local.lz);
     if (x < bounds.minX + 2 || x > bounds.maxX - 2 || z < bounds.minZ + 2 || z > bounds.maxZ - 2)
       continue;
     if (boxDistance(carBox, x, z) < radius) continue;
     const gradient = walkGradient(collision, x, z);
-    if (gradient.slope > MAX_EXIT_SLOPE_TAN) continue;
-    if (water) {
+    if (!afloat && gradient.slope > MAX_EXIT_SLOPE_TAN) continue;
+    // Out of a car in deep water one swims: the bed and the water round it are no matter.
+    if (water && !afloat) {
       const surface = water.surfaceAt(x, z);
       if (surface !== null && surface - collision.walkHeight(x, z) > EXIT_MAX_WATER_DEPTH_M)
         continue;
     }
     if (!collision.isClear(x, z, radius) || (accept && !accept(x, z))) continue;
+    // Not on the far side of a fence.
+    if (fenceBetween(collision, car, x, z)) continue;
     return { x, z, yaw: car.yaw };
   }
   return null;
