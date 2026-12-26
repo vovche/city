@@ -12,6 +12,7 @@ import {
   addClip,
   addMoves,
   beginMix,
+  clipPlace,
   createClipMix,
   endMix,
   hasClip,
@@ -21,6 +22,7 @@ import {
 } from '../../src/render/avatars/people-clips';
 import { JUMP_CLIP } from '../../src/render/avatars/player-jump';
 import { createPlayerMotion, type PlayerStep } from '../../src/render/avatars/player-motion';
+import { DOWN_S, RUN_OVER_S } from '../../src/drive/run-over';
 import { EMOTES } from '../../src/ui/emotes-panel';
 import { actOf, stepAct, type Standing } from '../../src/render/pedestrian-acts';
 
@@ -64,6 +66,16 @@ describe('clips', () => {
       }
     }
   });
+});
+
+test('the falls after a car end lying on the ground, and the way up ends standing', () => {
+  for (const name of ['hit_back', 'hit_front'] as const) {
+    expect(clips.clips[name].durationS).toBeCloseTo(RUN_OVER_S, 3);
+    // The pelvis, in hip heights under its standing height.
+    expect(clipPlace(clips, name, 0).y).toBeGreaterThan(-0.2);
+    expect(clipPlace(clips, name, DOWN_S).y).toBeLessThan(-0.7);
+    expect(clipPlace(clips, name, RUN_OVER_S).y).toBeGreaterThan(-0.15);
+  }
 });
 
 test('every move of the panel has its clip', () => {

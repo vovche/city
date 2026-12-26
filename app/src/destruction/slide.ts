@@ -1,3 +1,4 @@
+import type { GroundBox } from '../drive/city-collision';
 // A shoved car without a driver: it rolls a little along its wheels, scrubs sideways and stops.
 
 /** Deceleration of a braked car along and across its wheels, m/s². */
@@ -55,11 +56,23 @@ export interface Walls {
     skipRuntimeId?: number,
     buildingsOnly?: boolean,
   ): { x: number; z: number; hit: boolean };
+  /** For a car: a fence it can break does not stop it. */
+  collideCar?(
+    x: number,
+    z: number,
+    radius: number,
+    buildingsOnly?: boolean,
+  ): { x: number; z: number; hit: boolean };
+  /** A broken fence panel lets people through until it stands again. */
+  openGap?(key: string, box: GroundBox): void;
+  closeGap?(key: string): void;
 }
 
 /** Pushes the car out of the buildings; returns the speed it hit them with, m/s. */
 function meetWalls(car: SlidingCar, walls: Walls): number {
-  const free = walls.collideCircle(car.x, car.z, WALL_RADIUS_M, undefined, true);
+  const free = walls.collideCar
+    ? walls.collideCar(car.x, car.z, WALL_RADIUS_M, true)
+    : walls.collideCircle(car.x, car.z, WALL_RADIUS_M, undefined, true);
   const depth = free.hit ? Math.hypot(free.x - car.x, free.z - car.z) : 0;
   if (depth < 1e-6) return 0;
   const nx = (free.x - car.x) / depth;

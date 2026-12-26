@@ -10,6 +10,7 @@ import { type PlayerState } from '../../src/game/state';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CAR_DOWN_S, createCityImpacts, type ImpactKind } from '../../src/app/city-impacts';
+import { FALL_S } from '../../src/drive/run-over';
 import { createPlayerCamera, type PlayerCameraMode } from '../../src/camera/player-camera';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { parseCrowd } from '../../src/render/avatars/crowd-data';
@@ -166,11 +167,11 @@ describe('own avatar knockdown', () => {
     const camera = r.cam.camera.position.clone();
     upright(r);
     hit(impacts, 'car');
-    play(r, impacts, 0.1);
+    play(r, impacts, 0.4);
     const early = r.at(HEIGHT_M).y;
     expect(early).toBeLessThan(GROUND_Y + HEIGHT_M - 0.005);
     expect(early).toBeGreaterThan(GROUND_Y + 1);
-    play(r, impacts, 0.5);
+    play(r, impacts, FALL_S);
     const head = r.at(HEIGHT_M);
     expect(head.y).toBeLessThan(GROUND_Y + 0.35);
     expect(head.y).toBeGreaterThan(GROUND_Y);
@@ -179,7 +180,7 @@ describe('own avatar knockdown', () => {
     expect(head.z - state.z).toBeCloseTo(HEIGHT_M, 1);
     expect(r.at(0).x).toBeCloseTo(state.x, 5);
     expect(r.at(0).z).toBeCloseTo(state.z, 5);
-    play(r, impacts, CAR_DOWN_S - 0.6 - 0.15);
+    play(r, impacts, CAR_DOWN_S - 0.4 - FALL_S - 0.15);
     expect(impacts.kind()).toBe('car');
     expect(r.at(HEIGHT_M).y).toBeGreaterThan(GROUND_Y + 1.3);
     play(r, impacts, 0.3);
@@ -196,7 +197,7 @@ describe('own avatar knockdown', () => {
       const before = r.cam.camera.position.clone();
       const aim = r.cam.get();
       hit(impacts, 'car');
-      play(r, impacts, 1);
+      play(r, impacts, 1.4);
       const view = r.cam.camera.position;
       expect(view.y - GROUND_Y).toBeGreaterThan(4);
       expect(view.y - GROUND_Y).toBeLessThan(4.8);
@@ -221,14 +222,14 @@ describe('own avatar knockdown', () => {
   test('a hit without a direction tips forward; a later train keeps the lie', () => {
     const r = rig('third');
     r.cam.knockDown('car');
-    r.run(0.6);
+    r.run(1);
     expect(r.at(HEIGHT_M).x - state.x).toBeCloseTo(-Math.sin(state.yaw) * HEIGHT_M, 1);
     expect(r.at(HEIGHT_M).z - state.z).toBeCloseTo(-Math.cos(state.yaw) * HEIGHT_M, 1);
     r.cam.standUp();
     r.cam.knockDown('car', { x: 1, z: 0 });
-    r.run(0.6);
+    r.run(1);
     r.cam.knockDown('train');
-    r.run(0.6);
+    r.run(1);
     expect(r.at(HEIGHT_M).x - state.x).toBeCloseTo(HEIGHT_M, 1);
   });
 
@@ -249,7 +250,7 @@ describe('own avatar knockdown', () => {
     r.cam.knockDown('car');
     r.run(0.05);
     expect(r.cam.camera.position.y).toBeGreaterThan(eye - 0.15);
-    r.run(0.6);
+    r.run(1);
     expect(r.cam.camera.position.y).toBeLessThan(eye - 0.7);
     expect(r.cam.camera.position.y).toBeGreaterThan(GROUND_Y + 0.3);
     r.run(CAR_DOWN_S);
@@ -260,7 +261,7 @@ describe('own avatar knockdown', () => {
   test('mode switches and a character rebuild keep the pose and leave nothing behind', () => {
     const r = rig('third');
     r.cam.knockDown('car');
-    r.run(0.6);
+    r.run(1);
     r.cam.toggle();
     r.cam.setLook({ ...DEFAULT_LOOK, body: 'girl' });
     expect(r.at(HEIGHT_M).y).toBeLessThan(GROUND_Y + 0.35);

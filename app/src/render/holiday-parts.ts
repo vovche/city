@@ -4,7 +4,7 @@
 export type Rgb = readonly [number, number, number];
 export type Three = readonly [number, number, number];
 export interface Part {
-  kind: 'box' | 'tube' | 'ball';
+  kind: 'box' | 'tube' | 'ball' | 'snow';
   /** box: width, height, depth; tube: top, height, bottom diameter; ball: diameters. */
   size: Three;
   at: Three;
@@ -43,6 +43,12 @@ export const ball = (size: Three, at: Three, colour: Rgb, turn?: Three): Part =>
   at,
   colour,
   turn,
+});
+export const snowLump = (size: Three, at: Three): Part => ({
+  kind: 'snow',
+  size,
+  at,
+  colour: C.snow,
 });
 /** `count` parts round the vertical axis. */
 export const ring = (count: number, make: (x: number, z: number, angle: number, i: number) => Part): Part[] =>

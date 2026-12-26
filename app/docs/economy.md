@@ -3,15 +3,15 @@
 All numbers are named constants in `src/game/economy.ts` and `src/game/quiz.ts`. The state (money,
 hunger, bag, tests of the day) is one `localStorage` record, `bell.economy`.
 
-| Thing        | Now                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Start        | 200 ₴, full stomach                                                                                                                      |
-| Rental       | bicycle 5 ₴ + 1 ₴/min, scooter 10 ₴ + 2 ₴/min; the fee covers the first minute; no money, no ride; a ride that runs out of money goes on |
-| Hunger       | full to empty in 18 min of play; warning at 30 %; then −0.5 health/s until WASTED; 50 % after respawn                                    |
-| Clock stops  | menus and panels, map, free camera, editor, replay, hidden tab; a quarter speed in the police cell                                       |
-| Small help   | 25 ₴ per 5 min of play, so nobody is stuck                                                                                               |
-| English test | mark 12: 300 ₴, 10–11: 220 ₴, 7–9: 120 ₴, lower: nothing; the same topic the same day pays 100, 50, 25, then 0 %                         |
-| Food         | `FOODS` in `economy.ts`; 8 slots in the bag (I)                                                                                          |
+| Thing        | Now                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start        | 200 ₴, full stomach                                                                                                                                                                       |
+| Rental       | bicycle 5 ₴ + 1 ₴/min, scooter 10 ₴ + 2 ₴/min; the fee covers the first minute; no money, no ride; a ride that runs out of money goes on                                                  |
+| Hunger       | full to empty in 18 min of play; warning at 30 %, pulsing at 10 % (`ui/hunger-alert.ts`, shown on phones and in the minimal HUD too); then −0.5 health/s until WASTED; 50 % after respawn |
+| Clock stops  | menus and panels, map, free camera, editor, replay, hidden tab; a quarter speed in the police cell                                                                                        |
+| Small help   | 25 ₴ per 5 min of play, so nobody is stuck                                                                                                                                                |
+| English test | mark 12: 300 ₴, 10–11: 220 ₴, 7–9: 120 ₴, lower: nothing; the same topic the same day pays 100, 50, 25, then 0 %                                                                          |
+| Food         | `FOODS` in `economy.ts`; 8 slots in the bag (I)                                                                                                                                           |
 
 ## Vending machines
 

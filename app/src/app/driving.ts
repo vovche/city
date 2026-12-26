@@ -20,6 +20,7 @@ import { doorOf } from '../traffic/car-doors';
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
 import { createAftermath, playCarEntry } from './car-entry';
 import { ensureCityGround } from './city-ground';
+import type { Destruction } from '../destruction/destruction';
 import { createCrashes, effectLight } from './crashes';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { START_CAR_KEY, type DrivenCar, type Session } from './session';
@@ -47,13 +48,25 @@ export function syncDrivenVisual(s: Session): void {
 
 const STANDING: DriveMotion = { travel: 0, slipAngle: 0, slide: 0, steer: 0 };
 
+/** What cars break, which is also where the fences that stop walkers come from. */
+function ensureCrashes(s: Session): Destruction | null {
+  if (s.destruction || !s.collision) return s.destruction ?? null;
+  const crashes = createCrashes(s);
+  s.destruction = crashes;
+  s.onDispose(() => crashes.dispose());
+  return crashes;
+}
+
 /** Every frame, also on foot and knocked out: smoke fades and debris falls whatever happens. */
 export function updateDriftEffects(s: Session, dt: number): void {
-  if (!s.drive) return;
-  const rolling = s.driveActive && !s.impacts.kind();
-  const pose = s.drive.pose();
-  s.drift?.update(dt, pose, rolling ? s.drive.motion() : STANDING);
-  s.destruction?.update(dt, (!s.driveActive && s.walker?.get()) || pose, s.driveActive);
+  // The town is complete once it has people: from then on its fences stand in the way.
+  if (s.pedestrians) ensureCrashes(s);
+  if (s.drive) {
+    const rolling = s.driveActive && !s.impacts.kind();
+    s.drift?.update(dt, s.drive.pose(), rolling ? s.drive.motion() : STANDING);
+  }
+  const at = (!s.driveActive && s.walker?.get()) || s.drive?.pose();
+  if (at) s.destruction?.update(dt, at, s.driveActive);
 }
 
 export function drivenPose(car: DriveMode): ImpactPose {
@@ -149,9 +162,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (s.drive) return s.drive;
     const { surface } = await ensureCityGround(s);
     // The city collision exists from here on; without it cars stay walls.
-    const crashes = s.collision ? createCrashes(s) : null;
-    s.destruction = crashes;
-    s.onDispose(() => crashes?.dispose());
+    const crashes = ensureCrashes(s);
     const car = createDriveMode(
       s.scene,
       surface,

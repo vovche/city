@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { swimLiftM } from '../../drive/swim';
 import { parseCrowd, rigOf } from './crowd-data';
 import { ANCHOR_BASE, levelOf, type ShapePieces } from './crowd-format';
 import {
@@ -196,6 +197,11 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
       if (!loaded || !visible) return;
       pose.scale = tall / TALLEST;
       motion.step(loaded.rig, pose, step);
+      if (step.swim && motion.playing() === null && hasClip(loaded.rig.clips, 'swim')) {
+        pose.y = swimLiftM(loaded.rig.hipM * pose.scale);
+        // No shadow floats in the river.
+        groundY = -Infinity;
+      }
       draw(loaded);
     },
     act: motion.act,

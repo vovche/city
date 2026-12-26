@@ -5,6 +5,8 @@ import { pickSpots, roadPay, routeM, type PoolSpot, type Spot } from '../calenda
 import { complete, open, parseBook, progressOf, solve, targets } from '../calendar/quest';
 import POOL from '../calendar/spots.json';
 import { formatDistanceKm } from '../drive/city-places';
+import { isPrint } from '../render/holiday-prints';
+import { setSnow } from '../render/snow';
 import { createHolidayThings, type HolidayThings, type Placed } from '../render/holiday-mesh';
 import { createCard, createHolidayUi, type Card } from '../ui/holiday-ui';
 import { wayArrow } from '../ui/way-arrow';
@@ -13,6 +15,8 @@ import type { Session } from './session';
 const KEY = 'bell.calendar';
 const DRAW_M = 160;
 const REDRAW_S = 0.3;
+/** Snow round each place of a winter quest, m: all one sees from the things. */
+const SNOW_M = 110;
 /** Reach to the middle of a thing, m. */
 const REACH_M = 1.8;
 const MARKER_M = 3.4;
@@ -54,6 +58,7 @@ export function createHoliday(s: Session, storage: Storage | null): Holiday {
     const goal = !!now.day.goal;
     spots = pickSpots(now.key, start, POOL, now.day.steps.length, goal);
     bonus = roadPay(routeM(start, spots, goal));
+    if (now.day.snow) setSnow(spots, SNOW_M);
     return spots;
   };
   const card = createCard(now?.day ?? null, {
@@ -76,6 +81,7 @@ export function createHoliday(s: Session, storage: Storage | null): Holiday {
     paused: () => s.owns('settings'),
   });
   s.onDispose(() => {
+    setSnow([], 0);
     ui.dispose();
     things?.dispose();
   });
@@ -119,7 +125,13 @@ export function createHoliday(s: Session, storage: Storage | null): Holiday {
       const shape = progress.done.includes(i) ? (step.after ?? step.shape) : step.shape;
       if (shape === 'none') return;
       const y = walker.groundAt(x, z);
-      shown.push({ shape, x, y, z });
+      // Prints lie along the slope of the ground.
+      const slope = (dx: number, dz: number): number =>
+        Math.atan((walker.groundAt(x + dx, z + dz) - walker.groundAt(x - dx, z - dz)) / 2);
+      const tilt: [number, number] | undefined = isPrint(shape)
+        ? [-slope(0, 1), slope(1, 0)]
+        : undefined;
+      shown.push({ shape, x, y, z, ...(tilt && { tilt }) });
       if (open(day, progress, i)) shown.push({ shape: 'marker', x, y: y + MARKER_M, z });
     });
     if (!shown.length && !things) return;

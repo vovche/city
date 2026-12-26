@@ -37,6 +37,7 @@ import { PEDESTRIAN_HEIGHT_SCALE } from './pedestrian-network';
 import { createPet, stepPet, writePetPose, type Pet } from './pedestrian-pet';
 import { placePedestrian } from './pedestrian-place';
 import type { SimPed } from './pedestrian-sim';
+import { runOver, turnInto } from '../drive/run-over';
 import { habitOf, personRoll, type Habit } from './pedestrian-traits';
 
 const GAIT_PER_S = 6;
@@ -69,6 +70,8 @@ export interface Figure {
   /** Distance already turned into steps, m. */
   steppedM: number;
   habit: Habit;
+  /** Dressed for rain. */
+  raining: boolean;
   outfit: CrowdOutfit;
   rig: CrowdRig;
   pose: CrowdPose;
@@ -80,6 +83,38 @@ export interface Figure {
   sincePoseS: number;
 }
 
+function outfitOf(
+  ped: SimPed,
+  shape: ShapePieces,
+  evening: boolean,
+  raining: boolean,
+): { habit: Habit; outfit: CrowdOutfit } {
+  const variant = PEOPLE_VARIANTS[ped.variantId]!;
+  const habit = ped.guest ? 'plain' : habitOf(ped.id, variant.category, ped.running, raining);
+  const person = { id: ped.id, variant, look: ped.look, habit, running: ped.running, evening };
+  const outfit = ped.officer ? uniform(person, shape, ped.medic) : dress(person, shape);
+  return { habit, outfit };
+}
+
+/** Opens or closes the umbrella as the rain comes and goes; true when the pieces changed. */
+export function followRain(
+  figure: Figure,
+  ped: SimPed,
+  renderer: CrowdRenderer,
+  evening: boolean,
+  raining: boolean,
+): boolean {
+  if (figure.raining === raining) return false;
+  figure.raining = raining;
+  const { habit, outfit } = outfitOf(ped, figure.shape, evening, raining);
+  if (habit === figure.habit) return false;
+  figure.habit = figure.doing.habit = habit;
+  figure.outfit = outfit;
+  figure.pieces = outfit.parts.map(part => figure.shape.parts[part]!);
+  renderer.setLook(figure.row, outfit, figure.shape);
+  return true;
+}
+
 export function createFigure(
   ped: SimPed,
   data: CrowdData,
@@ -87,15 +122,14 @@ export function createFigure(
   renderer: CrowdRenderer,
   takeRow: () => number,
   evening: boolean,
+  raining: boolean,
 ): Figure {
   const variant = PEOPLE_VARIANTS[ped.variantId]!;
-  const habit = ped.guest ? 'plain' : habitOf(ped.id, variant.category, ped.running, evening);
-  const { id, look, running } = ped;
+  const { id } = ped;
   const { shapes, animals } = data.manifest;
   const shapeIndex = shapes.findIndex(({ key }) => key === variant.shape);
   const shape = shapes[shapeIndex]!;
-  const person = { id, variant, look, habit, running, evening };
-  const outfit = ped.officer ? uniform(person, shape, ped.medic) : dress(person, shape);
+  const { habit, outfit } = outfitOf(ped, shape, evening, raining);
   const row = takeRow();
   renderer.setLook(row, outfit, shape);
   const pose = createCrowdPose();
@@ -103,8 +137,8 @@ export function createFigure(
   pose.headScale = outfit.headScale;
   pose.girth = outfit.girth;
   pose.stoop = outfit.stoop;
-  pose.walk = ped.walking && !running ? 1 : 0;
-  pose.run = ped.walking && running ? 1 : 0;
+  pose.walk = ped.walking && !ped.running ? 1 : 0;
+  pose.run = ped.walking && ped.running ? 1 : 0;
   const figure: Figure = {
     row,
     variantId: variant.id,
@@ -112,6 +146,7 @@ export function createFigure(
     pieces: outfit.parts.map(part => shape.parts[part]!),
     steppedM: ped.distanceWalked,
     habit,
+    raining,
     outfit,
     rig: createCrowdRig(rigOf(data, shapeIndex), clips),
     pose,
@@ -173,6 +208,22 @@ function stepDeedPose(pose: CrowdPose, ped: SimPed, clips: PeopleClips, dt: numb
   return true;
 }
 
+/** Shows the fall and the way up after a car; false until the clips are there. */
+function stepKnockPose(pose: CrowdPose, ped: SimPed, clips: PeopleClips, dt: number): boolean {
+  if (!ped.knock) return false;
+  const { clip, yaw } = runOver(ped.yaw, ped.knock.dirX, ped.knock.dirZ);
+  if (!hasClip(clips, clip)) return false;
+  const atS = ped.knock.elapsedS;
+  if (pose.act !== clip) changeAct(pose, clip);
+  pose.pastS += dt;
+  pose.pastWeight = Math.max(0, pose.pastWeight - dt * DEED_PER_S);
+  pose.actS = atS;
+  pose.actWeight = Math.min(1, pose.actWeight + dt * DEED_PER_S);
+  pose.walk = pose.run = 0;
+  placePedestrian(pose, ped, turnInto(ped.yaw, yaw, atS), null);
+  return true;
+}
+
 /** Writes the rows of this person and their dog; `dt` is the time since their last pose. */
 export function poseFigure(
   figure: Figure,
@@ -209,7 +260,9 @@ export function poseFigure(
     waving: doing.waving,
     timeS,
   });
-  if (!stepDeedPose(pose, ped, figure.rig.clips, dt)) stepAct(pose, wanted, figure.rig.clips, dt);
+  const hit = stepKnockPose(pose, ped, figure.rig.clips, dt);
+  if (!hit && !stepDeedPose(pose, ped, figure.rig.clips, dt))
+    stepAct(pose, wanted, figure.rig.clips, dt);
   lookAround(figure, ped, eyeY, dt);
   gesture(pose, doing, dt);
   const at = row * ROW_FLOATS;

@@ -1,13 +1,22 @@
 // The solo player's own topple after a road or rail hit: timing and the pose about the feet.
 // The impact state itself (who is hit, controls, respawn) lives in app/city-impacts.
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import {
+  DOWN_S,
+  fallAmount,
+  RUN_OVER_S,
+  runOver,
+  turnInto,
+  type RunOverClip,
+} from '../drive/run-over';
 
-const FALL_S = 0.3;
-/** The fall of somebody knocked out is slower, s. */
-const SLOW_FALL_S = 1.1;
 const RISE_S = 0.7;
-/** Matches the car knockdown of city-impacts: fall, rest and rise fit in it. */
-export const CAR_TOPPLE_S = 1.8;
+/** The fall of somebody who drowns or lies down is slow, s. */
+const SLOW_FALL_S = 1.1;
+/** Matches the car knockdown of city-impacts: fall, rest and the way up of the clip. */
+export const CAR_TOPPLE_S = RUN_OVER_S;
+/** The last pose is held a little, until city-impacts says that the player is up, s. */
+const HELD_S = 0.5;
 /** How far the chest lies in front of the soles' pivot, share of body height. */
 const LIE_LIFT = 0.095;
 
@@ -29,6 +38,8 @@ export interface Knockdown {
   /** Where the current fall goes; null means forward along the body's own heading. */
   readonly direction: FallDirection | null;
   standUp(): void;
+  /** The clip that shows this fall to somebody who looked towards `yaw`; null = only toppled. */
+  clip(yaw: number): { clip: RunOverClip; yaw: number; timeS: number } | null;
   /** Advances by `dt` seconds; 0 upright .. 1 flat on the ground. */
   step(dt: number): number;
 }
@@ -36,7 +47,7 @@ export interface Knockdown {
 export function createKnockdown(): Knockdown {
   let elapsed = 0;
   let duration = 0;
-  let fallS = FALL_S;
+  let thrown = false;
   let fall: FallDirection | null = null;
   return {
     get direction() {
@@ -46,11 +57,20 @@ export function createKnockdown(): Knockdown {
       // A second hit on a body already down keeps the way it lies, unless it says otherwise.
       fall = direction ?? (duration === 0 ? null : fall);
       elapsed = 0;
-      duration = kind === 'car' ? CAR_TOPPLE_S : Infinity;
-      fallS = kind === 'beaten' || kind === 'drowned' || kind === 'lie' ? SLOW_FALL_S : FALL_S;
+      duration = kind === 'car' ? CAR_TOPPLE_S + HELD_S : Infinity;
+      thrown = kind === 'car' || kind === 'train' || kind === 'beaten';
     },
     standUp() {
       duration = 0;
+    },
+    clip(yaw) {
+      if (duration === 0 || !thrown) return null;
+      // Without a direction the body is thrown back.
+      const way = fall ?? { x: Math.sin(yaw), z: Math.cos(yaw) };
+      const hit = runOver(yaw, way.x, way.z);
+      // Who does not get up by themselves lies still.
+      const timeS = Math.min(elapsed, duration === Infinity ? DOWN_S : RUN_OVER_S);
+      return { clip: hit.clip, yaw: turnInto(yaw, hit.yaw, timeS), timeS };
     },
     step(dt) {
       if (duration === 0) return 0;
@@ -59,7 +79,8 @@ export function createKnockdown(): Knockdown {
         duration = 0;
         return 0;
       }
-      if (elapsed < fallS) return (elapsed / fallS) ** 2;
+      if (thrown) return fallAmount(Math.min(elapsed, duration === Infinity ? DOWN_S : elapsed));
+      if (elapsed < SLOW_FALL_S) return (elapsed / SLOW_FALL_S) ** 2;
       const rise = Math.max(0, (elapsed - (duration - RISE_S)) / RISE_S);
       return 1 - rise * rise * (3 - 2 * rise);
     },

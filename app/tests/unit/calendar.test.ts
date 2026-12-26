@@ -13,6 +13,7 @@ import {
 import { READING, readingMs } from '../../src/calendar/reading';
 import POOL from '../../src/calendar/spots.json';
 import { complete, parseBook, progressOf, solve, targets } from '../../src/calendar/quest';
+import { isPrint } from '../../src/render/holiday-prints';
 import { SHAPES } from '../../src/render/holiday-shapes';
 
 const EXPECTED = [
@@ -26,7 +27,7 @@ test('every day from 25 December to 15 January has a playable quest', () => {
     expect(day.reward).toBeGreaterThan(0);
     expect(day.steps.length).toBeGreaterThanOrEqual(3);
     for (const step of targets(day)) {
-      expect(SHAPES[step.shape], `${day.day} ${step.shape}`).toBeDefined();
+      expect(SHAPES[step.shape] ?? isPrint(step.shape), `${day.day} ${step.shape}`).toBeTruthy();
       if (step.after && step.after !== 'none') expect(SHAPES[step.after]).toBeDefined();
       for (const ask of [step.ask, step.check])
         if (ask) expect(ask.options[ask.answer], `${day.day} ${ask.q}`).toBeDefined();

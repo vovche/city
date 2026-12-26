@@ -4,6 +4,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { Material } from '@babylonjs/core/Materials/material';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -146,4 +147,21 @@ test('per-mesh uniforms are written for every follower until the plugin is taken
   bound.length = 0;
   await frame();
   expect(bound).toEqual([]);
+});
+
+test('a ShaderMaterial mesh in another place takes the normal path', async () => {
+  const material = new ShaderMaterial(
+    'own',
+    scene,
+    {
+      vertexSource:
+        'attribute vec3 position;uniform mat4 worldViewProjection;' +
+        'void main(){gl_Position=worldViewProjection*vec4(position,1.);}',
+      fragmentSource: 'void main(){gl_FragColor=vec4(1.);}',
+    },
+    { attributes: ['position'], uniforms: ['worldViewProjection'] },
+  );
+  box(0, material);
+  box(2, material);
+  expect(await frame()).toMatchObject({ normal: 2, followers: 0 });
 });

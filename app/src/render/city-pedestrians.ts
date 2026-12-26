@@ -19,6 +19,7 @@ import { loadClips, loadMoves } from './avatars/people-motion';
 import type { Spot, StrikeResult } from './pedestrian-deeds';
 import {
   createFigure,
+  followRain,
   listFigure,
   placeInClip,
   poseFigure,
@@ -82,14 +83,14 @@ export interface CityPedestrians {
   scare(id: number, from: Spot): void;
   /** The driver of a car, for the scene that takes it; null where nobody can appear. */
   addDriver(seed: number, x: number, z: number): Guest | null;
-  /** Another time of day: shadows at once, clothes for those who come from now on. */
+  /** Another time of day: shadows at once; fewer people and other clothes for those who come from now on. */
   setTime(time: PedestrianOptions['time']): void;
   dispose(): void;
 }
 
 export interface PedestrianOptions {
   quality(): Quality;
-  /** The hour of the city: evenings have umbrellas and pale shadows. */
+  /** The hour of the city: evenings have pale shadows. */
   time: 'day' | 'dusk' | 'night';
   sun: DirectionalLight;
   /** What people stand on when the town has no meshes to ask. */
@@ -98,6 +99,8 @@ export interface PedestrianOptions {
   onBlow?(from: Spot): void;
   /** A vehicle has knocked somebody down. */
   onKnock?(at: Spot, officer: boolean): void;
+  /** Whether it rains now: umbrellas are open only then. */
+  raining?(): boolean;
   /** Water: nobody walks there. */
   wet?(x: number, z: number): boolean;
 }
@@ -132,6 +135,7 @@ export function createCityPedestrians(
       ...(options.wet && { wet: options.wet }),
     },
   );
+  sim.setHour(options.time);
   const figures = new Map<number, Figure>();
   const rowPool = createCrowdRowPool(CROWD_ROWS);
   const ranked: Ranked[] = [];
@@ -206,13 +210,15 @@ export function createCityPedestrians(
     const fz = -Math.cos(viewerYaw);
 
     let count = 0;
+    const raining = options.raining?.() ?? false;
     for (const ped of sim.values()) {
       let figure = figures.get(ped.id);
       if (!figure) {
         if (rowPool.free() < 2) continue;
-        figure = createFigure(ped, data, clips, renderer, rowPool.take, hour !== 'day');
+        figure = createFigure(ped, data, clips, renderer, rowPool.take, hour !== 'day', raining);
         figures.set(ped.id, figure);
       }
+      if (followRain(figure, ped, renderer, hour !== 'day', raining)) listStale = true;
       const flat = Math.hypot(ped.x - viewerX, ped.z - viewerZ);
       const place = (ranked[count++] ??= { ped, figure, distanceM: 0 });
       place.ped = ped;
@@ -304,6 +310,7 @@ export function createCityPedestrians(
     },
     setTime(time): void {
       hour = time;
+      sim.setHour(time);
       crowd?.renderer.shadows.setSun(options.sun.direction, SHADOW_STRENGTH[time]);
     },
     dispose(): void {

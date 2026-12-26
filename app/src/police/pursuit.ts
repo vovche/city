@@ -1,17 +1,26 @@
-// A police car follows the way the player has driven: what one car could pass, another can. Pure.
+// A police car follows the way the player has driven: what one car could pass, another can. Turns are
+// rounded and taken slower, see smooth-way.ts. Pure.
+import {
+  cornerSpeed,
+  createLine,
+  headingAt,
+  MAX_YAW_RATE,
+  pointOn,
+  smoothAt,
+  turnToward,
+  type Line,
+  type Point,
+} from './smooth-way';
 
-export interface TrailPoint {
-  x: number;
-  z: number;
-}
+export type TrailPoint = Point;
 
 export interface Chaser {
   x: number;
   z: number;
   yaw: number;
   speed: number;
-  /** Number of the next trail point to drive to. */
-  next: number;
+  /** Metres along the trail or the road it follows. */
+  s: number;
 }
 
 /** Distance between two remembered points, m. */
@@ -23,6 +32,35 @@ const START_BEHIND_M = 45;
 export const STOP_SHORT_M = 5;
 const ACCEL_MPS2 = 8;
 
+/**
+ * One step along `line`, braking to stop `room` metres on and before turns. `blocked` ground is
+ * never entered.
+ */
+function advance(
+  car: Chaser,
+  line: Line,
+  topMps: number,
+  room: number,
+  dt: number,
+  blocked?: (x: number, z: number) => boolean,
+): void {
+  const wanted = Math.min(
+    cornerSpeed(line, car.s, topMps),
+    Math.sqrt(2 * ACCEL_MPS2 * Math.max(0, room)),
+  );
+  car.speed += Math.max(-2 * ACCEL_MPS2 * dt, Math.min(ACCEL_MPS2 * dt, wanted - car.speed));
+  const s = Math.min(line.end, car.s + car.speed * dt);
+  const to = smoothAt(line, s);
+  if (blocked?.(to.x, to.z)) return void (car.speed = 0);
+  if (s > car.s) {
+    const heading = headingAt(line, s);
+    if (heading !== null) car.yaw = turnToward(car.yaw, heading, MAX_YAW_RATE * dt);
+  }
+  car.s = s;
+  car.x = to.x;
+  car.z = to.z;
+}
+
 export interface Trail {
   add(x: number, z: number): void;
   /** A car at the given place in the queue; null while the trail is too short. */
@@ -33,92 +71,74 @@ export interface Trail {
 
 export function createTrail(): Trail {
   let points: TrailPoint[] = [];
-  /** Number of `points[0]`. */
-  let first = 0;
-  const at = (n: number): TrailPoint | undefined => points[n - first];
+  /** Metres from the beginning of all trails to every point. */
+  let marks: number[] = [];
+  let total = 0;
+  const line: Line = {
+    get start() {
+      return marks[0] ?? total;
+    },
+    get end() {
+      return total;
+    },
+    at: s => pointOn(points, marks, s),
+  };
+  const clear = (): void => {
+    points = [];
+    marks = [];
+  };
 
   return {
     add(x, z) {
       const last = points[points.length - 1];
-      if (last && Math.hypot(x - last.x, z - last.z) < SPACING_M) return;
+      const step = last ? Math.hypot(x - last.x, z - last.z) : 0;
+      if (last && step < SPACING_M) return;
       // A jump across the city starts a new trail.
-      if (last && Math.hypot(x - last.x, z - last.z) > SPACING_M * 10) points = [];
+      if (step > SPACING_M * 10) clear();
+      total += step;
       points.push({ x, z });
+      marks.push(total);
       if (points.length > KEPT) {
         points.shift();
-        first++;
+        marks.shift();
       }
     },
     start(place) {
-      const back = Math.ceil((START_BEHIND_M * (1 + place * 0.5)) / SPACING_M);
-      const index = points.length - 1 - back;
-      if (index < 0) return null;
-      const from = points[index]!;
-      const to = points[index + 1]!;
-      const yaw = Math.atan2(from.x - to.x, from.z - to.z);
-      return { x: from.x, z: from.z, yaw, speed: 0, next: first + index + 1 };
+      const s = total - START_BEHIND_M * (1 + place * 0.5);
+      if (points.length < 2 || s < line.start) return null;
+      const from = smoothAt(line, s);
+      return { x: from.x, z: from.z, yaw: headingAt(line, s) ?? 0, speed: 0, s };
     },
     drive(car, target, topMps, dt) {
-      const gap = Math.hypot(target.x - car.x, target.z - car.z);
+      if (points.length < 2) return void (car.speed = 0);
+      car.s = Math.max(car.s, line.start);
       // Brakes in time to stop short of the target.
-      const room = Math.max(0, gap - STOP_SHORT_M);
-      const wanted = Math.min(topMps, Math.sqrt(2 * ACCEL_MPS2 * room));
-      car.speed += Math.max(-2 * ACCEL_MPS2 * dt, Math.min(ACCEL_MPS2 * dt, wanted - car.speed));
-      let left = car.speed * dt;
-      car.next = Math.max(car.next, first);
-      while (left > 0) {
-        const to = at(car.next);
-        if (!to) return;
-        const far = Math.hypot(to.x - car.x, to.z - car.z);
-        if (far > 0.01) car.yaw = Math.atan2(car.x - to.x, car.z - to.z);
-        if (far > left) {
-          car.x += ((to.x - car.x) / far) * left;
-          car.z += ((to.z - car.z) / far) * left;
-          return;
-        }
-        car.x = to.x;
-        car.z = to.z;
-        car.next++;
-        left -= far;
-      }
+      const gap = Math.hypot(target.x - car.x, target.z - car.z);
+      advance(car, line, topMps, gap - STOP_SHORT_M, dt);
     },
-    clear() {
-      first += points.length;
-      points = [];
-    },
+    clear,
   };
 }
 
-/** Drives along a way by road and stops at its end; never onto `wet` ground. */
+/** A way by road from where the car is. */
+export function roadFrom(car: Chaser, way: readonly TrailPoint[]): Line | null {
+  const ahead = [...way];
+  const [a, b] = ahead;
+  // Already past the first point of the way: no turning back to it.
+  if (a && b && (car.x - a.x) * (b.x - a.x) + (car.z - a.z) * (b.z - a.z) > 0) ahead.shift();
+  if (ahead.length === 0) return null;
+  car.s = 0;
+  return createLine([{ x: car.x, z: car.z }, ...ahead]);
+}
+
+/** Drives along a road from `roadFrom` and stops at its end; never onto `wet` ground. */
 export function driveWay(
   car: Chaser,
-  way: TrailPoint[],
+  road: Line | null,
   topMps: number,
   dt: number,
   wet: (x: number, z: number) => boolean,
 ): void {
-  const end = way[way.length - 1];
-  if (!end) return void (car.speed = 0);
-  let left = 0;
-  let from: TrailPoint = car;
-  for (const to of way) {
-    left += Math.hypot(to.x - from.x, to.z - from.z);
-    from = to;
-  }
-  const wanted = Math.min(topMps, Math.sqrt(2 * ACCEL_MPS2 * left));
-  car.speed += Math.max(-2 * ACCEL_MPS2 * dt, Math.min(ACCEL_MPS2 * dt, wanted - car.speed));
-  let go = car.speed * dt;
-  while (go > 0 && way[0]) {
-    const to = way[0];
-    const far = Math.hypot(to.x - car.x, to.z - car.z);
-    const share = far > go ? go / far : 1;
-    const x = car.x + (to.x - car.x) * share;
-    const z = car.z + (to.z - car.z) * share;
-    if (wet(x, z)) return void (car.speed = 0);
-    if (far > 0.5) car.yaw = Math.atan2(car.x - to.x, car.z - to.z);
-    car.x = x;
-    car.z = z;
-    go -= far * share;
-    if (share === 1) way.shift();
-  }
+  if (!road) return void (car.speed = 0);
+  advance(car, road, topMps, road.end - car.s, dt, wet);
 }

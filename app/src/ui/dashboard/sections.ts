@@ -4,6 +4,7 @@ import { isFullscreen, isFullscreenSupported, toggleFullscreen } from '../fullsc
 import { MOUSE_SPEED, type CameraChoice } from '../preferences';
 import type { TimeChoice } from '../../app/day-clock';
 import type { WeatherChoice } from '../../weather/state';
+import type { SkySource } from '../../sky/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
 import { STATS_URL } from '../../stats/address';
 import { createHelp } from './help';
@@ -28,6 +29,13 @@ const WEATHER: ReadonlyArray<readonly [WeatherChoice, string]> = [
   ['rain', 'Дощ'],
   ['fog', 'Туман'],
   ['random', 'Мінлива'],
+];
+const SKIES: ReadonlyArray<readonly [SkySource, string]> = [
+  ['today', 'Сьогодні'],
+  ['winter', 'Зима'],
+  ['spring', 'Весна'],
+  ['summer', 'Літо'],
+  ['autumn', 'Осінь'],
 ];
 const CAMERAS: ReadonlyArray<readonly [CameraChoice, string]> = [
   ['first', 'З очей'],
@@ -100,6 +108,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
         time,
         restart,
         choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
+        choiceRow('bell-settings-sky', 'Зоряне небо вночі', SKIES, port.sky),
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),
         switchRow('bell-diag-speed', 'Спідометр', port.speed),

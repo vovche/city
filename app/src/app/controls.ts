@@ -17,6 +17,7 @@ import { createEconomy } from './economy';
 import { createEmotes } from './emotes';
 import { createGameDashboard } from './game-dashboard';
 import { createGameSettings } from './game-settings';
+import { createCompassFeed } from './compass';
 import { createHoliday } from './holiday';
 import { createLaw } from './law';
 import { createRescue } from './rescue';
@@ -111,6 +112,7 @@ export function installControls(
   s.emotes = createEmotes(s);
   s.brawl = createBrawl(s);
   s.law = createLaw(s, () => driving);
+  if (s.params.mode !== 'build') createCompassFeed(s);
   s.replays = createReplays(s);
   s.rescue = createRescue(s);
   const onKeyDown = (event: KeyboardEvent): void => {

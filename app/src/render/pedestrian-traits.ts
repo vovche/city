@@ -80,8 +80,8 @@ const HABIT_SHARE: Record<PeopleCategory, readonly (readonly [Habit, number])[]>
     ['dog', 14],
   ],
 };
-/** People who opened an umbrella on a wet evening, out of 100. */
-const UMBRELLA_SHARE = 14;
+/** People who open an umbrella while it rains, out of 100. */
+const UMBRELLA_SHARE = 40;
 
 /** FNV-1a over UTF-16 code units: stable across sessions and platforms. */
 export function hashBodyId(id: string): number {
@@ -103,19 +103,20 @@ export function personRoll(id: number, salt: number): number {
 const SALT_HABIT = 1;
 const SALT_UMBRELLA = 2;
 
-/** Runners keep their hands free; `evening` brings out umbrellas. */
+/** Runners keep their hands free; umbrellas are open only while it is `raining`. */
 export function habitOf(
   id: number,
   category: PeopleCategory,
   running: boolean,
-  evening: boolean,
+  raining: boolean,
 ): Habit {
   if (running) return category.startsWith('teen') ? 'headphones' : 'plain';
-  if (evening && personRoll(id, SALT_UMBRELLA) * 100 < UMBRELLA_SHARE) return 'umbrella';
+  const umbrella = raining && personRoll(id, SALT_UMBRELLA) * 100 < UMBRELLA_SHARE;
   let left = personRoll(id, SALT_HABIT) * 100;
   for (const [habit, share] of HABIT_SHARE[category]) {
     left -= share;
-    if (left < 0) return habit;
+    // A dog keeps its hand on the lead whatever the weather.
+    if (left < 0) return umbrella && habit !== 'dog' ? 'umbrella' : habit;
   }
-  return 'plain';
+  return umbrella ? 'umbrella' : 'plain';
 }

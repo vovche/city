@@ -405,3 +405,27 @@ body.bell--touch .bell-hud-button {
     sans-serif;
   text-align: center;
 }
+/* A large desktop screen has room for a richer HUD; phones and the minimal HUD stay plain. */
+@media (min-width: 1200px) and (min-height: 700px) and (pointer: fine) {
+  body:not(.bell--touch, .bell--minimal) .bell-drive-map {
+    width: min(264px, 40dvh);
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-drive-map canvas {
+    border: 3px solid #ffd23e;
+    box-shadow:
+      0 0 0 3px rgba(14, 22, 17, 0.7),
+      0 6px 24px rgba(0, 0, 0, 0.5);
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-drive-street,
+  body:not(.bell--touch, .bell--minimal) .bell-place {
+    max-width: min(360px, 100%);
+    border-left: 4px solid #ffd23e;
+    font-size: 15px;
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-speed {
+    width: 148px;
+  }
+  body:not(.bell--touch, .bell--minimal) .bell-speed__progress {
+    stroke: #ffd23e;
+  }
+}

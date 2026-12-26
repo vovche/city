@@ -17,6 +17,8 @@ export const HUNGER = {
   perS: 100 / (18 * 60),
   /** Below this the player is told to eat. */
   low: 30,
+  /** From here the warning pulses: under two minutes of food are left. */
+  critical: 10,
   /** Share of the usual rate in the police cell. */
   cellRate: 0.25,
   /** Health lost each second on an empty stomach: full health lasts over three minutes. */

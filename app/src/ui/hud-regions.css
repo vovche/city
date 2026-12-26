@@ -78,6 +78,10 @@
     order: 1;
     flex-basis: 100%;
   }
+  /* The warnings keep to the middle of their own row. */
+  .bell-hud__region--top-center {
+    margin-inline: auto;
+  }
   .bell-hud__body {
     grid-template:
       'center center' auto

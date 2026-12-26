@@ -1,6 +1,8 @@
 // Road and rail hits on the local player: the knockdown, its camera and the respawn after a train.
+import type { Place } from '../camera/thrown-body';
 import { createTrainImpactView } from '../camera/train-impact-view';
 import { findSafeLandingSpot } from '../drive/city-places';
+import { WALKER_RADIUS_M } from '../drive/onfoot';
 import { pickRespawnSpot, type Spot } from '../police/respawn-spot';
 import { buildCarriagewayIndex } from '../render/carriageway-index';
 import { buildSidewalkNetwork } from '../render/pedestrian-network';
@@ -58,6 +60,17 @@ function respawn(s: Session, there: Spot | null): void {
   s.refreshStreaming();
 }
 
+/** The walker gets up where the clip of the fall has ended, unless something solid is there. */
+function walkTo(s: Session, risen: Place | null): void {
+  const from = s.walker?.get();
+  if (!risen || !from || !s.walker) return;
+  if (s.collision?.isClear(risen.x, risen.z, WALKER_RADIUS_M)) {
+    s.walker.place(risen.x, risen.z, s.input.getLook().yaw);
+    s.snapToWalker();
+    s.playerCamera.settleFrom(risen, s.walker.get());
+  } else s.playerCamera.settleFrom({ ...risen, x: from.x, z: from.z }, from);
+}
+
 export function installImpacts(s: Session): void {
   const overlay = createImpactOverlay();
   const trainView = createTrainImpactView(s.playerCamera.camera);
@@ -102,7 +115,9 @@ export function installImpacts(s: Session): void {
       s.playerCamera.borrow(null);
       s.respawnFocus = null;
       s.syncInputBlocked();
+      const risen = s.driveActive ? null : s.playerCamera.risenAt();
       s.playerCamera.standUp();
+      walkTo(s, risen);
       s.playerCamera.setHidden(false);
     },
   });

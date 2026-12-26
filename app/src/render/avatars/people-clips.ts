@@ -13,7 +13,8 @@ export type MoveName =
   | 'stop' | 'boat_board' | 'row' | 'boat_exit' | 'mount' | 'dismount' | 'ride_wait' | 'bike_ride'
   | 'scooter_start' | 'scooter_stop' | 'scooter_ride' | 'ladder_climb'
   | 'eat_bite' | 'eat_bowl' | 'drink'
-  | 'sit_bench' | 'sit_eat' | 'lie_bunk' | 'rub_wrists'; // prettier-ignore
+  | 'sit_bench' | 'sit_eat' | 'lie_bunk' | 'rub_wrists'
+  | 'swim_idle' | 'swim' | 'swim_fast' | 'hit_back' | 'hit_front'; // prettier-ignore
 export type ClipName =
   | MoveName
   | 'idle' | 'walk' | 'run' | 'jump' | 'talk' | 'wave' | 'wave_both' | 'clap' | 'cheer' | 'think'

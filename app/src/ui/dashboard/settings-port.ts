@@ -3,6 +3,7 @@
 import type { TimeChoice } from '../../app/day-clock';
 import type { Quality } from '../../render/quality-levels';
 import type { WeatherChoice } from '../../weather/state';
+import type { SkySource } from '../../sky/state';
 import { loadRadio, saveRadio } from '../../audio/radio-store';
 import { loadSettings, saveSettings } from '../../audio/settings';
 import { loadDiagSettings, saveDiagSettings, type DiagKey } from '../diag-settings';
@@ -32,6 +33,7 @@ export interface SettingsPort {
   quality: Binding<Quality | null>;
   time: Binding<TimeChoice>;
   weather: Binding<WeatherChoice>;
+  sky: Binding<SkySource>;
   camera: Binding<CameraChoice>;
   minimal: Binding<boolean>;
   minimap: Binding<boolean>;
@@ -72,6 +74,7 @@ export function createStoredSettings(storage: Storage | null): SettingsPort {
     quality: preference('quality'),
     time: preference('time'),
     weather: preference('weather'),
+    sky: preference('sky'),
     camera: preference('camera'),
     minimal: {
       get: () => resolveMinimalSetting(null, readMinimalPreference(storage), isMobileOrCoarse()),

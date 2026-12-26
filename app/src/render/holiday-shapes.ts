@@ -3,6 +3,7 @@
 import { ball, box, C, onStand, ring, tube, type Part, type Rgb } from './holiday-parts';
 import { cones, conifer, NATURE_SHAPES } from './holiday-shapes-nature';
 import { PLANT_SHAPES } from './holiday-shapes-plants';
+import { SNOW_SHAPES } from './holiday-shapes-snow';
 
 export type { Part } from './holiday-parts';
 
@@ -38,14 +39,6 @@ function feeder(full: boolean): Part[] {
       : []),
   ];
 }
-
-/** A patch of snow with a trail of prints; `print` gives one step. */
-const tracks = (print: (z: number, side: number) => Part[]): Part[] => [
-  tube([2, 0.04, 2], [0, 0.02, 0], C.snow),
-  ...[-0.6, -0.2, 0.2, 0.6].flatMap((z, i) => print(z, i % 2 ? 1 : -1)),
-  tube([0.05, 0.8, 0.05], [0.85, 0.4, 0], C.wood),
-  box([0.3, 0.2, 0.04], [0.85, 0.85, 0], C.red),
-];
 
 const table = (laid: boolean): Part[] => [
   ...ring(4, (x, z) => box([0.08, 0.7, 0.08], [x * 0.55, 0.35, z * 0.55], C.wood)),
@@ -99,6 +92,7 @@ export const SHAPES: Record<string, Part[]> = {
   marker: [box([0.22, 0.22, 0.22], [0, 0, 0], C.yellow, [0.785, 0, 0.615])],
   ...PLANT_SHAPES,
   ...NATURE_SHAPES,
+  ...SNOW_SHAPES,
   wheat: onStand(
     ring(9, (x, z) =>
       tube([0.07, 0.55, 0.02], [x * 0.1, 0.27, z * 0.1], C.straw, [z * 0.3, 0, -x * 0.3]),
@@ -120,19 +114,6 @@ export const SHAPES: Record<string, Part[]> = {
   ],
   table: table(false),
   tableSet: table(true),
-  trackHare: tracks((z, s) => [
-    box([0.1, 0.02, 0.22], [s * 0.1 + 0.11, 0.05, z - 0.1], C.grey),
-    box([0.1, 0.02, 0.22], [s * 0.1 - 0.11, 0.05, z - 0.1], C.grey),
-    ball([0.08, 0.02, 0.08], [s * 0.1, 0.05, z + 0.08], C.grey),
-    ball([0.08, 0.02, 0.08], [s * 0.1, 0.05, z + 0.18], C.grey),
-  ]),
-  trackFox: tracks(z => [
-    ball([0.13, 0.02, 0.15], [0, 0.05, z], C.grey),
-    ...[-0.06, 0, 0.06].map(x => ball([0.05, 0.02, 0.05], [x, 0.05, z - 0.11], C.grey)),
-  ]),
-  trackDeer: tracks((z, s) =>
-    [-0.04, 0.04].map(x => ball([0.06, 0.02, 0.2], [s * 0.14 + x, 0.05, z], C.grey)),
-  ),
   sink: [
     tube([0.14, 0.8, 0.2], [0, 0.4, 0], C.white),
     tube([0.7, 0.18, 0.4], [0, 0.89, 0], C.white),
@@ -140,19 +121,6 @@ export const SHAPES: Record<string, Part[]> = {
     tube([0.06, 0.35, 0.06], [0, 1.15, 0.3], C.grey),
     box([0.06, 0.05, 0.22], [0, 1.32, 0.2], C.grey),
     box([0.16, 0.07, 0.1], [0.3, 1.02, 0], C.pink),
-  ],
-  snowBall: [ball([0.55, 0.55, 0.55], [0, 0.28, 0], C.snow)],
-  snowflake: onStand(
-    [0, 1, 2].map(i => box([0.75, 0.07, 0.05], [0, 0.45, 0], C.water, [0, 0, (i * Math.PI) / 3])),
-  ),
-  snowSpot: [tube([1.2, 0.08, 1.4], [0, 0.04, 0], C.snow)],
-  snowman: [
-    ball([0.9, 0.9, 0.9], [0, 0.45, 0], C.snow),
-    ball([0.65, 0.65, 0.65], [0, 1.1, 0], C.snow),
-    ball([0.45, 0.45, 0.45], [0, 1.57, 0], C.snow),
-    tube([0.01, 0.26, 0.09], [0, 1.57, -0.32], C.orange, [-Math.PI / 2, 0, 0]),
-    ...[-0.09, 0.09].map(x => ball([0.06, 0.06, 0.06], [x, 1.66, -0.21], C.black)),
-    tube([0.24, 0.22, 0.34], [0, 1.88, 0], C.blue),
   ],
   baubleRed: bauble(C.red),
   baubleBlue: bauble(C.blue),

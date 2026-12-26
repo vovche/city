@@ -1,6 +1,7 @@
 // The stored settings with their effect on the running game.
 import { mouseLook } from '../input/mouse-look';
 import { weatherNow } from '../weather/state';
+import { skyNow } from '../sky/state';
 import type { Quality } from '../render/quality-levels';
 import {
   createStoredSettings,
@@ -54,6 +55,7 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     mouseLook.invertY = invertY;
   };
   applyDisplay();
+  skyNow.source = stored.sky.get();
   /** `?quality=` holds until the player picks another level. */
   let quality: Quality | null = s.params.quality;
 
@@ -79,6 +81,13 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
       set(value) {
         stored.weather.set(value);
         weatherNow.choice = value;
+      },
+    },
+    sky: {
+      get: () => skyNow.source,
+      set(value) {
+        stored.sky.set(value);
+        skyNow.source = value;
       },
     },
     camera: {

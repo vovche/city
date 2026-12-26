@@ -62,6 +62,8 @@ void shine(vec3 albedo, vec3 v, vec3 N, float shade, float through) {
   Site site = siteAt(v + uEye.xyz, vec3(0.0, 1.0, 0.0));
   // Seen against the sun a blade glows: the light comes through it.
   float against = max(dot(normalize(v), uSun.xyz), 0.0);
+  // What still sticks out of the snow is dry: its green picture turns to straw.
+  albedo = mix(albedo, vec3(1.3, 0.75, 1.0), snowAt(v + uEye.xyz, 1.0));
   vec3 light = litLeaf(albedo, v, N, ambientLight(N), site, shade, through);
   light *= 1.0 + through * 0.9 * against * against * against;
   vAir = throughAir(vec3(0.0), v);

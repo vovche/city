@@ -11,6 +11,7 @@ import { startProps } from './page-props';
 import { startFarLand } from './page-horizon';
 import { addPageNight } from './page-night';
 import { startSkyPicture } from './page-sky';
+import { startStars } from './page-stars';
 import { showSwatches } from './page-swatches';
 import { startThings } from './page-things';
 import { startWater } from './page-water';
@@ -24,6 +25,7 @@ export async function addPageLayers(
   source: WorldSource,
 ): Promise<void> {
   const sky = startSkyPicture(s, city);
+  startStars(s, city);
   // Before the ground of the town, which asks for the car models.
   addPageCars(s, city);
   const groundMap = startGroundMap(s, city);

@@ -87,6 +87,7 @@ export function createBrawl(s: Session): Brawl {
     !s.law?.detained() &&
     s.onFoot() &&
     !s.walker?.aloft() &&
+    !s.current?.swimming &&
     !s.stage &&
     !s.impacts.kind() &&
     !s.keyboardOwned() &&
@@ -250,7 +251,8 @@ export function createBrawl(s: Session): Brawl {
 
   return {
     update(dt) {
-      const free = s.onFoot() && !s.walker?.aloft() && !s.stage && !s.impacts.kind();
+      const free =
+        s.onFoot() && !s.walker?.aloft() && !s.current?.swimming && !s.stage && !s.impacts.kind();
       s.pedestrians?.setHero(free ? s.current : null);
       if (!free) {
         forget();

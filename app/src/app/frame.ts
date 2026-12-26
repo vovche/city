@@ -14,6 +14,7 @@ import type { Panels } from './panels';
 import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
+import { createNatureSound } from '../nature/sound';
 import { handOver } from './sites';
 import { flightAltitude } from './travel';
 
@@ -42,6 +43,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   let asks = false;
   const stunts = createStuntMode(s);
   const weather = createWeatherDirector(s);
+  const nature = createNatureSound(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -200,6 +202,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.hud.setSpeed(speedKmh());
     s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
     weather.update(dt);
+    nature.update(dt);
     panels.update();
     s.economy?.update(dt);
     s.replays?.record(dt);

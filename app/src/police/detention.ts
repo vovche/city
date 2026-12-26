@@ -24,7 +24,7 @@ const LIMITS: Record<Phase, readonly [number, number]> = {
   cuff: [3, 3],
   escort: [1, 8],
   board: [1.8, 1.8],
-  drive: [3, 35],
+  drive: [3, 50],
   unload: [1.8, 1.8],
   walkIn: [1.5, 8],
   desk: [4, 4],

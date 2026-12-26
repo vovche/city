@@ -57,6 +57,7 @@ export const DECEMBER: readonly Day[] = [
     name: 'Сліди на снігу',
     about: 'Звірів узимку рідко видно, зате на снігу лишаються їхні сліди.',
     observance: false,
+    snow: true,
     task: 'Сфотографуйте три ланцюжки слідів і вгадайте, чиї вони.',
     steps: [
       snap(
@@ -194,6 +195,7 @@ export const DECEMBER: readonly Day[] = [
     name: 'Сніг і лід',
     about: 'Сніг — це кришталики льоду, що виростають у хмарах.',
     observance: false,
+    snow: true,
     task: 'Роздивіться сніжинку, зберіть три снігові кулі та зліпіть сніговика.',
     steps: [
       take(

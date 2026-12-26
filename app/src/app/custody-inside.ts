@@ -253,7 +253,7 @@ export function createInside(s: Session, { station, blink, feed }: InsideOptions
       if (current === 'cell') {
         dinnerStep(dt);
         line = dinnerState === 'brought' ? 'Обід! Поїсти можна на лаві' : null;
-      } else if (current === 'open') line = 'Можеш іти. Вихід — через головні двері';
+      } else if (current === 'open') line = '🔓 Камера відчинена. Вихід — через головні двері';
       return false;
     },
     sit: () => void settle(BENCH_AT, 0, BENCH_STAND, 'sit_bench', 'bench'),
@@ -274,6 +274,9 @@ export function createInside(s: Session, { station, blink, feed }: InsideOptions
     rise,
     leave() {
       rise();
+      // A later visitor finds the house locked up again.
+      station.house?.doors.set('cell', false);
+      station.house?.doors.set('staff', false);
       props?.dispose();
       props = null;
       s.playerCamera.setScene(null);

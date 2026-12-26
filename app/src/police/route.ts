@@ -1,9 +1,7 @@
 // The way by road to the police station, and a driver along it. Pure.
+import { createLine, headingAt, smoothAt, type Line, type Point } from './smooth-way';
 
-export interface Point {
-  x: number;
-  z: number;
-}
+export type { Point };
 
 /** A road of drive.json: [kind, [[x, z], …]]. */
 export type RoadRow = readonly [string, readonly (readonly number[])[]];
@@ -154,13 +152,20 @@ export function alongWay(way: readonly Point[], m: number): Point {
   return way[way.length - 1]!;
 }
 
-/** A car `m` metres along the way: in the right lane, nose ahead. */
+const lines = new WeakMap<readonly Point[], Line>();
+
+/** The way measured once, for the rounded driving of smooth-way.ts. */
+export function lineOf(way: readonly Point[]): Line {
+  let line = lines.get(way);
+  if (!line) lines.set(way, (line = createLine(way)));
+  return line;
+}
+
+/** A car `m` metres along the way: in the right lane, nose ahead, corners rounded. */
 export function lanePose(way: readonly Point[], m: number): Point & { yaw: number } {
-  const nose = Math.min(m, lengthOf(way) - 4);
-  const a = alongWay(way, nose);
-  const b = alongWay(way, nose + 4);
-  const yaw = Math.atan2(a.x - b.x, a.z - b.z);
-  const at = alongWay(way, m);
+  const line = lineOf(way);
+  const yaw = headingAt(line, m) ?? 0;
+  const at = smoothAt(line, m);
   return { x: at.x + Math.cos(yaw) * LANE_M, z: at.z - Math.sin(yaw) * LANE_M, yaw };
 }
 

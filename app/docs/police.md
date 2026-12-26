@@ -21,6 +21,7 @@ fight, and a child character (passer-by or player) is never shot, hit or hurt.
 - An offence counts when the victim, a passer-by (30 m) or an officer sees it; buildings hide.
 - Unseen for a few seconds the level cools, faster inside the school, lyceum or cathedral.
 - Police cars appear from two stars while the player drives, and follow the way the player drove.
+  Their turns are rounded and taken slower (`src/police/smooth-way.ts`), the ride to the station too.
 - Arrest: an officer (or car) holds the player for a moment, then the detention below.
 - Menu → «Гра» → «Поліція» switches it off. `window.__bell.law()`, `offend(kind)`, `arrest()` for tests.
 
@@ -50,6 +51,8 @@ corridor → 60 s in the cell → the door opens and the player walks out throug
   police off releases at once.
 - The time left is kept in `sessionStorage` (`bell.detention`): a reload puts the player back in the
   cell.
+- The player's cell door swings in a yellow frame; a bolt and a lamp over it show locked (red) or
+  open (green).
 - In the cell: walk, look, sit on the bench (Z), lie on the bunk (X), emotes (E). A dinner comes after
   15 s: eat it on the bench (F), it adds 45 to the stomach. No skipping.
 

@@ -1,12 +1,9 @@
 // Pure knockdown state for simulated pedestrians: contact with a moving vehicle
 // makes them tip over, lie briefly, get up and walk on. No Babylon imports.
 import { hitsPerson, type ImpactPoint, type MovingBody } from '../drive/impact-geometry';
+import { DOWN_S, RUN_OVER_S } from '../drive/run-over';
 
-const FALL_S = 0.35;
-const LIE_S = 1.4;
-const RISE_S = 0.9;
-const DOWN_S = FALL_S + LIE_S;
-export const KNOCKDOWN_S = FALL_S + LIE_S + RISE_S;
+export const KNOCKDOWN_S = RUN_OVER_S;
 /** Grace time after getting up, so lingering contact cannot chain-stun. */
 export const IMMUNE_S = 1.5;
 /** Extra broad-phase margin around a vehicle sweep. */
@@ -27,13 +24,6 @@ export interface Knockdown {
 export interface Knockable {
   knock: Knockdown | null;
   immuneS: number;
-}
-
-/** 0 upright, 1 flat on the ground: quick accelerating fall, rest, smooth rise. */
-export function fallAmount(elapsedS: number): number {
-  if (elapsedS < FALL_S) return (Math.max(0, elapsedS) / FALL_S) ** 2;
-  const rise = Math.min(1, Math.max(0, (elapsedS - DOWN_S) / RISE_S));
-  return 1 - rise * rise * (3 - 2 * rise);
 }
 
 /**

@@ -1,6 +1,7 @@
 // What moves in the city besides the player: traffic, pedestrians, level crossings and the train.
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCityPedestrians } from '../render/city-pedestrians';
+import { weatherNow } from '../weather/state';
 import { wetAt } from './wet';
 import type { GroundProbe } from '../render/pedestrian-ground';
 import type { PedestrianSurface } from '../render/pedestrian-network';
@@ -105,6 +106,7 @@ export function startPedestrians(s: Session): void {
     onBlow: from => s.brawl?.onBlow(from),
     onKnock: (at, officer) => s.law?.knocked(at, officer),
     wet: wetAt(s),
+    raining: () => weatherNow.kind === 'rain',
     ...(s.city && { ground: pageGround(s, s.city) }),
   });
 }

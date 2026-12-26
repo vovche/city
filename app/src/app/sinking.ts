@@ -4,6 +4,7 @@ import { noiseBurst } from '../audio/synth';
 import { createPuffs, type PuffLook } from '../drive/puffs';
 import { floats, SINK_DEPTH_M, SINK_S, sinkPose, sinks } from '../drive/water-rules';
 import type { Session } from './session';
+import { playsRough } from '../render/avatars/player-wardrobe';
 
 const PUFFS = 48;
 /** Splashes of the first moment, and bubbles per second after it. */
@@ -91,7 +92,8 @@ export function createSinking(s: Session, wreck: () => void): Sinking {
         t = -1;
         wreck();
         s.playerCamera.setHidden(true);
-        s.impacts.drown();
+        // A child does not drown: they surface and swim.
+        if (playsRough(s.look.body)) s.impacts.drown();
       }
       return true;
     },

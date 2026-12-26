@@ -25,6 +25,9 @@ export const PAINT = {
   dark: { color: [0.16, 0.17, 0.2] },
   lamp: { color: [1, 0.96, 0.82], glow: true },
   sky: { color: [0.62, 0.8, 0.98], glow: true },
+  doorFrame: { color: [0.93, 0.68, 0.1] },
+  lockRed: { color: [1, 0.12, 0.08], glow: true },
+  lockGreen: { color: [0.15, 1, 0.3], glow: true },
 } as const satisfies Record<string, Paint>;
 
 const DADO_M = 1.2;

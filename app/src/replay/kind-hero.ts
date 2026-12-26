@@ -25,6 +25,10 @@ export const heroKind: ActorKind = {
     ratio('climb'),
     ratio('meal'),
     metres('mealS'),
+    ratio('swim'),
+    ratio('hit'),
+    metres('hitS'),
+    angle('hitYaw'),
   ],
   capture(s, _around, add) {
     const now = performance.now();
@@ -34,6 +38,7 @@ export const heroKind: ActorKind = {
     const state = s.onFoot() && !s.rides?.riding() ? s.current : null;
     if (!state) return;
     const meal = s.economy?.eating.view();
+    const hit = s.playerCamera.fall();
     add('me/foot', JSON.stringify(s.look), [
       state.x,
       state.y,
@@ -46,6 +51,10 @@ export const heroKind: ActorKind = {
       s.walker?.climbing() ? climbTime(s.walker.get().y) + 1 : 0,
       meal ? meal.index + 1 : 0,
       meal?.timeS ?? 0,
+      state.swimming ? 1 : 0,
+      hit ? (hit.clip === 'hit_front' ? 2 : 1) : 0,
+      hit?.timeS ?? 0,
+      hit?.yaw ?? 0,
     ]);
   },
   hideLive(s) {
@@ -78,12 +87,15 @@ export const heroKind: ActorKind = {
             const way = { x: -Math.sin(v.way ?? v.yaw!), z: -Math.cos(v.way ?? v.yaw!) };
             const down = v.fallen ?? 0;
             const pose = fallPose(v.yaw!, down ? way : null, down);
-            placeBody(body.root, feet, HEIGHT_M, pose.yaw, down, pose.backward);
+            const hit = v.hit ? (Math.round(v.hit) > 1 ? 'hit_front' : 'hit_back') : null;
+            if (hit) placeBody(body.root, feet, HEIGHT_M, v.hitYaw ?? v.yaw!, 0);
+            else placeBody(body.root, feet, HEIGHT_M, pose.yaw, down, pose.backward);
             const step = { dt, metres: moved > 2 ? 0 : moved, airborne: !!v.air, windup: false };
             const meal = v.meal ? FOODS[Math.round(v.meal) - 1] : undefined;
-            if (v.climb) body.hold({ clip: 'ladder_climb', timeS: Math.max(0, v.climb - 1) });
+            if (hit) body.hold({ clip: hit, timeS: v.hitS ?? 0 });
+            else if (v.climb) body.hold({ clip: 'ladder_climb', timeS: Math.max(0, v.climb - 1) });
             else body.hold(meal ? { clip: meal.eating, timeS: v.mealS ?? 0 } : null);
-            body.step({ ...step, vy: v.vy ?? 0 }, ground);
+            body.step({ ...step, vy: v.vy ?? 0, swim: !!v.swim }, ground);
             if (meal) props.show(meal, body, feet, v.yaw!);
             else props.hide();
           },

@@ -77,7 +77,9 @@ export function createLaw(s: Session, driving: () => Driving): Law {
   const wet = wetAt(s);
   /** Water, a wall or a railing: no straight way through for somebody on foot. */
   const barred = (x: number, z: number): boolean =>
-    wet(x, z) || s.collision!.collideCircle(x, z, 0.3, undefined, true, true).hit;
+    wet(x, z) ||
+    s.collision!.fenced(x, z, 0.3) ||
+    s.collision!.collideCircle(x, z, 0.3, undefined, true, true).hit;
   const way = (from: Point, to: Point): Point[] | null => {
     const roads = (s.surface?.roads ?? []) as unknown as RoadRow[];
     const found = routeBetween(roads, from, to, end => dryLine(barred, end, to, 0.6));

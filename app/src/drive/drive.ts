@@ -331,7 +331,7 @@ export function createDriveMode(
         crashed = true;
       }
     }
-    const pushed = collision.collideCircle(toX, toZ, CAR_RADIUS, undefined, !!contacts, true);
+    const pushed = collision.collideCar(toX, toZ, CAR_RADIUS, !!contacts);
     if (pushed.hit) {
       const depth = Math.hypot(pushed.x - toX, pushed.z - toZ);
       if (depth > 1e-9) {

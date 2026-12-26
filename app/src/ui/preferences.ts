@@ -3,6 +3,7 @@
 import type { TimeChoice } from '../app/day-clock';
 import { parseQuality, type Quality } from '../render/quality-levels';
 import type { StorageLike } from '../audio/settings';
+import { SKY_SOURCES, type SkySource } from '../sky/state';
 import { parseWeather, type WeatherChoice } from '../weather/state';
 
 export const PREFERENCES_KEY = 'bell.preferences';
@@ -16,6 +17,8 @@ export interface Preferences {
   quality: Quality | null;
   time: TimeChoice;
   weather: WeatherChoice;
+  /** Whose stars the night shows. */
+  sky: SkySource;
   camera: CameraChoice;
   /** The car radio works at all. */
   radio: boolean;
@@ -37,6 +40,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   quality: null,
   time: 'day',
   weather: 'clear',
+  sky: 'today',
   camera: 'first',
   radio: true,
   stationName: true,
@@ -68,6 +72,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
     quality: parseQuality(typeof saved.quality === 'string' ? saved.quality : null),
     time: oneOf(TIME_CHOICES, saved.time, d.time),
     weather: parseWeather(saved.weather) ?? d.weather,
+    sky: oneOf(SKY_SOURCES, saved.sky, d.sky),
     camera: oneOf(CAMERA_MODES, saved.camera, d.camera),
     radio: flag(saved.radio, d.radio),
     stationName: flag(saved.stationName, d.stationName),

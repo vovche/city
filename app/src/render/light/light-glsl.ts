@@ -3,6 +3,7 @@
 import { LAMP_GLSL } from './lamp-glsl';
 import { SUN_MAP_DEPTH_M } from './near-sun-map';
 import { shadeGlsl } from './shade-glsl';
+import { SNOW_GLSL } from './snow-glsl';
 import { SKY_PICTURE_GLSL } from './sky-glsl';
 import { TONE_GLSL } from './tone';
 
@@ -48,6 +49,7 @@ uniform mediump sampler2D uSkyMap;
 `;
 
 export const LIGHT_GLSL = `
+${SNOW_GLSL}
 ${SKY_PICTURE_GLSL}
 #ifdef LEAN
 const float MATTE_FROM = 0.35;

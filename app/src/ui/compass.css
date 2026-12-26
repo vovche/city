@@ -1,0 +1,82 @@
+/* Direction markers (compass.ts): under the HUD, never in the way of the mouse. */
+.bell-compass {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (min-width: 1200px) and (min-height: 700px) and (pointer: fine) {
+  body:not(.bell--touch, .bell--minimal, .bell--hud-hidden, .bell-editor) .bell-compass {
+    display: block;
+  }
+  body:has(.bell-impact:not([hidden])) .bell-compass {
+    display: none;
+  }
+}
+.bell-compass[hidden] {
+  display: none !important;
+}
+.bell-compass__mark {
+  --mark: #ffd23e;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 9px;
+  border: 2px solid var(--mark);
+  border-radius: 999px;
+  background: rgba(14, 22, 17, 0.82);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font:
+    700 14px/1.3 system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.bell-compass__mark[hidden] {
+  display: none;
+}
+.bell-compass__mark span {
+  font-size: 19px;
+}
+.bell-compass__arrow {
+  width: 15px;
+  height: 15px;
+  background: var(--mark);
+  clip-path: polygon(50% 0, 100% 92%, 50% 68%, 0 92%);
+}
+/* In view the arrow points down at the thing; at the edge the whole pill is brighter. */
+.bell-compass__mark--edge {
+  background: rgba(14, 22, 17, 0.9);
+}
+.bell-compass__mark--quest {
+  --mark: #ff5fa2;
+}
+.bell-compass__mark--police {
+  --mark: #ff4b4b;
+  animation: bell-compass-siren 0.8s steps(2, jump-none) infinite;
+}
+@keyframes bell-compass-siren {
+  to {
+    border-color: #4aa8ff;
+  }
+}
+.bell-compass__mark--heli {
+  --mark: #7fe0ff;
+}
+.bell-compass__mark--food {
+  --mark: #ffb02e;
+}
+.bell-compass__mark--bike {
+  --mark: #7ee081;
+}
+.bell-compass__mark--boat {
+  --mark: #5aa9ff;
+}
+.bell-compass__mark--station {
+  --mark: #b9c4ff;
+}

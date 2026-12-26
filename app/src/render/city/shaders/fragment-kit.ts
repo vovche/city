@@ -68,6 +68,7 @@ vec4 finish(Surface s, Site site, vec3 glow) {
   s.rough = 1.0;
   s.f0 = vec3(0.0);
 #endif
+  snowOver(s.albedo, s.rough, s.normal, vPlace + uEye.xyz, 1.0);
   vec3 light = litSurface(s.albedo, s.rough, s.f0, vPlace, s.normal, vAmbient, site, s.shade);
   return vec4(display(throughAir(light + glow, vPlace)), 1.0);
 }

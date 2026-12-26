@@ -200,6 +200,12 @@ export function createDestruction(options: DestructionOptions): Destruction {
       knock(material === 'tree' ? 'tree' : 'wall', x, z, closing),
   });
 
+  const standing: PropIndex['forEachNear'] = (x, z, reach, visit) =>
+    index.forEachNear(x, z, reach, thing => {
+      if (!props.has(thing)) visit(thing);
+    });
+  collision.setThings(standing);
+
   const bridges = createBridgeBreaks({
     scene,
     collision,
@@ -251,10 +257,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
         props.kick(me.box, me.vx, me.vz, terrainAt(me.x, me.z));
       },
     },
-    forEachThing: (x, z, reach, visit) =>
-      index.forEachNear(x, z, reach, thing => {
-        if (!props.has(thing)) visit(thing);
-      }),
+    forEachThing: standing,
     board(next, { length, width }) {
       mesh = next;
       me = createDrivenBody(length, width);
@@ -269,7 +272,8 @@ export function createDestruction(options: DestructionOptions): Destruction {
         const { vx, vz } = me;
         index.pump(player.x + vx * LOOK_AHEAD_S, player.z + vz * LOOK_AHEAD_S, INDEX_BUDGET_MS);
         steam(dt, player);
-      } else if (props.count().broken) index.pump(player.x, player.z, INDEX_BUDGET_MS);
+        // On foot too: fences stop whoever walks.
+      } else index.pump(player.x, player.z, INDEX_BUDGET_MS);
       props.update(dt, player);
       if (damage.update(dt) && mesh) options.dent(mesh, 0, 0, 0);
       bridges.update(dt, player);
@@ -296,6 +300,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
     dispose() {
       bridges.dispose();
       props.dispose();
+      collision.setThings(null);
       index.clear();
       shoved.clear();
       effects.dispose();

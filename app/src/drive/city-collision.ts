@@ -2,6 +2,7 @@
 // and the exit placement search all read the same building OBBs, tight convex parts,
 // parked-car rows and terrain grid.
 import { CAR_DIMENSIONS, type CarKind } from '../traffic/car-model';
+import { createFences, type ThingSource } from './fences';
 import { RAIL_BREAK_MPS, railRows } from './rail-colliders';
 import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
 import { terrainHeight, type TerrainGrid } from './terrain-grid';
@@ -117,7 +118,6 @@ export function boxDistance(box: GroundBox, x: number, z: number): number {
 }
 
 const CELL = 80;
-const FENCE_HALF_M = 0.08;
 /** A car through a railing takes what is this far past its own radius, m. */
 const RAIL_HOLE_M = 0.6;
 /** Two signed 26-bit bucket numbers fit exactly in a double. */
@@ -226,6 +226,20 @@ export interface CityCollision {
     /** Bridge railing counts: not for sight and cameras, which look over it. */
     rails?: boolean,
   ): { x: number; z: number; hit: boolean };
+  /** The same for a car: a fence with a drawn panel does not stop it, it breaks. */
+  collideCar(
+    x: number,
+    z: number,
+    radius: number,
+    buildingsOnly?: boolean,
+  ): { x: number; z: number; hit: boolean };
+  /** True when a fence that still stands is within `radius` of (x, z). */
+  fenced(x: number, z: number, radius: number): boolean;
+  /** Where the standing breakable things come from. */
+  setThings(source: ThingSource | null): void;
+  /** A car has broken the thing `key`: whoever walks passes here until it stands again. */
+  openGap(key: string, box: GroundBox): void;
+  closeGap(key: string): void;
   /**
    * Solid cars without a driver within `reach` of (x, z): package rows and cars left behind.
    * `visit` must not ask the collision itself.
@@ -395,27 +409,7 @@ export function createCityCollision(
     addToBuckets(index, box, MAX_RADIUS);
     buildingCount++;
   }
-  for (const [ax, az, bx, bz] of (surface.regionFences ?? []) as number[][]) {
-    const length = Math.hypot(bx! - ax!, bz! - az!);
-    if (length < 0.1) continue;
-    const ux = (bx! - ax!) / length;
-    const uz = (bz! - az!) / length;
-    const box: IndexedBox = {
-      kind: 'box',
-      cx: (ax! + bx!) / 2,
-      cz: (az! + bz!) / 2,
-      ux,
-      uz,
-      vx: -uz,
-      vz: ux,
-      hu: length / 2,
-      hv: FENCE_HALF_M,
-      parked: false,
-      carIndex: -1,
-      gated: false,
-    };
-    addToBuckets(colliders.push(box) - 1, box, MAX_RADIUS);
-  }
+  const fences = createFences((surface.regionFences ?? []) as number[][]);
   /** Row of a parked car → its place in `colliders`. */
   const parkedColliders = new Map<number, number>();
   const parkedCars: (ParkedCarInfo | null)[] = Array.isArray(surface.cars)
@@ -536,6 +530,7 @@ export function createCityCollision(
     skipRuntimeId?: number,
     buildingsOnly = false,
     withRails = !buildingsOnly,
+    car = false,
   ): { x: number; z: number; hit: boolean } => {
     let x = startX;
     let z = startZ;
@@ -565,6 +560,12 @@ export function createCityCollision(
         z = pushed.z;
         hit = true;
       }
+      fences.forEach(x, z, radius, car, !buildingsOnly, box => {
+        if (!resolveBox(x, z, radius, box)) return;
+        x = pushed.x;
+        z = pushed.z;
+        hit = true;
+      });
       for (const [id, box] of runtimeBoxes) {
         if (buildingsOnly || id === skipRuntimeId) continue;
         if (!resolveBox(x, z, radius, box)) continue;
@@ -597,6 +598,16 @@ export function createCityCollision(
       nearProbe = probe;
     },
     collideCircle,
+    collideCar: (x, z, radius, buildingsOnly = false) =>
+      collideCircle(x, z, radius, undefined, buildingsOnly, true, true),
+    fenced(x, z, radius) {
+      let found = false;
+      fences.forEach(x, z, radius, false, true, () => void (found = true));
+      return found;
+    },
+    setThings: fences.setThings,
+    openGap: fences.openGap,
+    closeGap: fences.closeGap,
     breakRails(x, z, radius, vx, vz) {
       const found: RailBreak[] = [];
       /** Where the car meets the iron first, and the way out. */

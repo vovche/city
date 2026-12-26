@@ -26,7 +26,9 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 | `src/build/`       | map editor; the only folder that knows the session format                                                                                   |
 | `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                                                                 |
 | `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md))                                                   |
+| `src/sky/`         | the real night sky over Okhtyrka: stars, constellations, Sun, Moon ([sources](src/sky/SOURCES.md))                                          |
 | `src/audio/`       | synthesised sounds and the city radio                                                                                                       |
+| `src/nature/`      | summer sounds of water and woods: frogs, crickets, nightingales (`mix.ts` holds the rules)                                                  |
 | `src/weather/`     | rain and fog: the director, drops, pothole puddles; grip and getting stuck are in `src/drive/`                                              |
 
 More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [materials and models](docs/okhtyrka-art.md),
@@ -38,7 +40,8 @@ More: [architecture](docs/architecture.md), [editor](docs/city-builder.md), [mat
 - Import Babylon by file (`@babylonjs/core/scene`), never from the package root. Side-effect imports live
   in `src/render/babylon-side-effects.ts`.
 - Units are metres, right-handed, `y` up, `yaw = 0` looks to `-z`.
-- Colliders come from `drive.json`, never from meshes.
+- Colliders come from `drive.json`, never from meshes. One exception: the plot fences are the standing
+  breakable panels of the destruction (`src/drive/fences.ts`).
 - A HUD element is mounted into a region (`mountHud`, `src/ui/hud-regions.ts`), never positioned by itself;
   a closable panel registers with `pushEscapeLayer`. See "HUD and Escape" in the architecture.
 - Magic numbers are named constants with units.

@@ -11,13 +11,13 @@ import {
   terrainHeight,
   type CollisionSurface,
 } from '../../src/drive/city-collision';
+import { SWIM_SINK_M, SWIM_SPEED_MPS } from '../../src/drive/swim';
 import { createWaterField } from '../../src/drive/water-field';
 import {
   createCityWalker,
   JUMP_WINDUP_S,
   findExitPlacement,
   WALKER_RADIUS_M,
-  WADE_MAX_DEPTH_M,
 } from '../../src/drive/onfoot';
 import { createCarFleet, carFootprintDistance } from '../../src/drive/car-fleet';
 import { nearestEnterCandidate, ENTER_DISTANCE_M } from '../../src/drive/city-enter';
@@ -182,29 +182,31 @@ describe('city walker', () => {
     expect(state.x).toBeGreaterThan(1);
   });
 
-  test('wades shallow water on the river bed and stops before deep water', () => {
+  test('wades where it is shallow, swims where it is deep and walks out again', () => {
     const water = createWaterField();
-    // Water surface at y = 0.3 over x > 5: depth is 0.3 (wadeable) up to x = 10, then ground drops.
+    // Surface at y = 0.3 over x > 5 to wade in, at y = 2 over x > 20 to swim in.
     water.addTile('shallow', Float32Array.from(triangle(0.3, 5, 30, -50, 50)));
-    // Deep water: surface at y = 2 over everything ahead — depth 2 m must stop the walker.
     water.addTile('deep', Float32Array.from(triangle(2, 20, 60, -50, 50)));
     const collision = createCityCollision(flatSurface());
     const walker = createCityWalker(collision, water);
-    walker.place(8, 0, -Math.PI / 2); // already in the shallow edge, facing +x
+    walker.place(2, 0, 0);
     let state = walker.get();
-    const startX = state.x;
-    for (let i = 0; i < 30; i++)
-      state = walker.step(input({ forward: 1, yaw: -Math.PI / 2 }), 1 / 30);
-    // Moved into the shallow edge, feet on the river bed, not on the water surface.
-    expect(state.x).toBeGreaterThan(startX);
-    expect(state.y).toBeLessThan(0.3);
-    expect(state.y).toBeCloseTo(walker.groundAt(state.x, state.z), 4);
-    // Advance until the deep water boundary at x = 20: must not enter deeper than WADE_MAX_DEPTH_M.
-    for (let i = 0; i < 600; i++)
-      state = walker.step(input({ forward: 1, yaw: -Math.PI / 2 }), 1 / 30);
-    expect(state.x).toBeLessThanOrEqual(20 + 0.05);
-    const deepDepth = (water.surfaceAt(25, 0) ?? 0) - collision.heightAt(25, 0);
-    expect(deepDepth).toBeGreaterThan(WADE_MAX_DEPTH_M);
+    const east = input({ strafe: 1 });
+    for (let i = 0; i < 90 && state.x < 12; i++) state = walker.step(east, 1 / 30);
+    expect(state.swimming).toBe(false);
+    expect(state.y).toBeLessThan(0.2);
+    for (let i = 0; i < 300 && state.x < 27; i++) state = walker.step(east, 1 / 30);
+    expect(state.swimming).toBe(true);
+    expect(state.y).toBeCloseTo(2 - SWIM_SINK_M, 5);
+    // No jumping out of deep water, and a slower way than on land.
+    const before = state.x;
+    state = walker.step(input({ strafe: 1, buttons: BUTTON.JUMP }), 1 / 30);
+    expect(state.grounded).toBe(true);
+    expect(state.y).toBeCloseTo(2 - SWIM_SINK_M, 5);
+    expect(state.x - before).toBeCloseTo(SWIM_SPEED_MPS / 30, 5);
+    for (let i = 0; i < 600 && state.x > 2; i++) state = walker.step(input({ strafe: -1 }), 1 / 30);
+    expect(state.x).toBeLessThanOrEqual(2);
+    expect(state.swimming).toBe(false);
   });
 
   test('bridge decks carry the walker across water', () => {
