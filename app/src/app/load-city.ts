@@ -141,9 +141,10 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
 
   const spawn = s.resume ?? params.at ?? source.json.spawn;
   const { walker } = await ensureCityGround(s);
-  walker.place(spawn.x, spawn.z, spawn.yaw);
+  const at = (!s.resume && s.friends?.spawn(s, spawn)) || spawn;
+  walker.place(at.x, at.z, at.yaw);
   s.snapToWalker();
-  s.input.setLook(spawn.yaw, 0);
+  s.input.setLook(at.yaw, 0);
   optional('traffic', () => startTraffic(s));
   optional('pedestrians', () => startPedestrians(s));
   if (params.startInCar && s.resume?.kind !== 'foot') void options.driving.start();

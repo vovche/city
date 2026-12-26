@@ -147,9 +147,10 @@ export async function loadPages(
   const streamer = followPlayer(s, source, city, start, options.onComplete);
   const { walker } = await ensureCityGround(s);
   markStart('drive data');
-  walker.place(spawn.x, spawn.z, spawn.yaw);
+  const at = (!s.resume && s.friends?.spawn(s, spawn)) || spawn;
+  walker.place(at.x, at.z, at.yaw);
   s.snapToWalker();
-  s.input.setLook(spawn.yaw, 0);
+  s.input.setLook(at.yaw, 0);
   await looked;
   applyHour(s);
   await streamer.around(0, FIRST_TILE_LIMIT_MS);

@@ -1,6 +1,10 @@
 import { isStartPage, parseModePath } from './app/params';
 import { STATS_URL } from './stats/address';
 
+// An invitation asks for a nickname before loading the city.
+if (location.pathname === '/drive' && location.hash.startsWith('#room='))
+  history.replaceState(null, '', '/' + location.search + location.hash);
+
 // `/` greets the player; the mode pages load the engine and go straight to the city.
 if (isStartPage(location.pathname)) {
   document.getElementById('scene')?.remove();

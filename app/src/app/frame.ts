@@ -163,6 +163,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
     if (ticking) s.stats?.frame(elapsed, asks);
     if (s.replays?.playing) {
+      s.friends?.frame(dt);
       showReplay(dt);
       return;
     }
@@ -208,6 +209,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     nature.update(dt);
     panels.update();
     s.economy?.update(dt);
+    s.friends?.frame(dt);
     s.replays?.record(dt);
     s.dayCycle?.update(dt);
     s.city?.renderer.prepareFrame();

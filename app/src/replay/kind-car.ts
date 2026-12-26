@@ -1,3 +1,4 @@
+import { CYBERTRUCK_MODEL } from '../drive/water-rules';
 // Cars: the driven one, traffic, the ones the player has left, police cars.
 import type { Session } from '../app/session';
 import { drivenPose } from '../app/driving';
@@ -113,7 +114,10 @@ export const carKind: ActorKind = {
         }
         const [kind, paint, model] = info.split('|') as [CarKind, string, string];
         // A model that a later release has dropped gives way to the game's own car.
-        const known = !model || s.carLibrary?.specs.some(spec => spec.id === model);
+        const known =
+          !model ||
+          model === CYBERTRUCK_MODEL ||
+          s.carLibrary?.specs.some(spec => spec.id === model);
         const mesh = fleet.createMesh(kind, Number(paint), known && model ? model : undefined);
         let damaged = 0;
         return {

@@ -74,7 +74,18 @@ function deferred(): Deferred {
 export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   const storage = browserStorage();
   const params = parseParams(location.search, location.pathname, loadPreferences(storage));
+  const friends =
+    params.mode === 'drive' && location.hash.startsWith('#play=')
+      ? await import('../friends/game').then(module => module.enter(params)).catch(() => null)
+      : null;
+  if (!friends && location.hash.startsWith('#play=')) {
+    alert('Не вдалося повернутися в кімнату. Увійди ще раз.');
+    location.replace('/');
+    return;
+  }
   const s = new Session(canvas, params);
+  s.friends = friends;
+  if (friends) s.onDispose(friends.close);
   captureErrors(s.errors);
   addEventListener('pagehide', () => s.dispose());
   // Back from the browser's cache of whole pages: this one let its town go when it was left.
@@ -255,6 +266,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       initialLayers: layers.initial,
       renderOnce: () => frame.renderOnce(),
       onReady() {
+        void friends?.start(s);
         carRadio.begin();
         s.stats?.ready();
         ready.resolve();

@@ -55,7 +55,11 @@ export function createGameDashboard(s: Session, options: GameDashboardOptions): 
     mode: s.params.mode,
     href: mode => `/${mode}`,
     sections: [
+      ...(s.friends
+        ? [{ id: 'friends', title: 'Кімната', rows: [{ element: s.friends.panel, sync() {} }] }]
+        : []),
       ...createSections(port, {
+        room: !!s.friends,
         game: s.params.mode === 'drive' ? [replays, appearance, coordinates] : [coordinates],
         sound: audioControlsShown(location.search),
         restart: {

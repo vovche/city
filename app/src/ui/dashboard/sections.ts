@@ -82,6 +82,7 @@ function fullscreenRow(): Row {
 }
 
 export interface SharedRows {
+  room?: boolean;
   game?: readonly Row[];
   controls?: readonly Row[];
   /** `?hud=0` hides the sound tab; the sound itself keeps playing. */
@@ -108,10 +109,14 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
       id: 'game',
       title: 'Гра',
       rows: [
-        time,
-        restart,
-        choiceRow('bell-settings-season', 'Пора року', SEASONS, port.season),
-        choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
+        ...(extra.room
+          ? []
+          : [
+              time,
+              restart,
+              choiceRow('bell-settings-season', 'Пора року', SEASONS, port.season),
+              choiceRow('bell-settings-weather', 'Погода', WEATHER, port.weather),
+            ]),
         choiceRow('bell-settings-camera', 'Камера пішки', CAMERAS, port.camera),
         choiceRow('bell-settings-physics', 'Фізика водіння', PHYSICS, port.physics),
         switchRow('bell-settings-minimap', 'Мінікарта в машині', port.minimap),

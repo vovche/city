@@ -109,6 +109,7 @@ export interface LayerControls {
 }
 
 export class Session {
+  friends: Awaited<ReturnType<typeof import('../friends/game').enter>> | null = null;
   readonly kiosks: { x: number; z: number; kind: 'kiosk_a' | 'kiosk_b' }[] = [];
   // Created before the first frame (app.ts), in this order.
   scene!: Scene;

@@ -20,6 +20,7 @@ export const ROOM_WEATHER = ['clear', 'rain', 'fog', 'random'] as const;
 /** What the maker of a room chooses. */
 export interface RoomChoice {
   mode: RoomMode;
+  season?: 'summer' | 'winter';
   time: (typeof ROOM_TIMES)[number];
   weather: (typeof ROOM_WEATHER)[number];
   /** Version of the map; everybody must have the same. */
@@ -297,11 +298,12 @@ export function readToRoom(text: string): ToRoom | null {
 
 export function readChoice(value: unknown): RoomChoice | null {
   if (!isObject(value)) return null;
-  const { mode, time, weather, map } = value;
+  const { mode, time, weather, map, season } = value;
+  if (season !== undefined && season !== 'summer' && season !== 'winter') return null;
   return oneOf(ROOM_MODES, mode) &&
     oneOf(ROOM_TIMES, time) &&
     oneOf(ROOM_WEATHER, weather) &&
     matches(map, LABEL)
-    ? { mode, time, weather, map }
+    ? { mode, time, weather, map, ...(season && { season }) }
     : null;
 }
