@@ -3,6 +3,7 @@
 // `nextWake` names. What must survive a sleep is in `Saved` and in the state of each connection.
 import {
   CLOSE,
+  COUNTDOWN_MS,
   MOST_PLAYERS,
   PROTOCOL_VERSION,
   readToRoom,
@@ -12,6 +13,7 @@ import {
   type Player,
   type Refusal,
   type RoomInfo,
+  type RoomRace,
   type ToRoom,
 } from '../../app/src/net/protocol';
 import { MOTION_BYTES } from '../../app/src/net/motion';
@@ -65,6 +67,7 @@ export interface Saved {
   nextCar: number;
   wrongCodes: number;
   emptySince: number | null;
+  race?: RoomRace | null;
 }
 
 export interface RoomDeps {
@@ -90,6 +93,7 @@ export interface Room {
 export const newRoom = (info: RoomInfo): Saved => ({
   ...{ info, cars: [], lost: [], nextCar: 1, wrongCodes: 0 },
   emptySince: info.since,
+  race: null,
 });
 
 export function createRoom(saved: Saved, deps: RoomDeps): Room {
@@ -158,6 +162,14 @@ export function createRoom(saved: Saved, deps: RoomDeps): Room {
     // Nobody knows where the car stopped: it returns to its place on the map.
     if (key) cars.delete(key);
     emptySeats(player.id);
+    if (saved.race)
+      saved.race.players = saved.race.players.flatMap(entry =>
+        entry.id !== player.id
+          ? [entry]
+          : entry.finishMs !== null
+            ? [{ ...entry, left: true }]
+            : [],
+      );
     tellAll({ t: 'left', id: player.id });
     if (!present().length && !saved.lost.length) saved.emptySince = deps.now();
     save();
@@ -214,13 +226,18 @@ export function createRoom(saved: Saved, deps: RoomDeps): Room {
     if (changed) save();
     tell(connection, {
       ...{ t: 'welcome', you: player.id, resume: connection.link.resume, room: info, now },
-      ...{ players: everybody(), cars: [...cars.values()], relayHz: RELAY_HZ },
+      ...{
+        players: everybody(),
+        cars: [...cars.values()],
+        relayHz: RELAY_HZ,
+        race: saved.race ?? null,
+      },
     });
     tellAll({ t: 'player', player }, connection);
   };
 
   /** What an accepted event changes; returns the key of the car it was about. */
-  const apply = (player: Player, event: GameEvent): string | undefined => {
+  const apply = (player: Player, event: GameEvent, now: number): string | undefined => {
     switch (event.k) {
       case 'look':
         player.look = event.look;
@@ -247,12 +264,67 @@ export function createRoom(saved: Saved, deps: RoomDeps): Room {
         save();
         return key;
       }
+      case 'wreck': {
+        const key = drivenKey(player.id);
+        if (key) cars.delete(key);
+        player.car = null;
+        emptySeats(player.id);
+        save();
+        return key ?? undefined;
+      }
       case 'sit':
         player.seat = { driver: event.driver, place: event.place };
         return;
       case 'stand':
         player.seat = null;
         return;
+      case 'raceStart':
+        saved.race = {
+          track: event.track,
+          startedBy: player.id,
+          goAt: now + COUNTDOWN_MS,
+          checkpoints: event.checkpoints,
+          players: everybody().map(p => ({
+            id: p.id,
+            nextCp: 0,
+            lastCpAt: now,
+            finishMs: null,
+            dnf: false,
+            left: false,
+          })),
+        };
+        save();
+        return;
+      case 'raceCancel':
+        saved.race = null;
+        save();
+        return;
+      case 'raceCp': {
+        const entry = saved.race?.players.find(p => p.id === player.id);
+        if (entry) {
+          entry.nextCp++;
+          entry.lastCpAt = now;
+        }
+        return;
+      }
+      case 'raceFinish': {
+        const entry = saved.race?.players.find(p => p.id === player.id);
+        if (entry && saved.race) {
+          entry.nextCp = saved.race.checkpoints;
+          entry.lastCpAt = now;
+          entry.finishMs = Math.max(0, now - saved.race.goAt);
+          save();
+        }
+        return;
+      }
+      case 'raceDnf': {
+        const entry = saved.race?.players.find(p => p.id === player.id);
+        if (entry) {
+          entry.dnf = true;
+          save();
+        }
+        return;
+      }
       default:
         return;
     }
@@ -266,9 +338,17 @@ export function createRoom(saved: Saved, deps: RoomDeps): Room {
     const seen = new Map(
       present().flatMap(({ link }) => (link.seen ? [[link.player!.id, link.seen] as const] : [])),
     );
-    const why = often ? 'often' : judge(event, { by: player, players: everybody(), cars, seen });
+    const verdict = judge(event, {
+      by: player,
+      players: everybody(),
+      cars,
+      seen,
+      now,
+      race: saved.race ?? null,
+    });
+    const why = often ? 'often' : verdict;
     if (why) return tell(connection, { t: 'denied', id, why });
-    const key = apply(player, event);
+    const key = apply(player, event, now);
     connection.keep();
     tell(connection, { t: 'accepted', id });
     // Also to the one who did it: everybody sees shared things in the same order.

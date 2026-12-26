@@ -494,12 +494,12 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const wreck = (): void => {
     const { drive, walker, drivenCar } = s;
     if (!drive || !walker || !drivenCar) return;
-    const { x, y, z, yaw } = drive.pose();
+    const { x, z, yaw } = drive.pose();
     s.driveActive = false;
     s.drivenCar = null;
     drivenCar.mesh.dispose();
     options.onCar(null);
-    s.friends?.cars?.onPark({ x, y, z, yaw });
+    s.friends?.cars?.onWreck();
     drive.setActive(false);
     walker.place(x, z, yaw);
     s.snapToWalker();

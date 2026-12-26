@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 import { encodeMotion } from '../../app/src/net/motion';
-import type { FromRoom, GameEvent } from '../../app/src/net/protocol';
+import {
+  COUNTDOWN_MS,
+  readToRoom,
+  type FromRoom,
+  type GameEvent,
+} from '../../app/src/net/protocol';
 import {
   createRoom,
   KEEP_EMPTY_MS,
@@ -97,6 +102,7 @@ function setup() {
       room = start(JSON.parse(disk!) as Saved);
     },
     room: () => room,
+    now: () => now,
     disk: () => disk,
     writes: () => writes,
   };
@@ -279,4 +285,138 @@ test('a flood closes the connection', () => {
   const a = enter();
   for (let i = 0; i < 401 && a.shut === null; i++) say(a, { t: 'time', c: i });
   expect(a.shut).toBe(4003);
+});
+
+test('wreck deletes driven car, clears player.car and seats, and rejects when on foot', () => {
+  const { enter, act, sleep } = setup();
+  const [a, b] = [enter(), enter()];
+  expect(act(a, { k: 'wreck' })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'drive', car: CAR, key: 'p:9' }).t).toBe('accepted');
+  expect(act(b, { k: 'sit', driver: 0, place: 1 }).t).toBe('accepted');
+  expect(act(a, { k: 'wreck' }).t).toBe('accepted');
+  expect(last(b, 'event')).toMatchObject({ by: 0, e: { k: 'wreck' }, key: 'p:9' });
+  expect(a.link.player!.car).toBeNull();
+  expect(b.link.player!.seat).toBeNull();
+  expect(act(a, { k: 'wreck' })).toMatchObject({ why: 'wrong' });
+  sleep();
+  expect(last(enter(), 'welcome').cars).toEqual([]);
+});
+
+test('native race lifecycle persists state, serves late joiners, and prunes leavers', () => {
+  const { enter, act, say, wait, now, sleep, writes } = setup();
+  const [a, b, c] = [enter(), enter(), enter()];
+  expect(act(a, { k: 'raceCancel' })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'raceCp', cp: 0 })).toMatchObject({ why: 'wrong' });
+
+  const startAt = now();
+  expect(act(a, { k: 'raceStart', track: 2, checkpoints: 3 }).t).toBe('accepted');
+  const late = enter();
+  const welcomeRace = last(late, 'welcome').race;
+  expect(welcomeRace).toEqual({
+    track: 2,
+    startedBy: 0,
+    goAt: startAt + COUNTDOWN_MS,
+    checkpoints: 3,
+    players: [0, 1, 2].map(id => ({
+      id,
+      nextCp: 0,
+      lastCpAt: startAt,
+      finishMs: null,
+      dnf: false,
+      left: false,
+    })),
+  });
+
+  // Before goAt checkpoints and finish are rejected.
+  expect(act(a, { k: 'raceCp', cp: 0 })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'raceFinish' })).toMatchObject({ why: 'wrong' });
+
+  wait(COUNTDOWN_MS + 100);
+  const writesBeforeCp = writes();
+  expect(act(a, { k: 'raceCp', cp: 1 })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'raceCp', cp: 0 }).t).toBe('accepted');
+  expect(act(a, { k: 'raceCp', cp: 0 })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'raceCp', cp: 1 }).t).toBe('accepted');
+  // Final index belongs to raceFinish, not raceCp.
+  expect(act(a, { k: 'raceCp', cp: 2 })).toMatchObject({ why: 'wrong' });
+  // Intermediate checkpoints stay in memory only.
+  expect(writes()).toBe(writesBeforeCp);
+
+  // Late joiner is not in players list so cannot score checkpoints.
+  expect(act(late, { k: 'raceCp', cp: 0 })).toMatchObject({ why: 'wrong' });
+
+  wait(1_400);
+  expect(act(a, { k: 'raceFinish' }).t).toBe('accepted');
+  expect(act(a, { k: 'raceFinish' })).toMatchObject({ why: 'wrong' });
+  expect(act(a, { k: 'raceDnf' })).toMatchObject({ why: 'wrong' });
+
+  expect(act(b, { k: 'raceDnf' }).t).toBe('accepted');
+  expect(act(b, { k: 'raceCp', cp: 0 })).toMatchObject({ why: 'wrong' });
+
+  // Finisher stays marked left: true; unfinished leaver is removed.
+  say(a, { t: 'bye' });
+  say(c, { t: 'bye' });
+  sleep();
+  const after = last(enter(), 'welcome').race!;
+  expect(
+    after.players.map(p => ({ id: p.id, finishMs: p.finishMs, dnf: p.dnf, left: p.left })),
+  ).toEqual([
+    { id: 0, finishMs: 1_500, dnf: false, left: true },
+    { id: 1, finishMs: null, dnf: true, left: false },
+  ]);
+
+  expect(act(b, { k: 'raceCancel' }).t).toBe('accepted');
+  expect(last(enter(), 'welcome').race).toBeNull();
+  expect(act(b, { k: 'raceCancel' })).toMatchObject({ why: 'wrong' });
+});
+
+test('seen anti-cheat checks distance only when witness reports are fresh', () => {
+  const { enter, act, say, wait } = setup();
+  const [a, b] = [enter(), enter()];
+
+  // Without any seen report, park and sit are allowed.
+  expect(act(a, { k: 'drive', car: CAR, key: 'p:1' }).t).toBe('accepted');
+  expect(act(b, { k: 'sit', driver: 0, place: 1 }).t).toBe('accepted');
+  expect(act(b, { k: 'stand' }).t).toBe('accepted');
+
+  // Fresh seen reports far apart reject sit (> 200 m).
+  say(a, { t: 'seen', x: 0, z: 0, mode: 'car' });
+  say(b, { t: 'seen', x: 250, z: 0, mode: 'foot' });
+  expect(act(b, { k: 'sit', driver: 0, place: 1 })).toMatchObject({ why: 'wrong' });
+
+  // Fresh seen rejects teleport park (> 300 m), allows within 300 m.
+  expect(act(a, { k: 'park', spot: { x: 350, y: 0, z: 0, yaw: 0 } })).toMatchObject({
+    why: 'wrong',
+  });
+  expect(act(a, { k: 'park', spot: { x: 200, y: 0, z: 0, yaw: 0 } }).t).toBe('accepted');
+
+  // Fresh seen rejects claiming a parked car > 200 m away.
+  say(b, { t: 'seen', x: 500, z: 0, mode: 'foot' });
+  expect(act(b, { k: 'drive', car: CAR, key: 'p:1' })).toMatchObject({ why: 'wrong' });
+
+  // After seen goes stale (> 15 s), distance checks are skipped.
+  wait(16_000);
+  expect(act(b, { k: 'drive', car: CAR, key: 'p:1' }).t).toBe('accepted');
+  expect(act(b, { k: 'park', spot: { x: 1000, y: 0, z: 0, yaw: 0 } }).t).toBe('accepted');
+
+  // Re-establish fresh seen for both far apart, then let only one go stale -> sit allowed.
+  say(a, { t: 'seen', x: 0, z: 0, mode: 'car' });
+  expect(act(a, { k: 'drive', car: CAR, key: null }).t).toBe('accepted');
+  expect(act(b, { k: 'sit', driver: 0, place: 1 }).t).toBe('accepted');
+});
+
+test('readToRoom validates new wreck and race events', () => {
+  const ev = (e: unknown) => readToRoom(JSON.stringify({ t: 'event', id: 1, e }));
+  expect(ev({ k: 'wreck' })).toEqual({ t: 'event', id: 1, e: { k: 'wreck' } });
+  expect(ev({ k: 'raceStart', track: 0, checkpoints: 2 })).not.toBeNull();
+  expect(ev({ k: 'raceStart', track: 19, checkpoints: 50 })).not.toBeNull();
+  expect(ev({ k: 'raceStart', track: 20, checkpoints: 3 })).toBeNull();
+  expect(ev({ k: 'raceStart', track: 0, checkpoints: 1 })).toBeNull();
+  expect(ev({ k: 'raceStart', track: 0, checkpoints: 51 })).toBeNull();
+  expect(ev({ k: 'raceCancel' })).toEqual({ t: 'event', id: 1, e: { k: 'raceCancel' } });
+  expect(ev({ k: 'raceCp', cp: 0 })).not.toBeNull();
+  expect(ev({ k: 'raceCp', cp: 49 })).not.toBeNull();
+  expect(ev({ k: 'raceCp', cp: 50 })).toBeNull();
+  expect(ev({ k: 'raceFinish' })).toEqual({ t: 'event', id: 1, e: { k: 'raceFinish' } });
+  expect(ev({ k: 'raceDnf' })).toEqual({ t: 'event', id: 1, e: { k: 'raceDnf' } });
 });

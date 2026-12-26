@@ -8,10 +8,20 @@ import {
   type RoomName,
 } from '../../app/src/net/room-names';
 import { readChoice, type RoomChoice, type RoomInfo } from '../../app/src/net/protocol';
+import { CHAT_INPUT_MAX, parseChatPost, type ChatSource, type GlobalMessage } from './chat';
 import { createLimiter } from './limiter';
 import { STATS_PAGE } from './page';
 import type { Report } from './stats-store';
+import {
+  parseTelegramUpdate,
+  sendToTelegram,
+  TG_SECRET_MIN,
+  tgConfigured,
+  verifyWebhookSecret,
+  type TgEnv,
+} from './tg-bridge';
 
+export { GlobalChat } from './chat-object';
 export { Room } from './room-object';
 export { Stats } from './stats-object';
 
@@ -26,14 +36,25 @@ interface RoomStub {
   fetch(request: Request): Promise<Response>;
 }
 
+interface ChatStub {
+  history(): Promise<GlobalMessage[]>;
+  post(nick: string, text: string, source: ChatSource): Promise<GlobalMessage | null>;
+  fetch(request: Request): Promise<Response>;
+}
+
 interface Namespace<Stub> {
   idFromName(name: string): unknown;
   get(id: unknown): Stub;
 }
 
-export interface Env {
+interface WaitUntilCtx {
+  waitUntil?(promise: Promise<unknown>): void;
+}
+
+export interface Env extends TgEnv {
   STATS: Namespace<StatsStub>;
   ROOMS: Namespace<RoomStub>;
+  CHAT?: Namespace<ChatStub>;
   /** Addresses of the game, separated by commas. */
   ORIGINS?: string;
   /** Secret that opens the report; without it the report is closed. */
@@ -48,6 +69,8 @@ const CHOICE_MAX_BYTES = 500;
 const NAME_TRIES = 5;
 /** Rooms made from one address in a minute; kept by this copy of the Worker only. */
 const makers = createLimiter<string>(6, 60_000);
+/** Global chat HTTP posts from one address in 10 seconds; kept by this copy of the Worker only. */
+const chatPosters = createLimiter<string>(5, 10_000);
 /**
  * The statistics have enough for today: asking their object again would only spend the daily limit
  * that they share with the rooms.
@@ -57,15 +80,8 @@ let statsFullUntil = 0;
 const answer = (status: number, headers: Record<string, string> = {}): Response =>
   new Response(null, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
-async function sameText(a: string, b: string): Promise<boolean> {
-  const digest = async (text: string): Promise<Uint8Array> =>
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-  const [x, y] = await Promise.all([digest(a), digest(b)]);
-  // Without an early way out: the time must not tell how much of the key was right.
-  return x.reduce((different, byte, i) => different | (byte ^ y[i]!), 0) === 0;
-}
-
 const stats = (env: Env): StatsStub => env.STATS.get(env.STATS.idFromName('stats'));
+const chat = (env: Env): ChatStub => env.CHAT!.get(env.CHAT!.idFromName('global'));
 
 /** The address of the game that asks, or null for any other site. */
 function gameOrigin(request: Request, env: Env): string | null {
@@ -125,7 +141,7 @@ async function show(request: Request, url: URL, env: Env): Promise<Response> {
   const key = env.STATS_KEY ?? '';
   if (key.length < SHORTEST_KEY) return answer(503);
   const given = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
-  if (!(await sameText(given, key))) return answer(401);
+  if (!(await verifyWebhookSecret(given, key))) return answer(401);
   const from = url.searchParams.get('from') ?? '';
   const to = url.searchParams.get('to') ?? '';
   if (!PERIOD.test(from) || !PERIOD.test(to)) return answer(400);
@@ -134,9 +150,65 @@ async function show(request: Request, url: URL, env: Env): Promise<Response> {
   });
 }
 
+function enterChat(request: Request, env: Env): Promise<Response> | Response {
+  if (!gameOrigin(request, env)) return answer(403);
+  if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return answer(426);
+  if (!env.CHAT) return answer(503);
+  return chat(env).fetch(request);
+}
+
+async function handleChat(request: Request, env: Env, ctx?: WaitUntilCtx): Promise<Response> {
+  const origin = gameOrigin(request, env);
+  if (!origin) return answer(403);
+  const cors = { 'access-control-allow-origin': origin, vary: 'origin' };
+  if (request.method === 'OPTIONS') {
+    return answer(204, {
+      ...cors,
+      'access-control-allow-methods': 'GET, POST',
+      'access-control-allow-headers': 'content-type',
+    });
+  }
+  if (!env.CHAT) return answer(503, cors);
+  if (request.method === 'GET') {
+    const messages = await chat(env).history();
+    return Response.json({ messages }, { headers: { ...cors, 'cache-control': 'no-store' } });
+  }
+  if (request.method !== 'POST') return answer(405, cors);
+  if (request.headers.get('content-length') !== null && !bodyFits(request, CHAT_INPUT_MAX * 4))
+    return answer(413, cors);
+  const raw = await request.text();
+  if (!raw || raw.length > CHAT_INPUT_MAX) return answer(413, cors);
+  const parsed = parseChatPost(raw);
+  if (!parsed) return answer(400, cors);
+  if (!chatPosters.allow(request.headers.get('cf-connecting-ip') ?? '', Date.now()))
+    return answer(429, cors);
+  const msg = await chat(env).post(parsed.nick, parsed.text, 'web');
+  if (!msg) return answer(400, cors);
+  if (tgConfigured(env)) {
+    const task = sendToTelegram(env, msg);
+    if (ctx?.waitUntil) ctx.waitUntil(task);
+    else void task;
+  }
+  return Response.json({ msg }, { status: 201, headers: { ...cors, 'cache-control': 'no-store' } });
+}
+
+async function handleTgWebhook(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return answer(405);
+  const secret = env.TG_WEBHOOK_SECRET ?? '';
+  if (secret.length < TG_SECRET_MIN || !tgConfigured(env) || !env.CHAT) return answer(503);
+  const given = request.headers.get('x-telegram-bot-api-secret-token');
+  if (!(await verifyWebhookSecret(given, secret))) return answer(401);
+  const body = await request.json().catch(() => null);
+  const parsed = parseTelegramUpdate(body, env.TG_CHAT_ID!);
+  if (parsed) await chat(env).post(parsed.nick, parsed.text, 'tg');
+  return answer(200);
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WaitUntilCtx): Promise<Response> {
     const url = new URL(request.url);
+    // Match /ws/chat before /ws/:slug so "chat" is not treated as a room name.
+    if (url.pathname === '/ws/chat') return enterChat(request, env);
     const slug = /^\/ws\/([a-z-]{3,60})$/.exec(url.pathname)?.[1];
     if (slug) return enterRoom(request, slug, env);
     switch (url.pathname) {
@@ -144,6 +216,10 @@ export default {
         return take(request, env);
       case '/api/rooms':
         return makeRoom(request, env);
+      case '/api/chat':
+        return handleChat(request, env, ctx);
+      case '/api/tg-webhook':
+        return handleTgWebhook(request, env);
       case '/api/report':
         return show(request, url, env);
       case '/stats':

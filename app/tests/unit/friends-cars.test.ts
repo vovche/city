@@ -11,7 +11,7 @@ import {
   seatWorldPose,
   wireDriveKey,
 } from '../../src/friends/car-key';
-import type { Car, FromRoom, MovedCar, Player, RoomInfo } from '../../src/net/protocol';
+import type { Car, FromRoom, MovedCar, Player, RoomInfo, RoomRace } from '../../src/net/protocol';
 import { RoomLink } from '../../src/net/room-link';
 
 const carA: Car = { kind: 'sedan', paint: 1, model: 'lanos' };
@@ -32,6 +32,7 @@ class FakeSocket {
   readyState = FakeSocket.OPEN;
   binaryType = 'arraybuffer';
   bufferedAmount = 0;
+  sent: unknown[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: string | ArrayBuffer }) => void) | null = null;
   onclose: ((ev: { code: number }) => void) | null = null;
@@ -39,7 +40,9 @@ class FakeSocket {
     FakeSocket.last = this;
     queueMicrotask(() => this.onopen?.());
   }
-  send(_data: unknown) {}
+  send(data: unknown) {
+    this.sent.push(data);
+  }
   close(code = 1000) {
     this.readyState = FakeSocket.CLOSED;
     this.onclose?.({ code });
@@ -58,7 +61,11 @@ class MemoryStorage {
 
 async function withFakeRoom(
   run: (link: RoomLink, socket: FakeSocket) => void | Promise<void>,
-  opts: { cars?: MovedCar[]; beforeConnect?: (link: RoomLink) => void } = {},
+  opts: {
+    cars?: MovedCar[];
+    race?: RoomRace | null;
+    beforeConnect?: (link: RoomLink) => void;
+  } = {},
 ) {
   const prevWs = globalThis.WebSocket;
   const prevStorage = globalThis.sessionStorage;
@@ -78,6 +85,7 @@ async function withFakeRoom(
       players: [player(0), player(1)],
       cars: opts.cars ?? [],
       relayHz: 10,
+      ...(opts.race !== undefined ? { race: opts.race } : {}),
     });
     await connecting;
     await run(link, socket);
@@ -297,6 +305,112 @@ describe('RoomLink cars and seat sync', () => {
 
       socket.receive({ t: 'denied', id: 5, why: 'busy' });
       expect(denied).toEqual([[5, 'busy']]);
+    });
+  });
+
+  test('wreck drops driven car, clears passenger seats, and fires onEvent before onCars', async () => {
+    await withFakeRoom((link, socket) => {
+      const log: string[] = [];
+      link.onEvent = (_by, _at, e) => log.push(`event:${e.k}:${link.players.get(0)?.car === null}`);
+      link.onCars = () => log.push(`cars:${link.cars.size}`);
+
+      socket.receive({
+        t: 'event',
+        by: 0,
+        at: 1,
+        e: { k: 'drive', car: carA, key: 'parked:4,4' },
+        key: 'parked:4,4',
+      });
+      socket.receive({ t: 'event', by: 1, at: 2, e: { k: 'sit', driver: 0, place: 1 } });
+      log.length = 0;
+
+      socket.receive({ t: 'event', by: 0, at: 3, e: { k: 'wreck' } });
+      expect(link.cars.size).toBe(0);
+      expect(link.players.get(0)?.car).toBeNull();
+      expect(link.players.get(1)?.seat).toBeNull();
+      expect(log).toEqual(['event:wreck:true', 'cars:0']);
+    });
+  });
+
+  test('hydrates welcome.race, tracks race lifecycle events, and prunes leavers', async () => {
+    const initial: RoomRace = {
+      track: 1,
+      startedBy: 1,
+      goAt: 10_000,
+      checkpoints: 4,
+      players: [
+        { id: 0, nextCp: 1, lastCpAt: 11_000, finishMs: null, dnf: false, left: false },
+        { id: 1, nextCp: 4, lastCpAt: 12_000, finishMs: 2_000, dnf: false, left: false },
+      ],
+    };
+    let onRaceCalls = 0;
+    await withFakeRoom(
+      (link, socket) => {
+        expect(onRaceCalls).toBe(1);
+        expect(link.race).toEqual(initial);
+
+        socket.receive({ t: 'left', id: 1 });
+        expect(onRaceCalls).toBe(2);
+        expect(link.race?.players.find(p => p.id === 1)?.left).toBeTrue();
+
+        socket.receive({ t: 'event', by: 0, at: 15_000, e: { k: 'raceDnf' } });
+        expect(link.race?.players.find(p => p.id === 0)?.dnf).toBeTrue();
+
+        socket.receive({ t: 'event', by: 0, at: 16_000, e: { k: 'raceCancel' } });
+        expect(link.race).toBeNull();
+
+        socket.receive({ t: 'player', player: player(2) });
+        socket.receive({
+          t: 'event',
+          by: 0,
+          at: 20_000,
+          e: { k: 'raceStart', track: 0, checkpoints: 3 },
+        });
+        expect(link.race?.goAt).toBe(25_000);
+        expect(link.race?.players.map(p => p.id)).toEqual([0, 2]);
+
+        socket.receive({ t: 'event', by: 0, at: 26_000, e: { k: 'raceCp', cp: 0 } });
+        expect(link.race?.players.find(p => p.id === 0)?.nextCp).toBe(1);
+        socket.receive({ t: 'event', by: 0, at: 27_000, e: { k: 'raceCp', cp: 1 } });
+        socket.receive({ t: 'event', by: 0, at: 28_500, e: { k: 'raceFinish' } });
+        expect(link.race?.players.find(p => p.id === 0)?.finishMs).toBe(3_500);
+
+        socket.receive({ t: 'left', id: 2 });
+        expect(link.race?.players.map(p => p.id)).toEqual([0]);
+      },
+      {
+        race: initial,
+        beforeConnect: link => {
+          link.onRace = () => onRaceCalls++;
+        },
+      },
+    );
+  });
+
+  test('sends seen messages and falls back to WS relay with exact remote bitmask', async () => {
+    await withFakeRoom((link, socket) => {
+      socket.sent.length = 0;
+      link.seen(12, 34, 'car');
+      expect(socket.sent).toEqual([JSON.stringify({ t: 'seen', x: 12, z: 34, mode: 'car' })]);
+
+      socket.sent.length = 0;
+      expect(link.motionInterval()).toBe(100);
+      link.move({
+        x: 1,
+        y: 2,
+        z: 3,
+        yaw: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        time: 5000,
+        seq: 1,
+        mode: 'foot',
+        flags: 0,
+        extra: [0, 0, 0, 0],
+      });
+      expect(socket.sent).toHaveLength(1);
+      expect((socket.sent[0] as Uint8Array)[0]).toBe(1 << 1);
     });
   });
 });

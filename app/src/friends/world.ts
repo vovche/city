@@ -23,6 +23,7 @@ const MAX_SPEED_MPS = 140;
 const MAX_BUFFER = 16;
 const WALK_LABEL_M = 2.2;
 const HELI_LABEL_M = 4;
+const SEEN_MS = 2_000;
 
 interface Actor {
   key: string;
@@ -131,6 +132,7 @@ export async function world(s: Session, link: RoomLink): Promise<FriendsWorld> {
   let last: Motion | undefined;
   let seq = 0,
     next = 0,
+    nextSeen = 0,
     look = '',
     lookId = -1,
     away = false,
@@ -149,6 +151,7 @@ export async function world(s: Session, link: RoomLink): Promise<FriendsWorld> {
   const passenger = createFriendsPassenger(s, link, getDriverPose, notify);
   const race = createFriendsRace(s, link, notify);
   link.onCars = () => cars.reconcile();
+  link.onRace = () => race.sync();
   link.onEvent = (by, at, e, key) => {
     socialEvent?.(by, at, e, key);
     cars.onEvent(by, e, key);
@@ -168,7 +171,7 @@ export async function world(s: Session, link: RoomLink): Promise<FriendsWorld> {
   s.onDispose(() => {
     document.removeEventListener('visibilitychange', visibility);
     link.motion = () => {};
-    link.denied = link.onCars = undefined;
+    link.denied = link.onCars = link.onRace = undefined;
     social.dispose();
     link.onEvent = undefined;
     race.dispose();
@@ -178,10 +181,16 @@ export async function world(s: Session, link: RoomLink): Promise<FriendsWorld> {
     for (const stage of [foot, car, heli]) stage.dispose();
   });
   function publish(now: number) {
-    if (now < next || link.status || !s.current) return;
-    next = now + link.interval;
-    const m = capture(s, seq++, now + link.offset, last, passenger.riding());
+    if (link.status || !s.current || (now < next && now < nextSeen)) return;
+    const m = capture(s, seq, now + link.offset, last, passenger.riding());
     if (!m) return;
+    if (now >= nextSeen) {
+      nextSeen = now + SEEN_MS;
+      link.seen(m.x, m.z, m.mode);
+    }
+    if (now < next) return;
+    next = now + link.motionInterval();
+    seq++;
     const appearance = JSON.stringify(s.look);
     if (look !== appearance) {
       look = appearance;
@@ -194,11 +203,12 @@ export async function world(s: Session, link: RoomLink): Promise<FriendsWorld> {
     const now = performance.now();
     if (roster !== link.players) {
       roster = link.players;
-      [look, lookId, away] = ['', -1, false];
+      [look, lookId, away, nextSeen] = ['', -1, false, 0];
       queues.clear();
       social.reset();
       passenger.reset();
       race.reset();
+      race.sync();
       cars.reset();
       cars.reconcile();
       actors.forEach((_, id) => remove(id));

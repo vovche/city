@@ -4,10 +4,10 @@ import type { Denial, GameEvent } from '../net/protocol';
 import type { RoomLink } from '../net/room-link';
 import { createRaceUi, type RaceHudState } from '../ui/friends/race';
 import {
+  COUNTDOWN_MS,
   createRaceState,
-  decodeRacePhrase,
-  encodeRacePhrase,
   formatRaceTime,
+  type RaceCommand,
   type RacePhase,
   type RaceStanding,
 } from './race-logic';
@@ -36,9 +36,27 @@ export interface FriendsRace {
   panel: HTMLElement;
   onEvent(by: number, at: number, e: GameEvent): void;
   onDenied(id: number, why: Denial): void;
+  sync(): void;
   frame(): void;
   reset(): void;
   dispose(): void;
+}
+
+function eventToCommand(e: GameEvent): RaceCommand | null {
+  switch (e.k) {
+    case 'raceStart':
+      return { kind: 'start', track: e.track };
+    case 'raceCancel':
+      return { kind: 'cancel' };
+    case 'raceCp':
+      return { kind: 'checkpoint', cp: e.cp };
+    case 'raceFinish':
+      return { kind: 'finish' };
+    case 'raceDnf':
+      return { kind: 'dnf' };
+    default:
+      return null;
+  }
 }
 
 function phaseText(phase: RacePhase, goAt: number, now: number): string {
@@ -95,15 +113,16 @@ export function createFriendsRace(
     tracks: RACE_TRACKS,
     defaultTrack: defaultTrackIndex(link.room.seed),
     onStart(trackId) {
-      if (!RACE_TRACKS.some(t => t.id === trackId) || !takeCooldown()) return;
-      link.event({ k: 'phrase', n: encodeRacePhrase({ kind: 'start', track: trackId }) });
+      const chosen = RACE_TRACKS[trackId];
+      if (!chosen || !takeCooldown()) return;
+      link.event({ k: 'raceStart', track: trackId, checkpoints: chosen.checkpoints });
     },
     onCancel() {
       if (!takeCooldown()) return;
-      link.event({ k: 'phrase', n: encodeRacePhrase({ kind: 'cancel' }) });
+      link.event({ k: 'raceCancel' });
     },
     onDnf() {
-      link.event({ k: 'phrase', n: encodeRacePhrase({ kind: 'dnf' }) });
+      link.event({ k: 'raceDnf' });
     },
   });
 
@@ -132,9 +151,49 @@ export function createFriendsRace(
     view.setGates(null, null);
   };
 
+  const sync = (): void => {
+    const r = link.race;
+    const chosen = r ? RACE_TRACKS[r.track] : undefined;
+    if (!r || !chosen || chosen.checkpoints !== r.checkpoints) {
+      if (state.snapshot().phase !== 'idle' || track !== null) {
+        state.reset();
+        clearTrack();
+      }
+      return;
+    }
+    const prev = state.snapshot();
+    const sameRace =
+      prev.phase !== 'idle' &&
+      prev.trackIndex === r.track &&
+      prev.startedBy === r.startedBy &&
+      prev.goAt === r.goAt;
+    const ids = r.players.map(p => p.id);
+    state.apply(r.startedBy, r.goAt - COUNTDOWN_MS, { kind: 'start', track: r.track }, ids);
+    const lastIdx = r.checkpoints - 1;
+    for (const entry of r.players) {
+      const cpAt = Math.max(r.goAt, entry.lastCpAt);
+      const cpCount = entry.finishMs !== null ? lastIdx : Math.min(entry.nextCp, lastIdx);
+      for (let cp = 0; cp < cpCount; cp++) {
+        state.apply(entry.id, cpAt, { kind: 'checkpoint', cp }, ids);
+      }
+      if (entry.finishMs !== null) {
+        state.apply(entry.id, r.goAt + entry.finishMs, { kind: 'finish' }, ids);
+      } else if (entry.dnf) {
+        state.apply(entry.id, cpAt, { kind: 'dnf' }, ids);
+      }
+    }
+    state.prune(new Set(r.players.filter(p => !p.left).map(p => p.id)));
+    if (!sameRace || track?.id !== chosen.id || !built) {
+      track = chosen;
+      built = buildTrackCheckpoints(chosen);
+      clearPending();
+      lastGateKey = '';
+    }
+    lastSig = '';
+  };
+
   const onEvent = (by: number, at: number, e: GameEvent): void => {
-    if (e.k !== 'phrase') return;
-    const cmd = decodeRacePhrase(e.n);
+    const cmd = eventToCommand(e);
     if (!cmd) return;
     const applied = state.apply(by, at, cmd, link.players.keys());
     if (!applied) {
@@ -156,7 +215,8 @@ export function createFriendsRace(
       built = buildTrackCheckpoints(track);
       clearPending();
       lastGateKey = '';
-      notify('Гонка: ' + track.name);
+      if (e.k === 'raceStart' && e.checkpoints === built.points.length)
+        notify('Гонка: ' + track.name);
     } else if (cmd.kind === 'cancel') {
       clearTrack();
     } else if (cmd.kind === 'checkpoint' && by === link.you) {
@@ -204,13 +264,10 @@ export function createFriendsRace(
       if (cp && Math.hypot(car.x - cp.x, car.z - cp.z) <= track.radiusM) {
         if (mine.nextCp < lastIdx && sentCp < mine.nextCp) {
           sentCp = mine.nextCp;
-          pendingCpId = link.event({
-            k: 'phrase',
-            n: encodeRacePhrase({ kind: 'checkpoint', cp: mine.nextCp }),
-          });
+          pendingCpId = link.event({ k: 'raceCp', cp: mine.nextCp });
         } else if (mine.nextCp === lastIdx && !sentFinish) {
           sentFinish = true;
-          pendingFinishId = link.event({ k: 'phrase', n: encodeRacePhrase({ kind: 'finish' }) });
+          pendingFinishId = link.event({ k: 'raceFinish' });
         }
       }
     }
@@ -283,10 +340,13 @@ export function createFriendsRace(
     ui.update(HIDDEN_HUD, false);
   };
 
+  if (link.race) sync();
+
   return {
     panel: ui.panel,
     onEvent,
     onDenied,
+    sync,
     frame,
     reset,
     dispose() {
