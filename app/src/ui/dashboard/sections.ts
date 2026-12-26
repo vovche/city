@@ -118,6 +118,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
         switchRow('bell-diag-speed', 'Спідометр', port.speed),
         switchRow('bell-settings-stunts', 'Трюки й турбо (аркада)', port.stunts),
         switchRow('bell-settings-police', 'Поліція', port.police),
+        switchRow('bell-settings-hunger', 'Голод', port.hunger),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),
         ...(extra.game ?? []),
         ...statsRows(port),

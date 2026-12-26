@@ -44,7 +44,7 @@ export function createCompassFeed(s: Session): void {
     const add = (kind: MarkKind, icon: string, spot: { x: number; z: number } | null, id = '') => {
       if (spot) list.push({ id: kind + id, kind, icon, x: spot.x, z: spot.z });
     };
-    const hungry = hungerLevel(s.economy?.stomach() ?? HUNGER.max) !== null;
+    const hungry = s.hungerOn && hungerLevel(s.economy?.stomach() ?? HUNGER.max) !== null;
     // A hungry player is shown food first, however far.
     if (hungry) add('food', '🍔', nearest(MACHINES, at));
     const quest = (s.holiday?.pins() ?? []).filter(pin => !pin.done);

@@ -47,9 +47,12 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     set: value => deps.setDiag(key, value),
   });
   const applyDisplay = (): void => {
-    const { minimap, mouseSpeed, invertY, stunts, police, physics } = loadPreferences(deps.storage);
+    const { minimap, mouseSpeed, invertY, stunts, police, hunger, physics } = loadPreferences(
+      deps.storage,
+    );
     s.stuntsOn = stunts;
     s.policeOn = police;
+    s.hungerOn = hunger;
     s.physics = physics;
     document.body.classList.toggle('bell--no-minimap', !minimap);
     mouseLook.speed = mouseSpeed;
@@ -115,6 +118,7 @@ export function createGameSettings(s: Session, deps: GameSettingsDeps): Settings
     invertY: live(stored.invertY, applyDisplay),
     stunts: live(stored.stunts, applyDisplay),
     police: live(stored.police, applyDisplay),
+    hunger: live(stored.hunger, applyDisplay),
     physics: live(stored.physics, applyDisplay),
     stats: live(stored.stats, on => s.stats?.setOn(on)),
   };

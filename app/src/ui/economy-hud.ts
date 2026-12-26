@@ -9,6 +9,8 @@ const NOTE_MS = 4000;
 export interface EconomyHud {
   show(money: number, share: number, items: number): void;
   say(text: string): void;
+  /** Without hunger there is no «Ситість» bar. */
+  setHunger(on: boolean): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
@@ -56,7 +58,7 @@ export function createEconomyHud(openBag: () => void): EconomyHud {
       shown = next;
       money.textContent = `${sum} ₴`;
       fill.style.width = `${percent}%`;
-      root.toggleAttribute('data-low', share <= LOW_SHARE);
+      root.toggleAttribute('data-low', !track.hidden && share <= LOW_SHARE);
       track.setAttribute('aria-valuenow', String(percent));
       bag.textContent = items ? `🎒 ${items}` : '🎒';
     },
@@ -65,6 +67,15 @@ export function createEconomyHud(openBag: () => void): EconomyHud {
       note.hidden = false;
       clearTimeout(timer);
       timer = window.setTimeout(() => (note.hidden = true), NOTE_MS);
+    },
+    setHunger(on) {
+      label.hidden = track.hidden = !on;
+      if (!on) root.removeAttribute('data-low');
+      else
+        root.toggleAttribute(
+          'data-low',
+          Number(track.getAttribute('aria-valuenow')) <= LOW_SHARE * 100,
+        );
     },
     setVisible(visible) {
       root.hidden = !visible;

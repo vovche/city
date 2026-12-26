@@ -33,6 +33,8 @@ export interface Preferences {
   stunts: boolean;
   /** Police patrol the city and keep a wanted level. */
   police: boolean;
+  /** The player gets hungry and may starve. */
+  hunger: boolean;
   /** How the car drives: by the figures of its model, or the arcade way. */
   physics: PhysicsChoice;
   /** Anonymous statistics may be sent (stats/). */
@@ -52,6 +54,7 @@ export const DEFAULT_PREFERENCES: Readonly<Preferences> = {
   invertY: false,
   stunts: false,
   police: true,
+  hunger: true,
   physics: 'real',
   stats: true,
 };
@@ -87,6 +90,7 @@ export function loadPreferences(storage: StorageLike | null): Preferences {
     invertY: flag(saved.invertY, d.invertY),
     stunts: flag(saved.stunts, d.stunts),
     police: flag(saved.police, d.police),
+    hunger: flag(saved.hunger, d.hunger),
     physics: oneOf(['real', 'arcade'] as const, saved.physics, d.physics),
     stats: flag(saved.stats, d.stats),
   };

@@ -12,6 +12,7 @@
     sans-serif;
 }
 .bell-economy[hidden],
+.bell-economy [hidden],
 .bell-economy__note[hidden],
 .bell-food[hidden] {
   display: none;

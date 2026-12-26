@@ -83,7 +83,10 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
   let unsaved = 0;
   let warned = state.stomach <= HUNGER.low;
 
-  const redraw = (): void => hud.show(state.money, state.stomach / HUNGER.max, state.bag.length);
+  const redraw = (): void => {
+    hud.setHunger(s.hungerOn);
+    hud.show(state.money, state.stomach / HUNGER.max, state.bag.length);
+  };
   const changed = (): void => {
     save();
     redraw();
@@ -163,7 +166,7 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
 
   /** The warning of hunger, with the way to the nearest food machine. */
   const warn = (): void => {
-    const playing = s.walk && !s.editor && !s.law?.inCell();
+    const playing = s.hungerOn && s.walk && !s.editor && !s.law?.inCell();
     const text = playing
       ? hungerText(
           { stomach: state.stomach, items: state.bag.length, money: state.money, cheapest },
@@ -211,19 +214,21 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       const dt = Math.min(LONGEST_FRAME_S, Math.max(0, elapsed));
       eating.update(dt);
       hud.setVisible(s.walk && !s.editor);
+      hud.setHunger(s.hungerOn);
       warn();
       // Menus, the free camera and the editor stop the clock.
       if (!s.walk || s.editor || s.keyboardOwned() || document.hidden) return;
-      const paid = passTime(state, dt, s.law?.inCell() ? HUNGER.cellRate : 1);
+      const rate = !s.hungerOn ? 0 : s.law?.inCell() ? HUNGER.cellRate : 1;
+      const paid = passTime(state, dt, rate);
       if (paid) {
         hud.say(`Допомога від міста: +${paid} ₴`);
         save();
       }
-      if (state.stomach <= HUNGER.low && !warned) {
+      if (s.hungerOn && state.stomach <= HUNGER.low && !warned) {
         warned = true;
         hud.say('Ви зголодніли: їжу продають автомати 🍔 (на карті, M). З’їжте її із сумки (I)');
       }
-      if (state.stomach <= 0) {
+      if (s.hungerOn && state.stomach <= 0) {
         if (!s.impacts.kind()) s.vitals?.starve(HUNGER.starveHpPerS * dt);
       }
       unsaved += dt;

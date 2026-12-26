@@ -175,6 +175,7 @@ export class Session {
   holiday: Holiday | null = null;
   rescue: Rescue | null = null;
   policeOn = true;
+  hungerOn = true;
   /** The saved option «Фізика водіння». */
   physics: PhysicsChoice = 'real';
   /** Recording and showing the epic moments (replays.ts). */
