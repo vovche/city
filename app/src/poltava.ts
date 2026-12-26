@@ -89,15 +89,39 @@ function decode(buffer: ArrayBuffer, key: string, scene: Scene, material: Standa
   return { mesh, ground, bed };
 }
 
-export async function survey(canvas: HTMLCanvasElement) {
+export interface SurveyConfig {
+  base: string;
+  param: string;
+  routeLabel: string;
+  startLabel: string;
+  endLabel: string;
+}
+
+export const POLTAVA_SURVEY: SurveyConfig = {
+  base: '/poltava',
+  param: 'poltava',
+  routeLabel: 'Н-12',
+  startLabel: 'Охтирка',
+  endLabel: 'Полтава',
+};
+
+export const SUMY_SURVEY: SurveyConfig = {
+  base: '/sumy',
+  param: 'sumy',
+  routeLabel: 'Н-12',
+  startLabel: 'Охтирка',
+  endLabel: 'Суми',
+};
+
+export async function survey(canvas: HTMLCanvasElement, config: SurveyConfig = POLTAVA_SURVEY) {
   const hud = document.createElement('div');
   hud.style.cssText =
     'background:#162c35dc;color:white;padding:8px 12px;border-radius:8px;font:14px system-ui;pointer-events:auto;max-width:42em';
   mountHud(hud, 'top-left');
   hud.textContent = 'Завантаження маршруту…';
-  const response = await fetch('/poltava/index.json');
+  const response = await fetch(`${config.base}/index.json`);
   if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
-    hud.textContent = 'Бракує пакета /poltava/index.json';
+    hud.textContent = `Бракує пакета ${config.base}/index.json`;
     return;
   }
   const { tiles, route }: Index = await response.json();
@@ -116,8 +140,7 @@ export async function survey(canvas: HTMLCanvasElement) {
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
   const status = document.createElement('div');
-  hud.innerHTML =
-    'Н-12 · W/S уздовж траси · A/D поворот · стрілки вільний рух · Q/E висота<br><a style="color:white" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <details><summary>Джерела</summary>Microsoft GlobalMLBuildingFootprints · <a style="color:white" href="/poltava/CDLA.txt">CDLA Permissive 2.0</a><br>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</details>';
+  hud.innerHTML = `${config.routeLabel} · W/S уздовж траси · A/D поворот · стрілки вільний рух · Q/E висота<br><a style="color:white" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <details><summary>Джерела</summary>Microsoft GlobalMLBuildingFootprints · <a style="color:white" href="${config.base}/CDLA.txt">CDLA Permissive 2.0</a><br>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</details>`;
   hud.prepend(status);
   let last = '';
   function stream(x: number, z: number) {
@@ -133,7 +156,7 @@ export async function survey(canvas: HTMLCanvasElement) {
         if (loaded.has(name) || pending.has(name)) continue;
         const abort = new AbortController();
         pending.set(name, abort);
-        void fetch('/poltava/' + name + '.bin', { signal: abort.signal })
+        void fetch(`${config.base}/${name}.bin`, { signal: abort.signal })
           .then(r => {
             if (!r.ok) throw Error(name);
             return r.arrayBuffer();
@@ -174,16 +197,15 @@ export async function survey(canvas: HTMLCanvasElement) {
   const length = distances.at(-1)!;
   const clamp = (m: number) => Math.min(length, Math.max(0, m));
   function point(m: number): Point {
-    const i = Math.max(
-        1,
-        distances.findIndex(d => d >= m),
-      ),
-      a = route[i - 1]!,
+    const found = distances.findIndex(d => d >= m);
+    const i = found === -1 ? route.length - 1 : Math.max(1, found);
+    const a = route[i - 1]!,
       b = route[i]!;
-    const t = (m - distances[i - 1]!) / (distances[i]! - distances[i - 1]!);
+    const span = distances[i]! - distances[i - 1]!;
+    const t = span === 0 ? 0 : (m - distances[i - 1]!) / span;
     return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
   }
-  const km = Number(new URLSearchParams(location.search).get('poltava'));
+  const km = Number(new URLSearchParams(location.search).get(config.param));
   let m = Number.isFinite(km) && km > 0 ? clamp(km * 1000) : length;
   let [x, z] = point(m),
     yaw = 0,
@@ -208,17 +230,13 @@ export async function survey(canvas: HTMLCanvasElement) {
     if (along) {
       const next = clamp(m + along * dt * 160);
       const [u, v] = point(next);
-      stream(u, v);
       if (terrain(u, v) !== undefined) {
         m = next;
         x = u;
         z = v;
         yaw = bearing(m);
       }
-    } else {
-      stream(x, z);
-    }
-    if (!along && (forward || side)) {
+    } else if (forward || side) {
       const u = x + (forward * Math.sin(yaw) - side * Math.cos(yaw)) * dt * 70;
       const v = z + (forward * Math.cos(yaw) + side * Math.sin(yaw)) * dt * 70;
       if (terrain(u, v) !== undefined) {
@@ -226,6 +244,7 @@ export async function survey(canvas: HTMLCanvasElement) {
         z = v;
       }
     }
+    stream(x, z);
     const y = terrain(x, z);
     if (y === undefined) return;
     // Keep the GPU view-projection matrix near zero. At world Z ≈ 80 km the
@@ -239,7 +258,7 @@ export async function survey(canvas: HTMLCanvasElement) {
     camera.setTarget(new Vector3(Math.sin(yaw) * height, 0, Math.cos(yaw) * height));
     const bed = groundAt(loaded.get(keyAt(x, z))!.bed, x, z);
     status.textContent =
-      'Охтирка → Полтава · ' +
+      `${config.startLabel} → ${config.endLabel} · ` +
       (m / 1000).toFixed(1) +
       ' км · ' +
       y.toFixed(1) +

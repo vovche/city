@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "name": "sumy",
+  "description": "Okhtyrka to Sumy corridor via N-12 through Trostianets and Boromlya (matches verified map/sumy/ build).",
+  "origin": {
+    "name": "Okhtyrka",
+    "lat": 50.3115386,
+    "lon": 34.8868923,
+    "eq_radius_m_per_deg": 111320.0,
+    "dz_m_per_deg": 110574.0
+  },
+  "bbox": [34.58, 50.25, 35.14, 50.99],
+  "corridor_buffer_m": 150,
+  "route": {
+    "start": { "name": "Okhtyrka", "lon": 34.8868923, "lat": 50.3115386 },
+    "end": { "name": "Sumy", "lon": 34.7981, "lat": 50.9077 },
+    "preferred_refs": ["Н-12", "H-12"],
+    "preferred_weight": 1,
+    "other_weight": 5,
+    "highway_classes": [
+      "trunk",
+      "primary",
+      "secondary",
+      "tertiary",
+      "trunk_link",
+      "primary_link",
+      "secondary_link",
+      "residential",
+      "unclassified"
+    ]
+  },
+  "settlements": [
+    {
+      "name": "Sumy",
+      "osm_name": "Суми",
+      "prefer_place": "city",
+      "min_area_km2": 50,
+      "max_area_km2": 200,
+      "center": { "lon": 34.7981, "lat": 50.9077 },
+      "water_check_j_range": [-73, -58],
+      "min_water_tris": 1
+    },
+    {
+      "name": "Trostianets",
+      "osm_name": "Тростянець",
+      "prefer_place": "town",
+      "min_area_km2": 10,
+      "max_area_km2": 80,
+      "center": { "lon": 34.965, "lat": 50.48 },
+      "water_check_j_range": [-23, -13],
+      "min_water_tris": 1
+    },
+    {
+      "name": "Boromlya",
+      "osm_name": "Боромля",
+      "prefer_place": "town",
+      "min_area_km2": 5,
+      "max_area_km2": 50,
+      "center": { "lon": 34.967, "lat": 50.62 },
+      "water_check_j_range": [-39, -32],
+      "min_water_tris": 1
+    }
+  ],
+  "osm": {
+    "pbf_url": "https://download.geofabrik.de/europe/ukraine/ukraine-261225.osm.pbf",
+    "snapshot_date": "2026-12-25",
+    "extract_strategy": "smart",
+    "expected_water_relations": [
+      { "id": 6963595, "name": "Psel" }
+    ]
+  },
+  "dem": {
+    "provider": "copernicus-glo30",
+    "url_template": "https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif",
+    "tiles": [
+      "Copernicus_DSM_COG_10_N50_00_E034_00_DEM",
+      "Copernicus_DSM_COG_10_N50_00_E035_00_DEM"
+    ],
+    "pad_deg": 0.005,
+    "resampling": "bilinear"
+  },
+  "buildings": {
+    "level_height_m": 3.0,
+    "level_base_m": 1.0,
+    "fallback_height_m": 4.0,
+    "max_height_m": 300.0,
+    "type_heights_m": {
+      "apartments": 16.0,
+      "church": 14.0,
+      "cathedral": 14.0,
+      "office": 10.0,
+      "hospital": 10.0,
+      "school": 10.0,
+      "public": 10.0,
+      "university": 10.0,
+      "college": 10.0,
+      "industrial": 8.0,
+      "warehouse": 8.0,
+      "commercial": 8.0,
+      "retail": 6.0,
+      "kindergarten": 6.0,
+      "garage": 3.0,
+      "garages": 3.0,
+      "shed": 3.0,
+      "hut": 3.0,
+      "cabin": 3.0,
+      "roof": 3.0
+    },
+    "ms_dataset_links_url": "https://bfppub.blob.core.windows.net/%24web/2026-07-24/dataset-links.csv",
+    "ms_country": "Ukraine",
+    "ms_quadkeys_z9": [
+      "120312023",
+      "120312201",
+      "120312203"
+    ],
+    "ms_min_area_m2": 10.0
+  },
+  "road_widths_m": {
+    "trunk": 9.0,
+    "primary": 8.0,
+    "secondary": 7.0,
+    "tertiary": 6.0,
+    "residential": 5.0,
+    "service": 3.5,
+    "footway": 1.6,
+    "cycleway": 2.0,
+    "track": 3.0,
+    "path": 1.0,
+    "steps": 1.5
+  },
+  "water": {
+    "polygon_depth_m": 2.0,
+    "channel_depth_m": 0.7,
+    "river_default_width_m": 25.0,
+    "minor_waterway_width_m": 2.0,
+    "bank_slope": 0.45
+  },
+  "elevation": {
+    "ground_min_m": 50.0,
+    "ground_max_m": 300.0,
+    "all_min_m": 40.0,
+    "all_max_m": 400.0,
+    "max_route_step_m": 15.0
+  },
+  "package": {
+    "tile_size_m": 1000,
+    "grid_step_m": 25,
+    "layers": ["ground", "wood", "channel", "water", "path", "road", "bridge", "house", "bed"],
+    "layer_offsets_m": {
+      "ground": 0.0,
+      "wood": 0.04,
+      "channel": 0.07,
+      "water": 0.08,
+      "path": 0.12,
+      "road": 0.16,
+      "bridge": 0.45
+    },
+    "xy_scale_per_m": 50,
+    "y_scale_per_m": 100,
+    "route_sample_step_m": 5.0,
+    "window_tiles": 3,
+    "license_files": ["CDLA.txt"]
+  },
+  "budgets": {
+    "max_raw_bytes": 64000000,
+    "max_gzip_bytes": 25000000,
+    "max_window_raw_bytes": 8000000,
+    "max_window_gzip_bytes": 3000000
+  },
+  "licenses": {
+    "osm": "ODbL-1.0",
+    "buildings": "CDLA-Permissive-2.0",
+    "dem": "COPERNICUS-GLO30"
+  }
+}
