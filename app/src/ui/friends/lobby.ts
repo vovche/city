@@ -1,3 +1,4 @@
+import { loadLook } from '../../render/avatars/player-look';
 import { cleanNick, type RoomChoice } from '../../net/protocol';
 import { parseRoomName, roomName, ROOM_NAME_COUNT } from '../../net/room-names';
 import { createRoom, RoomLink } from '../../net/room-link';
@@ -90,9 +91,14 @@ export function lobby(href: string) {
           } as RoomChoice)
         : null;
       if (!dialog.open) return;
+      let look = loadLook(null);
+      try {
+        look = loadLook(localStorage);
+      } catch {}
       link = new RoomLink({
         nick: player,
         slug: made?.slug ?? room!.slug,
+        look: { ...look },
         ...(made || invited ? { key: made?.key ?? invite![2] } : { code: code.value }),
       });
       await link.connect();

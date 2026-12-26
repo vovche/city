@@ -88,7 +88,8 @@ export type KeyboardOwner =
   | 'bag'
   | 'quest'
   | 'quiz'
-  | 'replay';
+  | 'replay'
+  | 'chat';
 
 export interface DrivenCar {
   kind: CarKind;

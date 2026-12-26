@@ -2,8 +2,11 @@ import { tiles } from '../../../map.lock.json';
 import { decodeMotion, encodeMotion, type Motion } from './motion';
 import {
   PROTOCOL_VERSION,
+  type Denial,
   type FromRoom,
   type GameEvent,
+  type Look,
+  type MovedCar,
   type Player,
   type Refusal,
   type RoomChoice,
@@ -15,6 +18,10 @@ const server = import.meta.env.VITE_ROOM_SERVER || 'https://city-server.vov-che.
 const map = tiles.content.slice(0, 32);
 const WAIT_MS = 5000;
 const RETRY_MS = 2000;
+const TIME_SYNC_MS = 30_000;
+const TIME_MAX_RTT_MS = 5000;
+const TIME_DRIFT_MS = 250;
+const MOST_CARS = 64;
 const unavailable = 'Немає зв’язку з кімнатою. Спробуй ще раз.';
 const errors: Record<Refusal, string> = {
   version: 'Онови сторінку гри.',
@@ -38,12 +45,14 @@ export async function createRoom(choice: Omit<RoomChoice, 'mode' | 'map'>): Prom
 interface Ticket {
   slug: string;
   nick: string;
+  look?: Look;
   key?: string;
   code?: string;
   resume?: string;
 }
 export class RoomLink {
   players = new Map<number, Player>();
+  cars = new Map<string, MovedCar>();
   room!: RoomInfo;
   you = -1;
   status = '';
@@ -51,10 +60,36 @@ export class RoomLink {
   offset = 0;
   change = () => {};
   motion = (_id: number, _motion: Motion) => {};
+  denied?: (id: number, why: Denial) => void;
+  onEvent?: (by: number, at: number, e: GameEvent, key?: string) => void;
+  onCars?: () => void;
   private socket?: WebSocket;
+  private retryTimer?: ReturnType<typeof setTimeout>;
+  private pingTimer?: ReturnType<typeof setInterval>;
+  private bestRtt = Infinity;
+  private hasTimeSample = false;
   private stopped = false;
   private eventId = 0;
   constructor(private ticket: Ticket) {}
+  roomNow(): number {
+    return performance.now() + this.offset;
+  }
+  private dropCarBy(id: number) {
+    for (const [k, c] of this.cars) if (c.by === id) this.cars.delete(k);
+  }
+  private clearSeats(driver: number) {
+    for (const p of this.players.values()) if (p.seat?.driver === driver) p.seat = null;
+  }
+  private rememberCar(car: MovedCar) {
+    this.cars.delete(car.key);
+    this.cars.set(car.key, car);
+    if (this.cars.size > MOST_CARS)
+      for (const [k, c] of this.cars)
+        if (c.spot !== null) {
+          this.cars.delete(k);
+          break;
+        }
+  }
   static async resume(slug: string) {
     const ticket = JSON.parse(sessionStorage.getItem('city.room') || 'null') as Ticket | null;
     if (!ticket || ticket.slug !== slug) throw Error(unavailable);
@@ -65,8 +100,31 @@ export class RoomLink {
   private send(message: ToRoom) {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
   }
-  event(e: GameEvent) {
-    this.send({ t: 'event', id: ++this.eventId, e });
+  private stopTimers() {
+    if (this.retryTimer !== undefined) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
+    }
+    if (this.pingTimer !== undefined) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = undefined;
+    }
+  }
+  private pingTime() {
+    this.send({ t: 'time', c: performance.now() });
+  }
+  event(e: GameEvent): number {
+    const id = ++this.eventId;
+    if (e.k === 'look') {
+      this.ticket.look = { ...e.look };
+      if (this.room) {
+        try {
+          sessionStorage.setItem('city.room', JSON.stringify(this.ticket));
+        } catch {}
+      }
+    }
+    this.send({ t: 'event', id, e });
+    return id;
   }
   move(m: Motion) {
     if (this.socket?.readyState !== WebSocket.OPEN || this.socket.bufferedAmount > 1024) return;
@@ -78,12 +136,14 @@ export class RoomLink {
   }
   close(leave = true) {
     this.stopped = true;
+    this.stopTimers();
     if (leave) this.send({ t: 'bye' });
     this.socket?.close();
   }
   connect(): Promise<void> {
+    this.stopTimers();
     return new Promise((resolve, reject) => {
-      const { slug, ...credentials } = this.ticket;
+      const { slug, look, ...credentials } = this.ticket;
       const socket = (this.socket = new WebSocket(server.replace(/^http/, 'ws') + '/ws/' + slug));
       socket.binaryType = 'arraybuffer';
       const timeout = setTimeout(() => {
@@ -92,7 +152,7 @@ export class RoomLink {
       }, WAIT_MS);
       let joined = false;
       socket.onopen = () =>
-        this.send({ t: 'hello', v: PROTOCOL_VERSION, map, look: {}, ...credentials });
+        this.send({ t: 'hello', v: PROTOCOL_VERSION, map, look: look ?? {}, ...credentials });
       socket.onmessage = ({ data }) => {
         if (this.stopped || socket !== this.socket) return;
         if (data instanceof ArrayBuffer) {
@@ -101,16 +161,30 @@ export class RoomLink {
           if (m) this.motion(bytes[0]!, m);
           return;
         }
-        const msg: FromRoom = JSON.parse(data);
+        let msg: FromRoom;
+        try {
+          msg = JSON.parse(data);
+        } catch {
+          return;
+        }
         switch (msg.t) {
           case 'welcome':
             clearTimeout(timeout);
             this.you = msg.you;
             this.room = msg.room;
-            this.ticket = { slug, nick: this.ticket.nick, resume: msg.resume, key: msg.room.key };
+            this.ticket = {
+              slug,
+              nick: this.ticket.nick,
+              look: this.ticket.look ?? {},
+              resume: msg.resume,
+              key: msg.room.key,
+            };
             this.offset = msg.now - performance.now();
+            this.bestRtt = Infinity;
+            this.hasTimeSample = false;
             this.interval = 1000 / msg.relayHz;
             this.players = new Map(msg.players.map(p => [p.id, p]));
+            this.cars = new Map(msg.cars.map(c => [c.key, c]));
             try {
               sessionStorage.setItem('city.room', JSON.stringify(this.ticket));
             } catch {
@@ -118,20 +192,50 @@ export class RoomLink {
               reject(Error('Дозволь збереження даних у браузері.'));
               return;
             }
+            this.onCars?.();
+            this.pingTime();
+            if (this.pingTimer !== undefined) clearInterval(this.pingTimer);
+            this.pingTimer = setInterval(() => this.pingTime(), TIME_SYNC_MS);
             joined = true;
             this.status = '';
             resolve();
             break;
+          case 'time': {
+            const now = performance.now();
+            const rtt = now - msg.c;
+            if (rtt >= 0 && rtt < TIME_MAX_RTT_MS) {
+              const sampleOffset = msg.s + rtt / 2 - now;
+              const trusted = rtt <= Math.max(this.bestRtt * 2, 500);
+              if (
+                !this.hasTimeSample ||
+                rtt <= this.bestRtt ||
+                (trusted && Math.abs(sampleOffset - this.offset) > TIME_DRIFT_MS)
+              ) {
+                this.offset = sampleOffset;
+                this.bestRtt = Math.min(this.bestRtt, rtt);
+                this.hasTimeSample = true;
+              }
+            }
+            return;
+          }
           case 'refused':
+            clearTimeout(timeout);
             this.stopped = true;
             this.status = errors[msg.why];
+            socket.close();
             reject(Error(this.status));
             break;
+          case 'denied':
+            this.denied?.(msg.id, msg.why);
+            return;
           case 'player':
             this.players.set(msg.player.id, msg.player);
             break;
           case 'left':
+            this.dropCarBy(msg.id);
+            this.clearSeats(msg.id);
             this.players.delete(msg.id);
+            this.onCars?.();
             break;
           case 'code':
             this.room.code = msg.code;
@@ -140,10 +244,29 @@ export class RoomLink {
             const p = this.players.get(msg.by);
             if (!p) return;
             const e = msg.e;
+            let carsChanged = false;
             if (e.k === 'look') p.look = e.look;
-            if (e.k === 'away') p.away = e.on;
-            if (e.k === 'drive') p.car = e.car;
-            if (e.k === 'park') p.car = null;
+            else if (e.k === 'away') p.away = e.on;
+            else if (e.k === 'sit') p.seat = { driver: e.driver, place: e.place };
+            else if (e.k === 'stand') p.seat = null;
+            else if (e.k === 'drive') {
+              this.dropCarBy(msg.by);
+              this.clearSeats(msg.by);
+              p.car = e.car;
+              if (msg.key) this.rememberCar({ key: msg.key, car: e.car, spot: null, by: msg.by });
+              carsChanged = true;
+            } else if (e.k === 'park') {
+              const car = p.car ?? [...this.cars.values()].find(c => c.by === msg.by)?.car;
+              p.car = null;
+              this.clearSeats(msg.by);
+              if (msg.key && car) {
+                this.dropCarBy(msg.by);
+                this.rememberCar({ key: msg.key, car, spot: e.spot, by: null });
+              }
+              carsChanged = true;
+            }
+            this.onEvent?.(msg.by, msg.at, msg.e, msg.key);
+            if (carsChanged) this.onCars?.();
             break;
           }
           default:
@@ -153,13 +276,18 @@ export class RoomLink {
       };
       socket.onclose = ({ code }) => {
         clearTimeout(timeout);
+        if (this.pingTimer !== undefined) {
+          clearInterval(this.pingTimer);
+          this.pingTimer = undefined;
+        }
         if (!joined) reject(Error(unavailable));
         if (this.stopped || socket !== this.socket || !this.room) return;
         this.stopped = code >= 4000;
         this.status = this.stopped ? 'З’єднання закрито.' : 'Відновлюємо зв’язок…';
         this.change();
         if (!this.stopped)
-          setTimeout(() => {
+          this.retryTimer = setTimeout(() => {
+            this.retryTimer = undefined;
             if (!this.stopped) void this.connect().catch(() => {});
           }, RETRY_MS);
       };

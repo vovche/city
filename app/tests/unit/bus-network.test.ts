@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { stopLimitProblems } from '../../src/bus/limits';
-import { busLines, NETWORK } from '../../src/bus/network';
+import { busLines, busTime, NETWORK, setBusClock } from '../../src/bus/network';
 import {
   boarding,
   freePlace,
@@ -95,5 +95,16 @@ describe('ride', () => {
   test('wait text', () => {
     expect(waitText(0)).toBe('вже тут');
     expect(waitText(80)).toBe('через 1 хв 20 с');
+  });
+
+  test('setBusClock overrides busTime and null restores wall clock', () => {
+    try {
+      setBusClock(() => 1234.5);
+      expect(busTime()).toBe(1234.5);
+      setBusClock(null);
+      expect(Math.abs(busTime() - Date.now() / 1000)).toBeLessThan(1);
+    } finally {
+      setBusClock(null);
+    }
   });
 });

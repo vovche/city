@@ -276,6 +276,7 @@ export interface CityCollision {
   beyondBrokenRail(x: number, z: number): boolean;
   buildingCount(): number;
   parkedCount(): number;
+  parkedSlotCount(): number;
 }
 
 export function createCityCollision(
@@ -792,6 +793,7 @@ export function createCityCollision(
     },
     buildingCount: () => buildingCount,
     parkedCount: () => parkedCars.filter(info => info !== null).length,
+    parkedSlotCount: () => parkedCars.length,
   };
 }
 
