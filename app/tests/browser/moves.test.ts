@@ -56,6 +56,7 @@ test('a car from the traffic is taken in a scene and driven afterwards', async (
   await page.waitForFunction(() => window.__bell!.city!().mode === 'driving');
   const { driven, parked } = await page.evaluate(() => window.__bell!.city!());
   expect(driven?.source).toBe('traffic');
-  expect(parked).toEqual([]);
+  // Only the town's Cybertruck waits by the spawn (app/cybertruck.ts).
+  expect(parked.map(car => car.kind)).toEqual(['van']);
   expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);
 });
