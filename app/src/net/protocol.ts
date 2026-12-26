@@ -11,6 +11,7 @@ export const SIGNAL_MAX = 10_000;
 export const CHAT_MAX = 200;
 export const NICK_MAX = 16;
 export const MOST_SEATS = 3;
+export const COUNTDOWN_MS = 5000;
 
 export const ROOM_MODES = ['peace', 'fight'] as const;
 export type RoomMode = (typeof ROOM_MODES)[number];
@@ -78,6 +79,22 @@ export interface MovedCar {
   by: number | null;
 }
 
+export interface RoomRacePlayer {
+  id: number;
+  nextCp: number;
+  lastCpAt: number;
+  finishMs: number | null;
+  dnf: boolean;
+  left: boolean;
+}
+export interface RoomRace {
+  track: number;
+  startedBy: number;
+  goAt: number;
+  checkpoints: number;
+  players: RoomRacePlayer[];
+}
+
 export type GameEvent =
   | { k: 'chat'; text: string }
   | { k: 'phrase'; n: number }
@@ -88,8 +105,14 @@ export type GameEvent =
   | { k: 'drive'; car: Car; key: string | null }
   /** Left the car here; passengers get out. */
   | { k: 'park'; spot: Spot }
+  | { k: 'wreck' }
   | { k: 'sit'; driver: number; place: number }
-  | { k: 'stand' };
+  | { k: 'stand' }
+  | { k: 'raceStart'; track: number; checkpoints: number }
+  | { k: 'raceCancel' }
+  | { k: 'raceCp'; cp: number }
+  | { k: 'raceFinish' }
+  | { k: 'raceDnf' };
 
 export type ToRoom =
   | {
@@ -125,6 +148,7 @@ export type FromRoom =
       cars: MovedCar[];
       /** Motion packets a second that the room passes on for a player without a direct way. */
       relayHz: number;
+      race?: RoomRace | null;
     }
   | { t: 'refused'; why: Refusal }
   | { t: 'player'; player: Player }
@@ -231,12 +255,26 @@ function readEvent(value: unknown): GameEvent | null {
       const spot = readSpot(value.spot);
       return spot && { k: 'park', spot };
     }
+    case 'wreck':
+      return { k: 'wreck' };
     case 'sit': {
       const { driver, place } = value;
       return isPlace(driver) && isWhole(place, 1, MOST_SEATS) ? { k: 'sit', driver, place } : null;
     }
     case 'stand':
       return { k: 'stand' };
+    case 'raceStart':
+      return isWhole(value.track, 0, 19) && isWhole(value.checkpoints, 2, 50)
+        ? { k: 'raceStart', track: value.track, checkpoints: value.checkpoints }
+        : null;
+    case 'raceCancel':
+      return { k: 'raceCancel' };
+    case 'raceCp':
+      return isWhole(value.cp, 0, 49) ? { k: 'raceCp', cp: value.cp } : null;
+    case 'raceFinish':
+      return { k: 'raceFinish' };
+    case 'raceDnf':
+      return { k: 'raceDnf' };
     default:
       return null;
   }

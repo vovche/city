@@ -30,6 +30,7 @@ export interface FriendsCars {
   canClaim(source: CarSource, localKey: string, mesh?: Mesh): boolean;
   onDrive(driven: DrivenCar, source: CarSource, abort?: () => void): void;
   onPark(spot: Spot, mesh?: Mesh): void;
+  onWreck(): void;
   onEvent(by: number, e: GameEvent, key?: string): void;
   onDenied(id: number, why: Denial): void;
   reset(): void;
@@ -266,6 +267,11 @@ export function createFriendsCars(
       });
       pendingParks.push({ id, mesh: mesh ?? null });
     },
+    onWreck() {
+      const wasDriving = !!link.players.get(link.you)?.car || pendingDrives.length > 0;
+      if (!wasDriving) return;
+      link.event({ k: 'wreck' });
+    },
     onEvent(by, e, key) {
       if (by !== link.you) return;
       if (e.k === 'drive') {
@@ -281,7 +287,7 @@ export function createFriendsCars(
       if (driveIdx !== -1) {
         const [pending] = pendingDrives.splice(driveIdx, 1);
         notify(DENIAL_TEXT[why]);
-        pending?.abort?.();
+        if (pending && s.drivenCar?.mesh === pending.mesh) pending.abort?.();
         return;
       }
       const parkIdx = pendingParks.findIndex(p => p.id === id);

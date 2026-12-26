@@ -1,6 +1,9 @@
 import { tiles } from '../../../map.lock.json';
 import { decodeMotion, encodeMotion, type Motion } from './motion';
+import { createP2pMesh, type P2pMesh } from './p2p';
 import {
+  COUNTDOWN_MS,
+  MOST_PLAYERS,
   PROTOCOL_VERSION,
   type Denial,
   type FromRoom,
@@ -11,6 +14,7 @@ import {
   type Refusal,
   type RoomChoice,
   type RoomInfo,
+  type RoomRace,
   type ToRoom,
 } from './protocol';
 
@@ -53,6 +57,7 @@ interface Ticket {
 export class RoomLink {
   players = new Map<number, Player>();
   cars = new Map<string, MovedCar>();
+  race: RoomRace | null = null;
   room!: RoomInfo;
   you = -1;
   status = '';
@@ -63,7 +68,9 @@ export class RoomLink {
   denied?: (id: number, why: Denial) => void;
   onEvent?: (by: number, at: number, e: GameEvent, key?: string) => void;
   onCars?: () => void;
+  onRace?: () => void;
   private socket?: WebSocket;
+  private p2p?: P2pMesh;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private pingTimer?: ReturnType<typeof setInterval>;
   private bestRtt = Infinity;
@@ -73,6 +80,15 @@ export class RoomLink {
   constructor(private ticket: Ticket) {}
   roomNow(): number {
     return performance.now() + this.offset;
+  }
+  private remoteIds(): number[] {
+    return [...this.players.keys()].filter(id => id !== this.you);
+  }
+  private remoteMask(): number {
+    let mask = 0;
+    for (const p of this.players.values())
+      if (!p.lost && p.id !== this.you && p.id >= 0 && p.id < MOST_PLAYERS) mask |= 1 << p.id;
+    return mask;
   }
   private dropCarBy(id: number) {
     for (const [k, c] of this.cars) if (c.by === id) this.cars.delete(k);
@@ -89,6 +105,50 @@ export class RoomLink {
           this.cars.delete(k);
           break;
         }
+  }
+  private applyRaceEvent(by: number, at: number, e: GameEvent): boolean {
+    if (e.k === 'raceStart') {
+      this.race = {
+        track: e.track,
+        startedBy: by,
+        goAt: at + COUNTDOWN_MS,
+        checkpoints: e.checkpoints,
+        players: [...this.players.values()].map(pl => ({
+          id: pl.id,
+          nextCp: 0,
+          lastCpAt: at,
+          finishMs: null,
+          dnf: false,
+          left: false,
+        })),
+      };
+      return true;
+    }
+    if (e.k === 'raceCancel') {
+      this.race = null;
+      return true;
+    }
+    const entry = this.race?.players.find(pl => pl.id === by);
+    if (e.k === 'raceCp') {
+      if (entry) {
+        entry.nextCp++;
+        entry.lastCpAt = at;
+      }
+      return Boolean(entry);
+    }
+    if (e.k === 'raceFinish') {
+      if (entry && this.race) {
+        entry.nextCp = this.race.checkpoints;
+        entry.lastCpAt = at;
+        entry.finishMs = Math.max(0, at - this.race.goAt);
+      }
+      return Boolean(entry);
+    }
+    if (e.k === 'raceDnf') {
+      if (entry) entry.dnf = true;
+      return Boolean(entry);
+    }
+    return false;
   }
   static async resume(slug: string) {
     const ticket = JSON.parse(sessionStorage.getItem('city.room') || 'null') as Ticket | null;
@@ -113,6 +173,13 @@ export class RoomLink {
   private pingTime() {
     this.send({ t: 'time', c: performance.now() });
   }
+  seen(x: number, z: number, mode: string): void {
+    this.send({ t: 'seen', x, z, mode });
+  }
+  motionInterval(): number {
+    const mask = this.remoteMask();
+    return mask !== 0 && this.p2p && (this.p2p.openMask() & mask) === mask ? 50 : this.interval;
+  }
   event(e: GameEvent): number {
     const id = ++this.eventId;
     if (e.k === 'look') {
@@ -127,16 +194,26 @@ export class RoomLink {
     return id;
   }
   move(m: Motion) {
-    if (this.socket?.readyState !== WebSocket.OPEN || this.socket.bufferedAmount > 1024) return;
+    const targetMask = this.remoteMask();
+    if (!targetMask) return;
     const bytes = encodeMotion(m);
+    const fallback = this.p2p ? this.p2p.sendMotion(bytes, targetMask) : targetMask;
+    if (
+      !fallback ||
+      this.socket?.readyState !== WebSocket.OPEN ||
+      this.socket.bufferedAmount > 1024
+    )
+      return;
     const frame = new Uint8Array(bytes.length + 1);
-    frame[0] = 255;
+    frame[0] = fallback;
     frame.set(bytes, 1);
     this.socket.send(frame);
   }
   close(leave = true) {
     this.stopped = true;
     this.stopTimers();
+    this.p2p?.close();
+    this.p2p = undefined;
     if (leave) this.send({ t: 'bye' });
     this.socket?.close();
   }
@@ -185,6 +262,7 @@ export class RoomLink {
             this.interval = 1000 / msg.relayHz;
             this.players = new Map(msg.players.map(p => [p.id, p]));
             this.cars = new Map(msg.cars.map(c => [c.key, c]));
+            this.race = msg.race ?? null;
             try {
               sessionStorage.setItem('city.room', JSON.stringify(this.ticket));
             } catch {
@@ -192,7 +270,18 @@ export class RoomLink {
               reject(Error('Дозволь збереження даних у браузері.'));
               return;
             }
+            this.p2p?.close();
+            this.p2p = createP2pMesh({
+              you: this.you,
+              sendSignal: (to, signal) => this.send({ t: 'signal', to, data: signal }),
+              onMotion: (from, bytes) => {
+                const m = decodeMotion(bytes);
+                if (m) this.motion(from, m);
+              },
+            });
+            this.p2p.sync(this.remoteIds());
             this.onCars?.();
+            this.onRace?.();
             this.pingTime();
             if (this.pingTimer !== undefined) clearInterval(this.pingTimer);
             this.pingTimer = setInterval(() => this.pingTime(), TIME_SYNC_MS);
@@ -218,6 +307,9 @@ export class RoomLink {
             }
             return;
           }
+          case 'signal':
+            void this.p2p?.signal(msg.from, msg.data);
+            return;
           case 'refused':
             clearTimeout(timeout);
             this.stopped = true;
@@ -228,14 +320,28 @@ export class RoomLink {
           case 'denied':
             this.denied?.(msg.id, msg.why);
             return;
-          case 'player':
+          case 'player': {
+            const wasLost = this.players.get(msg.player.id)?.lost;
             this.players.set(msg.player.id, msg.player);
+            if (wasLost && !msg.player.lost) this.p2p?.remove(msg.player.id);
+            this.p2p?.sync(this.remoteIds());
             break;
+          }
           case 'left':
             this.dropCarBy(msg.id);
             this.clearSeats(msg.id);
             this.players.delete(msg.id);
+            this.p2p?.remove(msg.id);
+            if (this.race)
+              this.race.players = this.race.players.flatMap(entry =>
+                entry.id !== msg.id
+                  ? [entry]
+                  : entry.finishMs !== null
+                    ? [{ ...entry, left: true }]
+                    : [],
+              );
             this.onCars?.();
+            this.onRace?.();
             break;
           case 'code':
             this.room.code = msg.code;
@@ -245,6 +351,7 @@ export class RoomLink {
             if (!p) return;
             const e = msg.e;
             let carsChanged = false;
+            let raceChanged = false;
             if (e.k === 'look') p.look = e.look;
             else if (e.k === 'away') p.away = e.on;
             else if (e.k === 'sit') p.seat = { driver: e.driver, place: e.place };
@@ -264,9 +371,15 @@ export class RoomLink {
                 this.rememberCar({ key: msg.key, car, spot: e.spot, by: null });
               }
               carsChanged = true;
-            }
+            } else if (e.k === 'wreck') {
+              this.dropCarBy(msg.by);
+              this.clearSeats(msg.by);
+              p.car = null;
+              carsChanged = true;
+            } else raceChanged = this.applyRaceEvent(msg.by, msg.at, e);
             this.onEvent?.(msg.by, msg.at, msg.e, msg.key);
             if (carsChanged) this.onCars?.();
+            if (raceChanged) this.onRace?.();
             break;
           }
           default:
@@ -283,6 +396,10 @@ export class RoomLink {
         if (!joined) reject(Error(unavailable));
         if (this.stopped || socket !== this.socket || !this.room) return;
         this.stopped = code >= 4000;
+        if (this.stopped) {
+          this.p2p?.close();
+          this.p2p = undefined;
+        }
         this.status = this.stopped ? 'З’єднання закрито.' : 'Відновлюємо зв’язок…';
         this.change();
         if (!this.stopped)
