@@ -136,6 +136,63 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
   };
   for (const name of GESTURE_EVENTS) gestureTarget?.addEventListener(name, unlock, true);
 
+  const trackVoice = (c: AudioContext, out: GainNode) => {
+    const nodes: AudioNode[] = [out];
+    const cleanups: (() => void)[] = [];
+    let pending = 0;
+    let finished = false;
+    let closed = false;
+    const finish = (): void => {
+      if (closed) return;
+      closed = true;
+      for (const off of cleanups) off();
+      cleanups.length = 0;
+      for (const node of nodes) {
+        try {
+          node.disconnect?.();
+        } catch {
+          // Already disconnected or torn down with the context.
+        }
+      }
+      nodes.length = 0;
+    };
+    const keep = <T extends AudioNode>(node: T): T => {
+      nodes.push(node);
+      return node;
+    };
+    const watch = <T extends AudioScheduledSourceNode>(source: T): T => {
+      keep(source);
+      if (typeof source.addEventListener !== 'function') return source;
+      pending++;
+      const onEnded = (): void => {
+        source.removeEventListener('ended', onEnded);
+        if (--pending === 0 && finished) finish();
+      };
+      source.addEventListener('ended', onEnded);
+      cleanups.push(() => source.removeEventListener('ended', onEnded));
+      return source;
+    };
+    const proxy = new Proxy(c, {
+      get(target, prop) {
+        if (prop === 'createOscillator') return () => watch(target.createOscillator());
+        if (prop === 'createBufferSource') return () => watch(target.createBufferSource());
+        if (prop === 'createGain') return () => keep(target.createGain());
+        if (prop === 'createBiquadFilter') return () => keep(target.createBiquadFilter());
+        if (prop === 'createStereoPanner') return () => keep(target.createStereoPanner());
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    return {
+      ctx: proxy,
+      done() {
+        finished = true;
+        if (pending === 0) finish();
+      },
+      abort: finish,
+    };
+  };
+
   const play = ({ sound, gain = 1 }: PlayRequest, render?: (voice: Voice) => void): boolean => {
     if (settings.muted) return false;
     played.push({ sound, gain, at: now() });
@@ -143,13 +200,17 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
     const c = ensureContext();
     if (!c || !master || !noise || !render) return true;
     resume(c);
+    let tracked: ReturnType<typeof trackVoice> | null = null;
     try {
       const out = c.createGain();
+      tracked = trackVoice(c, out);
       out.gain.value = gain;
       out.connect(master);
-      render({ ctx: c, out, noise, t: c.currentTime });
+      render({ ctx: tracked.ctx, out, noise, t: c.currentTime });
+      tracked.done();
     } catch {
       // A sound must never break the game loop.
+      tracked?.abort();
     }
     return true;
   };

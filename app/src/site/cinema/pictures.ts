@@ -10,9 +10,14 @@ const STILL_WITHIN_MS = 4000;
 export function loadStill(): Promise<HTMLImageElement | null> {
   return new Promise(resolve => {
     const image = new Image();
-    const timer = setTimeout(() => resolve(null), STILL_WITHIN_MS);
+    const timer = setTimeout(() => {
+      image.onload = image.onerror = null;
+      image.src = '';
+      resolve(null);
+    }, STILL_WITHIN_MS);
     const done = (value: HTMLImageElement | null): void => {
       clearTimeout(timer);
+      image.onload = image.onerror = null;
       resolve(value);
     };
     image.crossOrigin = 'anonymous';

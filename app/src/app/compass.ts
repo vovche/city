@@ -80,7 +80,7 @@ export function createCompassFeed(s: Session): void {
       next = now + PICK_EVERY_S;
       places = pick(at);
     }
-    const matrix = camera.getViewMatrix();
+    const matrix = camera.getViewMatrix(true);
     const forward = s.scene.useRightHandedSystem ? -1 : 1;
     const eye = camera.globalPosition;
     const marks: Mark[] = places.map(({ id, kind, icon, x, z }) => {

@@ -262,6 +262,9 @@ export interface CityCollision {
   isParkedTaken(index: number): boolean;
   /** A solid thing that is not in drive.json (render/city/things). */
   addSolid(box: GroundBox): void;
+  /** A removable non-car solid obstacle (not yielded by `forEachCar`). */
+  setSolid(id: number, box: GroundBox): void;
+  removeSolid(id: number): void;
   addRuntime(id: number, box: GroundBox): void;
   setRuntime(id: number, box: GroundBox): void;
   removeRuntime(id: number): void;
@@ -466,6 +469,7 @@ export function createCityCollision(
     addToBuckets(index, box, MAX_RADIUS);
   }
   const runtimeBoxes = new Map<number, GroundBox>();
+  const solidBoxes = new Map<number, GroundBox>();
   const bridges = (surface.bridges ?? []).map(row => {
     const halfWidth = row[0] as number;
     const nested = row[1] as unknown;
@@ -605,6 +609,12 @@ export function createCityCollision(
       });
       for (const [id, box] of runtimeBoxes) {
         if (buildingsOnly || id === skipRuntimeId) continue;
+        if (!resolveBox(x, z, radius, box)) continue;
+        x = pushed.x;
+        z = pushed.z;
+        hit = true;
+      }
+      for (const box of solidBoxes.values()) {
         if (!resolveBox(x, z, radius, box)) continue;
         x = pushed.x;
         z = pushed.z;
@@ -760,6 +770,12 @@ export function createCityCollision(
     addSolid(box) {
       const solid = { kind: 'box', ...box, parked: false, carIndex: -1, gated: false } as const;
       addToBuckets(colliders.push(solid) - 1, box, MAX_RADIUS);
+    },
+    setSolid(id, box) {
+      solidBoxes.set(id, box);
+    },
+    removeSolid(id) {
+      solidBoxes.delete(id);
     },
     addRuntime(id, box) {
       runtimeBoxes.set(id, box);

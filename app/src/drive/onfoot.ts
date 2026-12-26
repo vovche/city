@@ -53,6 +53,7 @@ const STANDING_INPUT = 0.3;
 export interface CarFootprint {
   preferredExit?: { x: number; z: number } | undefined;
   x: number;
+  y?: number;
   z: number;
   yaw: number;
   halfLength: number;
@@ -506,9 +507,15 @@ export function findExitPlacement(
   }
   const bounds = collision.bounds();
   const radius = WALKER_RADIUS_M + 0.1;
+  const exitBedAt = (x: number, z: number): number => {
+    const deck = collision.deckAt(x, z);
+    if (deck !== null && (car.y === undefined || car.y >= deck - UNDER_DECK_M))
+      return collision.walkHeight(x, z);
+    const terrain = collision.heightAt(x, z);
+    return water?.under?.(x, z, terrain) ?? terrain;
+  };
   const level = water?.surfaceAt(car.x, car.z) ?? null;
-  const afloat =
-    !accept && level !== null && swims(false, level - collision.walkHeight(car.x, car.z));
+  const afloat = !accept && level !== null && swims(false, level - exitBedAt(car.x, car.z));
   for (const local of candidates) {
     const { x, z } = toWorld(local.lx, local.lz);
     if (x < bounds.minX + 2 || x > bounds.maxX - 2 || z < bounds.minZ + 2 || z > bounds.maxZ - 2)
@@ -519,8 +526,7 @@ export function findExitPlacement(
     // Out of a car in deep water one swims: the bed and the water round it are no matter.
     if (water && !afloat) {
       const surface = water.surfaceAt(x, z);
-      if (surface !== null && surface - collision.walkHeight(x, z) > EXIT_MAX_WATER_DEPTH_M)
-        continue;
+      if (surface !== null && surface - exitBedAt(x, z) > EXIT_MAX_WATER_DEPTH_M) continue;
     }
     if (!collision.isClear(x, z, radius) || (accept && !accept(x, z))) continue;
     // Not on the far side of a fence.

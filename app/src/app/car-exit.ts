@@ -26,7 +26,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
   let scale = start ? bodyScale(start.x) : 0.85;
   const spot = doorway(door, doorSpot(door, scale));
   let origin = toWorld(car, doorway(door, clipOrigin(door, scale)));
-  const landing = toWorld(car, spot);
+  let landing = toWorld(car, spot);
   const yaw = car.yaw + sceneYaw(door);
   return {
     spot,
@@ -77,6 +77,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
             ready = true;
             scale = bodyScale(first.x);
             origin = toWorld(car, doorway(door, clipOrigin(door, scale)));
+            landing = toWorld(car, doorway(door, doorSpot(door, scale)));
           }
           t = Math.max(0, t - dt * (grown ? 1.45 : 2));
           if (!t) {
@@ -93,7 +94,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
             walker.place(
               landing.x + (seat.x - landing.x) * u,
               landing.z + (seat.z - landing.z) * u,
-              yaw + Math.PI / 2,
+              yaw - Math.PI / 2,
             );
           }
           expected = walker.get();

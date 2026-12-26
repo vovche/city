@@ -92,10 +92,12 @@ export function createPlayer(videoId: string, failed: (reason: string) => void):
           playerVars: { autoplay: 1, playsinline: 1, rel: 0, hl: 'uk', origin: location.origin },
           events: {
             onReady() {
+              const p = player;
+              if (gone || !p) return;
               ready = true;
-              player!.getIframe().tabIndex = -1;
-              if (level >= 0) player!.setVolume(level);
-              if (shown) player!.playVideo();
+              p.getIframe().tabIndex = -1;
+              if (level >= 0) p.setVolume(level);
+              if (shown) p.playVideo();
               else resume = true;
             },
             onError: (event: { data: number }) => fail(`error ${event.data}`),

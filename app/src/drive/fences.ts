@@ -105,12 +105,28 @@ export function createFences(rows: readonly (readonly number[])[]) {
       panels: boolean,
       visit: (box: GroundBox) => void,
     ): void {
-      const list = cells.get(cellOf(Math.floor(x / CELL_M), Math.floor(z / CELL_M)));
-      for (const box of list ?? []) {
-        if (boxDistance(box, x, z) >= radius) continue;
+      const handle = (box: GroundBox): void => {
+        if (boxDistance(box, x, z) >= radius) return;
         const at = project(box, x, z);
-        if (open(at.x, at.z) || (car && drawn(at.x, at.z))) continue;
+        if (open(at.x, at.z) || (car && drawn(at.x, at.z))) return;
         visit(box);
+      };
+      const reach = Math.max(0, radius - 1 + HALF_M);
+      const minX = Math.floor((x - reach) / CELL_M);
+      const maxX = Math.floor((x + reach) / CELL_M);
+      const minZ = Math.floor((z - reach) / CELL_M);
+      const maxZ = Math.floor((z + reach) / CELL_M);
+      if (minX === maxX && minZ === maxZ) {
+        for (const box of cells.get(cellOf(minX, minZ)) ?? []) handle(box);
+      } else {
+        const seen = new Set<GroundBox>();
+        for (let ix = minX; ix <= maxX; ix++)
+          for (let iz = minZ; iz <= maxZ; iz++)
+            for (const box of cells.get(cellOf(ix, iz)) ?? []) {
+              if (seen.has(box)) continue;
+              seen.add(box);
+              handle(box);
+            }
       }
       if (panels && !car)
         things?.(x, z, radius, thing => {

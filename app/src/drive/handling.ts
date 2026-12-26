@@ -1,4 +1,5 @@
 // What each car model can do, as shares of the plain car of vehicle-dynamics.ts. Pure.
+import { CAR_SPECS } from './car-specs';
 
 export interface Handling {
   /** Top speed with and without Shift. */
@@ -32,5 +33,10 @@ const MODELS: Readonly<Record<string, Handling>> = {
 export const handlingOf = (model: string | undefined): Handling =>
   (model ? MODELS[model] : undefined) ?? PLAIN_HANDLING;
 
-const ELECTRIC = new Set(['enyaq', 'inster', 'microlino']);
-export const isElectric = (model: string | undefined): boolean => ELECTRIC.has(model ?? '');
+const ELECTRIC = new Set(
+  Object.entries(CAR_SPECS)
+    .filter(([, spec]) => spec.electric)
+    .map(([id]) => id),
+);
+export const isElectric = (model: string | undefined): boolean =>
+  model !== undefined && ELECTRIC.has(model.replace(/^hero\//, ''));

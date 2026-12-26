@@ -32,10 +32,18 @@ const OUTSIDE_AIM_M = 2;
 /** How a seat by the window turns the view out, rad. */
 const WINDOW_YAW = 0.55;
 
+export interface BusSeat {
+  seated: boolean;
+  /** Bus floor height under the rider's place, m. */
+  floorY: number;
+  yaw: number;
+}
+
 export interface BusRide {
   aboard(): boolean;
   /** Where the player is, for friends in the same room; null on foot. */
   passenger(): Passenger | null;
+  seat(): BusSeat | null;
   where(): BusAt | null;
   /** Aboard a bus that does not stand with open doors: nobody gets at the player. */
   sealed(): boolean;
@@ -275,6 +283,25 @@ export function createBusRide(s: Session, world: BusWorld): BusRide {
     aboard: () => riding !== null,
     passenger: () =>
       riding && { route: riding.line.route.id, bus: riding.bus, place: riding.place },
+    seat() {
+      if (
+        !riding ||
+        !s.walker?.riding() ||
+        !s.walk ||
+        s.site ||
+        s.impacts.kind() ||
+        s.law?.detained()
+      )
+        return null;
+      const { kind } = riding.line.route;
+      const { z, seated } = placesOf(kind)[riding.place]!;
+      const { bus } = riding.current;
+      return {
+        seated,
+        floorY: bus.y + SHAPES[kind].floor - z * Math.sin(bus.pitch),
+        yaw: bus.yaw,
+      };
+    },
     where: () => riding,
     sealed: () => riding !== null && !mayAlight(riding.line.state(riding.bus, busTime())),
     toggle() {

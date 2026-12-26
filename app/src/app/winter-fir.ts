@@ -20,8 +20,8 @@ export function createWinterFir(s: Session, collision: CityCollision): void {
     const winter = seasonNow.winter;
     if (winter !== solid) {
       solid = winter;
-      if (winter) collision.addRuntime(SOLID_ID, boxFromPose(AT.x, AT.z, 0, TRUNK_M, TRUNK_M));
-      else collision.removeRuntime(SOLID_ID);
+      if (winter) collision.setSolid(SOLID_ID, boxFromPose(AT.x, AT.z, 0, TRUNK_M, TRUNK_M));
+      else collision.removeSolid(SOLID_ID);
     }
     const eye = s.scene.activeCamera?.globalPosition;
     const near = winter && !!eye && Math.hypot(eye.x - AT.x, eye.z - AT.z) < DRAW_M;
@@ -33,6 +33,7 @@ export function createWinterFir(s: Session, collision: CityCollision): void {
   });
   s.onDispose(() => {
     s.scene.onBeforeRenderObservable.remove(watch);
+    collision.removeSolid(SOLID_ID);
     mesh?.dispose(false, true);
   });
 }
