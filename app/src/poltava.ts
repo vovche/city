@@ -23,7 +23,7 @@ const palette = [
 ];
 type Point = [number, number];
 type Index = { tiles: string[]; route: Point[] };
-type Tile = { mesh: Mesh; ground: Uint16Array };
+type Tile = { mesh: Mesh; ground: Uint16Array; bed: Uint16Array };
 const keyAt = (x: number, z: number) => Math.floor(x / tileM) + '_' + Math.floor(z / tileM);
 
 // The clipped ground triangles also define the navigable area, including holes.
@@ -52,14 +52,18 @@ function decode(buffer: ArrayBuffer, key: string, scene: Scene, material: Standa
     colors: number[] = [],
     indices: number[] = [];
   let offset = 0,
-    ground = new Uint16Array(0);
+    ground = new Uint16Array(0),
+    bed = new Uint16Array(0);
   for (const [layer, hex] of palette.entries()) {
     const count = view.getUint32(offset, true);
     offset += 4;
     const data = new Uint16Array(buffer, offset, count * 3);
     offset += count * 6;
     if (layer === 0) ground = data;
-    if (layer === 8) continue; // bed is for depth queries, below the opaque water
+    if (layer === 8) {
+      bed = data;
+      continue;
+    } // bed is for depth queries, below the opaque water
     const color = Color3.FromHexString(hex);
     for (let i = 0; i < data.length; i += 9) {
       const a = Vector3.FromArray(data, i),
@@ -83,7 +87,7 @@ function decode(buffer: ArrayBuffer, key: string, scene: Scene, material: Standa
   mesh.material = material;
   const [i, j] = key.split('_').map(Number);
   mesh.position.set(i! * tileM, 0, j! * tileM);
-  return { mesh, ground };
+  return { mesh, ground, bed };
 }
 
 export async function survey(canvas: HTMLCanvasElement) {
@@ -114,7 +118,7 @@ export async function survey(canvas: HTMLCanvasElement) {
   material.emissiveColor = Color3.White();
   const status = document.createElement('div');
   hud.innerHTML =
-    'Н-12 · W/S уздовж траси · A/D поворот · стрілки вільний рух · Q/E висота<br><a style="color:white" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <details><summary>Copernicus DEM</summary>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</details>';
+    'Н-12 · W/S уздовж траси · A/D поворот · стрілки вільний рух · Q/E висота<br><a style="color:white" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <details><summary>Джерела</summary>Microsoft GlobalMLBuildingFootprints · <a style="color:white" href="/poltava/CDLA.txt">CDLA Permissive 2.0</a><br>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</details>';
   hud.prepend(status);
   let last = '';
   function stream(x: number, z: number) {
@@ -227,8 +231,16 @@ export async function survey(canvas: HTMLCanvasElement) {
     if (y === undefined) return;
     camera.position.set(x, y + height, z);
     camera.setTarget(new Vector3(x + Math.sin(yaw) * height, y, z + Math.cos(yaw) * height));
+    const bed = groundAt(loaded.get(keyAt(x, z))!.bed, x, z);
     status.textContent =
-      'Охтирка → Полтава · ' + (m / 1000).toFixed(1) + ' км · ' + y.toFixed(1) + ' м над морем';
+      'Охтирка → Полтава · ' +
+      (m / 1000).toFixed(1) +
+      ' км · ' +
+      y.toFixed(1) +
+      ' м над морем' +
+      (bed === undefined
+        ? ''
+        : ' · модель глибини ' + Math.max(0, y + 0.08 - bed).toFixed(1) + ' м');
     scene.render();
   });
 }
