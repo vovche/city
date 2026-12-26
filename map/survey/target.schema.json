@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://city.lyshenko.com/schemas/survey-target-v1.json",
+  "title": "Deterministic Survey Map Target",
+  "description": "Portable target manifest for building and verifying a deterministic survey tile package.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "origin",
+    "bbox",
+    "corridor_buffer_m",
+    "route",
+    "settlements",
+    "osm",
+    "dem",
+    "buildings",
+    "road_widths_m",
+    "water",
+    "elevation",
+    "package",
+    "licenses"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "description": { "type": "string" },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lat", "lon", "dz_m_per_deg"],
+      "properties": {
+        "name": { "type": "string" },
+        "lat": { "type": "number", "minimum": -85, "maximum": 85 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "eq_radius_m_per_deg": { "type": "number", "exclusiveMinimum": 0, "default": 111320.0 },
+        "dz_m_per_deg": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "bbox": {
+      "type": "array",
+      "description": "[min_lon, min_lat, max_lon, max_lat] in WGS84 degrees.",
+      "prefixItems": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -85, "maximum": 85 },
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -85, "maximum": 85 }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "corridor_buffer_m": { "type": "number", "exclusiveMinimum": 0 },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "preferred_refs", "preferred_weight", "other_weight", "highway_classes"],
+      "properties": {
+        "start": { "$ref": "#/$defs/point" },
+        "end": { "$ref": "#/$defs/point" },
+        "preferred_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "preferred_weight": { "type": "number", "exclusiveMinimum": 0 },
+        "other_weight": { "type": "number", "exclusiveMinimum": 0 },
+        "highway_classes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "settlements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "osm_name", "prefer_place", "min_area_km2", "max_area_km2", "center"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "osm_name": { "type": "string", "minLength": 1 },
+          "prefer_place": { "type": "string", "enum": ["city", "town", "village", "suburb"] },
+          "min_area_km2": { "type": "number", "exclusiveMinimum": 0 },
+          "max_area_km2": { "type": "number", "exclusiveMinimum": 0 },
+          "center": { "$ref": "#/$defs/point" },
+          "water_check_j_range": {
+            "type": "array",
+            "prefixItems": [{ "type": "integer" }, { "type": "integer" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "min_water_tris": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "osm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pbf_url", "snapshot_date", "extract_strategy"],
+      "properties": {
+        "pbf_url": { "type": "string", "pattern": "^https://" },
+        "snapshot_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "extract_strategy": { "const": "smart" },
+        "expected_water_relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 1 },
+              "name": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "dem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "url_template", "tiles", "pad_deg", "resampling"],
+      "properties": {
+        "provider": { "const": "copernicus-glo30" },
+        "url_template": { "type": "string", "pattern": "^https://" },
+        "tiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^Copernicus_DSM_COG_10_[NS]\\d{2}_00_[EW]\\d{3}_00_DEM$"
+          }
+        },
+        "pad_deg": { "type": "number", "minimum": 0, "maximum": 0.1 },
+        "resampling": { "enum": ["bilinear", "nearest"] }
+      }
+    },
+    "buildings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level_height_m",
+        "level_base_m",
+        "fallback_height_m",
+        "max_height_m",
+        "type_heights_m",
+        "ms_dataset_links_url",
+        "ms_country",
+        "ms_quadkeys_z9",
+        "ms_min_area_m2"
+      ],
+      "properties": {
+        "level_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "level_base_m": { "type": "number", "minimum": 0 },
+        "fallback_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "max_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "type_heights_m": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 300 }
+        },
+        "ms_dataset_links_url": { "type": "string", "pattern": "^https://" },
+        "ms_country": { "type": "string", "minLength": 1 },
+        "ms_quadkeys_z9": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[0-3]{9}$" }
+        },
+        "ms_min_area_m2": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "road_widths_m": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+    },
+    "water": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["polygon_depth_m", "channel_depth_m", "river_default_width_m", "minor_waterway_width_m", "bank_slope"],
+      "properties": {
+        "polygon_depth_m": { "type": "number", "exclusiveMinimum": 0 },
+        "channel_depth_m": { "type": "number", "exclusiveMinimum": 0 },
+        "river_default_width_m": { "type": "number", "exclusiveMinimum": 0 },
+        "minor_waterway_width_m": { "type": "number", "exclusiveMinimum": 0 },
+        "bank_slope": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "elevation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ground_min_m", "ground_max_m", "all_min_m", "all_max_m", "max_route_step_m"],
+      "properties": {
+        "ground_min_m": { "type": "number", "minimum": 0 },
+        "ground_max_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 655.35 },
+        "all_min_m": { "type": "number", "minimum": 0 },
+        "all_max_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 655.35 },
+        "max_route_step_m": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tile_size_m",
+        "grid_step_m",
+        "layers",
+        "layer_offsets_m",
+        "xy_scale_per_m",
+        "y_scale_per_m",
+        "route_sample_step_m",
+        "window_tiles",
+        "license_files"
+      ],
+      "properties": {
+        "tile_size_m": { "type": "integer", "exclusiveMinimum": 0 },
+        "grid_step_m": { "type": "integer", "exclusiveMinimum": 0 },
+        "layers": {
+          "type": "array",
+          "const": ["ground", "wood", "channel", "water", "path", "road", "bridge", "house", "bed"]
+        },
+        "layer_offsets_m": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ground", "wood", "channel", "water", "path", "road", "bridge"],
+          "properties": {
+            "ground": { "type": "number" },
+            "wood": { "type": "number" },
+            "channel": { "type": "number" },
+            "water": { "type": "number" },
+            "path": { "type": "number" },
+            "road": { "type": "number" },
+            "bridge": { "type": "number" }
+          }
+        },
+        "xy_scale_per_m": { "type": "integer", "exclusiveMinimum": 0 },
+        "y_scale_per_m": { "type": "integer", "exclusiveMinimum": 0 },
+        "route_sample_step_m": { "type": "number", "exclusiveMinimum": 0 },
+        "window_tiles": { "type": "integer", "minimum": 1 },
+        "license_files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_raw_bytes": { "type": "integer", "exclusiveMinimum": 0 },
+        "max_gzip_bytes": { "type": "integer", "exclusiveMinimum": 0 },
+        "max_window_raw_bytes": { "type": "integer", "exclusiveMinimum": 0 },
+        "max_window_gzip_bytes": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    },
+    "licenses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["osm", "buildings", "dem"],
+      "properties": {
+        "osm": { "type": "string", "minLength": 1 },
+        "buildings": { "type": "string", "minLength": 1 },
+        "dem": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lon", "lat"],
+      "properties": {
+        "name": { "type": "string" },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "lat": { "type": "number", "minimum": -85, "maximum": 85 }
+      }
+    }
+  }
+}

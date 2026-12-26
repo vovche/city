@@ -15,3 +15,4 @@ __pycache__/
 # Sources of the generated art: `bun run sources:pull`, pinned by sources.lock.json
 /.sources/
 /app/public/poltava/
+/app/public/sumy/

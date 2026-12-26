@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "name": "poltava",
+  "description": "Okhtyrka to Poltava corridor via N-12 (captures map/poltava/ parameters under the smart-extract contract).",
+  "origin": {
+    "name": "Okhtyrka",
+    "lat": 50.3115386,
+    "lon": 34.8868923,
+    "eq_radius_m_per_deg": 111320.0,
+    "dz_m_per_deg": 110574.0
+  },
+  "bbox": [34.35, 49.47, 34.99, 50.34],
+  "corridor_buffer_m": 50,
+  "route": {
+    "start": { "name": "Okhtyrka", "lon": 34.8868923, "lat": 50.3115386 },
+    "end": { "name": "Poltava", "lon": 34.551, "lat": 49.589 },
+    "preferred_refs": ["Н-12", "H-12"],
+    "preferred_weight": 1,
+    "other_weight": 5,
+    "highway_classes": [
+      "trunk",
+      "primary",
+      "secondary",
+      "tertiary",
+      "trunk_link",
+      "primary_link",
+      "secondary_link",
+      "residential",
+      "unclassified"
+    ]
+  },
+  "settlements": [
+    {
+      "name": "Poltava",
+      "osm_name": "Полтава",
+      "prefer_place": "city",
+      "min_area_km2": 50,
+      "max_area_km2": 200,
+      "center": { "lon": 34.551, "lat": 49.589 }
+    }
+  ],
+  "osm": {
+    "pbf_url": "https://download.geofabrik.de/europe/ukraine/ukraine-261225.osm.pbf",
+    "snapshot_date": "2026-12-25",
+    "extract_strategy": "smart"
+  },
+  "dem": {
+    "provider": "copernicus-glo30",
+    "url_template": "https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif",
+    "tiles": [
+      "Copernicus_DSM_COG_10_N49_00_E034_00_DEM",
+      "Copernicus_DSM_COG_10_N50_00_E034_00_DEM"
+    ],
+    "pad_deg": 0.005,
+    "resampling": "bilinear"
+  },
+  "buildings": {
+    "level_height_m": 3.0,
+    "level_base_m": 1.0,
+    "fallback_height_m": 4.0,
+    "max_height_m": 300.0,
+    "type_heights_m": {},
+    "ms_dataset_links_url": "https://bfppub.blob.core.windows.net/%24web/2026-07-24/dataset-links.csv",
+    "ms_country": "Ukraine",
+    "ms_quadkeys_z9": [
+      "120312200",
+      "120312201",
+      "120312202",
+      "120312203",
+      "120312220",
+      "120312221"
+    ],
+    "ms_min_area_m2": 10.0
+  },
+  "road_widths_m": {
+    "trunk": 9.0,
+    "primary": 8.0,
+    "secondary": 7.0,
+    "tertiary": 6.0,
+    "residential": 5.0,
+    "service": 3.5,
+    "footway": 1.6,
+    "cycleway": 2.0,
+    "track": 3.0,
+    "path": 1.0,
+    "steps": 1.5
+  },
+  "water": {
+    "polygon_depth_m": 2.0,
+    "channel_depth_m": 0.7,
+    "river_default_width_m": 25.0,
+    "minor_waterway_width_m": 2.0,
+    "bank_slope": 0.45
+  },
+  "elevation": {
+    "ground_min_m": 30.0,
+    "ground_max_m": 350.0,
+    "all_min_m": 30.0,
+    "all_max_m": 400.0,
+    "max_route_step_m": 15.0
+  },
+  "package": {
+    "tile_size_m": 1000,
+    "grid_step_m": 25,
+    "layers": ["ground", "wood", "channel", "water", "path", "road", "bridge", "house", "bed"],
+    "layer_offsets_m": {
+      "ground": 0.0,
+      "wood": 0.04,
+      "channel": 0.07,
+      "water": 0.08,
+      "path": 0.12,
+      "road": 0.16,
+      "bridge": 0.45
+    },
+    "xy_scale_per_m": 50,
+    "y_scale_per_m": 100,
+    "route_sample_step_m": 5.0,
+    "window_tiles": 3,
+    "license_files": ["CDLA.txt"]
+  },
+  "licenses": {
+    "osm": "ODbL-1.0",
+    "buildings": "CDLA-Permissive-2.0",
+    "dem": "COPERNICUS-GLO30"
+  }
+}

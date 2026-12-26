@@ -5,10 +5,15 @@ import { STATS_URL } from './stats/address';
 if (location.pathname === '/drive' && location.hash.startsWith('#room='))
   history.replaceState(null, '', '/' + location.search + location.hash);
 
+const params = new URLSearchParams(location.search);
+
 // `/` greets the player; the mode pages load the engine and go straight to the city.
-if (location.pathname === '/fly' && new URLSearchParams(location.search).has('poltava')) {
-  const { survey } = await import('./poltava');
-  await survey(document.querySelector('canvas')!);
+if (location.pathname === '/fly' && (params.has('poltava') || params.has('sumy'))) {
+  const { survey, POLTAVA_SURVEY, SUMY_SURVEY } = await import('./poltava');
+  await survey(
+    document.querySelector('canvas')!,
+    params.has('poltava') ? POLTAVA_SURVEY : SUMY_SURVEY,
+  );
 } else if (isStartPage(location.pathname)) {
   document.getElementById('scene')?.remove();
   const { showStartScreen } = await import('./start/start-screen');

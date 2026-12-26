@@ -4,6 +4,7 @@ bun.lock
 tests/output
 public/okhtyrka
 public/poltava
+public/sumy
 public/assets/okh-nb3
 .impeccable
 public/assets/ground
