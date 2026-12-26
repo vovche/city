@@ -8,5 +8,11 @@ export const NETWORK = data as unknown as BusNetwork;
 let lines: Line[] | null = null;
 export const busLines = (): Line[] => (lines ??= NETWORK.routes.map(createLine));
 
+let clock: (() => number) | null = null;
+/** Uses an external clock in seconds (e.g. room time in multiplayer); null restores wall clock. */
+export function setBusClock(next: (() => number) | null): void {
+  clock = next;
+}
+
 /** Seconds of the clock all players share. */
-export const busTime = (): number => Date.now() / 1000;
+export const busTime = (): number => (clock ? clock() : Date.now() / 1000);

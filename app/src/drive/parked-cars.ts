@@ -40,6 +40,8 @@ export interface ParkedCars {
   paintOf(index: number): number;
   /** Hides a parked car taken by the player until the tile/session ends. */
   markTaken(index: number): void;
+  /** Shows a previously hidden parked car again. */
+  releaseTaken(index: number): void;
   /** Draws a car that was hit at its new pose; `damage` 0…1 is the whole damage so far, `dent` the last blow in car axes. */
   shove(
     index: number,
@@ -180,6 +182,10 @@ export function createParkedCars(
     markTaken(index) {
       if (takenSet.has(index)) return;
       takenSet.add(index);
+      force = true;
+    },
+    releaseTaken(index) {
+      if (!takenSet.delete(index)) return;
       force = true;
     },
     shove(index, { x, z, yaw }, damage, dent) {

@@ -7,6 +7,7 @@ import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/driv
 import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
 import { findExitPlacement } from '../drive/onfoot';
+import { parkedKey } from '../friends/car-key';
 import { CYBERTRUCK_SIZE } from '../drive/hero/cybertruck-geometry';
 import { handlingOf, isElectric } from '../drive/handling';
 import { realCarOf, type RealCar } from '../drive/realistic';
@@ -169,6 +170,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
 
   const heliBoarding = createHeliBoarding(s, {
     onBoard: () => {
+      if (s.driveActive && s.drive) {
+        const { x, y, z, yaw } = s.drive.pose();
+        s.friends?.cars?.onPark({ x, y, z, yaw });
+      }
       options.onCar(null);
       s.heliCandidate = null;
       setCandidate(null);
@@ -219,6 +224,38 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     return car;
   };
 
+  const abortDrive = (driven: DrivenCar): void => {
+    if (!s.driveActive || s.drivenCar !== driven) return;
+    const { drive, collision, walker } = s;
+    s.driveActive = false;
+    s.drivenCar = null;
+    driven.mesh.dispose();
+    options.onCar(null);
+    if (drive) {
+      const { x, y, z, yaw } = drive.pose();
+      drive.setActive(false);
+      if (walker && collision) {
+        const { halfLength, halfWidth } = carHalfExtents(driven.kind, driven.model);
+        const placement = findExitPlacement(collision, s.water, {
+          x,
+          y,
+          z,
+          yaw,
+          halfLength,
+          halfWidth,
+        }) ?? { x, z, yaw };
+        walker.place(placement.x, placement.z, placement.yaw);
+        s.snapToWalker();
+        s.pitch = s.input.getLook().pitch;
+        s.input.setLook(placement.yaw, s.pitch);
+      }
+    }
+    s.playerCamera.setBodyVisible(true);
+    s.touchControls.setDriving(false);
+    s.hud.setSpeed(null);
+    update(0);
+  };
+
   /** Everything that changes when the player sits down behind the wheel. */
   const cybertruckHint = createCybertruckHint();
   const board = (car: DriveMode, driven: DrivenCar, x: number, z: number, yaw: number): void => {
@@ -245,6 +282,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     s.input.setLook(yaw, s.pitch);
     setCandidate(null);
     options.onCar(driven.key);
+    s.friends?.cars?.onDrive(driven, driven.source, () => abortDrive(driven));
   };
 
   /** Takes the candidate car out of its owner; null when it is gone or has no model. */
@@ -334,6 +372,17 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
 
   const enter = (candidate: EnterCandidate): Promise<void> =>
     boardOnce(async () => {
+      if (s.friends?.cars) {
+        const fc =
+          candidate.source === 'runtime' ? s.fleet?.list().find(c => c.id === candidate.id) : null;
+        const localKey =
+          candidate.source === 'parked'
+            ? parkedKey(candidate.info.x, candidate.info.z)
+            : fc
+              ? (carKeys.get(fc.mesh) ?? '')
+              : '';
+        if (!s.friends.cars.canClaim(candidate.source, localKey, fc?.mesh)) return;
+      }
       const claimed = claim(candidate);
       if (!claimed) return;
       if (claimed.source === 'traffic') s.law?.offence('stealDriven');
@@ -355,8 +404,21 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       const ready = ensureDrive();
       ready.catch(() => undefined);
       const driver = candidate.source === 'traffic' ? candidate.index : null;
-      const seated = await playCarEntry(s, { car, door, driver, speed }, aftermath);
+      s.friends?.cars?.setEnteringMesh(mesh);
+      let seated = false;
+      try {
+        seated = await playCarEntry(s, { car, door, driver, speed }, aftermath);
+      } finally {
+        s.friends?.cars?.setEnteringMesh(null);
+      }
       const drive = await ready;
+      if (s.friends?.cars && !s.friends.cars.canClaim(candidate.source, driven.key, driven.mesh)) {
+        if (s.fleet!.remove(car.id)) {
+          s.collision!.removeRuntime(car.id);
+          car.mesh.dispose();
+        }
+        return;
+      }
       if (!seated || !s.onFoot() || !s.fleet!.remove(car.id)) return;
       s.collision!.removeRuntime(car.id);
       board(drive, driven, car.x, car.z, car.yaw);
@@ -414,6 +476,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     collision.addRuntime(parked.id, boxFromPose(x, z, yaw, halfLength, halfWidth));
     s.drivenCar = null;
     options.onCar(null);
+    s.friends?.cars?.onPark({ x, y, z, yaw }, mesh);
     drive.setActive(false);
     walker.place(placement.x, placement.z, placement.yaw);
     s.snapToWalker();
@@ -431,11 +494,12 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const wreck = (): void => {
     const { drive, walker, drivenCar } = s;
     if (!drive || !walker || !drivenCar) return;
-    const { x, z, yaw } = drive.pose();
+    const { x, y, z, yaw } = drive.pose();
     s.driveActive = false;
     s.drivenCar = null;
     drivenCar.mesh.dispose();
     options.onCar(null);
+    s.friends?.cars?.onPark({ x, y, z, yaw });
     drive.setActive(false);
     walker.place(x, z, yaw);
     s.snapToWalker();
@@ -475,6 +539,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       setCandidate(null);
       if (rides.riding()) rides.prompt(hint);
       else if (buses.aboard()) buses.prompt(hint);
+      else if (s.friends?.passenger?.riding()) s.friends.passenger.prompt(hint);
       else gliderPlay.prompt(hint);
       return;
     }
@@ -496,19 +561,24 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
           z,
           maxDist: ENTER_DISTANCE_M,
         });
+    const friendCar =
+      !s.walker!.aloft() && s.friends?.passenger ? s.friends.passenger.near() : null;
+    const preferFriend = friendCar !== null && (!candidate || friendCar.dist <= candidate.dist);
+    const carDist = preferFriend ? friendCar!.dist : candidate?.dist;
     const near = heliBoarding.near(x, y, z);
-    s.heliCandidate = near && !(candidate && candidate.dist <= near.dist) ? near : null;
-    setCandidate(s.heliCandidate ? null : candidate);
+    s.heliCandidate = near && !(carDist !== undefined && carDist <= near.dist) ? near : null;
+    setCandidate(s.heliCandidate || preferFriend ? null : candidate);
+    if (!s.heliCandidate && preferFriend) s.friends!.passenger!.prompt(hint, friendCar!);
     // A ladder within reach goes before a car beside it, not before the helicopter.
     ladderClimb.frame(s.heliCandidate ? null : hint);
     if (!s.heliCandidate) gliderPlay.prompt(hint);
     const bike = rides.reach();
-    if (!s.heliCandidate && bike !== null && !(candidate && candidate.dist < bike))
+    if (!s.heliCandidate && bike !== null && !(carDist !== undefined && carDist < bike))
       rides.prompt(hint);
-    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) vending.prompt(hint);
-    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) s.holiday?.prompt(hint);
-    if (!s.heliCandidate && !(candidate && candidate.dist < 1.5)) buses.prompt(hint);
-    if (!candidate && !near && !s.walker!.aloft() && boating.near(x, z))
+    if (!s.heliCandidate && !(carDist !== undefined && carDist < 1.5)) vending.prompt(hint);
+    if (!s.heliCandidate && !(carDist !== undefined && carDist < 1.5)) s.holiday?.prompt(hint);
+    if (!s.heliCandidate && !(carDist !== undefined && carDist < 1.5)) buses.prompt(hint);
+    if (!candidate && !friendCar && !near && !s.walker!.aloft() && boating.near(x, z))
       s.touchControls.setCanEnter(true);
   };
 
@@ -524,25 +594,34 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       else if (s.cinema && s.site === s.cinema) s.cinema.action();
       else if (boating.aboard()) boating.leave();
       else if (rides.riding()) rides.leave();
+      else if (s.friends?.passenger?.riding()) s.friends.passenger.leave();
       else if (!s.driveActive && !s.heliActive && buses.toggle()) return;
       else if (s.driveActive) leave();
       else if (s.heliActive) heliBoarding.leave();
-      else if (s.onFoot() && s.heliCandidate) heliBoarding.board();
-      else if (s.onFoot() && gliderPlay.toggle()) return;
-      else if (s.onFoot() && ladderClimb.toggle()) return;
-      else if (!(s.enterCandidate && s.enterCandidate.dist < 1.5) && vending.toggle()) return;
-      else if (!(s.enterCandidate && s.enterCandidate.dist < 1.5) && s.holiday?.toggle()) return;
-      else if (
-        s.onFoot() &&
-        rides.reach() !== null &&
-        !(s.enterCandidate && s.enterCandidate.dist < rides.reach()!)
-      )
-        rides.mount();
-      else if (s.onFoot() && s.enterCandidate) void enter(s.enterCandidate);
-      else if (s.onFoot() && !s.walker!.aloft() && boating.near(s.current!.x, s.current!.z))
-        boating.board();
-      // The start car failed to load: G tries again.
-      else if (!s.drive && s.walker && s.params.startInCar) void start();
+      else {
+        const friendCar =
+          s.onFoot() && !s.walker?.aloft() ? (s.friends?.passenger?.near() ?? null) : null;
+        const preferFriend =
+          friendCar !== null && (!s.enterCandidate || friendCar.dist <= s.enterCandidate.dist);
+        const nearCarDist = preferFriend ? friendCar!.dist : s.enterCandidate?.dist;
+        if (s.onFoot() && s.heliCandidate) heliBoarding.board();
+        else if (s.onFoot() && gliderPlay.toggle()) return;
+        else if (s.onFoot() && ladderClimb.toggle()) return;
+        else if (!(nearCarDist !== undefined && nearCarDist < 1.5) && vending.toggle()) return;
+        else if (!(nearCarDist !== undefined && nearCarDist < 1.5) && s.holiday?.toggle()) return;
+        else if (
+          s.onFoot() &&
+          rides.reach() !== null &&
+          !(nearCarDist !== undefined && nearCarDist < rides.reach()!)
+        )
+          rides.mount();
+        else if (s.onFoot() && preferFriend) s.friends!.passenger!.board(friendCar!);
+        else if (s.onFoot() && s.enterCandidate) void enter(s.enterCandidate);
+        else if (s.onFoot() && !s.walker!.aloft() && boating.near(s.current!.x, s.current!.z))
+          boating.board();
+        // The start car failed to load: G tries again.
+        else if (!s.drive && s.walker && s.params.startInCar) void start();
+      }
     },
     start,
     update,

@@ -1,0 +1,184 @@
+/* Race room-panel card and HUD overlay matching room.css / chat.css tokens. */
+.race-panel__field {
+  display: block;
+}
+.race-panel__label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.race-panel__select {
+  margin-top: 4px;
+}
+.race-panel__btn {
+  width: 100%;
+}
+.race-panel__note {
+  opacity: 0.85;
+}
+
+.race-hud {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(336px, calc(100vw - 24px));
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(20, 16, 30, 0.88);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  color: #f5f8f5;
+  font:
+    600 13px/1.3 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+.race-hud[hidden],
+.race-hud__phase[hidden],
+.race-hud__timer[hidden],
+.race-hud__progress[hidden],
+.race-hud__warning[hidden],
+.race-hud__list[hidden],
+.race-hud__row[hidden],
+.race-hud__actions[hidden],
+.race-hud__action[hidden] {
+  display: none;
+}
+.race-hud__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.race-hud__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.race-hud__title {
+  color: #ffb02e;
+  font-size: 13px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.race-hud__phase {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 176, 46, 0.2);
+  color: #ffd496;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.race-hud__timer {
+  flex: none;
+  color: #f5f8f5;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.race-hud__progress {
+  color: rgba(245, 248, 245, 0.88);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.race-hud__warning {
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 176, 46, 0.35);
+  border-radius: 7px;
+  background: rgba(255, 176, 46, 0.16);
+  color: #ffd496;
+  font-size: 12px;
+  font-weight: 700;
+}
+.race-hud__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  list-style: none;
+}
+.race-hud__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.race-hud__row--own {
+  background: rgba(255, 176, 46, 0.16);
+}
+.race-hud__rank {
+  flex: none;
+  min-width: 16px;
+  color: rgba(245, 248, 245, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+.race-hud__nick {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #9bd7ff;
+  font-weight: 700;
+}
+.race-hud__row--own .race-hud__nick {
+  color: #ffb02e;
+}
+.race-hud__status {
+  flex: none;
+  color: #f5f8f5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.race-hud__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 2px;
+  pointer-events: auto;
+}
+.race-hud__action {
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f5f8f5;
+  font:
+    700 12px/1.2 system-ui,
+    sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.race-hud__action:hover,
+.race-hud__action:focus-visible {
+  border-color: #ffb02e;
+  background: rgba(255, 176, 46, 0.22);
+}
+.race-hud__action--danger:hover,
+.race-hud__action--danger:focus-visible {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.22);
+}
+.race-hud__action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .race-hud {
+    padding: 7px 9px;
+    gap: 4px;
+  }
+  .race-hud__timer {
+    font-size: 14px;
+  }
+}

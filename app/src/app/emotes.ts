@@ -1,6 +1,7 @@
 // Moves the player shows: the panel, its key, and the camera that turns to the face meanwhile.
 import type { PlayerInput } from '../game/state';
 import { lockPointer } from '../input/pointer-lock';
+import type { ClipName } from '../render/avatars/people-clips';
 import { createEmotesPanel, type Emote } from '../ui/emotes-panel';
 import type { Session } from './session';
 
@@ -10,6 +11,8 @@ export interface Emotes {
   play(emote: Emote): boolean;
   /** Ends the move that shows. */
   stop(): void;
+  /** Called with the clip when a move starts and with null when it stops. */
+  setListener(fn: ((clip: ClipName | null) => void) | null): void;
   update(dt: number): void;
   /** The first step ends the move; may change the input of this tick. */
   steer(sample: PlayerInput): void;
@@ -29,6 +32,7 @@ export function createEmotes(s: Session): Emotes {
   let facing = false;
   let shown: Emote | null = null;
   let age = 0;
+  let listener: ((clip: ClipName | null) => void) | null = null;
 
   const available = (): boolean =>
     s.walk &&
@@ -50,6 +54,7 @@ export function createEmotes(s: Session): Emotes {
     if (playerCamera.body.acting() === shown.clip) playerCamera.body.stop();
     shown = null;
     turnBack();
+    listener?.(null);
   };
 
   const show = (emote: Emote): void => {
@@ -63,6 +68,7 @@ export function createEmotes(s: Session): Emotes {
       playerCamera.borrow('orbit');
       s.input.setLook(s.current!.yaw + Math.PI + VIEW_ASIDE, VIEW_PITCH);
     }
+    listener?.(emote.clip);
   };
 
   const panel = createEmotesPanel({
@@ -94,6 +100,9 @@ export function createEmotes(s: Session): Emotes {
   return {
     toggle,
     stop,
+    setListener(fn) {
+      listener = fn;
+    },
     play(emote) {
       show(emote);
       return shown === emote;

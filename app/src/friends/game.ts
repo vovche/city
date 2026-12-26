@@ -1,8 +1,11 @@
 import type { AppParams } from '../app/params';
 import type { Session } from '../app/session';
+import { setBusClock } from '../bus/network';
 import { findSafeLandingSpot } from '../drive/city-places';
 import { RoomLink } from '../net/room-link';
 import { roomPanel } from '../ui/friends/panel';
+import type { FriendsCars } from './cars';
+import type { FriendsPassenger } from './passenger';
 import { world } from './world';
 
 const SPAWN_GAP_M = 6;
@@ -35,13 +38,17 @@ export async function enter(params: AppParams) {
   leave.className = 'city-button';
   leave.textContent = 'Вийти з кімнати';
   leave.onclick = () => {
+    setBusClock(null);
     link.close();
     sessionStorage.removeItem('city.room');
     location.replace('/');
   };
+  let racePanel: HTMLElement | null = null;
   panel.append(leave);
   return {
     panel,
+    cars: null as FriendsCars | null,
+    passenger: null as FriendsPassenger | null,
     spawn(s: Session, start: { x: number; z: number; yaw: number }) {
       // When both leave the lobby at once, neither has sent a position yet.
       const gap = params.at ? 0 : SPAWN_GAP_M * link.you;
@@ -55,8 +62,19 @@ export async function enter(params: AppParams) {
     },
     frame: (_dt: number) => {},
     async start(s: Session) {
-      this.frame = await world(s, link);
+      setBusClock(() => link.roomNow() / 1000);
+      s.onDispose(() => setBusClock(null));
+      const runtime = await world(s, link);
+      this.cars = runtime.cars;
+      this.passenger = runtime.passenger;
+      this.frame = runtime.frame;
+      racePanel?.remove();
+      racePanel = runtime.race.panel;
+      panel.append(racePanel);
     },
-    close: () => link.close(false),
+    close: () => {
+      setBusClock(null);
+      link.close(false);
+    },
   };
 }
