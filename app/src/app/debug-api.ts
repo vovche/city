@@ -183,6 +183,8 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       },
     },
     surfaceAt: (x: number, z: number) => s.surfaceIndex.kindAt?.(x, z) ?? null,
+    boats: () => s.boating?.list() ?? [],
+    waterDepthAt: (x: number, z: number) => s.boating?.depthAt(x, z) ?? 0,
     get drive() {
       const car = s.drive;
       if (!car) return undefined;
@@ -251,6 +253,19 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
           if (s.site !== station) return;
           station.walker?.place(u, v, yaw);
           s.previous = s.current = station.get();
+        },
+      };
+    },
+    get cinema() {
+      const cinema = s.cinema;
+      if (!cinema) return undefined;
+      return {
+        loaded: () => cinema.loaded,
+        active: () => s.site === cinema,
+        place(u: number, v: number, yaw: number): void {
+          if (s.site !== cinema) return;
+          cinema.walker?.place(u, v, yaw);
+          s.previous = s.current = cinema.get();
         },
       };
     },

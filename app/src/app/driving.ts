@@ -393,6 +393,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   s.sinking = sinking;
   const parkCybertruck = createCybertruck(s);
   const boating = createBoating(s);
+  s.boating = boating;
 
   const update = (dt: number): void => {
     const { collision, fleet } = s;
@@ -411,6 +412,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.heliCandidate = null;
       setCandidate(null);
       if (boating.aboard()) s.touchControls.setCanEnter(true);
+      if (s.cinema && s.site === s.cinema) s.touchControls.setCanEnter(s.cinema.canAct());
       schoolTest.prompt(hint);
       return;
     }
@@ -463,6 +465,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       if (s.impacts.kind() || s.law?.detained() || sinking.active()) return;
       if (s.stage) s.stage.skip();
       else if (schoolTest.toggle()) return;
+      else if (s.cinema && s.site === s.cinema) s.cinema.action();
       else if (boating.aboard()) boating.leave();
       else if (rides.riding()) rides.leave();
       else if (s.driveActive) leave();

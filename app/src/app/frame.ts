@@ -187,6 +187,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.cathedral?.update(siteEye.x, siteEye.z);
       s.lyceum?.update(siteEye.x, siteEye.z);
       s.station?.update(siteEye.x, siteEye.z);
+      s.cinema?.update(siteEye.x, siteEye.z);
     }
     updateDriftEffects(s, dt);
     s.crossings?.update(dt);

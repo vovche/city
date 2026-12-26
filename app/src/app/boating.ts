@@ -36,6 +36,9 @@ export interface Boating {
   aboard(): boolean;
   board(): void;
   leave(): void;
+  /** For scripts: the boats drawn now, and the water over the ground there, m. */
+  list(): { x: number; z: number; yaw: number; spotX: number; spotZ: number; river: string }[];
+  depthAt(x: number, z: number): number;
   /** Once a frame. */
   frame(): void;
 }
@@ -61,7 +64,8 @@ export function createBoating(s: Session): Boating {
   const depth = (x: number, z: number): number => {
     const water = s.water?.surfaceAt(x, z) ?? null;
     const bed = ground(x, z);
-    return water === null || bed === null ? 0 : water - bed;
+    // No water surface is land, never better for a hull than a flooded edge.
+    return water === null || bed === null ? -1 : water - bed;
   };
   const floorY = (x: number, z: number): number => {
     const water = s.water?.surfaceAt(x, z) ?? null;
@@ -143,6 +147,16 @@ export function createBoating(s: Session): Boating {
       return closest !== null;
     },
     aboard: () => ridden !== null,
+    list: () =>
+      [...boats.values()].map(({ x, z, yaw, spot }) => ({
+        x,
+        z,
+        yaw,
+        spotX: spot.x,
+        spotZ: spot.z,
+        river: spot.river,
+      })),
+    depthAt: depth,
     board() {
       const boat = closest;
       if (!boat || ridden || !s.walker || !s.current) return;

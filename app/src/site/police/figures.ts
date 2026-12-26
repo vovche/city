@@ -19,7 +19,14 @@ import { readPeopleFile } from '../../render/avatars/people-assets';
 import type { ClipName } from '../../render/avatars/people-clips';
 import { loadClips, loadMoves } from '../../render/avatars/people-motion';
 import { PEOPLE_VARIANTS } from '../../render/avatars/people-variants';
-import { toWorld, yawOf } from './plan';
+import * as police from './plan';
+
+/** Whose metres the figures stand in. */
+export interface Frame {
+  name: string;
+  toWorld(u: number, v: number): { x: number; z: number };
+  yawOf(du: number, dv: number): number;
+}
 
 const SHADOW_PER_M = 0.21;
 const BLEND_PER_S = 4;
@@ -52,14 +59,18 @@ export interface Figures {
   dispose(): void;
 }
 
-export async function createFigures(scene: Scene, cast: readonly Cast[]): Promise<Figures> {
+export async function createFigures(
+  scene: Scene,
+  cast: readonly Cast[],
+  { name, toWorld, yawOf }: Frame = { name: 'station', ...police },
+): Promise<Figures> {
   const [data, clips] = await Promise.all([
     readPeopleFile('crowd/crowd.bin').then(file => parseCrowd(file, MeshoptDecoder)),
     loadClips(),
   ]);
   await loadMoves(clips);
   const renderer = createCrowdRenderer(scene, data, {
-    name: 'ped-crowd-player-station',
+    name: `ped-crowd-player-${name}`,
     rows: cast.length,
   });
   const bodies = cast.map(({ officer, woman, seed }, row) => {

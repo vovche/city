@@ -25,6 +25,7 @@ import LADDERS from '../drive/ladders.json';
 import { createFireLadders } from '../render/fire-ladders';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
 import { createCathedralSite } from '../site/cathedral/site';
+import { createCinema } from './cinema';
 import { createPoliceCar } from '../police/police-car-mesh';
 import { createLyceumSite } from '../site/lyceum/site';
 import { createStationSite } from '../site/police/site';
@@ -173,6 +174,7 @@ export async function ensureCityGround(
       if (s.station === station) s.station = null;
     });
   }
+  if (!s.cinema && s.params.mode !== 'build') createCinema(s, collision);
   return { surface, walker };
 }
 

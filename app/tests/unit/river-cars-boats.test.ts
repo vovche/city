@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { createCityImpacts } from '../../src/app/city-impacts';
-import { STROKE_S, stepBoat, underHull, type BoatState } from '../../src/drive/boat-motion';
+import {
+  BOAT_DRAUGHT_M,
+  STROKE_S,
+  stepBoat,
+  underHull,
+  type BoatState,
+} from '../../src/drive/boat-motion';
 import {
   beachBoat,
   BOAT_SPACING_M,
@@ -19,6 +25,7 @@ import {
   sinkPose,
   sinks,
 } from '../../src/drive/water-rules';
+import { steers } from '../../src/input/steering';
 
 describe('cars in the river', () => {
   test('a car in deep water sinks, in a puddle or on a bridge it does not', () => {
@@ -123,5 +130,44 @@ describe('boats on the river', () => {
     const aground = boat.z;
     run(-1, 6);
     expect(boat.z).toBeLessThan(aground - 1);
+  });
+
+  const hold = (
+    boat: BoatState,
+    row: number,
+    turn: number,
+    seconds: number,
+    water: (x: number, z: number) => number,
+  ): void => {
+    for (let t = 0; t < seconds; t += 1 / 30) stepBoat(boat, row, turn, 1 / 30, water);
+  };
+
+  test('a boat on the shallows is not frozen: it turns and slides to the deeper water', () => {
+    // Too shallow everywhere near, deeper towards −z.
+    const shelf = (_x: number, z: number): number => (z < -4 ? 0.6 : z < 4 ? 0.05 : -0.2);
+    for (const [row, turn] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+    ] as const) {
+      const boat: BoatState = { x: 0, z: 0, yaw: Math.PI / 2, speed: 0, stroke: 0 };
+      hold(boat, row, turn, 20, shelf);
+      expect(underHull(boat.x, boat.z, boat.yaw, shelf)).toBeGreaterThan(BOAT_DRAUGHT_M);
+    }
+  });
+
+  test('turning beside a bank pushes the boat off it instead of sticking', () => {
+    const boat: BoatState = { x: 0, z: 6.5, yaw: Math.PI / 2, speed: 0, stroke: 0 };
+    hold(boat, 0, 1, 8, depth);
+    expect(Math.abs(boat.yaw - Math.PI / 2)).toBeGreaterThan(3);
+    expect(underHull(boat.x, boat.z, boat.yaw, depth)).toBeGreaterThan(BOAT_DRAUGHT_M);
+  });
+
+  test('every seat reads the keys as steering, whatever the camera', () => {
+    const none = { driveActive: false, heliActive: false, walker: { riding: () => false } };
+    expect(steers(none)).toBe(false);
+    expect(steers({ ...none, boating: { aboard: () => true } })).toBe(true);
+    expect(steers({ ...none, walker: { riding: () => true } })).toBe(true);
+    expect(steers({ ...none, driveActive: true })).toBe(true);
   });
 });

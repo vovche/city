@@ -137,6 +137,16 @@ export interface BellDebug {
   };
   /** What a wheel would stand on; null where no tile is loaded. */
   surfaceAt(x: number, z: number): string | null;
+  /** The rowing boats drawn now, and the water over the river bed there, m. */
+  boats(): readonly {
+    x: number;
+    z: number;
+    yaw: number;
+    spotX: number;
+    spotZ: number;
+    river: string;
+  }[];
+  waterDepthAt(x: number, z: number): number;
   /** Parked sightseeing helicopter, for tests and agents. */
   helicopter?: {
     pose(): {
@@ -161,6 +171,12 @@ export interface BellDebug {
   };
   /** The walkable police station. */
   station?: {
+    loaded(): boolean;
+    active(): boolean;
+    place(u: number, v: number, yaw: number): void;
+  };
+  /** The walkable cinema. */
+  cinema?: {
     loaded(): boolean;
     active(): boolean;
     place(u: number, v: number, yaw: number): void;

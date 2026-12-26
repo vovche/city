@@ -29,6 +29,7 @@ import type { CityPedestrians } from '../render/city-pedestrians';
 import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
 import type { CathedralSite } from '../site/cathedral/site';
+import type { CinemaSite } from '../site/cinema/site';
 import type { LyceumSite } from '../site/lyceum/site';
 import type { StationSite } from '../site/police/site';
 import type { SchoolSite } from '../site/school-site';
@@ -55,6 +56,7 @@ import type { Emotes } from './emotes';
 import type { Law } from './law';
 import type { Rescue } from './rescue';
 import type { Sinking } from './sinking';
+import type { Boating } from './boating';
 import type { Vitals } from './vitals';
 import type { Ladders } from '../drive/climb';
 import type { Rides } from './rides';
@@ -158,6 +160,8 @@ export class Session {
   rides: Rides | null = null;
   /** The driven car going down in the river (sinking.ts). */
   sinking: Sinking | null = null;
+  /** The rowing boats of the rivers (boating.ts). */
+  boating: Boating | null = null;
   /** Health of the player (vitals.ts). */
   vitals: Vitals | null = null;
   /** Money, hunger and the bag of food (economy.ts). */
@@ -213,6 +217,7 @@ export class Session {
   cathedral: CathedralSite | null = null;
   lyceum: LyceumSite | null = null;
   station: StationSite | null = null;
+  cinema: CinemaSite | null = null;
   site: WalkSite | null = null;
 
   // Cars, trains and people
