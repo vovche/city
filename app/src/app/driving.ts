@@ -398,6 +398,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     const exit = !forced && door ? exitScene(s, door, { x, z, yaw }) : null;
     const found = findExitPlacement(collision, s.water, {
       x,
+      y,
       z,
       yaw,
       halfLength,

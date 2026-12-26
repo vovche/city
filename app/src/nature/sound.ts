@@ -32,7 +32,14 @@ export function createNatureSound(s: Session) {
   let untilPiece = 0;
   let dayAge = 0;
   let last: (NatureMix & { waterM: number | null; trees: number }) | null = null;
-  if (typeof window !== 'undefined') Object.assign(window, { __nature: () => last });
+  const probe = () => last;
+  if (typeof window !== 'undefined') {
+    const win = window as Window & { __nature?: () => typeof last };
+    win.__nature = probe;
+    s.onDispose(() => {
+      if (win.__nature === probe) delete win.__nature;
+    });
+  }
 
   const look = (): typeof last => {
     const at = listener(s);
@@ -46,7 +53,12 @@ export function createNatureSound(s: Session) {
       x + WOOD_HALF_M,
       z + WOOD_HALF_M,
     ).length;
-    const today = s.params.date ? Number(s.params.date.slice(0, 2)) : new Date().getMonth() + 1;
+    const automated = typeof navigator !== 'undefined' && navigator.webdriver;
+    const today = s.params.date
+      ? Number(s.params.date.slice(0, 2))
+      : automated
+        ? seasonMonth('summer', 1)
+        : new Date().getMonth() + 1;
     // The summer voices keep their months; a season chosen by hand stands for its own.
     const month = seasonNow.winter ? 1 : seasonMonth(seasonNow.choice, today);
     const mix = natureMix({

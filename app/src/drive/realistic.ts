@@ -70,4 +70,4 @@ const KINDS = table(KIND_SPECS);
 
 /** The same object for the same car: it may be asked for every frame. */
 export const realCarOf = (model: string | undefined, kind: CarKind): RealCar =>
-  (model ? MODELS[model] : undefined) ?? KINDS[kind];
+  (model ? MODELS[model.replace(/^hero\//, '')] : undefined) ?? KINDS[kind];

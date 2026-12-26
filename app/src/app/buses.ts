@@ -64,15 +64,19 @@ export function createBuses(s: Session): Buses {
   let near: BusAt[] = [];
   const solid = new Set<number>();
   let body: RoadBody | null = null;
+  let hidden = false;
+  let disposed = false;
 
   const loadRoad = (): void => {
-    if (asked || !s.collision) return;
+    if (disposed || asked || !s.collision) return;
     asked = true;
     loadDriveData(`${s.cityRoot}/drive.json`)
       .then(data => {
+        if (disposed) return;
         height = createRoadHeight(data as Parameters<typeof createRoadHeight>[0], s.surfaceIndex);
       })
       .catch((error: unknown) => {
+        if (disposed) return;
         asked = false;
         console.warn(`buses: ${String(error)}`);
       });
@@ -108,6 +112,7 @@ export function createBuses(s: Session): Buses {
     }
     if (!made) {
       const next = createBusModel(s.scene, route.kind, route.number, towards);
+      if (hidden) next.setShown(false);
       made = { model: next, towards, metres: 0 };
       models.set(key, made);
     }
@@ -136,6 +141,7 @@ export function createBuses(s: Session): Buses {
         made = createStopModel(s.scene, stop.name, numbers, stop.shelter);
         made.root.position.set(stop.x, 0, stop.z);
         made.root.rotation.y = stop.yaw;
+        if (hidden) made.root.setEnabled(false);
         stops.set(stop.id, made);
       } else if (made && far > KEEP_M) {
         made.dispose();
@@ -222,19 +228,24 @@ export function createBuses(s: Session): Buses {
   };
 
   // Replays and the editor have no buses: they stand still there.
-  let hidden = false;
   const observer = s.scene.onBeforeRenderObservable.add(() => {
     const hide = Boolean(s.replays?.playing || s.editor);
-    if (!hide && !hidden) return;
+    if (hide === hidden) return;
     hidden = hide;
     for (const { model: drawn } of models.values()) drawn.setShown(!hide);
     for (const stop of stops.values()) stop.root.setEnabled(!hide);
   });
 
   s.onDispose(() => {
+    disposed = true;
     s.scene.onBeforeRenderObservable.remove(observer);
+    for (const id of [...solid]) unsolid(id);
     for (const { model: drawn } of models.values()) drawn.dispose();
+    models.clear();
     for (const stop of stops.values()) stop.dispose();
+    stops.clear();
+    near = [];
+    body = null;
   });
 
   return {
