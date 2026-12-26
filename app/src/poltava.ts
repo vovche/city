@@ -85,8 +85,7 @@ function decode(buffer: ArrayBuffer, key: string, scene: Scene, material: Standa
   vertices.indices = indices;
   vertices.applyToMesh(mesh);
   mesh.material = material;
-  const [i, j] = key.split('_').map(Number);
-  mesh.position.set(i! * tileM, 0, j! * tileM);
+
   return { mesh, ground, bed };
 }
 
@@ -229,8 +228,15 @@ export async function survey(canvas: HTMLCanvasElement) {
     }
     const y = terrain(x, z);
     if (y === undefined) return;
-    camera.position.set(x, y + height, z);
-    camera.setTarget(new Vector3(x + Math.sin(yaw) * height, y, z + Math.cos(yaw) * height));
+    // Keep the GPU view-projection matrix near zero. At world Z ≈ 80 km the
+    // perspective divide can otherwise hide road triangles only 16 cm above ground.
+    for (const [name, tile] of loaded) {
+      const [i, j] = name.split('_').map(Number);
+      tile.mesh.position.set(i! * tileM - x, -y, j! * tileM - z);
+    }
+    camera.minZ = Math.max(0.5, height / 8);
+    camera.position.set(0, height, 0);
+    camera.setTarget(new Vector3(Math.sin(yaw) * height, 0, Math.cos(yaw) * height));
     const bed = groundAt(loaded.get(keyAt(x, z))!.bed, x, z);
     status.textContent =
       'Охтирка → Полтава · ' +

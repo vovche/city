@@ -3,6 +3,7 @@ dist
 bun.lock
 tests/output
 public/okhtyrka
+public/poltava
 public/assets/okh-nb3
 .impeccable
 public/assets/ground
