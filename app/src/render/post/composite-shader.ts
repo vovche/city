@@ -35,7 +35,12 @@ uniform vec2 zpAoTexel;
 
 // Half-size shade brought up along the depth edges of the full picture.
 float contactShade(float dist) {
-  vec2 at = vUV / zpAoTexel - 0.5;
+  // On pages, raw AO samples full pixel 2i + 0.5. The compact box is
+  // centred one full pixel earlier, at 2i - 0.5. Invert that mapping
+  // using the actual depth dimensions, including on odd-sized screens.
+  vec2 at = zpParams.w > 0.5
+    ? vUV * vec2(textureSize(depthSampler, 0)) * 0.5 + 0.25
+    : vUV / zpAoTexel - 0.5;
   vec2 f = fract(at);
   vec2 base = (floor(at) + 0.5) * zpAoTexel;
   float sum = 0.0;

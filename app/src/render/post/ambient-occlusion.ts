@@ -1,6 +1,6 @@
 // Soft contact shade where things meet: under eaves, balconies and cars, along walls and kerbs.
-// Half resolution; eight taps per pixel rotated in a 4x4 pattern, then a 4x4 box over the same
-// pattern that never mixes near and far, so neither grain nor halos are left.
+// Eight rays per half-resolution pixel. Average one full tile of rotations,
+// reducing each neighbour's contribution as its depth diverges.
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { EffectRenderer } from '@babylonjs/core/Materials/effectRenderer';
@@ -43,7 +43,9 @@ void main() {
   vec3 n = normalize(cross(dx, dy));
   vec2 reach = min(${RADIUS_M.toFixed(2)} * 0.5 * zpLens.xy / dist, vec2(0.16));
   vec2 cell = mod(floor(gl_FragCoord.xy), 4.0);
-  float turn = (cell.x * 4.0 + mod(cell.y * 7.0 + cell.x * 2.0, 16.0)) / 16.0;
+  // Four quarter turns in each row. Stepping by seven changes the
+  // starting quadrant and visits all four remainders modulo four.
+  float turn = fract((cell.x * 4.0 + cell.y * 7.0) / 16.0);
   float bias = 0.02 + 0.0016 * dist;
   // A lone leaf or wire against the sky has no surface around it to be shaded by.
   float step = max(min(abs(l - dist), abs(r - dist)), min(abs(b - dist), abs(t - dist)));
@@ -64,27 +66,31 @@ void main() {
   gl_FragColor = vec4(mix(open, 1.0, fade), dist, 0.0, 1.0);
 }`;
 
-// Bilinear taps centred between pixels cover the same 4×4 area with fewer
-// lookups on pages. Keep the centre at full weight on a depth discontinuity.
-const blurFragment = (compact: boolean) => /* glsl */ `
+// On pages each bilinear lookup is exactly between four texel centres.
+// The two pairs (-2, -1) and (0, 1) cover each rotation just once per axis.
+// This moves the box centre back half a texel. See contactShade for the inverse.
+export const blurFragment = (compact: boolean) => /* glsl */ `
 precision highp float;
 varying vec2 vUV;
 uniform sampler2D aoSampler;
 uniform vec2 zpTexel;
 void main() {
   vec2 centre = textureLod(aoSampler, vUV, 0.0).rg;
-  float sum = centre.r;
-  float weight = 1.0;
+  float weight = ${compact ? '0.0' : '1.0'};
+  float sum = centre.r * weight;
   float sharp = 6.0 / (0.12 + centre.g * 0.03);
   const int count = ${compact ? 2 : 4};
   for (int y = 0; y < count; y++) for (int x = 0; x < count; x++) {
-    vec2 offset = (vec2(float(x),float(y))-${compact ? '0.5' : '1.5'})*${compact ? '1.5' : '1.0'};
+    vec2 offset = vec2(float(x), float(y)) * ${compact ? '2.0' : '1.0'} - 1.5;
     vec2 s = textureLod(aoSampler, vUV + offset * zpTexel, 0.0).rg;
     float w = max(1.0 - abs(s.g - centre.g) * sharp * 0.16, 0.0);
     sum += s.r * w;
     weight += w;
   }
-  gl_FragColor = vec4(sum / weight, centre.g, 0.0, 1.0);
+  // At a thin silhouette all four neighbours can belong to another
+  // surface. Fill in the missing weight with this pixel's own shade.
+  float keep = max(0.0, 1.0 - weight);
+  gl_FragColor = vec4((sum + keep * centre.r) / (weight + keep), centre.g, 0.0, 1.0);
 }`;
 
 export interface AmbientOcclusion {
