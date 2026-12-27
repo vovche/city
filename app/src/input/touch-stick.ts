@@ -85,7 +85,7 @@ export function isInEdgeDeadZone(
 /**
  * Clamp a floating-stick origin (canvas-relative) so the whole drawn base stays on screen.
  * A thumb that starts just outside the edge strip gets the stick pushed inward by up to one
- * base radius; deflection is then measured from the clamped origin the player actually sees.
+ * base radius. Only the drawing moves. Finger travel remains relative to the touch point.
  */
 export function clampStickOrigin(
   x: number,

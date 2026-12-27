@@ -8,7 +8,7 @@ import type { WeatherChoice } from '../../weather/state';
 import type { SeasonChoice } from '../../season/state';
 import { actionRow, choiceRow, element, PERCENT, sliderRow, switchRow, type Row } from './controls';
 import { STATS_URL } from '../../stats/address';
-import { createHelp } from './help';
+import { createHelp, createTouchHelp } from './help';
 import type { SettingsPort, TouchChoice } from './settings-port';
 
 export interface Section {
@@ -170,6 +170,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
           port.mouseSpeed,
         ),
         switchRow('bell-settings-invert', 'Інвертувати рух миші по вертикалі', port.invertY),
+        createTouchHelp(),
         ...(extra.controls ?? []),
         help,
       ],

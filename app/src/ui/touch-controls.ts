@@ -11,6 +11,7 @@ import {
   paintHoldButton,
   showTouchButton as showButton,
 } from './touch-buttons';
+import { createTouchPedals } from './touch-pedals';
 import { createTouchFlyCluster } from './touch-fly-cluster';
 import { mountHud, setHudTouch, unmountHud } from './hud-regions';
 
@@ -37,6 +38,9 @@ export interface TouchControls {
   refreshCamera(): void;
   /** Positions the floating movement stick on touch down/move/up. */
   updateStick(state: TouchStickState | null): void;
+  releaseHolds(): void;
+  /** Fraction of the bottom of the view covered by driving controls. */
+  drivingInset(): number;
   dispose(): void;
 }
 
@@ -48,6 +52,8 @@ export interface TouchControlOptions {
   onSprint?(down: boolean): void;
   /** Held «Дрифт» button, only in a car. */
   onDrift?(down: boolean): void;
+  onPedals?(gas: boolean, brake: boolean): void;
+  onSeatChange?(): void;
   /** «Сісти» / «Вийти» in the slot next to the jump button. */
   onVehicle?(): void;
   /** «Рухи»: the panel of moves, only on foot. */
@@ -87,7 +93,8 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   const guide = document.createElement('div');
   guide.className = 'bell-stick-guide';
   guide.setAttribute('aria-hidden', 'true');
-  guide.append(symbol('steer'), 'Проведіть');
+  const guideText = document.createTextNode('Проведіть');
+  guide.append(symbol('steer'), guideText);
   mountHud(guide, 'left', { order: 99 });
   let moved = false;
   const updateStick = (state: TouchStickState | null): void => {
@@ -126,6 +133,8 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     flyCluster.endHolds();
   };
 
+  const pedals = options.onPedals ? createTouchPedals(buttons, options.onPedals) : null;
+  if (pedals) holdBindings.push(pedals);
   const jump = button('jump', options.onJump);
   jump.style.gridArea = 'main';
   const cameraButton = button('first', () => {
@@ -198,6 +207,9 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   const flyHint = createTouchFlyHint();
 
   const applyMode = (): void => {
+    const showPedals = !!pedals && driving && !helicopter;
+    pedals?.show(showPedals);
+    guideText.data = showPedals ? 'Кермо' : 'Проведіть';
     showButton(jump, !driving);
     if (emotes) showButton(emotes, !driving);
     if (vehicle) {
@@ -259,12 +271,15 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     },
     setDriving(inCar) {
       if (driving === inCar) return;
+      options.onSeatChange?.();
+      endAllHolds();
       driving = inCar;
       refreshCamera();
       applyMode();
     },
     setHelicopter(inHeli) {
       if (helicopter === inHeli) return;
+      endAllHolds();
       helicopter = inHeli;
       applyMode();
     },
@@ -276,6 +291,8 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     },
     refreshCamera,
     updateStick,
+    releaseHolds: endAllHolds,
+    drivingInset: pedals?.inset ?? (() => 0),
     dispose() {
       removeGestureGuards();
       stickView.dispose();

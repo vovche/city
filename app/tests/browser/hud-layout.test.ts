@@ -14,6 +14,7 @@ import {
   type OpenOptions,
 } from '../../tools/shots';
 import { readHudLayout } from './layout';
+import { checkPedals, checkWalkAndRun } from './touch-drive';
 
 const SCREENS = [
   { name: 'desktop', width: 1920, height: 1080, touch: false },
@@ -358,5 +359,16 @@ test('thumb hint takes no touches, steers the car and stays gone on rotation', a
       44,
     );
   }
+  await page.context().close();
+});
+
+test('two-thumb drive: brake slide, stationary hold, reverse, cancel and rotate', async () => {
+  const page = await open(SCREENS[1], {
+    mode: 'drive',
+    query: 'quality=low&radius=60&audio=0&minimal=0',
+  });
+  await checkPedals(page);
+  await expectClean(page, 'pedals-landscape', ['bell-speed', 'bell-touch-pad']);
+  await checkWalkAndRun(page);
   await page.context().close();
 });

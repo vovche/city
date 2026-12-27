@@ -352,7 +352,7 @@ describe('player input stick and look for flight', () => {
     }
   });
 
-  test('the stick origin is clamped on screen and deflection is measured from it', () => {
+  test('the stick stays on screen but moves from the actual touchdown', () => {
     const dom = installDom();
     try {
       const seen: Array<TouchStickState | null> = [];
@@ -361,10 +361,13 @@ describe('player input stick and look for flight', () => {
         onTouchStick: state => seen.push(state),
       });
       // Just outside the 24 px edge strip: the drawn base (radius 76) would be clipped, so the
-      // origin the player sees is pushed inward and full travel is measured from there.
+      // base moves inward. A tiny nudge still reads zero.
       dom.touch('pointerdown', 1, 30, 500);
-      expect(seen.at(-1)).toMatchObject({ active: true, originX: 76, originY: 500 });
-      dom.touch('pointermove', 1, 76 + STICK_TRAVEL_PX, 500);
+      expect(seen.at(-1)).toMatchObject({ active: true, originX: 76, originY: 500, currentX: 76 });
+      dom.touch('pointermove', 1, 32, 498);
+      expect(input.getStick()).toEqual({ x: 0, y: 0 });
+      dom.touch('pointermove', 1, 30 + STICK_TRAVEL_PX, 500);
+      expect(seen.at(-1)).toMatchObject({ currentX: 76 + STICK_TRAVEL_PX });
       expect(input.getStick()).toEqual({ x: 1, y: 0 });
       input.dispose();
     } finally {

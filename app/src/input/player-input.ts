@@ -2,32 +2,25 @@ import { BUTTON, type PlayerInput } from '../game/state';
 import type { PlayerCameraMode } from '../camera/player-camera';
 import { scaleMouse } from './mouse-look';
 import { lockPointer, releasePointer as releaseMouse } from './pointer-lock';
-import {
-  clampStickOrigin,
-  edgeDeadZonePx,
-  isInEdgeDeadZone,
-  measureSafeAreaInsets,
-  stickDeflectionFromDelta,
-} from './touch-stick';
+import { edgeDeadZonePx, isInEdgeDeadZone, measureSafeAreaInsets } from './touch-stick';
+import { createTouchMotion, type TouchStickState } from './touch-motion';
+
+export type { TouchStickState } from './touch-motion';
 
 export const MOUSE_RAD_PER_PX = 0.0022;
 export const TOUCH_LOOK_RAD_PER_PX = 0.005;
 
 type TouchMode = 'auto' | 'on' | 'off';
 
-export interface TouchStickState {
-  active: boolean;
-  originX: number;
-  originY: number;
-  currentX: number;
-  currentY: number;
-}
-
 export interface PlayerInputOptions {
   touch?: TouchMode;
   getCameraMode?: () => PlayerCameraMode;
   /** Live driving state of the local player; a driver keeps signed throttle and steering. */
   getVehicle?: () => boolean;
+  /** A car with pedals exposes its signed speed. Other seats use the normal stick. */
+  getCarSpeed?: () => number | undefined;
+  canRun?: () => boolean;
+  onReleaseHolds?: () => void;
   /** A climber uses the signed vertical axis even when the camera orbits the body. */
   getClimbing?: () => boolean;
   /** A bus rider also wants signed left/right, with Space to stand up. */
@@ -47,6 +40,8 @@ export interface InputSource {
   setSprinting(held: boolean): void;
   /** On-screen drift hold in a car; Space keeps working beside it. Ignored while input is blocked. */
   setHandbrake(held: boolean): void;
+  setPedals(gas: boolean, brake: boolean): void;
+  releaseTouch(): void;
   /** Re-evaluate touch handling at runtime (on-screen toggle). */
   setTouch(mode: TouchMode): void;
   /**
@@ -101,9 +96,7 @@ export function createPlayerInput(
   const keys = new Set<string>();
   let yaw = 0;
   let pitch = 0;
-  let stickX = 0;
-  let stickY = 0;
-  let stickOrigin: { x: number; y: number } | null = null;
+  const motion = createTouchMotion(options);
   let touchJump = false;
   // A passenger changes places on a press. It may fall wholly between walker ticks.
   const seatTaps = new Set<string>();
@@ -122,26 +115,25 @@ export function createPlayerInput(
   let panelBlocked = false;
   let stunned = false;
   const clampPitch = (v: number): number => clamp(v, -1.45, 1.45);
+  const dropPointers = (): void => {
+    for (const id of [leftPointer, rightPointer]) {
+      if (id !== null && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
+    }
+    motion.clear();
+    touchJump = sprintHeld = handbrakeHeld = false;
+    rightPointer = leftPointer = null;
+    previous = null;
+    options.onReleaseHolds?.();
+  };
+  const releaseTouch = () => {
+    dropPointers();
+    touchLookDx = touchLookDy = 0;
+  };
   const clearHeld = (): void => {
-    if (leftPointer !== null && canvas.hasPointerCapture?.(leftPointer))
-      canvas.releasePointerCapture(leftPointer);
-    if (rightPointer !== null && canvas.hasPointerCapture?.(rightPointer))
-      canvas.releasePointerCapture(rightPointer);
     keys.clear();
     seatTaps.clear();
     spaceFromCar = false;
-    stickX = 0;
-    stickY = 0;
-    stickOrigin = null;
-    options.onTouchStick?.(null);
-    touchJump = false;
-    sprintHeld = false;
-    handbrakeHeld = false;
-    rightPointer = null;
-    leftPointer = null;
-    previous = null;
-    touchLookDx = 0;
-    touchLookDy = 0;
+    releaseTouch();
   };
   const clear = (): void => {
     clearHeld();
@@ -216,19 +208,7 @@ export function createPlayerInput(
     if (x < rect.width * 0.5 && leftPointer === null) {
       leftPointer = e.pointerId;
       capturePointer(e.pointerId);
-      // The drawn base must stay whole on screen: the origin is clamped inward by one base
-      // radius, and deflection is measured from that clamped origin (see touch-stick.ts).
-      const clamped = clampStickOrigin(x, y, rect.width, rect.height);
-      stickOrigin = { x: rect.left + clamped.x, y: rect.top + clamped.y };
-      stickX = 0;
-      stickY = 0;
-      options.onTouchStick?.({
-        active: true,
-        originX: stickOrigin.x,
-        originY: stickOrigin.y,
-        currentX: e.clientX,
-        currentY: e.clientY,
-      });
+      motion.start(e.clientX, e.clientY, rect);
     } else if (x >= rect.width * 0.5 && rightPointer === null) {
       rightPointer = e.pointerId;
       capturePointer(e.pointerId);
@@ -254,23 +234,7 @@ export function createPlayerInput(
       touchLookDy += dy;
       previous = { x: e.clientX, y: e.clientY };
     } else if (e.pointerId === leftPointer && e.pointerType === 'touch') {
-      if (stickOrigin) {
-        // One travel + dead zone for logic and picture alike (touch-stick.ts): full deflection
-        // at the rim, centred inside the dead zone, diagonals normalised to magnitude 1.
-        const deflection = stickDeflectionFromDelta(
-          e.clientX - stickOrigin.x,
-          stickOrigin.y - e.clientY,
-        );
-        stickX = deflection.x;
-        stickY = deflection.y;
-        options.onTouchStick?.({
-          active: true,
-          originX: stickOrigin.x,
-          originY: stickOrigin.y,
-          currentX: e.clientX,
-          currentY: e.clientY,
-        });
-      }
+      motion.move(e.clientX, e.clientY);
     }
   };
   const releasePointer = (pointerId: number): void => {
@@ -280,10 +244,7 @@ export function createPlayerInput(
     }
     if (pointerId === leftPointer) {
       leftPointer = null;
-      stickOrigin = null;
-      stickX = 0;
-      stickY = 0;
-      options.onTouchStick?.(null);
+      motion.lift();
     }
   };
   const pointerUp = (e: PointerEvent): void => {
@@ -296,17 +257,21 @@ export function createPlayerInput(
   const visibility = (): void => {
     if (document.hidden) clear();
   };
-  // A rotation swaps the axes under an active thumb: the stick origin and look anchor belong
-  // to the old orientation, so both pointers are dropped instead of steering from stale
-  // coordinates. The player puts a thumb down again in the new orientation.
-  const orientationChange = (): void => {
-    if (leftPointer !== null) releasePointer(leftPointer);
-    if (rightPointer !== null) releasePointer(rightPointer);
+  // Some mobile browsers only report a resize on rotation. Address bar
+  // resizes that keep the same orientation should not interrupt steering.
+  const landscape = () => globalThis.innerWidth > globalThis.innerHeight;
+  let wide = landscape();
+  const resize = () => {
+    if (wide !== landscape()) {
+      wide = !wide;
+      dropPointers();
+    }
   };
   addEventListener('keydown', keydown);
   addEventListener('keyup', keyup);
   addEventListener('blur', clear);
-  addEventListener('orientationchange', orientationChange);
+  addEventListener('orientationchange', dropPointers);
+  addEventListener('resize', resize);
   addEventListener('mousemove', mouse);
   document.addEventListener('visibilitychange', visibility);
   canvas.addEventListener('pointerdown', pointerDown);
@@ -344,7 +309,7 @@ export function createPlayerInput(
       const driving = options.getVehicle?.() ?? false;
       spaceFromCar = space && (driving || spaceFromCar);
       if (spaceFromCar && !riding) k.buttons &= ~BUTTON.JUMP;
-      const [sx, sy] = clampStick(stickX, stickY);
+      const [sx, sy] = clampStick(motion.x, motion.y);
       const forward = clamp(k.forward + sy, -1, 1);
       const strafe = clamp(k.strafe + sx, -1, 1);
       if (options.getClimbing?.()) {
@@ -362,6 +327,7 @@ export function createPlayerInput(
         k.forward = forward;
         k.strafe = strafe;
       }
+      motion.apply(k);
       if (touchJump) k.buttons |= BUTTON.JUMP;
       touchJump = false;
       // The on-screen hold adds to Shift: a driver gets nitro, a walker gets sprint.
@@ -397,22 +363,13 @@ export function createPlayerInput(
       if (held && blocked) return;
       handbrakeHeld = held;
     },
+    setPedals(gas, brake) {
+      if (!blocked && touchEnabled) motion.pedals(gas, brake);
+    },
+    releaseTouch,
     setTouch(mode) {
       touchEnabled = mode !== 'off';
-      if (!touchEnabled) {
-        leftPointer = null;
-        stickOrigin = null;
-        stickX = 0;
-        stickY = 0;
-        rightPointer = null;
-        previous = null;
-        touchLookDx = 0;
-        touchLookDy = 0;
-        // Hidden controls cannot be held: drop the on-screen sprint and drift with them.
-        sprintHeld = false;
-        handbrakeHeld = false;
-        options.onTouchStick?.(null);
-      }
+      if (!touchEnabled) releaseTouch();
     },
     setBlocked(panel, impact = false) {
       const wasBlocked = blocked;
@@ -423,7 +380,7 @@ export function createPlayerInput(
       if (panelOpened) clear();
       else if (blocked && !wasBlocked) clearHeld();
     },
-    getStick: () => ({ x: stickX, y: stickY }),
+    getStick: () => ({ x: motion.x, y: motion.y }),
     takeTouchLookDelta() {
       const delta = { dx: touchLookDx, dy: touchLookDy };
       touchLookDx = 0;
@@ -435,7 +392,8 @@ export function createPlayerInput(
       removeEventListener('keydown', keydown);
       removeEventListener('keyup', keyup);
       removeEventListener('blur', clear);
-      removeEventListener('orientationchange', orientationChange);
+      removeEventListener('orientationchange', dropPointers);
+      removeEventListener('resize', resize);
       removeEventListener('mousemove', mouse);
       document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('pointerdown', pointerDown);

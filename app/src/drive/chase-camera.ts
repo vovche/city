@@ -23,6 +23,12 @@ const SEDAN_HEIGHT_M = 1.46;
 /** Keep the rear bumper clear of the HUD as the eye rises on taller vehicles. */
 const PULLBACK_PER_HEIGHT_M = 1.5;
 const SPEED_PULLBACK_M = 1.65;
+/** The rear wheels project around 85% of the way down the close view.
+ * Reserve extra room on portrait phones as their pedals reach into that view.
+ * Taller bodies need more distance to move their bumper by the same fraction. */
+const CLEAR_BOTTOM = 0.15;
+const PULLBACK_PER_VIEW_M = 16;
+const PULLBACK_PER_VIEW_PER_HEIGHT = 7;
 export type CarView = 'close' | 'orbit' | 'wide' | 'cockpit';
 /** Lift the view at road speed so the roof leaves more of the next junction visible. */
 const ROAD_LIFT_M = 0.85;
@@ -58,7 +64,11 @@ export interface ChaseCamera {
   readonly view: CarView;
   cycle(): void;
   look(dx: number, dy: number): void;
-  fit(size: { length: number; height: number }, cockpit?: Cockpit): void;
+  fit(
+    size: { length: number; height: number },
+    cockpit?: Cockpit,
+    bottomInset?: () => number,
+  ): void;
   leave(): void;
   /** `drift` is the angle from the nose to the travel, rad, + = to the right; 0 while gripping. */
   apply(
@@ -94,6 +104,7 @@ export function createChaseCamera(
   };
   let orbit = THREE_QUARTER_RAD;
   let height = ORBIT_HEIGHT_M;
+  let inset: (() => number) | undefined;
   let extraLength = 0;
   let extraHeight = 0;
   let radius = 0;
@@ -148,8 +159,10 @@ export function createChaseCamera(
     leave() {
       cockpit?.select(false);
       cockpit = undefined;
+      inset = undefined;
     },
-    fit(size, next) {
+    fit(size, next, bottomInset) {
+      inset = bottomInset;
       cockpit?.select(false);
       cockpit = next;
       select(view);
@@ -173,6 +186,10 @@ export function createChaseCamera(
         (wide ? WIDE_M : CLOSE_M + speed * SPEED_PULLBACK_M) +
         extraLength * 0.5 +
         extraHeight * PULLBACK_PER_HEIGHT_M;
+      if (!looking && inset) {
+        const covered = Math.max(0, inset() - CLEAR_BOTTOM);
+        distance += covered * (PULLBACK_PER_VIEW_M + PULLBACK_PER_VIEW_PER_HEIGHT * extraHeight);
+      }
       if (looking) {
         const aspect = camera.getEngine().getAspectRatio(camera);
         const halfWidth = 0.5 * (SEDAN_LENGTH_M + extraLength);

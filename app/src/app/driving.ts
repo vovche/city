@@ -351,7 +351,11 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
     s.driveActive = true;
     const body = carRenderer(s.scene).bodyOf?.(driven.mesh);
-    car.chase.fit(size, createCockpit(driven.mesh, driven.model, body));
+    car.chase.fit(
+      size,
+      createCockpit(driven.mesh, driven.model, body),
+      s.touchControls.drivingInset,
+    );
     s.drift?.fit(rearTyre(s, driven.kind, driven.model));
     s.destruction?.board(driven.mesh, size);
     // The new body starts with the mass of its footprint.
