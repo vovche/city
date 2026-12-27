@@ -158,7 +158,7 @@ export function createDriver() {
     if (world.obstacles) {
       const hx = -Math.sin(car.yaw);
       const hz = -Math.cos(car.yaw);
-      const arm = arms.scan(world.obstacles, car.x, car.z, hx, hz);
+      const arm = arms.scan(world.obstacles, car.x, car.z, hx, hz, index);
       const room = Math.max(0, arm - car.length / 2 - ARM_NOSE_GAP_M);
       contact = Math.min(contact, room);
       const stop = stopWithin(room, BRAKE_MPS2);

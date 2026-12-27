@@ -58,6 +58,7 @@ export function startTraffic(s: Session): void {
     transit: (eye, cars, player, walker, held) => s.buses?.transit(eye, cars, player, walker, held),
     parked: add => {
       if (s.postArea) add(s.postArea);
+      if (s.patrolArea) add(s.patrolArea);
       addStandingCars(
         s.scene.activeCamera?.globalPosition ?? null,
         s.destruction?.forEachDisplaced,

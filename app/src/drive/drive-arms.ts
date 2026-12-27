@@ -6,6 +6,8 @@
 // car approaching from outside is stopped at ARM_RADIUS from the hinge→tip segment, using the whole
 // movement segment.
 
+import { rectangleGap } from './impact-geometry';
+
 /** Called once per barrier arm whose ground footprint overlaps the query box. */
 export type ArmVisitor = (
   slot: number,
@@ -16,10 +18,13 @@ export type ArmVisitor = (
   bz: number,
   /** True once the arm is (nearly) horizontal; only then it blocks the car. */
   down: boolean,
+  singleLane?: boolean,
 ) => void;
 
 /** Dynamic obstacles the car must respect: lowered level-crossing arms. Allocation-free. */
 export interface DynamicObstacles {
+  /** A staffed lane may admit one specific traffic body through a raised arm. */
+  heldAtArm?(slot: number, index: number): boolean;
   /** Visits every arm (hinge → tip, in world x/z) whose bounding box meets the query box. */
   forEachArm(minX: number, minZ: number, maxX: number, maxZ: number, visit: ArmVisitor): void;
   /** True when (x, z) lies on the deck of the crossing that owns arm `slot` (between its arms). */
@@ -32,6 +37,7 @@ const ARM_RADIUS = 2.2;
 const SWEEP_SAMPLES = 8;
 
 export interface ArmCollision {
+  fit(length: number, width: number): void;
   setObstacles(next: DynamicObstacles | null): void;
   /** Clamps the move (x0,z0)→(x1,z1) against lowered arms; the result object is reused. */
   collide(
@@ -39,6 +45,7 @@ export interface ArmCollision {
     z0: number,
     x1: number,
     z1: number,
+    yaw?: number,
   ): { x: number; z: number; stopped: boolean };
   /** The car was put somewhere else: earlier contacts say nothing about the new place. */
   reset(): void;
@@ -81,7 +88,41 @@ export function createArmCollision(): ArmCollision {
     cpz = az + dz * t;
     return Math.hypot(px - cpx, pz - cpz);
   };
-  const visitArm: ArmVisitor = (slot, id, ax, az, bx, bz, down) => {
+  const car = { length: 4.3, width: 1.9 };
+  const beam = { length: 0.18, width: 0 };
+  let yaw = 0;
+  // A circle at the nose of a car can overlap the adjacent lane's tip.
+  // Use the real rectangle for paired gates, including the tail of a bus.
+  function lane(ax: number, az: number, bx: number, bz: number) {
+    const cx = (ax + bx) / 2,
+      cz = (az + bz) / 2;
+    const orientation = Math.atan2(az - bz, bx - ax);
+    beam.width = Math.hypot(ax - bx, az - bz);
+    const start = rectangleGap(sx - cx, sz - cz, yaw, car, orientation, beam);
+    for (let i = 1; i <= SWEEP_SAMPLES; i++) {
+      const t = i / SWEEP_SAMPLES;
+      const gap = rectangleGap(
+        sx + (ex - sx) * t - cx,
+        sz + (ez - sz) * t - cz,
+        yaw,
+        car,
+        orientation,
+        beam,
+      );
+      // A late spawn or a shove can leave part of the body underneath.
+      if (gap >= Math.min(0, start) - 0.00001) continue;
+      const back = (i - 1) / SWEEP_SAMPLES;
+      ex = sx + (ex - sx) * back;
+      ez = sz + (ez - sz) * back;
+      armMoved = true;
+      return;
+    }
+  }
+  const visitArm: ArmVisitor = (slot, id, ax, az, bx, bz, down, singleLane) => {
+    if (singleLane) {
+      if (down) lane(ax, az, bx, bz);
+      return;
+    }
     let st = crossingStates.get(id);
     if (!st) {
       st = { phase: -10, anyDown: false, wasDown: false, exempt: false, hold: false };
@@ -141,18 +182,20 @@ export function createArmCollision(): ArmCollision {
     z0: number,
     x1: number,
     z1: number,
+    heading = 0,
   ): { x: number; z: number; stopped: boolean } => {
     armResult.x = x1;
     armResult.z = z1;
     armResult.stopped = false;
     if (!obstacles) return armResult;
+    yaw = heading;
     sx = x0;
     sz = z0;
     ex = x1;
     ez = z1;
     armMoved = false;
     armPhase++;
-    const m = ARM_RADIUS + 0.5;
+    const m = Math.max(ARM_RADIUS, (car.length + car.width) / 2) + 0.5;
     obstacles.forEachArm(
       Math.min(x0, x1) - m,
       Math.min(z0, z1) - m,
@@ -167,6 +210,10 @@ export function createArmCollision(): ArmCollision {
   };
 
   return {
+    fit(length, width) {
+      car.length = length || 4.3;
+      car.width = width || 1.9;
+    },
     setObstacles(next) {
       obstacles = next;
     },

@@ -1,40 +1,80 @@
 import { boxFromPose } from '../drive/city-collision';
-import { createPostArm } from '../inspection/arm';
+import { rectangleGap, type MovingBody } from '../drive/impact-geometry';
+import { createPostArm, RETURN } from '../inspection/arm';
 import { newEncounter } from '../inspection/encounter';
 import {
   local,
   offset,
-  range,
   VAN_LENGTH_M,
   VAN_WIDTH_M,
   type Post,
   type Place,
 } from '../inspection/roadside';
+import { createPoliceCar } from '../police/police-car-mesh';
 import { createPostModel } from '../render/inspection/post';
 import type { Officer } from '../render/pedestrian-officers';
+import { createLanes } from './inspection-lanes';
 import type { Session } from './session';
 
 const VAN_ID = 900_002;
+const PATROL_ID = 900_006;
 const WALK_BACK_M = 9.6;
 const SIDE_GAP_M = 0.17;
+const BRAKING_M = 24;
+const BEHIND_M = 3.6;
+const PARKED = { length: VAN_LENGTH_M, width: VAN_WIDTH_M };
 
-export function busy(s: Session, post: Post, player: Place) {
+export function busy(s: Session, post: Post) {
   let occupied = false;
-  const { stop, kind } = post;
-  const lead = range(stop, player);
-  s.traffic?.forEachNearbyCar(stop.x, stop.z, lead + 6, ({ to }) => {
-    if (occupied) return;
-    const { side, ahead } = local(stop, to);
-    if (
-      range(post.van, to) < 4 ||
-      (kind === 'gate' && Math.abs(side) < 1.65 && ahead <= 4 && ahead >= -lead + 2)
-    )
+  const { stop, kind, opposite } = post;
+  const check = (body: MovingBody) => {
+    const { to, length } = body;
+    if (occupied || Math.abs(to.y - stop.y) > 1.45) return;
+    const overlap = (at: Place) =>
+      rectangleGap(at.x - to.x, at.z - to.z, to.yaw, body, at.yaw, PARKED) < 0.62;
+    if (overlap(post.van) || (opposite?.patrol && overlap(opposite.patrol))) {
       occupied = true;
-  });
+      return;
+    }
+    if (kind !== 'gate') return;
+    const { side, ahead } = local(stop, to);
+    // Require braking room on approach. A departing car only needs to
+    // have cleared its own lane, otherwise busy streets have no sites.
+    const facing = Math.cos(to.yaw - stop.yaw);
+    const leaving = Math.abs(facing) > 0.67 && facing * ahead > 0;
+    const reserve = leaving ? BEHIND_M : BRAKING_M;
+    if (side > -5.28 && side < 1.91 && Math.abs(ahead) < reserve + length / 2) occupied = true;
+  };
+  s.traffic?.forEachNearbyCar(stop.x, stop.z, BRAKING_M + 8, check);
+  s.buses?.forEachNearbyBus(stop.x, stop.z, BRAKING_M + 8, check);
   return occupied;
 }
 
-export function install(s: Session, post: Post, officer: Officer) {
+function parkedPatrol(s: Session, post: Post) {
+  const spot = post.opposite?.patrol;
+  if (!spot || !s.fleet || !s.carLibrary) return null;
+  const car = createPoliceCar(s.scene, s.fleet, s.carLibrary.specs);
+  if (!car) return null;
+  const { x, y, z, yaw, pitch, roll } = spot;
+  const { length, width } = car.spec;
+  s.fleet.setPose(car.mesh, x, y, z, yaw);
+  car.mesh.rotation.x = pitch;
+  car.mesh.rotation.z = roll;
+  s.collision!.setSolid(PATROL_ID, boxFromPose(x, z, yaw, length / 2, width / 2));
+  s.patrolArea = { x, z, yaw, length, width };
+  return car;
+}
+
+export function install(s: Session, post: Post, officer: Officer, serial: number) {
+  const other = post.opposite;
+  const police = other
+    ? s.pedestrians!.addOfficer(19531 + serial, other.guard.x, other.guard.z)
+    : null;
+  if (other && !police) {
+    officer.remove();
+    return null;
+  }
+  if (other && police) police.place(other.guard.x, other.guard.z, other.guard.yaw);
   const view = createPostModel(s.scene, post);
   const { van, stop } = post;
   const collision = s.collision!;
@@ -48,7 +88,10 @@ export function install(s: Session, post: Post, officer: Officer) {
     width: VAN_WIDTH_M + 2 * SIDE_GAP_M,
   };
   officer.place(post.guard.x, post.guard.z, post.guard.yaw);
-  const arm = post.kind === 'gate' ? createPostArm(stop) : null;
+  const arm = other ? createPostArm(stop) : null;
+  const reverse = other ? createPostArm(other.stop, RETURN) : null;
+  const patrol = parkedPatrol(s, post);
+  const lanes = arm && reverse && police ? createLanes(s, post, arm, reverse, police) : null;
   const apply = () => {
     const source = s.roadObstacles();
     s.traffic?.setObstacles(source);
@@ -56,6 +99,7 @@ export function install(s: Session, post: Post, officer: Officer) {
   };
   if (arm) {
     s.postArm = arm;
+    s.returnArm = reverse;
     apply();
   }
   return {
@@ -63,21 +107,29 @@ export function install(s: Session, post: Post, officer: Officer) {
     view,
     post,
     arm,
+    reverse,
+    lanes,
+    police,
+    patrol,
     state: newEncounter(),
     collision,
     people: s.pedestrians,
     dropFrom: stop,
+    approved: false,
     served: false,
     hudIn: 0,
     clock: 0,
     retry: 0,
     dispose() {
       if (arm && arm === s.postArm) {
-        s.postArm = null;
+        s.postArm = s.returnArm = null;
         apply();
       }
-      s.postArea = null;
+      s.postArea = s.patrolArea = null;
       collision.removeSolid(VAN_ID);
+      if (patrol) collision.removeSolid(PATROL_ID);
+      patrol?.dispose();
+      police?.remove();
       officer.remove();
       view.dispose();
     },

@@ -344,7 +344,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     car.setHandling(handlingOf(driven.model));
     const size = drivenSize(s);
     const long = routeBusKind(driven.model) !== null || driven.model === 'bogdan';
-    car.setLongBody(long ? size.length : 0, size.width);
+    car.setLongBody(size.length, size.width, long);
     car.setFloat(floats(driven.model) ? (wx, wz) => s.water?.surfaceAt(wx, wz) ?? null : null);
     car.place(x, z, yaw);
     car.setActive(true);

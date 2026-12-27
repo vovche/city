@@ -3,6 +3,8 @@ import { ACTIVE_M, createDispatch } from '../../src/bus/dispatch';
 import { busLines } from '../../src/bus/network';
 import { createLine, TERMINAL_DWELL_S } from '../../src/bus/timetable';
 import { rectangleGap } from '../../src/drive/impact-geometry';
+import { createPostArm } from '../../src/inspection/arm';
+import { arrival, createLane, FIRST_COACH } from '../../src/inspection/lane';
 import { createBusYield } from '../../src/traffic/bus-yield';
 import { createPeopleGrid } from '../../src/traffic/people-grid';
 import { signalColor } from '../../src/traffic/signal-phase';
@@ -86,6 +88,31 @@ test('a bus stops before a driver, the display follows its delay, and it pulls a
   expect(first.speed).toBeLessThan(0.1);
   for (let i = 3; i <= 10 * RATE_HZ; i++) solo.update(now + i * STEP_S, car, [], null, null);
   expect(line.state(0, now + 10).s).toBeGreaterThan(90);
+});
+
+test('a scheduled coach stops, receives clearance and carries its delay beyond the gate', () => {
+  const dispatch = createDispatch([service()]);
+  const stop = { ...car, y: 0 };
+  const arm = createPostArm(stop);
+  const lane = createLane(arm);
+  let rest = 0,
+    passed = false;
+  for (let i = TERMINAL_DWELL_S * RATE_HZ; i <= 90 * RATE_HZ; i++) {
+    const id = arm.clearedCoach;
+    const obstacle = id === null ? arm.body : { ...arm.body, cleared: dispatch.fleet[id]! };
+    const bus = dispatch.update(i / RATE_HZ, car, [], null, null, undefined, [obstacle])[0]!;
+    const measurement = arrival(stop, FIRST_COACH, { ...bus, y: 0 }, bus.length, bus.width);
+    lane.step(STEP_S, measurement ? [measurement] : [], false);
+    if (measurement && bus.speed < 0.1 && measurement.front < 0) rest += STEP_S;
+    if (measurement && measurement.front > 0 && measurement.rear <= 0) {
+      expect(arm.clearedCoach).toBe(0);
+      passed = true;
+    }
+  }
+  expect(rest).toBeGreaterThan(2);
+  expect(passed).toBe(true);
+  expect(arm.closed).toBe(true);
+  expect(dispatch.fleet[0]!.s).toBeGreaterThan(90);
 });
 
 test('a late bus respects the light actually showing after it waits for someone on foot', () => {

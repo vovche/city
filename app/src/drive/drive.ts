@@ -139,7 +139,7 @@ export interface DriveMode {
   /** Pull, top speed, turning and size of the boarded model. */
   setHandling(handling: Handling): void;
   /** Additional collision probes on the nose and tail of a long vehicle. */
-  setLongBody(length: number, width?: number): void;
+  setLongBody(length: number, width?: number, probeEnds?: boolean): void;
   /** Realistic figures of the boarded car; null = the arcade physics. */
   setReal(real: RealCar | null): void;
   /** Current pose for parking the car on exit. */
@@ -427,7 +427,7 @@ export function createDriveMode(
       crashed = true;
       onCrash?.(lost);
     }
-    const arms = arm.collide(x, z, at.x, at.z);
+    const arms = arm.collide(x, z, at.x, at.z, car.yaw);
     // Only the part of the speed that pushes into the arm is lost; reversing stays free.
     if (arms.stopped) crashed = true;
     if (arms.stopped) scaleVelocity(car, travelSpeed(car) < ARM_STOP_MPS ? 0 : ARM_KEEP);
@@ -497,9 +497,10 @@ export function createDriveMode(
       input.handling = handling;
       radius = handling.radius;
     },
-    setLongBody(length, width = 0) {
+    setLongBody(length, width = 0, probeEnds = true) {
+      arm.fit(length, width);
       endRadius = width / 2;
-      endOffset = Math.max(0, length / 2 - endRadius);
+      endOffset = probeEnds ? Math.max(0, length / 2 - endRadius) : 0;
     },
     setReal(real) {
       if (real) input.real = real;
@@ -538,7 +539,7 @@ export function createDriveMode(
           nz = z + dz * t;
         if (
           bodyContact(collision, nx, nz, car.yaw + turn * t, endOffset, endRadius) ||
-          arm.collide(px, pz, nx, nz).stopped
+          arm.collide(px, pz, nx, nz, car.yaw + turn * t).stopped
         ) {
           stopVehicle(car);
           return false;

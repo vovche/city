@@ -12,7 +12,7 @@ import {
   normalizeLook,
   saveLook,
 } from '../../src/render/avatars/player-look';
-import { checkpointKit } from '../../src/render/inspection/post';
+import { checkpointKit } from '../../src/render/inspection/barrier';
 import { panelVan } from '../../src/render/inspection/van';
 import { createArmScanner } from '../../src/traffic/traffic-arms';
 import { inspectionText, years } from '../../src/ui/inspection-hud';
@@ -176,9 +176,11 @@ test('railway barriers, the player and other drivers agree while the checkpoint 
   expect(traffic.scan(obstacles, 1.65, 7, 0, -1)).toBeCloseTo(7);
   expect(traffic.scan(obstacles, -1.65, 7, 0, -1)).toBe(Infinity);
   expect(driver.collide(1.65, 2.38, 1.65, 2.05).stopped).toBe(true);
-  expect(gate.raise(0.1)).toBeLessThan(0.1);
+  gate.move(0.1, true, 3);
+  expect(gate.raised).toBeLessThan(0.1);
   expect(gate.down).toBe(true);
-  expect(gate.raise(2)).toBe(1);
+  gate.move(2, true, 3);
+  expect(gate.raised).toBe(1);
   expect(gate.down).toBe(false);
   expect(driver.collide(1.65, 2.38, 1.65, 2.05).stopped).toBe(false);
   expect(traffic.scan(obstacles, 1.65, 7, 0, -1)).toBe(Infinity);

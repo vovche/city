@@ -3,7 +3,7 @@
 import type { PathPose } from './path';
 import type { RoadBody } from '../traffic/traffic-bodies';
 import type { TrafficPoint } from '../traffic/traffic-roads';
-import { advance, canStart, type Car, type Coach } from './driver';
+import { advance, canStart, type BusObstacle, type Car, type Coach } from './driver';
 import { SHAPES } from './seats';
 import type { BusState, Line } from './timetable';
 
@@ -65,7 +65,7 @@ export function createDispatch(plans: readonly Line[], road?: BusRoad) {
     player: RoadBody | null,
     walker: TrafficPoint | null,
     isClosed?: (id: string) => boolean,
-    others: readonly RoadBody[] = [],
+    others: readonly BusObstacle[] = [],
     held = false,
   ) {
     // Bus time is absolute (possibly from a multiplayer room). Charge the wait to

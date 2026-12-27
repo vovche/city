@@ -23,6 +23,8 @@ const CAR_LOOK_M = 5;
 const CAR_LOOK_S = 1.6;
 const CAR_STEP = 2;
 const WALKER_M = 0.8;
+/** A checkpoint can make an exception for one bus in the queue. */
+export type BusObstacle = RoadBody & { cleared?: Coach };
 export interface Coach extends RoadBody {
   plan: Line;
   bus: number;
@@ -59,7 +61,7 @@ export function canStart(
   fleet: readonly Coach[],
   player: RoadBody | null,
   walker: TrafficPoint | null,
-  others: readonly RoadBody[],
+  others: readonly BusObstacle[],
 ): boolean {
   const touching = (other: RoadBody) =>
     rectangleGap(other.x - at.x, other.z - at.z, at.yaw, bus, other.yaw, other) < 0;
@@ -83,7 +85,7 @@ export function advance(
   player: RoadBody | null,
   walker: TrafficPoint | null,
   isClosed?: (id: string) => boolean,
-  others: readonly RoadBody[] = [],
+  others: readonly BusObstacle[] = [],
 ): BusState {
   const { plan, delay, s, speed, bus: i } = bus;
 
@@ -131,7 +133,8 @@ export function advance(
     }
   }
   cap = coachLimit(bus, next, cars, buses, hx, hz, dt, cap);
-  for (const other of others) cap = Math.min(cap, allowed(bus, other, 0, hx, hz, dt));
+  for (const other of others)
+    if (other.cleared !== bus) cap = Math.min(cap, allowed(bus, other, 0, hx, hz, dt));
   if (player) {
     const signed =
       -(player.vx ?? 0) * Math.sin(player.yaw) - (player.vz ?? 0) * Math.cos(player.yaw);

@@ -70,9 +70,13 @@ device and also needs «Поліція». Turning either switch off immediately 
 collision and traffic restrictions, officer, barrier, prompt and temporary uniform. Switching
 off «ТЦК» leaves regular police and wanted-level responses active.
 
-With both options enabled, the game can place a roadside van or a staffed barrier on a
-loaded street. Stop before the arm or approach the parked «ТЦК» van. The officer walks
-to the car or pedestrian. Use K or the on-screen button to show the character's card.
+With both options enabled, the game can place a roadside van or a checkpoint on a
+loaded street. A «ТЦК» inspector and a police officer check one vehicle at a time in
+each direction. Traffic and scheduled buses wait at red and get separate clearances.
+The patrol car parks on the opposite verge where space allows. Stop before the arm
+or approach the parked «ТЦК» van. The officer walks to the car or pedestrian. Use K
+or the on-screen button to show the character's card. Drive after the green light.
+Each barrier waits for the vehicle's tail to clear before lowering.
 Moving away cancels the check. The barrier opens if the inspector cannot reach the
 player, the wait expires or a pursuit begins.
 

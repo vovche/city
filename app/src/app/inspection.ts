@@ -12,6 +12,7 @@ import {
   type Place,
   type Point,
 } from '../inspection/roadside';
+import { STOP_WIDTH_M } from '../inspection/lane';
 import { characterAge } from '../render/avatars/character-age';
 import { playsRough } from '../render/avatars/player-wardrobe';
 import type { Officer } from '../render/pedestrian-officers';
@@ -116,14 +117,23 @@ export function createInspection(s: Session) {
     if (!s.pedestrians || !s.surface?.roads || !s.collision || s.stage || s.keyboardOwned()) return;
     if (s.driveActive && (speed < 3 || speed > 32)) return;
     const kind = !s.driveActive || vanNext ? 'van' : 'gate';
-    const post = roadside(s.surface.roads, player, s.driveActive, speed, kind, ground);
-    if (!post || busy(s, post, player)) return;
+    const post = roadside(
+      s.surface.roads,
+      player,
+      s.driveActive,
+      speed,
+      kind,
+      ground,
+      candidate => !busy(s, candidate),
+    );
+    if (!post) return;
     const { x, z } = post.guard;
     const officer = s.pedestrians.addOfficer(INSPECTOR_SEED + serial++, x, z, 'inspector');
     if (!officer) return;
-    vanNext = kind === 'gate';
     hud ??= createInspectionHud(present);
-    live = install(s, post, officer);
+    live = install(s, post, officer, serial);
+    if (!live) return;
+    vanNext = kind === 'gate';
     addEventListener('keydown', key);
     s.cancelInspection = () => {
       retire(START_S);
@@ -163,20 +173,24 @@ export function createInspection(s: Session) {
       start(player, speed);
       return;
     }
-    const { post, arm, state, officer, view } = live;
+    const { post, lanes, state, officer, view } = live;
     const { stop, guard, kind } = post;
     const old = state.phase;
     if (live.people !== s.pedestrians || s.collision !== live.collision || officer.down())
       return retire(INTERVAL_S);
     live.clock += dt;
+    live.patrol?.flash(live.clock);
+    lanes?.step(dt, player, live.approved);
     if (range(player, stop) > RELEASE_M && (inspecting(old) || old === 'away'))
       return retire(live.served ? SERVED_S : INTERVAL_S);
     const { side, ahead } = local(stop, player);
     const aim = s.driveActive && kind === 'gate' ? stop : guard;
     const near =
+      !lanes?.outbound.queued &&
       range(player, aim) < MEET_M &&
       Math.abs(player.y - aim.y) < 1.55 &&
-      (!s.driveActive || (Math.abs(side) < 2.57 && (kind !== 'gate' || ahead < 0)));
+      (!s.driveActive ||
+        (kind === 'gate' ? Math.abs(side) <= STOP_WIDTH_M && ahead < 0 : Math.abs(side) < 2.57));
     const half = s.driveActive ? drivenSize(s).width / 2 : 0;
     const approach = s.driveActive ? offset(player, half + 0.65, 0.27) : player;
     const here = s.driveActive
@@ -191,12 +205,15 @@ export function createInspection(s: Session) {
     const metresToDrop = drop
       ? Math.hypot(drop.x - player.x, drop.z - player.z, drop.y - player.y)
       : Infinity;
-    stepEncounter(
-      state,
-      { near, still, age, officerHere: here, presented, passed: ahead > 13, metresToDrop },
-      dt,
-    );
+    if (!lanes?.outbound.queued || !inspecting(old) || ahead > 13)
+      stepEncounter(
+        state,
+        { near, still, age, officerHere: here, presented, passed: ahead > 13, metresToDrop },
+        dt,
+      );
     presented = false;
+    if (state.phase === 'cleared' || state.phase === 'enlisted') live.approved = true;
+    if (state.phase === 'away' && !live.approved && lanes) return retire(INTERVAL_S);
     if (old !== state.phase && state.phase === 'enlisted')
       s.playerCamera.setServiceUniform('field');
     if (old === 'duty' && state.phase === 'released') s.playerCamera.setServiceUniform(null);
@@ -219,13 +236,13 @@ export function createInspection(s: Session) {
         : here && inspecting(state.phase) && state.phase !== 'waiting'
           ? officer
           : guard;
-    guide(officer, goal, player, state.phase, state.elapsed, dt);
-    const lift = arm && !inspecting(state.phase) ? arm.raise(dt) : 0;
+    if (!lanes?.attend(dt, live.clock, officer))
+      guide(officer, goal, player, state.phase, state.elapsed, dt);
     view.display(
       live.clock,
       (s.dayCycle?.state().time ?? s.params.time) !== 'day',
-      lift,
       state.drop,
+      lanes,
     );
     live.hudIn -= dt;
     if (state.phase === old && (old === 'away' || live.hudIn > 0)) return;
@@ -239,6 +256,11 @@ export function createInspection(s: Session) {
       range(player, target),
       Math.atan2(dir.side, dir.ahead),
       s.driveActive,
+      lanes?.outbound.queued
+        ? 'queue'
+        : lanes && live.approved && lanes.outbound.light !== 'green'
+          ? 'lifting'
+          : undefined,
     );
   };
 }

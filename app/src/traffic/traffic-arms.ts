@@ -14,6 +14,7 @@ export type TrafficArmVisitor = (
 
 /** Structural subset of `DynamicObstacles` from src/drive/drive.ts. */
 export interface TrafficObstacles {
+  heldAtArm?(slot: number, index: number): boolean;
   forEachArm(
     minX: number,
     minZ: number,
@@ -31,7 +32,14 @@ const ARM_TIP_MARGIN_M = 0.9;
 
 export interface ArmScanner {
   /** Distance from the car centre along its heading to the nearest lowered arm (Infinity: none or on a deck). */
-  scan(obstacles: TrafficObstacles, x: number, z: number, hx: number, hz: number): number;
+  scan(
+    obstacles: TrafficObstacles,
+    x: number,
+    z: number,
+    hx: number,
+    hz: number,
+    index?: number,
+  ): number;
 }
 
 export function createArmScanner(): ArmScanner {
@@ -40,10 +48,11 @@ export function createArmScanner(): ArmScanner {
   let hx = 0;
   let hz = 0;
   let best = Number.POSITIVE_INFINITY;
+  let car: number | undefined;
   let onDeck = false;
   let source: TrafficObstacles | null = null;
   const visit: TrafficArmVisitor = (slot, _id, ax, az, bx, bz, down) => {
-    if (!down || !source) return;
+    if (!source || (!down && (car === undefined || !source.heldAtArm?.(slot, car)))) return;
     if (source.onDeck(slot, px, pz)) {
       onDeck = true;
       return;
@@ -62,7 +71,8 @@ export function createArmScanner(): ArmScanner {
     if (t < best) best = t;
   };
   return {
-    scan(obstacles, x, z, headX, headZ) {
+    scan(obstacles, x, z, headX, headZ, index) {
+      car = index;
       px = x;
       pz = z;
       hx = headX;

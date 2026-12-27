@@ -2,12 +2,12 @@
 // the traffic, the collision index and the cameras. A takeover leaves this pool.
 import { createDispatch, type BusRoad } from '../bus/dispatch';
 import { driveBusRoute } from '../bus/drive-route';
-import type { Coach } from '../bus/driver';
+import type { BusObstacle, Coach } from '../bus/driver';
 import { busSupport, type BusSupport } from '../bus/ground';
 import { busTime, busLines } from '../bus/network';
 import { SHAPES } from '../bus/seats';
 import type { BusState, Line } from '../bus/timetable';
-import type { NearbyCars } from '../camera/traffic-view';
+import type { PostArm } from '../inspection/arm';
 import { boxFromPose } from '../drive/city-collision';
 import { createDriveMode, type DriveMode, type DriveSurface } from '../drive/drive';
 import { frontWheelAngle } from '../drive/hero/hero-car';
@@ -50,7 +50,7 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
   const live = new Map<string, ActiveBus>();
   const solid = new Map<number, MovingBody>();
   const bodies: RoadBody[] = [];
-  const others: RoadBody[] = [];
+  const others: BusObstacle[] = [];
   const withArmour: RoadBody[] = [];
   const near: Service[] = [];
   const services = new Map<Coach, Service>();
@@ -104,6 +104,13 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
     live.delete(here.key);
   }
 
+  function barrier(arm: PostArm | null) {
+    if (!arm) return;
+    const pass = arm.clearedCoach;
+    if (pass === null) others.push(arm.body);
+    else others.push({ ...arm.body, cleared: dispatch.fleet[pass]! });
+  }
+
   const transit: NonNullable<TrafficOptions['transit']> = (eye, cars, player, walker, held) => {
     if (!road || !s.collision || s.replays?.playing || s.editor) return;
     const mine = riding();
@@ -120,7 +127,9 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
     for (const { motor, spec } of s.law?.policeCars() ?? [])
       others.push({ ...motor.pose(), length: spec.length, width: spec.width });
     if (s.postArea) others.push(s.postArea);
-    if (s.postArm?.down) others.push(s.postArm.body);
+    if (s.patrolArea) others.push(s.patrolArea);
+    barrier(s.postArm);
+    barrier(s.returnArm);
     const coaches = dispatch.update(
       busTime(),
       eye,
@@ -155,9 +164,15 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
     return withArmour;
   };
 
-  const forEachNearbyBus: NearbyCars = (x, z, radius, visit) => {
-    for (const bus of solid.values())
-      if (Math.abs(bus.to.x - x) <= radius && Math.abs(bus.to.z - z) <= radius) visit(bus);
+  const forEachNearbyBus = (
+    x: number,
+    z: number,
+    radius: number,
+    visit: (bus: MovingBody, index: number) => void,
+  ) => {
+    for (const [id, bus] of solid)
+      if (Math.abs(bus.to.x - x) <= radius && Math.abs(bus.to.z - z) <= radius)
+        visit(bus, id - RUNTIME_ID);
   };
 
   return {

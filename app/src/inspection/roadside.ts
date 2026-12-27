@@ -10,10 +10,14 @@ export type Post = {
   stop: Place;
   van: Place & { pitch: number; roll: number };
   guard: Place;
+  opposite?: { stop: Place; guard: Place; patrol?: Post['van'] };
 };
 
 export const LANE_M = 1.65;
-export const ARM_M = 2.98;
+// Leave enough room on the right for a 2.55 m coach on an outer track.
+export const PIVOT_M = 2.2;
+export const ARM_M = PIVOT_M + LANE_M - 0.16;
+const GUARD_M = PIVOT_M + 0.49;
 export const VAN_LENGTH_M = 4.94;
 export const VAN_WIDTH_M = 1.92;
 const AXLE_M = 1.5;
@@ -152,7 +156,7 @@ function layOut(kind: Encounter, at: Heading, ground: Ground): Post | null {
     if (!contacts) continue;
     const home = offset(
       stop,
-      kind === 'gate' ? 2.29 : side - 1.42,
+      kind === 'gate' ? GUARD_M : side - 1.42,
       kind === 'gate' ? -0.95 : VAN_FORWARD_M - 1,
     );
     const foot = ground(home, 0.38, false);
@@ -174,14 +178,30 @@ export function roadside(
   speed: number,
   kind: Encounter,
   ground: Ground,
+  available?: (post: Post) => boolean,
 ) {
   const lead = driving ? Math.max(58, 4.2 * speed) : 26;
-  for (const shift of [0, driving ? 16 : 12]) {
+  for (const shift of driving ? [0, 9, 18, -6, 27] : [0, 12]) {
     const goal = { ...offset(player, 0, lead + shift), yaw: player.yaw };
     for (const edge of streets(roads, goal, driving)) {
       if (range(edge, player) < lead * 0.68) continue;
       const post = layOut(kind, edge, ground);
-      if (post) return post;
+      if (!post) continue;
+      if (kind === 'gate') {
+        // A second lane has its own attendant and barrier. A tight verge may
+        // fit the officer but leave no safe place to park a patrol car.
+        const yaw = edge.yaw + Math.PI;
+        const farLane = offset(edge, -LANE_M, 0);
+        const y = ground(farLane, 1, true);
+        if (y === null || Math.abs(y - post.stop.y) > 0.48) continue;
+        const stop = { ...farLane, y, yaw };
+        const home = offset(stop, GUARD_M, -0.95);
+        const foot = ground(home, 0.38, false);
+        if (foot === null || Math.abs(foot - y) > 1.1) continue;
+        const patrol = layOut(kind, { ...edge, yaw }, ground)?.van;
+        post.opposite = { stop, guard: { ...home, y: foot, yaw: edge.yaw }, patrol };
+      }
+      if (!available || available(post)) return post;
     }
   }
   return null;

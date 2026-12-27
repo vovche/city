@@ -27,6 +27,7 @@ export function inspectionText(
   metres: number,
   angle: number,
   driving: boolean,
+  lane?: 'queue' | 'lifting',
 ) {
   const near = metres < REACH_M;
   const distance = route(angle) + ' ' + Math.round(metres) + ' м';
@@ -34,9 +35,16 @@ export function inspectionText(
   const pass = 'ЗСУ';
   switch (s.phase) {
     case 'waiting':
+      if (lane === 'queue')
+        return {
+          label: unit,
+          title: 'Черга на блокпості',
+          hint: 'Зачекай, поки пропустять авто',
+          detail: distance,
+        };
       return {
         label: unit,
-        title: kind === 'gate' ? 'Блокпост' : 'Перевірка документів',
+        title: kind === 'gate' ? 'Блокпост із поліцією' : 'Перевірка документів',
         hint: driving
           ? kind === 'gate'
             ? 'Зупинись перед шлагбаумом'
@@ -65,14 +73,15 @@ export function inspectionText(
       return {
         label: unit,
         title: 'Документи в порядку',
-        hint: driving ? 'Можна їхати' : 'Можна йти',
+        hint:
+          lane === 'lifting' ? 'Зачекай на зелений сигнал' : driving ? 'Можна їхати' : 'Можна йти',
         detail: '✓',
       };
     case 'enlisted':
       return {
         label: pass,
         title: 'Тебе зараховано до ЗСУ',
-        hint: 'Завдання — доставити три аптечки',
+        hint: lane === 'lifting' ? 'Зачекай на зелений сигнал' : 'Завдання — доставити три аптечки',
         detail: '',
       };
     case 'duty':
@@ -130,8 +139,9 @@ export function createInspectionHud(present: () => void) {
       metres: number,
       angle: number,
       driving: boolean,
+      lane?: 'queue' | 'lifting',
     ) {
-      const message = inspectionText(s, kind, age, metres, angle, driving);
+      const message = inspectionText(s, kind, age, metres, angle, driving, lane);
       if (!message) {
         if (!panel.hidden) panel.hidden = true;
         last = '';
