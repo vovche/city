@@ -1,22 +1,22 @@
 // Potholes and puddles round the player, drawn where drive/potholes.ts says the wheels find them.
-// One mesh, rebuilt when the player has moved on.
+// Keep the simple Babylon material for the classic map and the editor.
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { SPOT_CELL_M, spotInCell, type RoadHoles } from '../drive/potholes';
-import type { SurfaceIndex } from '../drive/surface-index';
+import type { RoadHoles } from '../drive/potholes';
+import type { SurfaceHeightSource } from '../drive/surface-index';
 
-const SEGMENTS = 12;
-const LIFT_M = 0.03;
-const REBUILD_M = 8;
-/** Tiles arrive late: look again this often, s. */
-const REBUILD_S = 3;
-/** Hard roads show puddles from this wetness on. */
-const PUDDLES_FROM_WET = 0.3;
-/** The broken edge of a hole in the asphalt is drawn this much wider than the hole. */
-const BROKEN_EDGE = 1.7;
+import type { RoadSpots } from '../render/city/ground/road-spots';
+import {
+  BROKEN_EDGE,
+  buildRoadSpots,
+  PUDDLES_FROM_WET,
+  REBUILD_M,
+  REBUILD_S,
+  type RoadSpotMesh,
+} from './road-spots';
 
 const VERTEX = `precision highp float;
 attribute vec3 position;
@@ -103,24 +103,7 @@ void main() {
   gl_FragColor = vec4(colour, alpha);
 }`;
 
-export interface PuddleDecals {
-  /** `winter`: snow and frost leave only the holes of the asphalt. */
-  update(
-    at: { x: number; z: number } | null,
-    dt: number,
-    wet: number,
-    light: number,
-    winter: boolean,
-  ): void;
-  dispose(): void;
-}
-
-export function createPuddleDecals(
-  scene: Scene,
-  ground: SurfaceIndex,
-  reachM: number,
-  roadHoles: () => RoadHoles | null,
-): PuddleDecals {
+function classicSpots(scene: Scene) {
   const mesh = new Mesh('weather/puddles', scene);
   const material = new ShaderMaterial(
     'weather/puddles',
@@ -140,66 +123,15 @@ export function createPuddleDecals(
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.setEnabled(false);
-  const built = { x: Infinity, z: Infinity, age: 0 };
-  const kindAt = (x: number, z: number) => ground.kindAt?.(x, z) ?? 'asphalt';
 
-  const rebuild = (x: number, z: number, wet: number, winter: boolean): boolean => {
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const holes: number[] = [];
-    const indices: number[] = [];
-    const cells = Math.ceil(reachM / SPOT_CELL_M);
-    const broken = roadHoles();
-    const disc = (spot: { x: number; z: number }, radius: number, hole: number[]): void => {
-      const base = positions.length / 3;
-      for (let k = 0; k <= SEGMENTS; k++) {
-        const a = (k / SEGMENTS) * Math.PI * 2;
-        const u = k === SEGMENTS ? 0 : Math.cos(a);
-        const v = k === SEGMENTS ? 0 : Math.sin(a);
-        const px = spot.x + u * radius;
-        const pz = spot.z + v * radius;
-        const y = ground.heightAt(px, pz) ?? ground.heightAt(spot.x, spot.z) ?? 0;
-        positions.push(px, y + LIFT_M, pz);
-        uvs.push(u, v);
-        holes.push(...hole);
-        if (k < SEGMENTS) indices.push(base + SEGMENTS, base + k, base + ((k + 1) % SEGMENTS));
-      }
-    };
-    const cx = Math.floor(x / SPOT_CELL_M);
-    const cz = Math.floor(z / SPOT_CELL_M);
-    for (let i = cx - cells; i <= cx + cells; i++) {
-      for (let j = cz - cells; j <= cz + cells; j++) {
-        const hole = broken?.inCell(i, j);
-        if (hole)
-          disc(hole, hole.radius * BROKEN_EDGE, [
-            Math.abs((i * 31 + j * 17) % 97),
-            hole.depth / hole.radius,
-            hole.radius,
-          ]);
-        if (winter) continue;
-        const spot = spotInCell(i, j, kindAt);
-        // A dry road has no puddles.
-        if (spot && (spot.hole || wet >= PUDDLES_FROM_WET))
-          disc(spot, spot.radius, [spot.hole ? 1 : 0, 0, 0]);
-      }
-    }
-    if (!indices.length) return false;
-    Object.assign(new VertexData(), { positions, uvs, indices }).applyToMesh(mesh, true);
-    mesh.setVerticesData('hole', holes, true, 3);
-    return true;
-  };
-
-  let any = false;
   return {
-    update(at, dt, wet, light, winter) {
-      if (!at) return mesh.setEnabled(false);
-      built.age += dt;
-      if (Math.hypot(at.x - built.x, at.z - built.z) > REBUILD_M || built.age > REBUILD_S) {
-        any = rebuild(at.x, at.z, wet, winter);
-        Object.assign(built, { x: at.x, z: at.z, age: 0 });
-      }
-      mesh.setEnabled(any);
-      if (!any) return;
+    replace({ positions, uvs, holes, indices }: RoadSpotMesh) {
+      Object.assign(new VertexData(), { positions, uvs, indices }).applyToMesh(mesh, true);
+      mesh.setVerticesData('hole', holes, true, 3);
+    },
+    show(visible: boolean, wet: number, light: number) {
+      mesh.setEnabled(visible);
+      if (!visible) return;
       material.setFloat('wet', wet);
       material.setFloat('light', light);
       const eye = scene.activeCamera?.globalPosition;
@@ -208,6 +140,65 @@ export function createPuddleDecals(
     dispose() {
       mesh.dispose();
       material.dispose();
+    },
+  };
+}
+
+export interface PuddleDecals {
+  /** `winter`: snow and frost leave only the holes of the asphalt. */
+  update(
+    at: { x: number; z: number } | null,
+    dt: number,
+    wet: number,
+    light: number,
+    winter: boolean,
+    layer?: RoadSpots,
+  ): void;
+  dispose(): void;
+}
+
+export function createPuddleDecals(
+  scene: Scene,
+  ground: SurfaceHeightSource,
+  reachM: number,
+  roadHoles: () => RoadHoles | null,
+): PuddleDecals {
+  let classic: ReturnType<typeof classicSpots> | undefined;
+  let previous: RoadSpots | undefined;
+  let any = false;
+  const built = { x: Infinity, z: Infinity, age: 0, winter: false, puddles: false };
+  return {
+    update(at, dt, wet, light, winter, layer) {
+      if (layer !== previous) {
+        if (previous) previous.visible = false;
+        classic?.show(false, wet, light);
+        previous = layer;
+        built.x = Infinity;
+      }
+      if (!at) {
+        if (layer) layer.visible = false;
+        classic?.show(false, wet, light);
+        return;
+      }
+      built.age += dt;
+      const puddles = wet >= PUDDLES_FROM_WET;
+      if (
+        Math.hypot(at.x - built.x, at.z - built.z) > REBUILD_M ||
+        built.age > REBUILD_S ||
+        built.winter !== winter ||
+        built.puddles !== puddles
+      ) {
+        const mesh = buildRoadSpots(ground, roadHoles(), reachM, at.x, at.z, wet, winter);
+        any = mesh.indices.length > 0;
+        if (any) (layer ?? (classic ??= classicSpots(scene))).replace(mesh);
+        Object.assign(built, { x: at.x, z: at.z, age: 0, winter, puddles });
+      }
+      if (layer) layer.visible = any;
+      else classic?.show(any, wet, light);
+    },
+    dispose() {
+      if (previous) previous.visible = false;
+      classic?.dispose();
     },
   };
 }

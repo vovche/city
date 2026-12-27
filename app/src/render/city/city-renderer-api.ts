@@ -3,6 +3,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { SkyHour } from '../light/sky-model';
 import type { Weather } from '../../weather/state';
 import type { FeatureList } from '../pace/features';
+import type { RoadSpots } from './ground/road-spots';
 import type { CityContext, CityLayer } from './city-layer';
 import type { PassStats, ShowMode } from './city-pass';
 import type { PageStore } from './page-store';
@@ -41,6 +42,7 @@ export interface CityRendererOptions {
 
 export interface CityRenderer {
   readonly context: CityContext;
+  readonly roadSpots?: RoadSpots;
   /** Draws it with the town from now on and disposes of it with the renderer. */
   add(layer: CityLayer): void;
   /** Draws the near sun map anew: something that casts shadows has changed. */

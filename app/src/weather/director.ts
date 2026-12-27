@@ -118,7 +118,15 @@ export function createWeatherDirector(s: Session) {
       const eye = s.scene.activeCamera?.globalPosition;
       const player = s.driveActive && s.drive ? s.drive.pose() : eye;
       // Dry potholes show in any weather, under snow only those of the asphalt.
-      puddles.update(outside && player ? player : null, dt, wet, light, winter);
+      if (renderer?.roadSpots) renderer.roadSpots.raining = precipitation === 'rain';
+      puddles.update(
+        outside && player ? player : null,
+        dt,
+        wet,
+        light,
+        winter,
+        renderer?.roadSpots,
+      );
     },
   };
 }
