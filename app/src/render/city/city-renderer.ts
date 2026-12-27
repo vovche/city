@@ -23,6 +23,7 @@ import { createMemoryLedger } from './memory-ledger';
 import { createPageStore } from './page-store';
 import { createPageView, readCamera } from './page-view';
 import { SHOP_ROOMS } from './shop-sheet';
+import { createTrimLayer } from './architecture/trim-layer';
 import { createPictureLayers } from './picture-layers';
 import { createRendererHour } from './renderer-hour';
 import { offerSavings, weighMaps } from './renderer-savings';
@@ -127,6 +128,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   const { onProblem, show } = options;
   const pass = createCityPass(context, store, { ground, onProblem, show });
   await options.heightsReady;
+  if (!options.lean && !show) pass.layers.push(createTrimLayer(context, store, pass.stats));
   const field = getHeightfieldState(scene);
   if (!field) throw new Error('The map has no height map');
   const heights = field.texture.getInternalTexture()?._hardwareTexture?.underlyingResource as

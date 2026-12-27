@@ -122,6 +122,8 @@ export interface CityPage {
   things: PageThing[];
   /** Everything a car can knock over; there are too many for objects. */
   props: PageProps;
+  /** Transforms for the small mouldings and rainwater goods of nearby buildings. */
+  trim?: Float32Array | undefined;
 }
 
 /** Power-of-two steps per metre that keep a frame of `reachM` around its centre inside i16. */

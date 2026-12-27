@@ -18,7 +18,11 @@ export interface PageTiles {
 }
 
 /** `onDead`: a worker crashed twice on the same tile. */
-export function createPageTiles(chunks: readonly WorldChunk[], onDead: () => void): PageTiles {
+export function createPageTiles(
+  chunks: readonly WorldChunk[],
+  onDead: () => void,
+  trim: boolean,
+): PageTiles {
   const byId = new Map(chunks.map(chunk => [chunk.id, chunk]));
   const workers = navigator.hardwareConcurrency >= MANY_THREADS ? 2 : 1;
   const client = createPageClient(workers, onDead);
@@ -31,6 +35,7 @@ export function createPageTiles(chunks: readonly WorldChunk[], onDead: () => voi
     return client.load({
       id,
       variant,
+      trim,
       bounds: tileBounds(chunk),
       url: far ? chunk.farUrl! : chunk.glbUrl,
       bytes: far ? chunk.farBytes : chunk.glbBytes,

@@ -14,7 +14,7 @@ const KIT = {
 } as const;
 /** Sashes side by side and height of the crossbar of the kit windows. */
 const KIT_WINDOWS: Readonly<Record<number, readonly [number, number]>> = {
-  19: [1, 0],
+  19: [2, 0.72],
   20: [2, 0.7],
   21: [3, 0.7],
   22: [2, 0],
@@ -50,6 +50,11 @@ Opening kitOpening(int slot, Wall w, vec2 uv, float seed) {
     size, fract(seed * 7.77 + 0.13), 0.1, 0.06, vec2(1.0, 0.0), vec3(0.74), ROOM_HOME, 1.0);
   o.panes = ${windows} : vec2(1.0, 0.0);
   if (size.x > 1.9 && o.panes.x < 3.0) o.panes.x = 3.0;
+  if (slot == 19) {
+    // Older, narrow frames have a glazed transom above the two lower sashes.
+    o.border = 0.045;
+    o.depth = 0.075;
+  }
   o.room = slot == 23 ? ROOM_SHOP : ROOM_HOME;
   o.paint = slot == 23 ? vec3(0.06) : framePaint(o.id);
   return o;
@@ -60,15 +65,37 @@ bool kitCoat(int slot, vec2 metres, float seed, inout Coat wall) {
   else if (${anyOf(KIT.darkRed)}) wall = Coat(vec3(0.5, 0.42, 0.42), COAT_BRICK.x, metres * COAT_BRICK.y);
   else if (${anyOf(KIT.silicate)}) wall = Coat(vec3(slot == 18 ? 0.75 : 1.0), COAT_SILICATE.x, metres * COAT_SILICATE.y);
   else if (${anyOf(KIT.planks)}) wall = coat(vec3(0.19, 0.28, 0.22), COAT_PLANKS, metres);
-  else if (${anyOf(KIT.panels)}) wall = coat(vec3(0.38, 0.375, 0.35), COAT_PANEL, metres);
+  else if (${anyOf(KIT.panels)}) {
+    vec3 paint = vec3(0.38, 0.375, 0.35);
+    if(slot==56) paint=mix(paint,housePaint(seed),0.69);
+    wall=coat(paint, COAT_PANEL, metres);
+  }
   else if (${anyOf(KIT.plaster)}) {
     float n = pick(seed, 30.0);
-    vec3 paint = slot == 57 ? vec3(0.52, 0.29, 0.09) : slot == 58 ? vec3(0.7, 0.67, 0.6)
+    vec3 paint = slot == 57 ? vec3(0.52, 0.29, 0.09) : slot == 58 ? mix(vec3(0.52,0.5,0.46),housePaint(seed),0.71)
       : n < 0.35 ? vec3(0.62, 0.48, 0.29) : n < 0.55 ? vec3(0.62, 0.57, 0.46)
       : n < 0.7 ? vec3(0.58, 0.36, 0.26) : n < 0.85 ? vec3(0.38, 0.48, 0.38) : vec3(0.44, 0.5, 0.54);
     wall = coat(paint, COAT_PLASTER, metres);
   } else return false;
   return true;
+}
+
+// The plinth starts at the base of the exported wall. Its local height comes from
+// the atlas gutter so that the courses stay level by a sloping pavement. The second
+// test leaves the triangular infill above an eave alone.
+void kitPlinth(inout Surface s, Wall w, vec2 uv, float height, float seed) {
+  if(height > 1.8 || w.px.y > 0.32) return;
+  float y=(0.9668-fract(uv.y*8.0))*abs(w.perUv.y)*0.125;
+  float d=y-1.11;
+  float under=clamp(0.5-d/w.px.y,0.0,1.0);
+  float near=1.0-smoothstep(0.16,0.32,w.px.y);
+  vec3 stone=mix(vec3(0.145,0.133,0.108),vec3(0.185,0.2,0.195),seed);
+  vec3 base=mix(s.albedo*0.32,stone,0.68);
+  s.albedo=mix(s.albedo,base,under*near);
+  float lip=line(d,0.075,w.px.y)*near;
+  s.albedo=mix(s.albedo,vec3(0.46,0.43,0.37),lip);
+  s.shade*=1.0-0.42*line(d+0.065,0.066,w.px.y)*near;
+  s.normal=normalize(s.normal+vec3(0.0,0.62*lip,0.0));
 }
 
 /** Wall of a private house from its place on the sheet. metres: right from its left end, up from its foot. */

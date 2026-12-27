@@ -53,7 +53,11 @@ Pane cutOpening(Opening o, Wall w, inout Surface s, inout float sunny, vec3 jamb
   float column = g.x / inner.x * o.panes.x;
   float middle = min(fract(column), 1.0 - fract(column)) * inner.x / o.panes.x;
   float bar = column > 0.5 && column < o.panes.x - 0.5 ? line(middle, 0.07, w.px.x) : 0.0;
-  if (o.panes.y > 0.0) bar = max(bar, line(g.y - inner.y * o.panes.y, 0.06, w.px.y));
+  if (o.panes.y > 0.0) {
+    float rail=g.y-inner.y*o.panes.y;
+    if (o.size.x < 1.0 && o.panes.x > 1.0) bar *= clamp(0.5-rail/w.px.y,0.0,1.0);
+    bar=max(bar,line(rail,0.055,w.px.y));
+  }
   glass *= (1.0 - bar) * seen;
 
   // The frame: edges a little darker, where the sash meets the wall and the glass.

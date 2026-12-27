@@ -25,6 +25,8 @@ const NO_FRAME = 255;
 export interface PackOptions {
   id: string;
   variant: 'near' | 'far';
+  /** Keep architectural detail off the low quality path, including the tile transfer. */
+  trim?: boolean;
   bounds: readonly [number, number, number, number];
 }
 

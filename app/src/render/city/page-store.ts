@@ -37,6 +37,7 @@ export interface StoredPage {
   readonly firstLook: number;
   readonly things: ReadonlyMap<string, PageThing>;
   readonly props: PageProps;
+  readonly trim?: Float32Array | undefined;
   readonly bytes: number;
   /** Hidden index runs as pairs [from, to), sorted; empty when everything shows. */
   holes: Uint32Array;
@@ -168,6 +169,7 @@ export function createPageStore(
         firstLook: looks.add(page.looks),
         things: new Map(page.things.map(thing => [thing.id, thing])),
         props: page.props,
+        trim: page.trim,
         bytes: pageBytes(page),
         holes: NO_HOLES,
       },

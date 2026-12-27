@@ -25,6 +25,7 @@ import { propBuffers } from './page-props';
 import { readTile, type SourcePart } from './page-source';
 import { planThings } from './page-things';
 import { pitchVillageRoofs } from './village-roofs';
+import { kitFrames } from './architecture/kit-faces';
 import { dressWalls } from './shop-fronts';
 import { prepareWater, tileHeights, type TileHeights } from './water/water-parts';
 
@@ -59,6 +60,7 @@ export async function buildPage(
   const houses = withoutParkedCars(read.parts, groundAt);
   pitchVillageRoofs(houses);
   const source = dressWalls(houses, read.looks, options.bounds);
+
   markRibbons(source, material => bucketOf(material) === BUCKET.solid);
   const terrain = source.filter(
     ({ material }) => isGround(material) && groundLevel(material) === 0,
@@ -75,6 +77,7 @@ export async function buildPage(
     page: {
       ...packed,
       things: packed.things.filter(({ kind }) => kind !== 'prop'),
+      trim: options.trim && options.variant === 'near' ? kitFrames(parts, groundAt) : undefined,
       props: packProps(packed, props, packed.things),
     },
     ground: buildGroundTile(pick(parts, isGroundSurface)),
@@ -98,6 +101,7 @@ export function builtBuffers({ page, ground, water, kinds, heights }: BuiltPage)
     page.ranges.buffer as ArrayBuffer,
     page.boxes.buffer as ArrayBuffer,
     ...propBuffers(page.props),
+    ...(page.trim ? [page.trim.buffer as ArrayBuffer] : []),
     ...surfaceBuffers(ground, water),
     ...(kinds ? [kinds.data.buffer as ArrayBuffer] : []),
     ...(heights ? [heights.data.buffer as ArrayBuffer] : []),

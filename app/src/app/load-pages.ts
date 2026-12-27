@@ -95,6 +95,7 @@ export async function loadPages(
   applyHour(s);
   const level = s.quality.get();
   const light = installBabylonLight(scene, level === 'low');
+  const show = SHOW_MODES.find(mode => params.debug.has(mode));
   const rendererComing = createCityRenderer({
     scene,
     root: s.cityRoot,
@@ -112,7 +113,7 @@ export async function loadPages(
     uploadBytes: s.pace!.tier.uploadBytes,
     plainLayers: params.debug.has('plain'),
     wet: params.debug.has('wet') ? 1 : 0,
-    show: SHOW_MODES.find(mode => params.debug.has(mode)),
+    show,
     onProblem: message => console.warn(message),
   });
   // Both are awaited below; a failure in one must not go unheard while the other is awaited.
@@ -124,7 +125,11 @@ export async function loadPages(
   const spawn = s.resume ?? params.at ?? cityStart(source.json.spawn, params.startInCar);
   const start = { ...STILL, x: spawn.x, z: spawn.z };
   const chunks = source.chunks ?? [];
-  const tiles = createPageTiles(chunks, () => s.restart.classic('фоновий потік міста двічі впав'));
+  const tiles = createPageTiles(
+    chunks,
+    () => s.restart.classic('фоновий потік міста двічі впав'),
+    level !== 'low' && !show,
+  );
   tiles.ahead(
     planPages(townTiles(chunks), new Map(), start, PAGE_REACH[level]).load.slice(0, FIRST_TILES),
   );

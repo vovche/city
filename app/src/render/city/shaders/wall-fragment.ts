@@ -57,7 +57,7 @@ Pane drawOpenings(int kind, int kitCell, Wall w, inout Surface s, float seed, in
       Opening door = kitOpening(kitCell, w, vUv, seed);
       doorAt = door.at;
       doorSize = door.size;
-    }
+    } else kitPlinth(s,w,vUv,vMore.y,seed);
   } else if (kind == ${LOOK_KIND.house}) {
     House house = houseWall(vUv);
     o = houseWindow(house, seed);
