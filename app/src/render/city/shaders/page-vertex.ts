@@ -102,7 +102,7 @@ void main() {
   // The ground is drawn by two programs, each leaves out what belongs to the other.
   int kind = int(look.kind + 0.5);
   bool sealed = kind == ${LOOK_KIND.asphalt} || kind == ${LOOK_KIND.mainRoad}
-    || kind == ${LOOK_KIND.marking} || kind == ${LOOK_KIND.paving};
+    || kind == ${LOOK_KIND.marking} || kind == ${LOOK_KIND.raisedCrossing} || kind == ${LOOK_KIND.paving};
 #ifdef ONLY_SEALED
   if (!sealed) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 #else

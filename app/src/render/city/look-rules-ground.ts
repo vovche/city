@@ -7,6 +7,7 @@ const { asphalt, earth, gravel, lawn, mainRoad, marking, meadow, paving, soil, w
 export const GROUND_RULES: readonly RuleRow[] = [
   // The scan is the mud at its edge; the shader knows the colour of the water.
   [/^(water|region_water)/, 'soil_garden', [1, 1, 1], 0.06, water],
+  [/^road_marking_raised$/, 'asphalt_main', GROUND_TONE.asphaltOld, 0.87, LOOK_KIND.raisedCrossing],
   [/road_marking/, 'asphalt_main', GROUND_TONE.asphaltMain, 0.86, marking],
   [/road_major/, 'asphalt_main', GROUND_TONE.asphaltMain, 0.86, mainRoad],
   [

@@ -29,7 +29,8 @@ void main() {
   int kind = int(vLook.y + 0.5);
   bool verge = vMore.z * 255.0 > ${(WALK.slabs + WALK.verge) / 2}.0;
   cover = vec4(0.0);
-  if (kind == ${LOOK_KIND.asphalt} || kind == ${LOOK_KIND.mainRoad} || kind == ${LOOK_KIND.marking}) cover.r = 1.0;
+  if (kind == ${LOOK_KIND.asphalt} || kind == ${LOOK_KIND.mainRoad} || kind == ${LOOK_KIND.marking}
+      || kind == ${LOOK_KIND.raisedCrossing}) cover.r = 1.0;
   else if (kind == ${LOOK_KIND.earth}) cover.b = 1.0;
   // A verge fades into the lawn by itself.
   else if (kind == ${LOOK_KIND.paving} && !verge) cover.g = 1.0;

@@ -24,6 +24,7 @@ export const LOOK_KIND = {
   soil: 21,
   mainRoad: 22,
   gravel: 23,
+  raisedCrossing: 24,
 } as const;
 export type LookKind = (typeof LOOK_KIND)[keyof typeof LOOK_KIND];
 

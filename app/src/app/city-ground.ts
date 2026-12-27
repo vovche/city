@@ -100,6 +100,7 @@ export async function ensureCityGround(
           s.surfaceIndex,
           raisedCrossings(s),
           (x, z) => s.nearProbe?.(x, z) ?? true,
+          s.city?.renderer,
         ),
       );
     const railings = (s.railings = createBridgeRailings(s.scene, surface.railings ?? []));

@@ -102,7 +102,8 @@ void main() {
   float ribbon = vMore.z * 255.0;
   bool isPaving = kind == ${LOOK_KIND.paving};
   bool isMain = kind == ${LOOK_KIND.mainRoad};
-  bool isRoad = isMain || kind == ${LOOK_KIND.asphalt};
+  bool table = kind == ${LOOK_KIND.raisedCrossing};
+  bool isRoad = isMain || table || kind == ${LOOK_KIND.asphalt};
   bool isVerge = isPaving && ribbon > ${(WALK.slabs + WALK.verge) / 2}.0;
   bool laid = isPaving && !isVerge && ribbon > ${WALK.slabs / 2}.0;
   // Metres along the street and from its middle (roads) or from its edge (pavements).
@@ -117,13 +118,13 @@ void main() {
   else {
     float halfWidth = isRoad ? ribbon / ${WIDTH_STEPS}.0 : 0.0;
     asphalt(g, street, halfWidth, pixel, e, slow, wide, close, isMain || halfWidth > 5.0);
-    if (isRoad) {
+    if (isRoad && !table) {
       float exact = halfWidth - abs(street.y);
       float d = halfWidth > 0.0 && abs(exact - e.asphalt) < 0.35 ? exact : e.asphalt;
       if (d < 2.0 && e.near > 0.0)
         asphaltEdge(g, max(d, 0.0), e, wide, close, halfWidth > 0.0 ? street : P.xz, slow, pixel,
           isMain ? ASPHALT_MAIN : ASPHALT_OLD, isMain);
-    } else g.paint = 1.0;
+    } else if (!table) g.paint = 1.0;
   }
 #else
   const bool dense = false;
@@ -145,7 +146,8 @@ void main() {
   float grit = clamp(dot(albedo, vec3(0.333)) / 0.16, 0.5, 1.6);
   albedo = albedo * (1.0 - g.film.a) + g.film.rgb * mix(1.0, grit, g.grain);
 #ifdef ONLY_SEALED
-  if (g.paint > 0.0) {
+  if (table) crossingPaint(g, albedo, P.xz, close, wide, pixel, street, ribbon / ${WIDTH_STEPS}.0);
+  else if (g.paint > 0.0) {
     // The local coordinates run from -1 to 1 across and along a dash.
     vec2 inset = (1.0 - abs(vUv)) * vec2(1.7, 0.073);
     float edge = abs(ribbon - 1.0) < 0.5 ? min(inset.x, inset.y) : 1.0;
