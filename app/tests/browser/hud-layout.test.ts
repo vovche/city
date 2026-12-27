@@ -369,6 +369,17 @@ test('two-thumb drive: brake slide, stationary hold, reverse, cancel and rotate'
   });
   await checkPedals(page);
   await expectClean(page, 'pedals-landscape', ['bell-speed', 'bell-touch-pad']);
+  for (const [width, height] of [
+    [568, 320],
+    [667, 375],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expectClean(page, 'orders-' + width, ['bell-orders', 'bell-touch-pad']);
+    const job = page.getByRole('button', { name: 'Замовлення', exact: true });
+    const box = await job.boundingBox();
+    expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+  }
   await checkWalkAndRun(page);
   await page.context().close();
 });

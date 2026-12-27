@@ -107,7 +107,10 @@
     margin: auto 0 8px 8px;
   }
   .bell-stick-guide svg {
-    width: 52px;
-    height: 52px;
+    display: inline-block;
+    vertical-align: middle;
+    width: 40px;
+    height: 40px;
+    margin: 0 6px 0 0;
   }
 }
