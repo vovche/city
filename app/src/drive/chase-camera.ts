@@ -5,6 +5,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 import type { Cockpit } from './cockpit';
 import type { CameraPath } from './camera-path';
+import { clearView } from './chase-clearance';
 import { followShare } from '../game/motion';
 
 const CLOSE_M = 6.25;
@@ -65,7 +66,7 @@ export interface ChaseCamera {
   cycle(): void;
   look(dx: number, dy: number): void;
   fit(
-    size: { length: number; height: number },
+    size: { length: number; height: number; width?: number },
     cockpit?: Cockpit,
     bottomInset?: () => number,
   ): void;
@@ -88,7 +89,7 @@ export interface ChaseCamera {
 
 /**
  * `inHouse` tells whether a circle touches a building: the camera never goes into one, it comes
- * closer to the car at the same height.
+ * closer and rises above the roof if there is too little space.
  */
 export function createChaseCamera(
   heightAt: (x: number, z: number) => number,
@@ -105,6 +106,7 @@ export function createChaseCamera(
   let orbit = THREE_QUARTER_RAD;
   let height = ORBIT_HEIGHT_M;
   let inset: (() => number) | undefined;
+  let width = 1.86;
   let extraLength = 0;
   let extraHeight = 0;
   let radius = 0;
@@ -120,7 +122,17 @@ export function createChaseCamera(
     if (inHouse)
       for (let at = SIGHT_STEP_M; at < length + SIGHT_STEP_M; at += SIGHT_STEP_M) {
         const to = Math.min(at, length);
-        if (inHouse(x + dx * to, z + dz * to, SIGHT_RADIUS_M)) return to - SIGHT_STEP_M;
+        if (inHouse(x + dx * to, z + dz * to, SIGHT_RADIUS_M)) {
+          // Refine the moving edge to 2.5 cm so it doesn't shake the camera.
+          let low = at - SIGHT_STEP_M,
+            high = to;
+          for (let i = 0; i < 5; i++) {
+            const mid = (low + high) * 0.5;
+            if (inHouse(x + dx * mid, z + dz * mid, SIGHT_RADIUS_M)) high = mid;
+            else low = mid;
+          }
+          return low;
+        }
       }
     return Infinity;
   };
@@ -166,6 +178,7 @@ export function createChaseCamera(
       cockpit?.select(false);
       cockpit = next;
       select(view);
+      width = size.width ?? 1.86;
       extraLength = Math.max(0, size.length - SEDAN_LENGTH_M);
       extraHeight = Math.max(0, size.height - SEDAN_HEIGHT_M);
     },
@@ -186,8 +199,9 @@ export function createChaseCamera(
         (wide ? WIDE_M : CLOSE_M + speed * SPEED_PULLBACK_M) +
         extraLength * 0.5 +
         extraHeight * PULLBACK_PER_HEIGHT_M;
-      if (!looking && inset) {
-        const covered = Math.max(0, inset() - CLEAR_BOTTOM);
+      const reserved = looking ? 0 : (inset?.() ?? 0);
+      if (reserved > 0) {
+        const covered = Math.max(0, reserved - CLEAR_BOTTOM);
         distance += covered * (PULLBACK_PER_VIEW_M + PULLBACK_PER_VIEW_PER_HEIGHT * extraHeight);
       }
       if (looking) {
@@ -230,13 +244,31 @@ export function createChaseCamera(
         cz = z + dz * back;
       const lost = Math.max(0, MIN_CLEAR_RADIUS_M + extraLength * 0.5 - back);
       const lift = lost > 0 ? SIGHT_HEIGHT_M + extraHeight + lost * LIFT_PER_LOST_M : 0;
-      const cy = Math.max(y + elevation, y + lift, heightAt(cx, cz) + GROUND_CLEARANCE_M);
-      camera.position.set(cx, cy, cz);
+      let upM = Math.max(elevation, lift, heightAt(cx, cz) + GROUND_CLEARANCE_M - y);
       // Looking four metres ahead from directly above the roof loses the car below the frame.
       const behind = back - (SEDAN_LENGTH_M + extraLength) / 2;
       const road = Math.min(1, Math.max(0, behind / (CLOSE_M - SEDAN_LENGTH_M / 2)));
-      const ahead = Math.max(AIM_MIN_M - back, AIM_AHEAD_M * (1 - inspect) * road);
-      aim.set(x - dx * ahead, y + AIM_UP_M + extraHeight * 0.52 - inspect * 0.36, z - dz * ahead);
+      let ahead = Math.max(AIM_MIN_M - back, AIM_AHEAD_M * (1 - inspect) * road);
+      const aimY = AIM_UP_M + extraHeight * 0.52 - inspect * 0.36;
+      if (!looking && back < length && camera.fov > 0) {
+        const aspect = camera.getEngine().getAspectRatio(camera);
+        const frame = clearView(
+          back,
+          upM,
+          ahead,
+          aimY,
+          (SEDAN_LENGTH_M + extraLength) / 2,
+          width,
+          SEDAN_HEIGHT_M + extraHeight,
+          camera.fov,
+          aspect,
+          reserved,
+        );
+        upM = frame.up;
+        ahead = frame.ahead;
+      }
+      camera.position.set(cx, y + upM, cz);
+      aim.set(x - dx * ahead, y + aimY, z - dz * ahead);
       camera.setTarget(aim);
     },
     reset() {
