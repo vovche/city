@@ -379,6 +379,18 @@ test('two-thumb drive: brake slide, stationary hold, reverse, cancel and rotate'
     const job = page.getByRole('button', { name: 'Замовлення', exact: true });
     const box = await job.boundingBox();
     expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+    if (width === 568) {
+      const line = page.locator('.bell-orders__line');
+      await line.evaluate(e => {
+        e.removeAttribute('hidden');
+        e.textContent = 'Дякую! Прошу не поспішати на поворотах, щоб обід доїхав теплим.';
+      });
+      const bounds = await line.boundingBox();
+      expect(bounds!.x + bounds!.width).toBeLessThan(width * 0.42);
+      await line.evaluate(e => {
+        e.setAttribute('hidden', '');
+      });
+    }
   }
   await checkWalkAndRun(page);
   await page.context().close();
