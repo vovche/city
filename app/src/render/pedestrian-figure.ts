@@ -45,6 +45,7 @@ const DEED_PER_S = 11;
 const LOOK_PER_S = 5;
 const LOOK_YAW_MAX = 1.2;
 const LOOK_PITCH_MAX = 0.4;
+const BOW_RAD = 0.32;
 const EYE_HEIGHT = 0.93;
 /** Radius of the soft shadow per metre of height. */
 const SHADOW_PER_M = 0.21;
@@ -199,12 +200,19 @@ export function createFigure(
 }
 
 /** Turns the head towards what the mood says, at an easy pace. */
-function lookAround(figure: Figure, ped: SimPed, eyeY: number, dt: number): void {
+function lookAround(
+  figure: Figure,
+  ped: SimPed,
+  eyeY: number,
+  dt: number,
+  observing: boolean,
+): void {
   const { pose } = figure;
   const { mood } = ped;
   let yaw = 0;
   let pitch = lookDownOf(figure.habit);
-  if (mood.gazing && !ped.knock && !ped.deed) {
+  if (observing) pitch = ped.knock ? 0 : BOW_RAD;
+  else if (mood.gazing && !ped.knock && !ped.deed) {
     const dx = mood.gazeX - ped.x;
     const dz = mood.gazeZ - ped.z;
     const aim = Math.atan2(-dx, -dz) - ped.yaw;
@@ -261,13 +269,14 @@ export function poseFigure(
   eyeY: number,
   timeS: number,
   dt: number,
+  observing = false,
 ): void {
   const { pose, doing, row, pet } = figure;
   const { rows } = renderer;
   const { mood } = ped;
   placePedestrian(pose, ped, ped.yaw, ped.knock);
   const share = Math.min(1, dt * GAIT_PER_S);
-  const moving = ped.walking && !ped.knock;
+  const moving = !observing && ped.walking && !ped.knock;
   const running = ped.running || ped.hurryS > 0 || ped.deed?.kind === 'chase';
   pose.walk += ((moving && !running ? 1 : 0) - pose.walk) * share;
   pose.run += ((moving && running ? 1 : 0) - pose.run) * share;
@@ -275,31 +284,34 @@ export function poseFigure(
   figure.steppedM = ped.distanceWalked;
   pose.timeS = timeS + ped.timeOffset;
   doing.timeS = pose.timeS;
-  doing.waving = mood.waveS > 0;
-  doing.startled = mood.hopS < STARTLED_S;
-  doing.talking = mood.company === 'chat';
+  doing.waving = !observing && mood.waveS > 0;
+  doing.startled = !observing && mood.hopS < STARTLED_S;
+  doing.talking = !observing && mood.company === 'chat';
   doing.down = ped.knock !== null || ped.deed?.clip != null;
   const { category } = PEOPLE_VARIANTS[figure.variantId]!;
-  const wanted = actOf({
-    id: ped.id,
-    category,
-    habit: figure.habit,
-    still: !ped.walking && !doing.down && !doing.startled,
-    talksTo: doing.talking ? mood.partner : null,
-    waving: doing.waving,
-    timeS,
-  });
+  const wanted = observing
+    ? null
+    : actOf({
+        id: ped.id,
+        category,
+        habit: figure.habit,
+        still: !ped.walking && !doing.down && !doing.startled,
+        talksTo: doing.talking ? mood.partner : null,
+        waving: doing.waving,
+        timeS,
+      });
   const hit = stepKnockPose(pose, ped, figure.rig.clips, dt);
-  if (!hit && !stepDeedPose(pose, ped, figure.rig.clips, dt))
+  if (!hit && (observing || !stepDeedPose(pose, ped, figure.rig.clips, dt)))
     stepAct(pose, wanted, figure.rig.clips, dt);
-  lookAround(figure, ped, eyeY, dt);
+  lookAround(figure, ped, eyeY, dt, observing);
   gesture(pose, doing, dt);
   const at = row * ROW_FLOATS;
   writeCrowdPose(figure.rig, pose, rows, at);
   const height = figure.shape.heightM * pose.scale;
   renderer.setGround(row, ped.x, ped.y, ped.z, height * SHADOW_PER_M);
   if (!pet) return;
-  stepPet(pet.body, ped, dt);
+  if (observing) pet.body.speed = 0;
+  else stepPet(pet.body, ped, dt);
   const petAt = pet.row * ROW_FLOATS;
   const hand = at + ANCHOR_BASE * BONE_FLOATS + 4;
   writePetPose(pet.body, pose.timeS, rows, hand, rows, petAt);

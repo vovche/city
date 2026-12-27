@@ -241,6 +241,51 @@ function installDom() {
 }
 
 describe('player input boundaries', () => {
+  test('on a ladder, keys and the stick can stop and reverse in every camera', () => {
+    const dom = installDom();
+    try {
+      let mode: 'first' | 'third' | 'orbit' = 'orbit';
+      let climbing = true;
+      const input = createPlayerInput(dom.canvas, () => undefined, {
+        getCameraMode: () => mode,
+        getClimbing: () => climbing,
+        touch: 'on',
+      });
+      input.setLook(2.3, 0.5);
+      for (mode of ['orbit', 'first', 'third'] as const) {
+        for (const [up, down] of [
+          ['KeyW', 'KeyS'],
+          ['ArrowUp', 'ArrowDown'],
+        ] as const) {
+          dom.key('keydown', up);
+          expect(input.sampleInput(1).forward).toBe(1);
+          dom.key('keyup', up);
+          dom.key('keydown', 'KeyD');
+          expect(input.sampleInput(2).forward).toBe(0);
+          dom.key('keydown', down);
+          expect(input.sampleInput(3).forward).toBe(-1);
+          dom.key('keyup', down);
+          dom.key('keyup', 'KeyD');
+        }
+        dom.touch('pointerdown', 1, 250, 680);
+        dom.touch('pointermove', 1, 250, 590);
+        expect(input.sampleInput(4).forward).toBeCloseTo(1);
+        dom.touch('pointermove', 1, 250, 680);
+        expect(input.sampleInput(5).forward).toBe(0);
+        dom.touch('pointermove', 1, 250, 770);
+        expect(input.sampleInput(6).forward).toBeCloseTo(-1);
+        dom.touch('pointerup', 1, 250, 770);
+      }
+      mode = 'orbit';
+      climbing = false;
+      dom.key('keydown', 'KeyS');
+      expect(input.sampleInput(7).forward).toBe(1);
+      input.dispose();
+    } finally {
+      dom.restore();
+    }
+  });
+
   test('a driver in orbit keeps signed throttle and steering; a walker does not', () => {
     const dom = installDom();
     try {

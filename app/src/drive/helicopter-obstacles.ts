@@ -10,7 +10,8 @@ import type { TreesInBox } from '../destruction/tree-trunks';
 import type { CollisionSurface } from './city-collision';
 import FLAT_ROOFS from './flat-roofs.json';
 import ROOF_ROOMS from './roof-rooms.json';
-import { parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
+import { insideQuad, parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
+import { ladderRoof } from './ladder-roofs';
 
 /** A surface this far above the skids is still landed on; anything higher is a wall, m. */
 export const STEP_UP_M = 0.8;
@@ -89,7 +90,7 @@ export interface HelicopterWorld {
 
 export interface Roof {
   top: number;
-  /** A deck that can be walked on. */
+  /** A level deck where a pilot can get out. */
   flat: boolean;
 }
 
@@ -107,6 +108,7 @@ interface Block {
   base: number;
   top: number;
   flat: boolean;
+  walkTop?: ((x: number, z: number) => number) | undefined;
 }
 
 interface Crown {
@@ -120,18 +122,6 @@ interface Crown {
 export function quadOfCorners(c: readonly number[]): ConvexQuad | null {
   const parts = parseBuildingParts([[0, ...c.slice(0, 8)]]);
   return parts.get(0)?.[0] ?? null;
-}
-
-function insideQuad(quad: ConvexQuad, x: number, z: number): boolean {
-  if (x < quad.minX || x > quad.maxX || z < quad.minZ || z > quad.maxZ) return false;
-  const c = quad.corners;
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4;
-    const ax = c[2 * i]!;
-    const az = c[2 * i + 1]!;
-    if ((c[2 * j]! - ax) * (z - az) - (c[2 * j + 1]! - az) * (x - ax) < -1e-6) return false;
-  }
-  return true;
 }
 
 const FLAT_UNDER_M = new Map(
@@ -174,7 +164,10 @@ export function createHelicopterWorld(options: HelicopterWorldOptions): Helicopt
     const base = row[8]!;
     const own = parts.get(index);
     const whole = own?.length ? null : quadOfCorners(row);
-    for (const quad of own?.length ? own : whole ? [whole] : []) add({ quad, base, top, flat });
+    const quads = own?.length ? own : whole ? [whole] : [];
+    // Skids still use the whole obstacle. Feet follow the slope up from the ladder.
+    const walkTop = flat ? undefined : ladderRoof(row, quads);
+    for (const quad of quads) add({ quad, base, top, flat, walkTop });
   });
   // Lift and stair rooms on the decks have no collider in drive.json.
   for (const room of ROOF_ROOMS as number[][]) {
@@ -228,8 +221,9 @@ export function createHelicopterWorld(options: HelicopterWorldOptions): Helicopt
     roofAt(x, z, limit = Infinity) {
       let best: Roof | null = null;
       nearBlocks(x, z, 0, block => {
-        if (block.top > limit || (best && block.top <= best.top)) return;
-        if (insideQuad(block.quad, x, z)) best = { top: block.top, flat: block.flat };
+        const top = block.walkTop?.(x, z) ?? block.top;
+        if (top > limit || (best && top <= best.top)) return;
+        if (insideQuad(block.quad, x, z)) best = { top, flat: block.flat };
       });
       return best;
     },
@@ -237,7 +231,8 @@ export function createHelicopterWorld(options: HelicopterWorldOptions): Helicopt
       const at = { x: startX, z: startZ };
       const out = { x: 0, z: 0 };
       nearBlocks(startX, startZ, radius, block => {
-        if (block.top <= y + WALKER_STEP_M || block.base >= y + WALKER_HEIGHT_M) return;
+        const top = block.walkTop?.(at.x, at.z) ?? block.top;
+        if (top <= y + WALKER_STEP_M || block.base >= y + WALKER_HEIGHT_M) return;
         if (!resolveQuad(block.quad, at.x, at.z, radius, out)) return;
         at.x = out.x;
         at.z = out.z;

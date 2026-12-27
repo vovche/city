@@ -65,7 +65,9 @@ export interface CityRadio {
 
 export interface CityRadioDeps {
   stations?: readonly RadioStation[];
-  masterAudio?: Pick<AudioEngine, 'muted' | 'volume' | 'onChange' | 'play'>;
+  masterAudio?: Pick<AudioEngine, 'muted' | 'volume' | 'onChange' | 'play'> & {
+    readonly worldMuted?: boolean;
+  };
   storage?: StorageLike | null;
   createAudio?: () => RadioAudioElement | null;
   connectTimeoutMs?: number;
@@ -170,7 +172,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
 
   const syncElementVolume = (): void => {
     if (!audio) return;
-    const muted = master?.muted === true;
+    const muted = master?.muted === true || master?.worldMuted === true;
     const masterVol = master ? clampRadioVolume(master.volume) : 1;
     audio.muted = muted;
     audio.volume = muted ? 0 : clampRadioVolume(volume * masterVol);

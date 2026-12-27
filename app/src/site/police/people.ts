@@ -2,6 +2,7 @@
 // guard of the corridor, one at the guard post, the other detained and a woman waiting.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { remembranceStart } from '../../calendar/remembrance';
 import type { ClipName } from '../../render/avatars/people-clips';
 import { createFigures, type Cast, type Figure } from './figures';
 import { BUNK_TOP_M, CELL_ITEMS, CELL_WIDTH_M, MINE } from './plan';
@@ -87,6 +88,7 @@ export async function createPeople(scene: Scene): Promise<People> {
       behind = { u, v };
     },
     step(dt, floorY) {
+      if (remembranceStart(Date.now()) !== null) return figures.frame(dt, floorY);
       t += dt;
       desk.clip =
         duty === 'desk' ? cycle(2.2, ['talk', 'nod_yes']) : cycle(5, [null, 'think', 'talk', null]);

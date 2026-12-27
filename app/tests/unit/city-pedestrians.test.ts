@@ -99,6 +99,21 @@ async function untilDrawn(): Promise<void> {
   for (let i = 0; i < 1000 && drawn() === 0; i++) await run(1);
 }
 
+test('people stay put during remembrance while the camera can turn and rediscover them', async () => {
+  start('low');
+  await untilDrawn();
+  await run(5);
+  const positions = () => [...crowd.people()].map(p => [p.id, p.x, p.z, p.yaw]);
+  const before = positions();
+  expect(before.length).toBeGreaterThan(0);
+  for (let i = 0; i < 40; i++)
+    crowd.update(STEP_S, EYE.x, EYE.z, Math.sin(i / 6) * Math.PI, [], null, true);
+  expect(positions()).toEqual(before);
+  expect(drawn()).toBeGreaterThan(0);
+  await run(5);
+  expect(positions()).not.toEqual(before);
+});
+
 test('low never fetches the full bodies until the quality is raised', async () => {
   start('low');
   await untilDrawn();

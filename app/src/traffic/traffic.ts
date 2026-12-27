@@ -19,7 +19,7 @@ import {
 import type { AddPerson } from './people-grid';
 import type { RoadRules } from './road-rules';
 import { createSignalLamps } from './signal-lamps';
-import { aimViewer, type TrafficViewer } from './traffic-pool';
+import { aimViewer, VISIBLE_RADIUS_M, type TrafficViewer } from './traffic-pool';
 import type { TrafficPoint } from './traffic-roads';
 import type { CollideCircle, TrafficHit } from './traffic-wreck';
 
@@ -66,6 +66,7 @@ export interface Traffic {
     walker?: ImpactPoint | null,
     player?: RoadBody | null,
     buses?: readonly RoadBody[],
+    held?: boolean,
   ): void;
   /** Sweeps of cars near the camera that moved in the last update; bodies are reused by the next one. */
   forEachMovingCar(visit: (body: MovingBody) => void): void;
@@ -114,6 +115,7 @@ export interface TrafficOptions {
     cars: readonly TrafficCar[],
     player: RoadBody | null,
     walker: ImpactPoint | null,
+    held?: boolean,
   ) => readonly RoadBody[] | undefined;
   /** Standing cars the player left on the road. */
   parked?: (add: (body: RoadBody) => void) => void;
@@ -215,6 +217,8 @@ export function createTraffic(
     damage: 0,
   };
   const eye = { x: 0, y: 0, z: 0 };
+  let lastPoolX = Infinity;
+  let lastPoolZ = Infinity;
   let clock = 0;
   let disposed = false;
 
@@ -327,13 +331,27 @@ export function createTraffic(
       }
     },
     crash: path.crash,
-    update(dt, cameraPosition, walker = null, player = null, buses) {
+    update(dt, cameraPosition, walker = null, player = null, buses, held = false) {
       if (disposed) return;
+      if (held) dt = 0;
       moving.fill(0);
       lamps?.update();
       aimViewer(viewer, cameraPosition, scene.activeCamera?.getWorldMatrix().m);
       // Cars change places first: a jump to another street is not a movement.
-      path.populate(dt, viewer, options.transit?.(viewer, cars, player, walker) ?? buses);
+      const transit = options.transit?.(viewer, cars, player, walker, held) ?? buses;
+      // During the observance keep the same cars, even when the viewer looks away.
+      // A first visit or a jump to another district still needs a street population.
+      if (!held || Math.hypot(viewer.x - lastPoolX, viewer.z - lastPoolZ) > VISIBLE_RADIUS_M) {
+        path.populate(dt, viewer, transit);
+        lastPoolX = viewer.x;
+        lastPoolZ = viewer.z;
+      }
+      if (held) {
+        for (const car of cars) {
+          car.currentSpeed = car.vx = car.vz = car.spin = 0;
+          car.brake = 1;
+        }
+      }
       for (let i = 0; i < cars.length; i++) copyPose(cars[i]!, sweeps[i]!.from);
       path.update(dt, viewer, walker, player);
       if (batches.length === 0) return;

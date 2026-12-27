@@ -17,6 +17,16 @@ function cross(ax: number, az: number, bx: number, bz: number, cx: number, cz: n
   return (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
 }
 
+export function insideQuad(quad: ConvexQuad, x: number, z: number): boolean {
+  if (x < quad.minX || x > quad.maxX || z < quad.minZ || z > quad.maxZ) return false;
+  const c = quad.corners;
+  for (let i = 0; i < 8; i += 2) {
+    const j = (i + 2) % 8;
+    if (cross(c[i]!, c[i + 1]!, c[j]!, c[j + 1]!, x, z) < -DIST_EPS) return false;
+  }
+  return true;
+}
+
 function signedArea(corners: readonly number[]): number {
   let total = 0;
   for (let i = 0; i < 4; i++) {

@@ -1,35 +1,31 @@
-// Keeps the summer nature sounding in the running game: a few times a second it looks round the
-// listener, and once a piece it draws the next piece of every audible layer.
+// Follow the listener along the bank. Birds, leaves and insects play in short pieces.
+import { createAmbience } from '../audio/ambience';
+import { listener, shelter } from '../audio/listener';
 import { seasonMonth, seasonNow } from '../season/state';
 import { wetAt } from '../app/wet';
 import type { Session } from '../app/session';
 import { weatherNow } from '../weather/state';
-import { NATURE_LAYERS, natureMix, type NatureMix, type Shelter } from './mix';
+import { NATURE_LAYERS, natureMix, type NatureMix } from './mix';
 import { waterDistance, WOOD_HALF_M } from './sense';
 import { NATURE_VOICES } from './voices';
 
 const PIECE_S = 1.5;
+const LOOK_S = 0.3;
 /** A day sounds like a morning for this long after it begins, s of play. */
 const MORNING_S = 4 * 60;
 /** A layer quieter than this is not drawn. */
 const AUDIBLE = 0.02;
 
-function shelter(s: Session): Shelter {
-  if (s.heliActive) return 'helicopter';
-  if (s.driveActive) return 'car';
-  return s.site ? 'indoor' : 'open';
-}
-
-function listener(s: Session): { x: number; y: number; z: number } | null {
-  if (s.heliActive && s.helicopter) return s.helicopter.pose();
-  if (s.driveActive && s.drive) return s.drive.pose();
-  if (s.walk && s.current && !s.gliding) return s.current;
-  return s.scene.activeCamera?.globalPosition ?? null;
-}
-
 export function createNatureSound(s: Session) {
   const wet = wetAt(s);
+  const frogs = createAmbience(s.audio, 'nature-frogs');
+  const river = createAmbience(s.audio, 'nature-stream');
+  s.onDispose(() => {
+    frogs(0);
+    river(0);
+  });
   let untilPiece = 0;
+  let untilLook = 0;
   let dayAge = 0;
   let last: (NatureMix & { waterM: number | null; trees: number }) | null = null;
   const probe = () => last;
@@ -79,13 +75,20 @@ export function createNatureSound(s: Session) {
       if (s.editor) return;
       dayAge = s.params.time === 'day' ? dayAge + dt : 0;
       untilPiece -= dt;
+      untilLook -= dt;
+      if (untilLook <= 0) {
+        untilLook = Math.max(0, untilLook + LOOK_S);
+        last = look();
+      }
+      // The audio clock keeps going even when the simulation caps a long frame.
+      frogs(last?.levels.frogs ?? 0, last?.lowpassHz);
+      river(last?.levels.stream ?? 0, last?.lowpassHz);
       if (untilPiece > 0) return;
       untilPiece = Math.max(0, untilPiece + PIECE_S);
-      last = look();
       if (!last) return;
       const { levels, lowpassHz } = last;
       for (const layer of NATURE_LAYERS) {
-        if (levels[layer] < AUDIBLE) continue;
+        if (layer === 'stream' || layer === 'frogs' || levels[layer] < AUDIBLE) continue;
         s.audio.play({ sound: `nature-${layer}`, gain: levels[layer] }, v => {
           const muffle = v.ctx.createBiquadFilter();
           muffle.type = 'lowpass';

@@ -9,12 +9,15 @@ import type { Voice } from './synth';
 /** Entries kept in `played`. */
 export const PLAYED_LOG_SIZE = 50;
 const GESTURE_EVENTS = ['pointerdown', 'keydown', 'touchstart'] as const;
+const WORLD_FADE_S = 0.025;
 
 export interface PlayRequest {
   /** name shown in the log, e.g. 'radio-tune' */
   sound: string;
   /** 0..1, multiplies the sound's own level; default 1 */
   gain?: number;
+  /** Remains audible while the world is quiet. Player volume and mute still apply. */
+  foreground?: boolean;
 }
 
 export interface PlayedEntry {
@@ -62,6 +65,9 @@ export interface AudioEngine {
   setVolume(volume: number): void;
   /** Scales the game's own sounds for a while, 1 = as set; not saved. */
   setDuck(share: number): void;
+  /** Temporary silence for the game and external media. Never stored as a preference. */
+  readonly worldMuted: boolean;
+  setWorldMuted(muted: boolean): void;
   /** Notified after every volume/mute change. */
   onChange(listener: () => void): () => void;
   debug(): AudioDebug;
@@ -102,10 +108,16 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
   let duck = 1;
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  let world: GainNode | null = null;
+  let worldMuted = false;
   let noise: AudioBuffer | null = null;
 
   const applyVolume = (): void => {
-    if (master) master.gain.value = settings.muted ? 0 : settings.volume * duck;
+    if (master) master.gain.value = settings.muted ? 0 : settings.volume;
+  };
+  const mixWorld = (): void => {
+    if (world && ctx)
+      world.gain.setTargetAtTime(worldMuted ? 0 : duck, ctx.currentTime, WORLD_FADE_S);
   };
 
   const ensureContext = (): AudioContext | null => {
@@ -115,6 +127,9 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
       ctx = new Ctor();
       master = ctx.createGain();
       master.connect(ctx.destination);
+      world = ctx.createGain();
+      world.gain.value = worldMuted ? 0 : duck;
+      world.connect(master);
       applyVolume();
       const length = ctx.sampleRate; // one second of white noise, reused by every sound
       noise = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -123,6 +138,7 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
     } catch {
       ctx = null;
       master = null;
+      world = null;
       noise = null;
     }
     return ctx;
@@ -203,20 +219,23 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
     };
   };
 
-  const play = ({ sound, gain = 1 }: PlayRequest, render?: (voice: Voice) => void): boolean => {
-    if (settings.muted) return false;
+  const play = (
+    { sound, gain = 1, foreground }: PlayRequest,
+    render?: (voice: Voice) => void,
+  ): boolean => {
+    if (settings.muted || (worldMuted && !foreground)) return false;
     played.push({ sound, gain, at: now() });
     if (played.length > PLAYED_LOG_SIZE) played.splice(0, played.length - PLAYED_LOG_SIZE);
     if (!render || settings.volume === 0) return true;
     const c = ensureContext();
-    if (!c || !master || !noise) return true;
+    if (!c || !master || !world || !noise) return true;
     resume(c);
     let tracked: ReturnType<typeof trackVoice> | null = null;
     try {
       const out = c.createGain();
       tracked = trackVoice(c, out);
       out.gain.value = gain;
-      out.connect(master);
+      out.connect(foreground ? master : world);
       render({ ctx: tracked.ctx, out, noise, t: c.currentTime });
       tracked.done();
     } catch {
@@ -241,7 +260,7 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
   return {
     play,
     sample(path) {
-      if (!ctx || settings.muted || settings.volume === 0) return;
+      if (!ctx || worldMuted || settings.muted || settings.volume === 0) return;
       return sampleFor(ctx, ctx, path).buffer;
     },
     unlock,
@@ -261,7 +280,16 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
     },
     setDuck(share) {
       duck = share;
-      applyVolume();
+      if (!worldMuted) mixWorld();
+    },
+    get worldMuted() {
+      return worldMuted;
+    },
+    setWorldMuted(muted) {
+      if (muted === worldMuted) return;
+      worldMuted = muted;
+      mixWorld();
+      notify();
     },
     onChange(cb) {
       listeners.add(cb);
@@ -284,6 +312,7 @@ export function createAudioEngine(deps: EngineDeps = {}): AudioEngine {
       void ctx?.close().catch(() => undefined);
       ctx = null;
       master = null;
+      world = null;
       noise = null;
       listeners.clear();
     },

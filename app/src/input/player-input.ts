@@ -28,6 +28,8 @@ export interface PlayerInputOptions {
   getCameraMode?: () => PlayerCameraMode;
   /** Live driving state of the local player; a driver keeps signed throttle and steering. */
   getVehicle?: () => boolean;
+  /** A climber uses the signed vertical axis even when the camera orbits the body. */
+  getClimbing?: () => boolean;
   /** A bus rider also wants signed left/right, with Space to stand up. */
   getBusPassenger?: () => boolean;
   carOrbit?: () => { look(dx: number, dy: number): void } | undefined;
@@ -345,7 +347,10 @@ export function createPlayerInput(
       const [sx, sy] = clampStick(stickX, stickY);
       const forward = clamp(k.forward + sy, -1, 1);
       const strafe = clamp(k.strafe + sx, -1, 1);
-      if (!driving && options.getCameraMode?.() === 'orbit') {
+      if (options.getClimbing?.()) {
+        k.forward = forward;
+        k.strafe = 0;
+      } else if (!driving && options.getCameraMode?.() === 'orbit') {
         // Pedestrian orbit: walk along the camera look, turn the body to the input direction.
         const magnitude = Math.min(1, Math.hypot(strafe, forward));
         k.forward = magnitude;

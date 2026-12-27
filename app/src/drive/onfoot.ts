@@ -27,6 +27,8 @@ export const RUN_SPEED_MPS = 7;
 export const JUMP_SPEED_MPS = 4;
 /** Somebody who stands gathers this long before the jump, s; runners leap at once. */
 export const JUMP_WINDUP_S = 0.1;
+/** Let the climber step over the last rung before a held control becomes a walk, s. */
+const STEP_OFF_S = 0.3;
 export const GRAVITY_MPS2 = 14;
 export const MAX_FALL_SPEED_MPS = 20;
 /** Exit placement keeps the hero out of the river: only a thin splash at the bank is allowed, m. */
@@ -159,6 +161,7 @@ export function createCityWalker(
   /** The way down began in the river: where its water stands higher than the ground beside it. */
   let leftSwimming = false;
   let ladder: Ladder | null = null;
+  let steppingOff = 0;
   let ride: Ride | null = null;
   let rideOnGround = false;
 
@@ -211,6 +214,7 @@ export function createCityWalker(
     lastWet = null;
     above = null;
     ladder = null;
+    steppingOff = 0;
     ride = null;
     leftAt = state.y;
     fall = null;
@@ -247,9 +251,10 @@ export function createCityWalker(
     if (way < 0 && state.y <= bottom) {
       const ground = dropOf(held);
       placeWalker(ground.x, ground.z, state.yaw);
-    } else if (way > 0 && held.flat && state.y >= climbLimit(held)) {
+    } else if (way > 0 && state.y >= climbLimit(held)) {
       const deck = deckOf(held);
       standOn(deck.x, held.top, deck.z, state.yaw, above!);
+      steppingOff = STEP_OFF_S;
     }
   };
 
@@ -307,6 +312,10 @@ export function createCityWalker(
       }
       let forward = Math.max(-1, Math.min(1, input.forward));
       let strafe = Math.max(-1, Math.min(1, input.strafe));
+      if (steppingOff > 0) {
+        steppingOff = forward > 0 && !strafe ? Math.max(0, steppingOff - step) : 0;
+        if (steppingOff > 0) forward = 0;
+      }
       const len = Math.hypot(forward, strafe);
       if (len > 1) {
         forward /= len;

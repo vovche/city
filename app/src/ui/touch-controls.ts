@@ -17,6 +17,7 @@ import { mountHud, setHudTouch, unmountHud } from './hud-regions';
 export { FLY_TOUCH_HINT_TEXT } from './touch-fly-hint';
 
 export type TouchMode = 'auto' | 'on' | 'off';
+type EntryAction = 'enter' | 'climb' | 'descend';
 type CameraMode = 'first' | 'third' | 'orbit' | 'close' | 'wide' | 'cockpit';
 
 export interface TouchControls {
@@ -30,8 +31,8 @@ export interface TouchControls {
   setDriving(driving: boolean): void;
   /** In the helicopter the side holds fly up/down instead of drift/nitro. */
   setHelicopter(helicopter: boolean): void;
-  /** On foot: whether a car is within reach, so the «Сісти» button is shown. */
-  setCanEnter(available: boolean): void;
+  /** On foot, the action within reach shares the G button. */
+  setCanEnter(available: boolean, action?: EntryAction): void;
   /** Re-reads the camera mode for its button. */
   refreshCamera(): void;
   /** Positions the floating movement stick on touch down/move/up. */
@@ -62,6 +63,7 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
   let driving = false;
   let helicopter = false;
   let canEnter = false;
+  let entry: EntryAction = 'enter';
 
   const root = document.createElement('div');
   root.className = 'bell-touch-root';
@@ -201,12 +203,11 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
     if (vehicle) {
       showButton(vehicle, driving || canEnter);
       vehicle.style.gridArea = driving ? 'main' : 'side';
-      setTouchAction(vehicle, driving ? 'exit' : 'enter');
-      vehicle.title = helicopter
-        ? 'Вийти з гелікоптера (G)'
-        : driving
-          ? 'Вийти з машини (G)'
-          : 'Сісти в машину (G)';
+      setTouchAction(vehicle, driving ? 'exit' : entry);
+      if (driving) vehicle.title = helicopter ? 'Вийти з гелікоптера (G)' : 'Вийти з машини (G)';
+      else
+        vehicle.title =
+          entry === 'enter' ? 'Сісти в машину (G)' : vehicle.getAttribute('aria-label')!;
     }
     if (driftButton) {
       showButton(driftButton, driving);
@@ -267,9 +268,10 @@ export function createTouchControls(options: TouchControlOptions): TouchControls
       helicopter = inHeli;
       applyMode();
     },
-    setCanEnter(available) {
-      if (canEnter === available) return;
+    setCanEnter(available, action = 'enter') {
+      if (canEnter === available && entry === action) return;
       canEnter = available;
+      entry = action;
       applyMode();
     },
     refreshCamera,

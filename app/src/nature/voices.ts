@@ -1,4 +1,4 @@
-// The summer voices, all synthesised. Each call draws `seconds` of one layer into a voice; the
+// The synthesised summer voices. Each call draws `seconds` of one layer into a voice; the
 // next call continues it, so a layer is a chain of short pieces.
 import { noiseBurst, tone, type Voice } from '../audio/synth';
 import type { NatureLayer } from './mix';
@@ -27,15 +27,15 @@ function bed(v: Voice, seconds: number, type: BiquadFilterType, hz: number, gain
   source.stop(v.t + seconds + fade + 0.02);
 }
 
-/** Short pulses of one pitch: a frog's croak, a cricket's chirp. One oscillator for all. */
+/** A cricket's chirp uses a single oscillator. */
 function pulses(
   v: Voice,
-  o: { type: OscillatorType; hz: number; at: number; count: number; every: number; gain: number },
+  o: { hz: number; at: number; count: number; every: number; gain: number },
 ): void {
   const osc = v.ctx.createOscillator();
   const amp = v.ctx.createGain();
   const start = v.t + o.at;
-  osc.type = o.type;
+  osc.type = 'sine';
   osc.frequency.value = o.hz;
   amp.gain.setValueAtTime(0, start);
   for (let i = 0; i < o.count; i++) {
@@ -48,28 +48,6 @@ function pulses(
   osc.stop(start + o.count * o.every + 0.02);
 }
 
-/** A choir of marsh frogs: rattling croaks of several animals, near and far. */
-function frogs(v: Voice, seconds: number, random: Random): void {
-  const formant = v.ctx.createBiquadFilter();
-  formant.type = 'bandpass';
-  formant.frequency.value = 1100;
-  formant.Q.value = 1.2;
-  formant.connect(v.out);
-  const pond = { ...v, out: formant };
-  const croaks = Math.round(seconds * between(random, 1.5, 3));
-  for (let c = 0; c < croaks; c++) {
-    const hz = between(random, 280, 620);
-    const count = Math.floor(between(random, 5, 16));
-    const every = between(random, 0.022, 0.04);
-    const gain = between(random, 0.05, 0.22);
-    const at = random() * seconds;
-    pulses(pond, { type: 'sawtooth', hz, at, count, every, gain });
-    // «Квак-квак»: some answer themselves.
-    if (random() < 0.4)
-      pulses(pond, { type: 'sawtooth', hz: hz * 1.08, at: at + 0.55, count, every, gain });
-  }
-}
-
 /** Three crickets, each with its own pitch, chirping steadily. */
 function crickets(v: Voice, seconds: number, random: Random): void {
   for (const [hz, period] of [
@@ -79,7 +57,7 @@ function crickets(v: Voice, seconds: number, random: Random): void {
   ] as const) {
     const gain = hz === 4200 ? 0.04 : 0.022;
     for (let at = random() * period; at < seconds; at += period)
-      pulses(v, { type: 'sine', hz, at, count: 4, every: 0.03, gain });
+      pulses(v, { hz, at, count: 4, every: 0.03, gain });
   }
 }
 
@@ -120,22 +98,14 @@ function nightingales(v: Voice, seconds: number, random: Random): void {
   }
 }
 
-/** A small river: a soft murmur and the plops and gurgles of water on the bank. */
-function stream(v: Voice, seconds: number, random: Random): void {
-  bed(v, seconds, 'bandpass', 500, 0.05);
-  const gurgles = Math.round(seconds * 7);
-  for (let i = 0; i < gurgles; i++) {
-    const hz = between(random, 300, 900);
-    const at = random() * seconds;
-    tone(v, { fromHz: hz, toHz: hz * 1.7, seconds: 0.07, gain: between(random, 0.005, 0.03), at });
-  }
-}
-
 /** Leaves in a light wind. */
 function rustle(v: Voice, seconds: number, random: Random): void {
   bed(v, seconds, 'bandpass', between(random, 2500, 4200), between(random, 0.012, 0.035));
 }
 
 export const NATURE_VOICES: Readonly<
-  Record<NatureLayer, (v: Voice, seconds: number, random: Random) => void>
-> = { stream, frogs, rustle, crickets, nightingales };
+  Record<
+    Exclude<NatureLayer, 'stream' | 'frogs'>,
+    (v: Voice, seconds: number, random: Random) => void
+  >
+> = { rustle, crickets, nightingales };

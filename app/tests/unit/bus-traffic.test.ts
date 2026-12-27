@@ -38,6 +38,26 @@ function service(lights = false) {
   return { ...plan, buses: 1 };
 }
 
+test('the minute of silence holds the bus and its departure board on the same route metre', () => {
+  const dispatch = createDispatch([service()]);
+  const tick = (at: number, held: boolean) =>
+    dispatch.update(at, car, [], null, null, undefined, [], held)[0]!;
+  const start = TERMINAL_DWELL_S + 5;
+  const { s, x, z, speed } = tick(start, false);
+  expect(speed).toBeGreaterThan(0);
+  const due = dispatch.lines[0]!.nextAt(1, start).seconds;
+  for (const elapsed of [0.1, 1, 19, 44, 59.8]) {
+    const bus = tick(start + elapsed, true);
+    expect(bus).toMatchObject({ s, x, z, speed: 0 });
+    expect(bus.state.speed).toBe(0);
+    expect(dispatch.lines[0]!.nextAt(1, start + elapsed).seconds).toBeCloseTo(due);
+  }
+  expect(tick(start + 60, false).s).toBe(s);
+  const next = tick(start + 60 + STEP_S, false);
+  expect(next.s).toBeGreaterThan(s);
+  expect(next.s - s).toBeLessThan(0.1);
+});
+
 test('a bus stops before a driver, the display follows its delay, and it pulls away again', () => {
   const plan = service();
   const solo = createDispatch([plan]);

@@ -19,7 +19,7 @@ const kyiv = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
-function kyivClock(at: Date): Record<string, number> {
+export function kyivClock(at: Date): Record<string, number> {
   return Object.fromEntries(kyiv.formatToParts(at).map(p => [p.type, Number(p.value)]));
 }
 

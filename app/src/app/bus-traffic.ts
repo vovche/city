@@ -104,7 +104,7 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
     live.delete(here.key);
   }
 
-  const transit: NonNullable<TrafficOptions['transit']> = (eye, cars, player, walker) => {
+  const transit: NonNullable<TrafficOptions['transit']> = (eye, cars, player, walker, held) => {
     if (!road || !s.collision || s.replays?.playing || s.editor) return;
     const mine = riding();
     passenger = mine ? keyOf(mine) : undefined;
@@ -129,6 +129,7 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
       mine ? null : walker,
       s.crossings?.isClosed,
       others,
+      held,
     );
     for (const here of services.values()) {
       const { coach, id, key } = here;

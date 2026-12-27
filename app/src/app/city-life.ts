@@ -21,6 +21,7 @@ import { tone } from '../audio/synth';
 import { loadCars } from './city-ground';
 import { drivenSize } from './driving';
 import { roadRules } from './road-rules';
+import type { PedestrianTraffic } from './city-impacts';
 import type { PageCity } from './page-city';
 import type { DrivenCar, Session } from './session';
 
@@ -54,7 +55,7 @@ export function startTraffic(s: Session): void {
     capacity: TRAFFIC_LIMIT.high,
     limit: TRAFFIC_LIMIT[s.quality.get()],
     collide: (x, z, radius) => s.collision!.collideCircle(x, z, radius),
-    transit: (eye, cars, player, walker) => s.buses?.transit(eye, cars, player, walker),
+    transit: (eye, cars, player, walker, held) => s.buses?.transit(eye, cars, player, walker, held),
     parked: add => {
       if (s.postArea) add(s.postArea);
       addStandingCars(
@@ -98,11 +99,11 @@ function playerOnRoad(s: Session): RoadBody | null {
 }
 
 /** One step of the traffic round the camera at `eye`. */
-export function updateTraffic(s: Session, dt: number, eye: Vector3): void {
+export function updateTraffic(s: Session, dt: number, eye: Vector3, held = false): void {
   const walker = s.buses?.aboard() ? null : s.walkerOnRoad();
   const driver = playerOnRoad(s);
-  if (s.traffic) s.traffic.update(dt, eye, walker, driver);
-  else s.buses?.transit(eye, [], driver, walker);
+  if (s.traffic) s.traffic.update(dt, eye, walker, driver, undefined, held);
+  else s.buses?.transit(eye, [], driver, walker, held);
 }
 
 /** Snapshot rendered vehicle poses, including traffic waiting at a light. */
@@ -175,6 +176,30 @@ export function startPedestrians(s: Session): void {
     raining: () => weatherNow.kind === 'rain' && !seasonNow.winter,
     ...(s.city && { ground: pageGround(s, s.city) }),
   });
+}
+
+/** Keep drawing the crowd as the viewer turns, including during the minute of silence. */
+export function updatePedestrians(s: Session, dt: number, impacts: PedestrianTraffic | null): void {
+  if (!s.pedestrians) return;
+  const camera = s.scene.activeCamera;
+  const { x, z, yaw } = s.current ?? { x: 0, z: 0, yaw: 0 };
+  if (!camera) {
+    s.pedestrians.update(dt, x, z, yaw, impacts?.moving, impacts?.stoppedCar, !impacts);
+    return;
+  }
+  const direction = camera.getDirection(new Vector3(0, 0, -1));
+  const horizontal = Math.hypot(direction.x, direction.z);
+  const facing =
+    horizontal > 0.05 ? Math.atan2(-direction.x / horizontal, -direction.z / horizontal) : yaw;
+  s.pedestrians.update(
+    dt,
+    camera.position.x,
+    camera.position.z,
+    facing,
+    impacts?.moving,
+    impacts?.stoppedCar,
+    !impacts,
+  );
 }
 
 /** Runs a decorative step: the city must stay playable without it. */

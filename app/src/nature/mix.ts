@@ -1,12 +1,10 @@
 // How loud each voice of the summer nature is for a listener. Pure.
+import type { Shelter } from '../audio/listener';
 import type { CityTime } from '../render/okh-art/city-time';
 import type { Weather } from '../weather/state';
 
 export const NATURE_LAYERS = ['stream', 'frogs', 'rustle', 'crickets', 'nightingales'] as const;
 export type NatureLayer = (typeof NATURE_LAYERS)[number];
-
-/** Where the listener sits: it muffles what comes from outside. */
-export type Shelter = 'open' | 'car' | 'indoor' | 'helicopter';
 
 /** June to August: the rest of the year the woods and the water are silent. */
 export const SUMMER_MONTHS: readonly number[] = [6, 7, 8];
@@ -18,6 +16,9 @@ export const STREAM_REACH_M = 28;
 /** Trees in the square round the listener (sense.ts): a wood begins here and is complete there. */
 export const FOREST_FROM_TREES = 20;
 export const FOREST_FULL_TREES = 45;
+/** At the bank the frogs are in front of the birds and insects. */
+const BANK_CRICKETS = 0.4;
+const BANK_NIGHTINGALES = 0.22;
 /** Nothing is heard from this high above the ground, m. */
 export const SILENT_ABOVE_M = 60;
 
@@ -74,7 +75,7 @@ export function natureMix(scene: NatureScene): NatureMix {
   const common = summer ? shelter.gain * clamp(1 - scene.heightM / SILENT_ABOVE_M) : 0;
   const water = waterShare(scene.waterM);
   const forest = forestShare(scene.trees);
-  const place = Math.max(water, forest);
+  const background = (bank: number) => forest * (1 - water) + bank * water;
   const night = scene.time === 'night' ? 1 : scene.time === 'dusk' ? 0.6 : 0;
   const morning = scene.time === 'day' && scene.morning ? 1 : 0;
   const weather = WEATHER[scene.weather];
@@ -85,8 +86,8 @@ export function natureMix(scene: NatureScene): NatureMix {
       // Frogs are louder after sunset.
       frogs: level('frogs', water * (night ? 1 : 0.8)),
       rustle: level('rustle', forest),
-      crickets: level('crickets', place * night),
-      nightingales: level('nightingales', place * morning),
+      crickets: level('crickets', background(BANK_CRICKETS) * night),
+      nightingales: level('nightingales', background(BANK_NIGHTINGALES) * morning),
     },
     lowpassHz: shelter.lowpassHz,
   };

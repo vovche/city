@@ -245,6 +245,13 @@ Electric vehicles skip these clips.
 `app/car-radio.ts` plays the radio only in a car. Each car remembers its station and whether it was on
 (`audio/radio-store.ts`, `bell-car-radio-v1`); the car the player starts in has the key `start`.
 
+Every day from 09:00 to 09:01 in `Europe/Kyiv`, `app/remembrance.ts` uses the real clock for the
+minute of silence, even in «Авто». The frame stops NPCs and vehicles while the player can still walk
+and look around. The metronome plays once per second through the player's volume and mute controls.
+The world, radio and cinema share a temporary mute. Entering partway through joins the countdown
+in progress. The browser test in `tests/browser/moves.test.ts` advances the Kyiv clock with the
+accelerator held.
+
 ## `window.__bell`
 
 The page API for tests, tools and agents: `ready`, `errors`, `stats()`, `camera`, `quality`, `renderOnce()`,

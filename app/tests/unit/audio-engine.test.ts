@@ -25,11 +25,15 @@ const quiet = { audioContext: null, storage: null, gestureTarget: null, search: 
 /** Minimal AudioContext double: counts creation, resume and sources. */
 function fakeContext() {
   const stats = { created: 0, resumed: 0, started: 0 };
+  const targets: number[] = [];
   const node = (): Record<string, unknown> => {
     const n: Record<string, unknown> = {
       connect: (to: unknown) => to,
       gain: {
         value: 1,
+        setTargetAtTime(value: number) {
+          targets.push(value);
+        },
         setValueAtTime() {},
         linearRampToValueAtTime() {},
         exponentialRampToValueAtTime() {},
@@ -66,8 +70,26 @@ function fakeContext() {
     createBufferSource = node;
     createBiquadFilter = node;
   }
-  return { Ctor: Fake as unknown as new () => AudioContext, stats };
+  return { Ctor: Fake as unknown as new () => AudioContext, stats, targets };
 }
+
+test('temporary world silence keeps foreground clicks and restores the current cinema mix', () => {
+  const { Ctor, targets } = fakeContext();
+  const engine = createAudioEngine({ ...quiet, audioContext: Ctor });
+  engine.unlock();
+  engine.setDuck(0.2);
+  engine.setWorldMuted(true);
+  expect(engine.play(BEEP)).toBeFalse();
+  expect(engine.play({ sound: 'metronome', foreground: true })).toBeTrue();
+  engine.setDuck(1);
+  expect(targets).toEqual([0.2, 0]);
+  engine.setWorldMuted(false);
+  expect(targets).toEqual([0.2, 0, 1]);
+  expect(engine.play(BEEP)).toBeTrue();
+  engine.setMuted(true);
+  expect(engine.play({ sound: 'metronome', foreground: true })).toBeFalse();
+  engine.dispose();
+});
 
 test('settings: defaults, restore, clamp, garbage, no storage and a throwing storage', () => {
   expect(loadSettings(null, '')).toEqual({ volume: DEFAULT_VOLUME, muted: false });

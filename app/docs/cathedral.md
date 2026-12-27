@@ -1,18 +1,31 @@
 # Покровський собор: the walkable interior
 
-`src/site/cathedral/`. Everything is drawn in code (geometry, light baked per vertex, pictures on one
-canvas): no asset files, nothing to publish. The interior chunk is fetched near the church and built at
-the first entry; inside, the town is not drawn (`CityRenderer.setPaused`, a camera layer mask).
+`src/site/cathedral/`. The entire interior is drawn in code (geometry, light baked per vertex, pictures
+on one canvas). The client fetches the interior code near the church and builds the scene on first
+entry. Inside, the client pauses town rendering with `CityRenderer.setPaused` and a camera layer mask.
 
 | File                                                       | What                                                                          |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `plan.ts`                                                  | dimensions, walls, furniture footprints, doors; pure, walked by the unit test |
 | `walker.ts`, `view.ts`, `site.ts`                          | walking, what the cameras see, entering and leaving                           |
+| `sound.ts`, `belfry.ts`                                    | the nave, footsteps and the Vvedenska bell tower                              |
 | `shell.ts`, `walls.ts`, `vaults.ts`, `dome.ts`, `floor.ts` | architecture                                                                  |
 | `iconostasis.ts`, `furnishings.ts`                         | what stands in it                                                             |
 | `paint-*.ts`, `pictures.ts`, `atlas.ts`                    | the pictures                                                                  |
 
 In the game: walk into the west, north or south door. No running, jumping, fights or dances inside.
+
+## Sound
+
+Entering the cathedral fades in the room tone. Walking triggers footsteps on stone by distance
+travelled. The three local recordings are listed in `public/assets/effects/CREDITS.txt`.
+
+The Vvedenska bell tower rings daily at 08:00, 12:00 and 18:00 Kyiv time (8, 12 and 6 strikes).
+The schedule follows the real clock in `Europe/Kyiv` in every lighting mode, including «Авто».
+The centre of the audible circle is the Vvedenska tower's placement in
+`world/map/assets/churches/vvedenska/asset.json`. The sound travels at 343 m/s. Each 800 m
+halves the gain, including during a ringing stroke. The bell is still audible at 2 km in every
+direction. Crossing the boundary fades out the ringing. Walls and vehicles muffle it further.
 
 ## Taken from sources
 

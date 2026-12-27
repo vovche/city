@@ -81,6 +81,22 @@ function bodies(traffic: Traffic): MovingBody[] {
   return list;
 }
 
+test('during the observance traffic stops in place, with no stale impact or leap on release', async () => {
+  const traffic = await makeTraffic();
+  const eye = { x: 300, z: 0 };
+  for (let i = 0; i < 20; i++) traffic.update(0.05, eye);
+  const before = traffic.snapshot();
+  expect(before.some(car => car.speed! > 0)).toBeTrue();
+  for (let i = 0; i < 30; i++) traffic.update(0.05, eye, null, null, undefined, true);
+  const after = traffic.snapshot();
+  expect(after.map(({ x, z }) => [x, z])).toEqual(before.map(({ x, z }) => [x, z]));
+  expect(after.every(car => car.speed === 0)).toBeTrue();
+  expect(bodies(traffic)).toHaveLength(0);
+  traffic.update(0.05, eye);
+  expect(traffic.snapshot().some(car => car.speed! > 0)).toBeTrue();
+  traffic.dispose();
+});
+
 test('every car near the camera is listed; the frustum alone decides which are drawn', async () => {
   const traffic = await makeTraffic();
   const scene = engines.at(-1)!.scenes[0]!;

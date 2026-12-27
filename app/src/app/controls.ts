@@ -79,6 +79,7 @@ export function installControls(
     },
     // A driver or a rower in any camera keeps signed throttle and steering.
     getVehicle: () => steers(s),
+    getClimbing: () => s.walker?.climbing() ?? false,
     getBusPassenger: () => s.buses?.aboard() ?? false,
     getPlayerYaw: () => s.current?.yaw ?? s.input.getLook().yaw,
     onTouchStick: state => s.touchControls?.updateStick(state),

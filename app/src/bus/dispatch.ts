@@ -23,6 +23,7 @@ export interface BusRoad {
 export function createDispatch(plans: readonly Line[], road?: BusRoad) {
   const fleet: Coach[] = [];
   let previous = -Infinity;
+  let wasHeld = false;
   const lines = plans.map(plan => {
     const delay = new Float64Array(plan.buses);
     const { width, length } = SHAPES[plan.route.kind];
@@ -65,12 +66,19 @@ export function createDispatch(plans: readonly Line[], road?: BusRoad) {
     walker: TrafficPoint | null,
     isClosed?: (id: string) => boolean,
     others: readonly RoadBody[] = [],
+    held = false,
   ) {
-    const dt = now - previous;
+    // Bus time is absolute (possibly from a multiplayer room). Charge the wait to
+    // the timetable so neither the vehicle nor its passenger jumps ahead on release.
+    const elapsed = now - previous;
+    const waiting = (held || wasHeld) && Number.isFinite(previous) && elapsed >= 0;
+    const dt = waiting ? 0 : elapsed;
     previous = now;
+    wasHeld = held;
     near.length = 0;
     for (const bus of fleet) {
       const { plan, bus: i, delay } = bus;
+      if (waiting) delay[i] = delay[i]! + elapsed;
       const late = delay[i]!;
       if (late === Infinity) continue;
       const riding = road?.riding(bus);
@@ -89,7 +97,7 @@ export function createDispatch(plans: readonly Line[], road?: BusRoad) {
         bus.state = next;
         bus.x = p.x;
         bus.z = p.z;
-        if (delay[i] && distance2 > FORGET_M * FORGET_M) {
+        if (!held && delay[i] && distance2 > FORGET_M * FORGET_M) {
           const dueState = plan.state(i, now);
           const due = plan.path.at(dueState.s);
           if (Math.hypot(due.x - eye.x, due.z - eye.z) > FORGET_M) {
@@ -113,6 +121,7 @@ export function createDispatch(plans: readonly Line[], road?: BusRoad) {
           next = advance(bus, next, now, dt, cars, fleet, player, walker, isClosed, others);
         }
       }
+      if (held && next.speed !== 0) next = { ...next, speed: 0 };
       let at = plan.path.pose(next.s);
       if (!continuing && !canStart(bus, at, cars, fleet, player, walker, others)) {
         bus.active = false;

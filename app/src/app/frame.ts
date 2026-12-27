@@ -1,14 +1,13 @@
 // One frame of the game, in the order everything reads everything else.
 import { createPoliceSpikes } from './police-spikes';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { shapeFlyStick } from '../camera/fly-touch';
 import { createTickLoop } from '../game/loop';
 import { BUTTON, TICK_DT, type PlayerInput } from '../game/state';
 import { createOutdoorCulling } from '../render/outdoor-culling';
 import { installStaticTiles } from '../render/static-tiles';
 import { flyKeyboardHintVisible, hasFinePointer } from '../ui/hud';
-import type { PedestrianTraffic } from './city-impacts';
-import { updateTraffic, updateWalkingVehicles } from './city-life';
+import { createRemembrance } from './remembrance';
+import { updatePedestrians, updateTraffic, updateWalkingVehicles } from './city-life';
 import { stepDrivenCar, syncDrivenVisual, updateDriftEffects, type Driving } from './driving';
 import { updateImpacts } from './player-impacts';
 import type { Panels } from './panels';
@@ -19,6 +18,7 @@ import { createWeatherDirector } from '../weather/director';
 import { createStreetSound } from './street-sound';
 import { createInspection } from './inspection';
 import { createNatureSound } from '../nature/sound';
+import { createCathedralSound } from '../site/cathedral/sound';
 import { handOver } from './sites';
 import { flightAltitude } from './travel';
 
@@ -51,6 +51,10 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const spikes = createPoliceSpikes(s);
   const weather = createWeatherDirector(s);
   const nature = createNatureSound(s);
+  const cathedralSound = createCathedralSound(s);
+  const remembrance = s.params.mode === 'build' ? null : createRemembrance(s.audio);
+  if (remembrance) s.onDispose(remembrance.dispose);
+  let observing = false;
   const inspection = createInspection(s);
   const streetSound = createStreetSound(s);
   const ticks = createTickLoop(() => {
@@ -66,7 +70,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     if (!s.onFoot() || !s.walker) return;
     // Moves that lead the player to somebody, and those that end with the first step.
     s.emotes?.steer(sample);
-    s.brawl?.steer(sample, s.walker.get());
+    if (!observing) s.brawl?.steer(sample, s.walker.get());
     s.previous = s.current ?? s.walker.get();
     s.current = s.walker.step(sample, TICK_DT);
   });
@@ -116,6 +120,11 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       asks = false;
       s.helicopter.update(dt, sample);
       s.helicopter.applyCamera(s.playerCamera.camera, dt);
+    } else if (s.driveActive && s.drive && observing) {
+      asks = false;
+      s.drive.stop();
+      syncDrivenVisual(s);
+      s.drive.applyCamera(s.playerCamera.camera, dt);
     } else if (s.driveActive && s.drive) {
       const sample = s.input.sampleInput(++s.sequence);
       const yielding = s.law?.surrendered();
@@ -142,21 +151,6 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       if (!s.keyboardOwned()) s.free.update(dt);
       streamFlightGround(s.free.get());
     }
-  };
-
-  const updatePedestrians = (dt: number, { moving, stoppedCar }: PedestrianTraffic): void => {
-    if (!s.pedestrians) return;
-    const camera = scene.activeCamera;
-    const { x, z, yaw } = s.current ?? { x: 0, z: 0, yaw: 0 };
-    if (!camera) {
-      s.pedestrians.update(dt, x, z, yaw, moving, stoppedCar);
-      return;
-    }
-    const direction = camera.getDirection(new Vector3(0, 0, -1));
-    const horizontal = Math.hypot(direction.x, direction.z);
-    const facing =
-      horizontal > 0.05 ? Math.atan2(-direction.x / horizontal, -direction.z / horizontal) : yaw;
-    s.pedestrians.update(dt, camera.position.x, camera.position.z, facing, moving, stoppedCar);
   };
 
   const updateSpeed = (): void => {
@@ -187,10 +181,14 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   /** `ticking`: real time passes for the walker; otherwise its newest state is drawn. */
   const step = (elapsed: number, ticking: boolean): void => {
     const dt = Math.min(MAX_FRAME_DT_S, elapsed);
+    const nowMs = Date.now();
+    observing = remembrance?.update(nowMs) ?? false;
+    const cityDt = observing ? 0 : dt;
     if (ticking) s.stats?.frame(elapsed, asks);
     if (s.replays?.playing) {
+      cathedralSound.silence();
       s.friends?.frame(dt);
-      showReplay(dt);
+      showReplay(cityDt);
       return;
     }
     const walkerFrom = s.walkerOnRoad();
@@ -203,11 +201,13 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.refreshStreaming();
     syncFlyControls();
     if (!s.heliActive) s.helicopter?.update(dt, null);
-    s.stage?.step(dt);
-    s.brawl?.update(dt);
+    if (!observing) {
+      s.stage?.step(dt);
+      s.brawl?.update(dt);
+    }
     s.emotes?.update(dt);
     movePlayer(dt, alpha);
-    stunts.update(dt);
+    stunts.update(cityDt);
     handOver(s, lastSample);
     const siteEye = s.scene.activeCamera?.globalPosition;
     if (siteEye) {
@@ -217,30 +217,35 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.station?.update(siteEye.x, siteEye.z);
       s.cinema?.update(siteEye.x, siteEye.z);
     }
-    updateDriftEffects(s, dt);
-    s.crossings?.update(dt);
+    if (!observing) updateDriftEffects(s, dt);
+    s.crossings?.update(cityDt);
     const eye = scene.activeCamera?.globalPosition;
     if (eye) {
-      updateTraffic(s, dt, eye);
+      updateTraffic(s, cityDt, eye, observing);
       s.parkedCars?.update(eye);
     }
-    s.law?.update(dt);
-    spikes(dt);
+    if (observing) {
+      for (const car of s.law?.policeCars() ?? []) car.motor.stop();
+    } else {
+      s.law?.update(dt);
+      spikes(dt);
+    }
     if (eye) updateWalkingVehicles(s, eye);
-    const impacts = updateImpacts(s, dt, walkerFrom);
+    const impacts = observing ? null : updateImpacts(s, dt, walkerFrom);
     // Place the drivers against this frame's bus transforms.
-    s.buses?.frame(dt);
-    updatePedestrians(dt, impacts);
-    s.rescue?.update(dt);
-    driving.update(dt);
-    inspection(dt);
+    s.buses?.frame(cityDt);
+    updatePedestrians(s, dt, impacts);
+    if (!observing) s.rescue?.update(dt);
+    driving.update(cityDt);
+    if (!observing) inspection(dt);
     updateSpeed();
     const slowFlight = !s.walk && !s.driveActive && !s.heliActive && !s.gliding && s.free.isSlow();
     s.hud.setSpeedMode(slowFlight ? 'повільно · C' : null);
     s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
     weather.update(dt);
     nature.update(dt);
-    streetSound(dt);
+    cathedralSound.update(nowMs);
+    streetSound(cityDt);
     panels.update();
     s.economy?.update(dt);
     s.friends?.frame(dt);
@@ -290,6 +295,9 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       }
       return times;
     },
-    reset: () => ticks.reset(),
+    reset() {
+      ticks.reset();
+      cathedralSound.silence();
+    },
   };
 }

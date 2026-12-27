@@ -142,6 +142,8 @@ export interface DriveMode {
   setReal(real: RealCar | null): void;
   /** Current pose for parking the car on exit. */
   pose(): { x: number; y: number; z: number; yaw: number; speed: number };
+  /** Stand still without moving the car, resetting its camera or recording a crash. */
+  stop(): void;
   /** Tyres of the running car for its visuals; the object is reused. */
   motion(): DriveMotion;
   /** Parked-car and speed-bump colliders count only where the probe says the tile is near; null = everywhere. */
@@ -593,6 +595,12 @@ export function createDriveMode(
       collision.setNearProbe(probe);
     },
     pose: () => ({ x, y, z, yaw: car.yaw, speed: car.speed }),
+    stop() {
+      stopVehicle(car);
+      input.throttle = input.steer = 0;
+      input.boost = input.handbrake = false;
+      delete input.nitro;
+    },
     motion() {
       motion.grounded = !hop?.airborne && !floating && fallMps === 0;
       motion.roadPitch = hop?.airborne ? 0 : bumps.ride.pitch + tilt.pitch;

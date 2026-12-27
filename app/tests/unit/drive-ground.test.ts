@@ -69,6 +69,20 @@ const surface = {
   buildings: [],
 };
 
+test('a stopped car keeps the same pose and resumes from rest', () => {
+  const car = createDriveMode(sceneFor(), surface as any);
+  car.setActive(true);
+  for (let i = 0; i < 50; i++) car.update(1 / 60, 1, 0.2, false);
+  const before = car.pose();
+  expect(before.speed).toBeGreaterThan(1);
+  car.stop();
+  expect(car.pose()).toEqual({ ...before, speed: 0 });
+  expect(car.motion()).toMatchObject({ throttle: 0, forward: 0, travel: 0, slide: 0 });
+  car.update(1 / 60, 1, 0, false);
+  expect(car.pose().speed).toBeGreaterThan(0);
+  expect(car.pose().speed).toBeLessThan(1);
+});
+
 describe('M2: hero car rests on the rendered road surface', () => {
   test('place/update follow the raised road mesh instead of DEM + ROAD_LIFT', () => {
     const scene = sceneFor();

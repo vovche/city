@@ -1,5 +1,6 @@
 // Continuous voices use the same master, ducking and lifetime tracking as one-shot effects.
 import { engineHz, engineLoad } from '../drive/engine-speed';
+import { holdAmbience } from './ambience';
 import { electricNote, type ElectricNote } from './ev-hum';
 import type { AudioEngine } from './engine';
 import { engineProfile, recordingFor, recordingRate, type Recording } from './engine-recordings';
@@ -11,6 +12,7 @@ const UPDATE_S = 0.06;
 const RELEASE_S = 0.18;
 const STOP_S = 0.42;
 const SMOOTH_S = 0.045;
+const CITY_DRIFT_S = 13;
 
 export type StreetMix = {
   hz: number;
@@ -19,10 +21,11 @@ export type StreetMix = {
   pan: number;
   electric?: ElectricNote | undefined;
 };
-type SourceKind = 'engine' | 'noise' | 'tyres' | 'electric';
+type LayerKind = 'engine' | 'noise' | 'city';
+type SourceKind = LayerKind | 'tyres' | 'electric';
 
-function sourceFor(motor: boolean, mix: StreetMix): SourceKind {
-  if (!motor) return 'noise';
+function sourceFor(source: LayerKind, mix: StreetMix): SourceKind {
+  if (source !== 'engine') return source;
   if (mix.electric) return 'electric';
   return mix.level > 0 ? 'engine' : 'tyres';
 }
@@ -38,6 +41,9 @@ function voice(
   profile?: ReturnType<typeof engineProfile>,
   clip?: Recording,
 ) {
+  const city = sourceKind === 'city';
+  const washOnly = city || sourceKind === 'noise';
+  const drift: AudioParam[] | undefined = city ? [] : undefined;
   const pan = ctx.createStereoPanner();
   pan.pan.value = initial.pan;
   const gate = ctx.createGain();
@@ -53,6 +59,7 @@ function voice(
     const source = ctx.createBufferSource();
     source.buffer = noise;
     source.loop = true;
+    drift?.push(source.playbackRate);
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = frequency;
@@ -66,7 +73,7 @@ function voice(
   const wash =
     initial.electric && initial.hiss === 0
       ? undefined
-      : filtered(air, sourceKind === 'noise' ? initial.hz : 700 + initial.hz * 4, 0.7);
+      : filtered(air, washOnly ? initial.hz : 700 + initial.hz * 4, 0.7);
   const pitch = profile?.pitch ?? 1;
   let sample: AudioBufferSourceNode | undefined;
   if (clip?.buffer) {
@@ -102,7 +109,7 @@ function voice(
   else if (sourceKind === 'engine') {
     for (const order of profile?.harmonics ?? [1, 2, 3, 5]) note(order, 1 / order);
   }
-  if (sourceKind === 'noise') filtered(rumble, 160, 1.2);
+  if (washOnly) filtered(rumble, 160, 1.2);
   let stop = Infinity;
   return (mix: StreetMix | null) => {
     const now = ctx.currentTime;
@@ -121,29 +128,37 @@ function voice(
     if (sample) ease(sample.playbackRate, recordingRate(mix.hz, pitch));
     if (wash) {
       ease(air.gain, mix.hiss);
-      ease(wash, sourceKind === 'noise' ? mix.hz : 700 + mix.hz * 4);
+      ease(wash, washOnly ? mix.hz : 700 + mix.hz * 4);
     }
     for (const note of notes) ease(note.hz, mix.hz * note.ratio);
     if (mix.electric && gear && carrier) {
       ease(carrier, mix.electric.carrierGain);
       ease(gear, mix.electric.gearGain);
     }
-    gate.gain.cancelScheduledValues(now);
-    ease(gate.gain, 1);
-    gate.gain.setTargetAtTime(0, now + RELEASE_S, SMOOTH_S);
-    stop = now + STOP_S;
+    // The two bands share one second of noise. Vary their rates independently so the
+    // same little swells do not line up every second, especially on a quiet winter street.
+    drift?.forEach((rate, i) =>
+      ease(rate, 1 + 0.12 * Math.sin((now * 2 * Math.PI) / CITY_DRIFT_S + i * 2)),
+    );
+    if (city) stop = holdAmbience(gate.gain, 1, now);
+    else {
+      gate.gain.cancelScheduledValues(now);
+      ease(gate.gain, 1);
+      gate.gain.setTargetAtTime(0, now + RELEASE_S, SMOOTH_S);
+      stop = now + STOP_S;
+    }
     for (const source of sources) source.stop(stop);
     return true;
   };
 }
 
-function layer(audio: Output, sound: string, motor = false) {
+function layer(audio: Output, sound: string, source: LayerKind = 'noise') {
   let draw: ReturnType<typeof voice> | undefined;
   let active: string | undefined;
   let activeKind: SourceKind | undefined;
   return (mix: StreetMix, model?: string) => {
     if (audio.muted || audio.volume === 0) return;
-    const kind = sourceFor(motor, mix);
+    const kind = sourceFor(source, mix);
     const same = model === active && kind === activeKind;
     if (same && draw?.(mix)) return;
     if (!same) draw?.(null);
@@ -160,7 +175,7 @@ function layer(audio: Output, sound: string, motor = false) {
 }
 
 export function createMotorSound(audio: Output) {
-  const engine = layer(audio, 'car-engine', true);
+  const engine = layer(audio, 'car-engine', 'engine');
   const tyres = layer(audio, 'car-tyres');
   let wait = 0;
   return (
@@ -205,5 +220,8 @@ export function playBump(audio: Output, speed: number) {
 }
 
 export function streetLayers(audio: Output) {
-  return { city: layer(audio, 'city-ambience'), passing: layer(audio, 'passing-car', true) };
+  return {
+    city: layer(audio, 'city-ambience', 'city'),
+    passing: layer(audio, 'passing-car', 'engine'),
+  };
 }

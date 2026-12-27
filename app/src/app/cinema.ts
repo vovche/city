@@ -21,7 +21,7 @@ export function createCinema(s: Session, collision: CityCollision): void {
     addSolid: box => collision.addSolid(box),
     sound: {
       volume: () => s.audio.volume,
-      muted: () => s.audio.muted,
+      muted: () => s.audio.muted || s.audio.worldMuted,
       duck: on => s.audio.setDuck(on ? DUCKED : 1),
     },
     covered: () => s.keyboardOwned() || !!s.replays?.playing,

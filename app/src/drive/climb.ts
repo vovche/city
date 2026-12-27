@@ -1,5 +1,6 @@
 // Fire ladders of the multi-storey buildings: where one can take hold of one and how one climbs it.
 // Placement comes from ladders.json (tools/ladders). Pure, so unit tests drive it.
+import type { HelicopterWorld } from './helicopter-obstacles';
 
 /** Climbing speed, m/s. */
 export const CLIMB_SPEED_MPS = 1.6;
@@ -15,6 +16,8 @@ const FOOT_REACH_M = 1.2;
 const FOOT_LEVEL_M = 1.5;
 const TOP_REACH_M = 1.3;
 const TOP_LEVEL_M = 0.8;
+/** Difference between the eave in the placement file and the roof collider, m. */
+const MAX_ROOF_RISE_M = 2.5;
 const CELL_M = 64;
 const KEY_STRIDE = 2 ** 26;
 
@@ -25,9 +28,9 @@ export interface Ladder {
   /** Unit normal of the wall, away from the building. */
   nx: number;
   nz: number;
-  /** Top of the wall: the deck of a flat roof or the eave of a pitched one. */
+  /** Height of the landing. The placement file initially gives the wall height. */
   top: number;
-  /** One can step off onto the roof. */
+  /** Flat roofs have a parapet to step over. */
   flat: boolean;
 }
 
@@ -66,10 +69,18 @@ export function ladderOfRow(row: readonly number[]): Ladder {
   };
 }
 
-export function createLadders(rows: readonly (readonly number[])[]): Ladders {
+export function createLadders(
+  rows: readonly (readonly number[])[],
+  world?: Pick<HelicopterWorld, 'roofAt'>,
+): Ladders {
   const all = rows.map(ladderOfRow);
   const cells = new Map<number, Ladder[]>();
   for (const ladder of all) {
+    // Use the same floor as the walker for the last rung, the step off and the way back.
+    // A pitched roof can be well above its eave. Do not climb onto a lift room above it.
+    const deck = deckOf(ladder);
+    const roof = world?.roofAt(deck.x, deck.z, ladder.top + MAX_ROOF_RISE_M);
+    if (roof && Math.abs(roof.top - ladder.top) <= MAX_ROOF_RISE_M) ladder.top = roof.top;
     const key = Math.floor(ladder.x / CELL_M) * KEY_STRIDE + Math.floor(ladder.z / CELL_M);
     const list = cells.get(key);
     if (list) list.push(ladder);
@@ -107,7 +118,7 @@ export function createLadders(rows: readonly (readonly number[])[]): Ladders {
       });
     },
     atTop(x, y, z) {
-      return nearest(x, z, TOP_REACH_M, deckOf, l => l.flat && Math.abs(y - l.top) < TOP_LEVEL_M);
+      return nearest(x, z, TOP_REACH_M, deckOf, l => Math.abs(y - l.top) < TOP_LEVEL_M);
     },
   };
 }

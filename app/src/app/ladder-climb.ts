@@ -10,6 +10,7 @@ const PROMPT = {
   top: 'G — спуститися по драбині',
   on: 'W / ↑ — вгору · S / ↓ — вниз · пробіл або G — відпустити',
 } as const;
+const TOUCH_PROMPT = { foot: '', top: '', on: 'Лівий стік ↑↓ · «Стрибок» — відпустити' };
 
 /** The climbing clip goes two rungs up in one loop (Humans, build/ladder.py), m and s. */
 const CYCLE_M = 0.64;
@@ -41,12 +42,6 @@ export function createLadderClimb(s: Session): LadderClimb {
     return foot ? { ladder: foot, from: 'foot' } : null;
   };
 
-  const show = (hint: HTMLElement, text: string): void => {
-    hint.textContent = text;
-    hint.style.display = '';
-    s.touchControls.setCanEnter(true);
-  };
-
   /** Ground at the foot of the ladder that is held: the rungs are counted from it. */
   let base = 0;
   let posed = false;
@@ -62,7 +57,11 @@ export function createLadderClimb(s: Session): LadderClimb {
     prompt(hint) {
       const action = s.walker?.climbing() ? 'on' : reach()?.from;
       if (!action) return false;
-      show(hint, PROMPT[action]);
+      const text = (s.touchControls.visible ? TOUCH_PROMPT : PROMPT)[action];
+      if (hint.textContent !== text) hint.textContent = text;
+      hint.style.display = text ? '' : 'none';
+      // Jump already lets go. A second tap on the button used to grab the ladder must not drop us.
+      s.touchControls.setCanEnter(action !== 'on', action === 'top' ? 'descend' : 'climb');
       return true;
     },
     toggle() {

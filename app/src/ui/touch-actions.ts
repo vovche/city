@@ -3,6 +3,7 @@
 const CAMERA = 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0';
 const ORBIT = 'M4 8C1 9 1 14 6 16s15 1 16-4q0-2-2-3M4 4v5H9M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0';
 const DOOR = 'M12 3H4v18h8';
+const LADDER = 'M6 2v20M18 2v20M6 5h12M6 10h12M6 15h12M6 20h12';
 const BOOST = 'M5 8l7-5 7 5M5 14l7-5 7 5M5 20l7-5 7 5';
 
 const actions = {
@@ -15,6 +16,8 @@ const actions = {
   carOrbit: ['Огляд', ORBIT, 'Вид навколо машини'],
   exit: ['Вийти', DOOR + 'M9 12h12l-5-5m5 5-5 5'],
   enter: ['Сісти', DOOR + 'M21 12H9l5-5m-5 5 5 5'],
+  climb: ['Лізти', LADDER, 'Залізти на драбину'],
+  descend: ['Спуск', LADDER, 'Спуститися по драбині'],
   drift: ['Дрифт', 'M5 10l2-6h10l2 6M4 10h16v6H4zM7 13h1m8 0h1M7 16c3 3-5 3-2 6m12-6c3 3-5 3-2 6'],
   nitro: ['Нітро', BOOST],
   boost: ['Прискорення', BOOST],

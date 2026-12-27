@@ -208,6 +208,14 @@ describe('createCityRadio', () => {
     radio.setVolume(0.8);
     expect(el.volume).toBeCloseTo(0.8 * 0.5, 4);
 
+    masterAudio.setWorldMuted(true);
+    expect(el.muted).toBe(true);
+    expect(el.volume).toBe(0);
+    expect(masterAudio.muted).toBe(false);
+    masterAudio.setWorldMuted(false);
+    expect(el.muted).toBe(false);
+    expect(el.volume).toBeCloseTo(0.8 * 0.5, 4);
+
     masterAudio.setMuted(true);
     expect(el.muted).toBe(true);
     expect(el.volume).toBe(0);

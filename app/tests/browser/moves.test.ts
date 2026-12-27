@@ -95,6 +95,57 @@ test('a car from the traffic is taken in a scene and driven afterwards', async (
   expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);
 });
 
+test('the city observes the Kyiv minute even with the accelerator held in Auto', async () => {
+  const nine = Date.parse('2026-07-15T06:00:00Z');
+  const context = await browser.newContext({
+    timezoneId: 'America/Los_Angeles',
+    viewport: { width: 960, height: 600 },
+  });
+  try {
+    await context.clock.setFixedTime(nine - 60_000);
+    const drive = await openClient(context, { query: 'quality=low&radius=95&time=auto&drive=1' });
+    await drive.evaluate(() => window.__bell!.worldComplete);
+    await drive.waitForFunction(() => window.__bell!.city!().pedestrians?.count);
+    await drive.keyboard.down('KeyW');
+    await drive.waitForFunction(() => window.__bell!.drive!.pose().speed > 1);
+    const bar = drive.locator('.bell-remembrance');
+    expect(await bar.count()).toBe(0);
+    const positions = () =>
+      drive.evaluate(() => {
+        const bell = window.__bell!;
+        const { traffic, pedestrians } = bell.city!();
+        return {
+          player: bell.drive!.pose(),
+          cars: traffic.filter(car => car.active),
+          people: pedestrians!.slots.map(p => [p.id, p.x, p.z, p.yaw]),
+          trains: bell.crossings?.state().trains.map(train => train.arc),
+        };
+      });
+    await context.clock.setFixedTime(nine);
+    await bar.getByText('1:00').waitFor();
+    const stopped = await positions();
+    expect(stopped.player.speed).toBe(0);
+    expect(stopped.people.length).toBeGreaterThan(0);
+    expect(stopped.cars.length).toBeGreaterThan(0);
+    expect(stopped.cars.every(car => car.speed === 0)).toBeTrue();
+    await context.clock.setFixedTime(nine + 59_000);
+    await bar.getByText('0:01').waitFor();
+    expect(await positions()).toEqual(stopped);
+    expect(await drive.evaluate(() => window.__bell!.audio.played.at(-1)?.sound)).toBe('metronome');
+    await context.clock.setFixedTime(nine + 60_000);
+    await bar.waitFor({ state: 'detached' });
+    await drive.waitForFunction(() => window.__bell!.drive!.pose().speed > 1);
+    await drive.keyboard.up('KeyW');
+    await drive.waitForFunction(() =>
+      window.__bell!.city!().traffic.some(car => car.active && (car.speed ?? 0) > 0),
+    );
+    expect((await positions()).people).not.toEqual(stopped.people);
+    expect(await drive.evaluate(() => window.__bell!.errors)).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('three stars deploy the army and a rolling surrender brakes and cancels fire', async () => {
   const drive = await openClient(browser, {
     query: 'quality=low&radius=90&audio=0&weather=clear&time=day',

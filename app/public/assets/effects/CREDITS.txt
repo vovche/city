@@ -1,3 +1,23 @@
 patrol.wav
 Two original game sound effects generated with OpenAI Sound. Selected, edited,
 high-pass filtered, level matched and packed as two 780 ms mono cues at 24 kHz.
+
+rain.mp3, snow.mp3, river.mp3
+Original outdoor ambience generated with OpenAI Sound. Edited, filtered,
+level matched and crossfaded into 21 s, 18 s and 16 s loops, respectively.
+
+frogs.mp3
+Marsh frog chorus from “Pelophylax ridibundus at Mali lag, Botevgrad, Bulgaria”
+by Dimitǎr Boevski, 3 May 2017, via Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:Pelophylax_ridibundus_at_Mali_lag,_Botevgrad,_Bulgaria.ogg
+Excerpt at 56–89 s, filtered, level matched, mixed to mono, crossfaded into
+a 31 s loop and encoded as MP3. The source and this adaptation are CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+All four ambience files include 250 ms of wraparound audio at each end.
+
+belfry.mp3, cathedral.mp3, cathedral-steps.mp3
+Original sound effects generated with OpenAI Sound, edited, filtered and level
+matched for the cathedral. One bronze bell with an 11 s decay, a crossfaded
+27 s church interior loop with 250 ms of wraparound at each end, and four
+reverberant footsteps on stone in consecutive 1.5 s slots.

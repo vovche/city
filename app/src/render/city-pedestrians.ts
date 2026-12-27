@@ -54,6 +54,8 @@ export interface CityPedestrians {
     vehicles?: readonly MovingBody[],
     /** Footprint of the stationary player car: nobody walks or stands up into it. */
     stoppedCar?: MovingBody | null,
+    /** Stand at rest, still drawing people in view as the camera turns. */
+    observing?: boolean,
   ): void;
   count(): number;
   snapshot(): PedestrianDebug;
@@ -206,7 +208,13 @@ export function createCityPedestrians(
     listStale = true;
   };
 
-  const draw = (dt: number, viewerX: number, viewerZ: number, viewerYaw: number): void => {
+  const draw = (
+    dt: number,
+    viewerX: number,
+    viewerZ: number,
+    viewerYaw: number,
+    observing: boolean,
+  ): void => {
     if (!crowd) return;
     const { data, clips, renderer } = crowd;
     askForNear(crowd);
@@ -253,7 +261,7 @@ export function createCityPedestrians(
       const every = poseEvery(distanceM, visible);
       figure.sincePoseS += dt;
       if (isNew || (frame + figure.row) % every === 0) {
-        poseFigure(figure, ped, renderer, eyeY, timeS, figure.sincePoseS);
+        poseFigure(figure, ped, renderer, eyeY, timeS, figure.sincePoseS, observing);
         figure.sincePoseS = 0;
       }
       lastRow = Math.max(lastRow, figure.row, figure.pet?.row ?? 0);
@@ -289,13 +297,14 @@ export function createCityPedestrians(
   };
 
   return {
-    update(dt, viewerX, viewerZ, viewerYaw, vehicles, stoppedCar): void {
+    update(dt, viewerX, viewerZ, viewerYaw, vehicles, stoppedCar, observing = false): void {
       if (disposed) return;
-      const step = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+      const drawS = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+      const step = observing ? 0 : drawS;
       timeS += step;
       frame++;
       sim.update(step, viewerX, viewerZ, viewerYaw, vehicles, stoppedCar);
-      draw(step, viewerX, viewerZ, viewerYaw);
+      draw(drawS, viewerX, viewerZ, viewerYaw, observing);
     },
     count: () => sim.count(),
     snapshot: () => snapshotPedestrians(scene, sim, figures),

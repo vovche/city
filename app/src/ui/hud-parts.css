@@ -15,7 +15,7 @@
   background: rgba(255, 255, 255, 0.85);
 }
 /* Keyboard hints are desktop chrome; the minimal HUD and the settings drop more of it. */
-body.bell--touch .bell-chip,
+body.bell--touch .bell-chip:not(.bell-chip--ladder),
 body.bell--touch .bell-drive-map,
 body.bell--minimal .bell-chip:not(.bell-chip--ladder),
 body.bell--minimal .bell-drive-map,

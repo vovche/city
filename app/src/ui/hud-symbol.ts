@@ -1,5 +1,6 @@
 // Shared 24-unit line work. The button or meter supplies the accessible name.
 const LINES = {
+  candle: 'M12 2c0 2-2.5 3.7-2.5 5.5a2.5 2.5 0 0 0 5 0C14.5 5.5 12 4 12 2ZM9 21v-8h6v8M6 21h12',
   map: 'M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21zM9 3v15.5M15 5.5V21',
   menu: 'M4 5.5h16M4 12h16M4 18.5h16',
   radio:

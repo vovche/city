@@ -3,6 +3,7 @@ import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { remembranceStart } from '../../calendar/remembrance';
 import { parseCrowd, rigOf } from '../../render/avatars/crowd-data';
 import { levelOf } from '../../render/avatars/crowd-format';
 import {
@@ -30,6 +31,7 @@ export interface Frame {
 
 const SHADOW_PER_M = 0.21;
 const BLEND_PER_S = 4;
+const BOW_RAD = 0.32;
 
 export interface Cast {
   officer: boolean;
@@ -130,19 +132,25 @@ export async function createFigures(
     meshes: [renderer.mesh],
     list,
     frame(dt, floorY) {
+      const observing = remembranceStart(Date.now()) !== null;
+      const advance = observing ? 0 : dt;
       list.forEach((figure, row) => {
         const body = bodies[row]!;
         const { pose, rig, shape } = body;
         const { x, z } = toWorld(figure.u, figure.v);
         const walking = body.steps > 0;
-        pose.timeS += dt;
-        pose.actS += dt;
-        pose.pastS += dt;
+        pose.timeS += advance;
+        pose.actS += advance;
+        pose.pastS += advance;
         pose.pastWeight = Math.max(0, pose.pastWeight - dt * BLEND_PER_S);
         pose.walk += ((walking ? 1 : 0) - pose.walk) * Math.min(1, dt * 8);
         advanceGait(rig, pose, body.steps);
         body.steps = 0;
-        const clip = walking ? null : figure.clip;
+        const seated = figure.clip === 'sit_bench' || figure.clip === 'sit_eat';
+        const lying = figure.clip === 'lie_bunk';
+        const clip = walking || (observing && !seated && !lying) ? null : figure.clip;
+        pose.lookPitch +=
+          ((observing && !lying ? BOW_RAD : 0) - pose.lookPitch) * Math.min(1, dt * BLEND_PER_S);
         if (clip && pose.act !== clip) changeAct(pose, clip);
         const goal = clip ? 1 : 0;
         pose.actWeight +=

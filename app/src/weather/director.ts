@@ -7,7 +7,7 @@ import type { Session } from '../app/session';
 import type { CityRenderer } from '../render/city/city-renderer';
 import { createPuddleDecals } from './puddle-decals';
 import { createRainMesh } from './rain-mesh';
-import { playRain, RAIN_SOUND_EVERY_S } from './rain-sound';
+import { createPrecipitationSound } from './precipitation-sound';
 import { WEATHERS, weatherNow, type Weather } from './state';
 
 const WET: Readonly<Record<Weather, number>> = { clear: 0, rain: 1, fog: 0.15 };
@@ -34,7 +34,7 @@ export function createWeatherDirector(s: Session) {
   let started = false;
   let time = 0;
   let untilChange = 0;
-  let untilSound = 0;
+  const playPrecipitation = createPrecipitationSound(s.audio);
   let light: number = LIGHT[s.params.time];
   let told: { renderer: CityRenderer; kind: Weather; wet: number } | null = null;
   let classic: { start: number; end: number } | null = null;
@@ -43,6 +43,7 @@ export function createWeatherDirector(s: Session) {
   const snow = createSnowMesh(s.scene, DROPS[level] * FLAKES_PER_DROP);
   const puddles = createPuddleDecals(s.scene, s.surfaceIndex, PUDDLE_REACH_M[level]);
   s.onDispose(() => {
+    playPrecipitation(null);
     rain.dispose();
     snow.dispose();
     puddles.dispose();
@@ -105,20 +106,16 @@ export function createWeatherDirector(s: Session) {
       }
 
       const outside = s.site === null;
-      const raining = kind === 'rain' && outside;
+      const precipitation = kind === 'rain' && outside ? (winter ? 'snow' : 'rain') : null;
       const wanted = LIGHT[s.params.time];
       light += Math.min(Math.max(wanted - light, -LIGHT_PER_S * dt), LIGHT_PER_S * dt);
-      rain.update(raining && !winter, time, light);
-      snow.update(raining && winter, time, light);
+      rain.update(precipitation === 'rain', time, light);
+      snow.update(precipitation === 'snow', time, light);
+      playPrecipitation(precipitation, s.driveActive || s.heliActive);
       const eye = s.scene.activeCamera?.globalPosition;
       const player = s.driveActive && s.drive ? s.drive.pose() : eye;
       // Dry potholes show on dirt roads in any weather.
       puddles.update(outside && player && !winter ? player : null, dt, wet, light);
-      untilSound -= dt;
-      if (raining && !winter && untilSound <= 0) {
-        untilSound = RAIN_SOUND_EVERY_S;
-        playRain(s.audio, 1);
-      }
     },
   };
 }

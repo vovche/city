@@ -103,10 +103,7 @@ export async function ensureCityGround(
         ),
       );
     const railings = (s.railings = createBridgeRailings(s.scene, surface.railings ?? []));
-    s.ladders = createLadders(LADDERS as number[][]);
-    const ladders = createFireLadders(s.scene, s.ladders.all, (x, z) => collision.heightAt(x, z));
     s.onDispose(() => {
-      ladders.dispose();
       railings.dispose();
       s.railings = null;
       railed.delete(s);
@@ -131,6 +128,14 @@ export async function ensureCityGround(
     s.onDispose(() => {
       s.helicopter?.dispose();
       s.helicopter = null;
+    });
+  }
+  if (!s.ladders) {
+    s.ladders = createLadders(LADDERS, s.helicopter?.world);
+    const ladders = createFireLadders(s.scene, s.ladders.all, (x, z) => collision.heightAt(x, z));
+    s.onDispose(() => {
+      ladders.dispose();
+      s.ladders = null;
     });
   }
   if (!s.school && s.params.mode !== 'build') {

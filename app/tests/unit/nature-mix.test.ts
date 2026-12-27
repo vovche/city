@@ -22,10 +22,15 @@ describe('summer nature', () => {
     expect(levels({ waterM: null }).frogs).toBe(0);
   });
 
-  test('crickets at night, nightingales in the morning', () => {
+  test('crickets at night and nightingales in the morning leave room for the frogs', () => {
     expect(levels()).toMatchObject({ crickets: 0, nightingales: 0 });
-    expect(levels({ time: 'night' }).crickets).toBe(1);
-    expect(levels({ morning: true }).nightingales).toBe(1);
+    const night = levels({ time: 'night' });
+    const dawn = levels({ morning: true });
+    expect(night.crickets).toBeGreaterThan(0);
+    expect(night.crickets).toBeLessThan(night.frogs);
+    expect(dawn.nightingales).toBeGreaterThan(0);
+    expect(dawn.nightingales).toBeLessThan(dawn.frogs);
+    expect(levels({ morning: true, trees: 80 }).nightingales).toBe(dawn.nightingales);
     expect(levels({ time: 'night', morning: true }).nightingales).toBe(0);
   });
 
