@@ -150,7 +150,7 @@ export function installControls(
       s.look = next;
       saveLook(next, storage);
     },
-    // The own body is invisible in first person: show it while the editor is open.
+    // First person shows the own body without a head: show it whole while the editor is open.
     onOpen: () => {
       s.setKeyboardOwner('appearance', true);
       if (playerCamera.mode !== 'first') return;

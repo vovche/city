@@ -35,6 +35,8 @@ const SHOE_COLORS: Record<string, number> = { boots: 0x6b4a2f, loafers: 0x2b2d33
 const light = (color: number): boolean =>
   ((color >> 16) & 255) * 0.3 + ((color >> 8) & 255) * 0.59 + (color & 255) * 0.11 > 150;
 const accessorySlots = ['glasses', 'back', 'gloves', 'neck', 'mask', 'bag'] as const;
+/** What the eyes would see from inside when they look out of the body. */
+const ROUND_THE_EYES = new Set<WardrobeLane>(['glasses', 'neck', 'mask']);
 const layersOverCoat = new Set<WardrobeLane>(['back', 'bag', 'neck']);
 
 function hairPart(look: PlayerLook, hat: string): string[] {
@@ -46,6 +48,8 @@ export function outfitOf(
   look: PlayerLook,
   serviceUniform: 'police' | 'field' | null = null,
   inside = false,
+  /** The player looks out of this body: it ends at the collar. */
+  eyes = false,
 ): PlayerOutfit {
   const issued = serviceUniform !== null && PLAYER_BODIES[look.body].adult;
   const field = issued && serviceUniform === 'field';
@@ -56,12 +60,13 @@ export function outfitOf(
   const bottom = look.bottom === 'none' ? 'base-bottom' : wardrobePart('bottom', look.bottom);
   const bareWaist =
     PLAYER_BODIES[look.body].adult && (SHORT_TOPS.has(look.top) || look.top === 'none');
+  const headless = inside || eyes;
   const parts = issued
-    ? inside
+    ? headless
       ? ['hands', POLICE_PARTS.top, POLICE_PARTS.bottom, POLICE_PARTS.shoes]
       : ['head', 'hands', ...Object.values(POLICE_PARTS)]
     : [
-        ...(inside ? [] : ['head']),
+        ...(headless ? [] : ['head']),
         ...(CIVILIAN_GLOVES_HIDE_HANDS.has(look.gloves) ? [] : ['hands']),
         wornCoat ? `${top}-under-outer` : top,
         onePiece
@@ -70,11 +75,13 @@ export function outfitOf(
             ? `${bottom}-bare-waist`
             : bottom,
         look.shoes === 'none' ? 'bare-feet' : look.shoes,
-        ...(inside ? [] : hairPart(look, look.hat)),
-        ...(inside || look.hat === 'none' ? [] : [look.hat]),
+        ...(headless ? [] : hairPart(look, look.hat)),
+        ...(headless || look.hat === 'none' ? [] : [look.hat]),
         ...(wornCoat ? [wardrobePart('outer', look.outer)] : []),
         ...accessorySlots.flatMap(slot =>
-          (inside && slot !== 'gloves') || look[slot] === 'none'
+          (inside && slot !== 'gloves') ||
+          (eyes && ROUND_THE_EYES.has(slot)) ||
+          look[slot] === 'none'
             ? []
             : [
                 wardrobePart(slot, look[slot]) +

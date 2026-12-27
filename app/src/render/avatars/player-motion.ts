@@ -18,6 +18,8 @@ export interface PlayerStep {
   vy?: number;
   /** In water too deep to stand in. */
   swim?: boolean;
+  /** The player looks out of this body: it does not start to dance by itself. */
+  eyes?: boolean;
 }
 
 export interface ActOptions {
@@ -107,7 +109,7 @@ export function createPlayerMotion(): PlayerMotion {
     hold(next) {
       moment = next;
     },
-    step(rig, pose, { dt, metres, airborne, windup = false, vy = 0, swim = false }) {
+    step(rig, pose, { dt, metres, airborne, windup = false, vy = 0, swim = false, eyes = false }) {
       if (dt <= 0) return;
       pose.timeS += dt;
       pose.pastS += dt;
@@ -149,7 +151,7 @@ export function createPlayerMotion(): PlayerMotion {
         move = null;
         return;
       }
-      stillS = still && !move ? stillS + dt : 0;
+      stillS = still && !move && !eyes ? stillS + dt : 0;
       if (stillS > BORED_S) {
         move = { name: BORED[turn++ % BORED.length]! };
         started = false;

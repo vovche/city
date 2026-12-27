@@ -136,7 +136,6 @@ export function createPlayerCamera(scene: Scene) {
     // The heading glides too: a raw tick-rate yaw made the car and its camera step at 30 Hz.
     const yaw = interpolateAngle(a.yaw, b.yaw, alpha);
     const mode = borrowed ?? chosen;
-    if (!passenger) body.setVisible(!hidden && (mode !== 'first' || sceneOn));
     const now = performance.now();
     const dt = Math.max(0, (now - lastSeenAt) / 1000);
     const distance = Math.hypot(x - lastX, z - lastZ);
@@ -146,6 +145,13 @@ export function createPlayerCamera(scene: Scene) {
     lastZ = z;
     lastSeenAt = now;
     const fallen = knockdown.step(Math.min(MAX_KNOCKDOWN_STEP_S, dt));
+    if (!passenger) {
+      // Looking out of the own body one sees it below; not while it falls or gets up elsewhere.
+      const eyes = mode === 'first' && !sceneOn;
+      const apart = fallen > 0 || behind.x !== 0 || behind.z !== 0;
+      body.setEyes(eyes);
+      body.setVisible(!hidden && !(eyes && apart));
+    }
     feet.x = x;
     feet.y = y;
     feet.z = z;
@@ -295,6 +301,7 @@ export function createPlayerCamera(scene: Scene) {
       placeIn: body.placeIn,
       hipM: body.hipM,
       handAt: body.handAt,
+      soleAt: body.soleAt,
       /** Feet and heading of the body as drawn this frame. */
       at: () => ({ ...feet, yaw: bodyYaw }),
       preload: body.preload,
@@ -317,6 +324,7 @@ export function createPlayerCamera(scene: Scene) {
         return;
       }
       passenger = true;
+      body.setEyes(false);
       const visible = !hidden && (borrowed ?? chosen) !== 'first';
       body.setVisible(visible);
       if (!visible) {

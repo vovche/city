@@ -16,6 +16,7 @@ import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
 import { createStreetSound } from './street-sound';
+import { createFootprints } from './footprints';
 import { createInspection } from './inspection';
 import { createNatureSound } from '../nature/sound';
 import { createCathedralSound } from '../site/cathedral/sound';
@@ -50,6 +51,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const stunts = createStuntMode(s);
   const spikes = createPoliceSpikes(s);
   const weather = createWeatherDirector(s);
+  const footprints = createFootprints(s);
   const nature = createNatureSound(s);
   const cathedralSound = createCathedralSound(s);
   const remembrance = s.params.mode === 'build' ? null : createRemembrance(s.audio);
@@ -243,6 +245,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     s.hud.setSpeedMode(slowFlight ? 'повільно · C' : null);
     s.hud.setAltitude(s.gliding ? s.gliding.metres : flightAltitude(s));
     weather.update(dt);
+    footprints(dt);
     nature.update(dt);
     cathedralSound.update(nowMs);
     streetSound(cityDt);

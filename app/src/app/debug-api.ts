@@ -120,6 +120,8 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       set: pose => {
         if (s.law?.detained()) return;
         s.walk = false;
+        // Nobody looks out of the own body now.
+        s.playerCamera.setBodyVisible(true);
         scene.activeCamera = s.free.camera;
         s.free.set(pose);
       },

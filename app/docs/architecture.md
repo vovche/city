@@ -212,6 +212,11 @@ On foot, `V` cycles first person, third person and orbit. Walking follows the or
 order. `drive/cockpit.ts` moves the eye with the driver's seat and eases the view forward after a look around.
 Looking around leaves steering unchanged.
 
+In first person the player looks out of the same body that others see: `render/avatars/player-figure.ts`
+draws it without the head and keeps its collar behind the eyes. Moves, scenes and swimming hide it, its
+shadow stays. `app/footprints.ts` reads the soles of the drawn body and leaves prints on snow, soil and wet
+grass; `drive/footprints.ts` holds the rules.
+
 On touch screens the left zone moves and the right one looks. The «Дрифт» button in a car is the handbrake
 (Space on a keyboard). On buses with standing room, Space lets a passenger stand up or sit down.
 `input/player-input.ts` keeps short presses between simulation steps. Touches closer than 24 px to the screen
