@@ -24,7 +24,7 @@ import { createPageStore } from './page-store';
 import { createPageView, readCamera } from './page-view';
 import { SHOP_ROOMS } from './shop-sheet';
 import { createTrimLayer } from './architecture/trim-layer';
-import { createPictureLayers } from './picture-layers';
+import { createPictureLayers, HOME_ROOMS } from './picture-layers';
 import { createRendererHour } from './renderer-hour';
 import { offerSavings, weighMaps } from './renderer-savings';
 import { loadSurfaces } from './surface-library';
@@ -117,7 +117,11 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     raw,
     looks,
     lean: options.lean,
-    scans: [...surfaces.defines, ...coatDefines(surfaces)],
+    scans: [
+      ...surfaces.defines,
+      ...coatDefines(surfaces),
+      ...(options.lean ? [] : [`HOME_LAYER ${pictures.layerOf(HOME_ROOMS)}.0`]),
+    ],
     uploads,
     memory,
     features: options.features,

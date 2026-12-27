@@ -190,6 +190,9 @@ void main() {
   else {
     if (glassy < 0.995)
       light = litSurface(s.albedo, s.rough, s.f0, vPlace, s.normal, vAmbient, site, s.shade) + vGlow;
+#ifdef HOME_INTERIOR
+    light += frameSpill;
+#endif
     light = mix(light, glass, glassy);
 #ifndef CUT
     // Backlit vinyl, on the same circuit as the light under the awning.

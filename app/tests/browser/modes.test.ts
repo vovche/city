@@ -161,11 +161,39 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   await touch.close();
 });
 
+const isHomeSheet = (url: string) => new URL(url).pathname === '/assets/things/home-interiors.webp';
+
+test('high detail shares one residential interior sheet across the loaded pages', async () => {
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  page.setDefaultTimeout(180_000);
+  const responses: number[] = [];
+  page.on('response', r => {
+    if (isHomeSheet(r.url())) responses.push(r.status());
+  });
+  try {
+    await page.goto(
+      `${PREVIEW_URL}/drive?city=pages&quality=high&gov=0&frozen=1&freecam=306,19.8,254,-1.602,0.012`,
+    );
+    await page.waitForFunction(() => window.__bell !== undefined);
+    await page.evaluate(() => window.__bell!.ready);
+    await page.evaluate(() => window.__bell!.worldComplete);
+    expect(responses).toEqual([200]);
+    expect(await page.evaluate(() => window.__bell!.shaderErrors())).toEqual([]);
+    expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);
+  } finally {
+    await page.close();
+  }
+}, 180_000);
+
 for (const mode of MODES) {
   test(`/${mode} loads the city without a missing file or an error`, async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.setDefaultTimeout(180_000);
     const failures = watchFailures(page);
+    let rooms = 0;
+    page.on('request', r => {
+      if (isHomeSheet(r.url())) rooms++;
+    });
     await page.goto(`${PREVIEW_URL}/${mode}?quality=low`);
     await page.waitForFunction(() => window.__bell !== undefined);
     await page.evaluate(() => window.__bell!.ready);
@@ -212,6 +240,7 @@ for (const mode of MODES) {
     }
     const stats = await page.evaluate(() => window.__bell!.stats());
     // The pages of the town are no meshes; there the tiles in memory say that it stands.
+    expect(rooms).toBe(0);
     if (mode === 'build') expect(stats.meshes).toBeGreaterThan(50);
     else expect(stats.tiles!.loaded).toBeGreaterThan(5);
     expect(await page.evaluate(() => window.__bell!.errors)).toEqual([]);

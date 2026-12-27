@@ -8,6 +8,8 @@ import type { LayerWorkshop } from './layer-workshop';
 import { SHOP_ROOMS, SHOP_SHEET } from './shop-sheet';
 import { createSmallLayers } from './small-layers';
 
+// A single optional layer for twelve furnished walls and four foreground plants.
+export const HOME_ROOMS = '/assets/things/home-interiors.webp';
 const LAYERS = 24;
 /**
  * What a layer shows until its picture arrives: walls the grey of old plaster, sRGB. Fences and
@@ -67,7 +69,7 @@ export function createPictureLayers(
         ? { kind: 'shops', side }
         : {
             kind: 'picture',
-            colours: url === SHOP_ROOMS ? publicUrl(url) : `${root}/${url}`,
+            colours: url === SHOP_ROOMS || url === HOME_ROOMS ? publicUrl(url) : `${root}/${url}`,
             side,
           },
     );

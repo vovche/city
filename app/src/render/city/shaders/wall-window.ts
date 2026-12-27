@@ -1,7 +1,7 @@
-// The eyes of the town: one window for everybody. An opening is a hole in a wall with a depth, a
-// frame at the bottom of it, panes that mirror the sky, and a room behind them. All of it is
-// arithmetic. Nearby glazing also sees the same street as car paint.
+// An opening cuts through the wall to a recessed frame. Nearby glazing reflects
+// the same street as car paint. Furnishings use the town's shared picture array.
 
+import { HOME_ROOM } from './home-room';
 import { SHOP_ROOM } from './shop-room';
 import { DISPLAY_ROW, SHOP_COLUMN, SIGN_COUNT } from '../shop-sheet';
 
@@ -25,7 +25,14 @@ struct Opening {
 /** What an opening leaves to the light: how much of the pixel is glass and where it looks in. */
 struct Pane { float glass; vec2 at; vec2 size; float id; float room; float sunny; float edge; float tilt; float far; };
 
+vec3 curtainDye(float id) {
+  float dye = pick(id, 10.0);
+  return dye < 0.3 ? vec3(0.5, 0.28, 0.16) : dye < 0.55 ? vec3(0.62, 0.55, 0.4)
+    : dye < 0.8 ? vec3(0.2, 0.3, 0.36) : vec3(0.42, 0.14, 0.13);
+}
+
 ${SHOP_ROOM}
+${HOME_ROOM}
 
 const Pane NO_PANE = Pane(0.0, vec2(0.0), vec2(1.0), 0.0, 0.0, 1.0, 1.0, 0.0, 0.0);
 
@@ -83,6 +90,10 @@ Pane cutOpening(Opening o, Wall w, inout Surface s, inout float sunny, vec3 jamb
   pane.sunny = sunny;
   vec2 sash = vec2(middle, o.panes.y > 0.0 ? abs(g.y - inner.y * o.panes.y) : 1.0);
   pane.edge = min(min(min(g.x, inner.x - g.x), min(g.y, inner.y - g.y)), min(sash.x, sash.y));
+#ifdef HOME_INTERIOR
+  if (o.room == ROOM_HOME && w.distance<28.0 && o.border>0.0)
+    pane.edge = glazingBar(o, w, g, inner, column, middle, seen, hole, s);
+#endif
   pane.tilt = pick(o.id, 3.0 + floor(column));
   return pane;
 }
@@ -160,6 +171,9 @@ vec3 roomSeen(Pane p, Wall w, out vec3 place, out vec3 box) {
     : tone < 0.8 ? vec3(0.66, 0.6, 0.55) : vec3(0.46, 0.52, 0.6);
   if (reach == wall.y) return ray.y > 0.0 ? vec3(0.72) : vec3(0.26, 0.16, 0.09);
   bool across = reach == wall.x;
+#ifdef HOME_INTERIOR
+  if (p.room == ROOM_HOME) return homeWall(p, w, place, box, reach, across, paper);
+#endif
   if (across && p.room != ROOM_SHOP) return paper * 0.9;
   vec2 q = vec2(across ? place.z / box.z + 0.37 : place.x / box.x, place.y / box.y);
   float shelf = pick(p.id, 6.0);
@@ -215,22 +229,13 @@ vec3 paneLight(Pane p, Wall w, vec3 v, Site site) {
   } else if (kind < 0.7) {
     float open = 0.5 - 0.17 - 0.16 * width;
     cloth = 0.95 * smoothstep(-0.02, 0.02, abs(q.x - 0.5) - open);
-    float dye = pick(p.id, 10.0);
-    weave = (dye < 0.3 ? vec3(0.5, 0.28, 0.16) : dye < 0.55 ? vec3(0.62, 0.55, 0.4)
-      : dye < 0.8 ? vec3(0.2, 0.3, 0.36) : vec3(0.42, 0.14, 0.13)) * fold;
+    weave = curtainDye(p.id) * fold;
   } else if (kind < 0.8) {
     cloth = 0.9 * step(0.35 + 0.5 * width, q.y);
     weave = vec3(0.68, 0.64, 0.56);
   }
-#ifndef LEAN
-  if (p.room == ROOM_HOME && width > 0.55 && w.distance < 40.0) {
-    // A flower pot or two on the sill.
-    float pot = abs(p.at.x - p.size.x * (0.25 + 0.5 * pick(p.id, 11.0)));
-    float leaf = length(vec2(pot, (p.at.y - 0.27) * 0.8)) - 0.11 - 0.03 * sin(p.at.x * 70.0 + p.at.y * 50.0);
-    if (p.at.y < 0.14 && pot < 0.07 - 0.02 * (0.14 - p.at.y) / 0.14) {
-      cloth = 1.0; weave = vec3(0.36, 0.15, 0.08);
-    } else if (leaf < 0.0) { cloth = 1.0; weave = vec3(0.035, 0.09, 0.025); }
-  }
+#ifdef HOME_INTERIOR
+  if (kind < 0.8 && w.distance < 50.0) homeCurtain(p, w, kind, width, cloth, weave);
 #endif
   vec3 behind = weave * (day * 1.1 + sun * 0.5 + lamp * (kind < 0.36 ? 0.75 : 0.45));
   if (p.far > 0.0) {
@@ -238,6 +243,9 @@ vec3 paneLight(Pane p, Wall w, vec3 v, Site site) {
     cloth = mix(cloth, 0.5, p.far);
   }
   light = mix(light + sun * 0.02, behind, cloth);
+#ifdef HOME_INTERIOR
+  if (p.room == ROOM_HOME && w.distance < 32.0) homeSill(p, w, width, sun, day, lamp, light);
+#endif
 
   // The street in the glass. No pane hangs quite straight, and old glass is a little wavy.
   vec2 lean = 0.022 * (vec2(p.tilt, pick(p.tilt, 1.0)) - 0.5) + 0.004 * sin(p.at * 5.0 + p.tilt * 20.0);
