@@ -27,8 +27,13 @@ const acting = (): Promise<string | null> => page.evaluate(() => window.__bell!.
 test('E and a digit show a move, and the first step ends it', async () => {
   await page.keyboard.press('KeyE');
   await page.locator('#bell-emotes').waitFor();
+  expect(await page.locator('.bell-emotes__item--warn').count()).toBe(0);
+  expect(await page.locator('.bell-hud__top').isVisible()).toBe(false);
+  const close = await page.locator('.bell-emotes__close').boundingBox();
+  expect(close?.y).toBeGreaterThanOrEqual(0);
   await page.keyboard.press('Digit7');
   await page.locator('#bell-emotes').waitFor({ state: 'hidden' });
+  expect(await page.locator('.bell-hud__top').isVisible()).toBe(true);
   await page.waitForFunction(() => window.__bell!.player.acting() === 'dance_salsa');
   await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.__bell!.player.acting() === null);

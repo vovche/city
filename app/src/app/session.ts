@@ -184,6 +184,9 @@ export class Session {
   rescue: Rescue | null = null;
   policeOn = true;
   tckOn = false;
+  intakeActive = false;
+  inspectorWatching: (() => boolean) | null = null;
+  mockInspector: (() => void) | null = null;
   cancelInspection: (() => void) | null = null;
   patrolAttempt = false;
   localCarPassenger: (() => boolean) | null = null;

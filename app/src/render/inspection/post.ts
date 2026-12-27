@@ -1,3 +1,4 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Lane } from '../../inspection/lane';
@@ -45,7 +46,11 @@ function supplyKit() {
 export function createPostModel(scene: Scene, site: Post) {
   const { van, stop } = site;
   const kit = panelVan();
+  const staticCount = kit.body.indices!.length;
+  // Closed leaves belong to the same draw as the van. Split them only while loading.
+  kit.body.merge([kit.doorL, kit.doorR], true);
   const body = detailedMesh(scene, 'inspection/van', kit.body);
+  let doors: (typeof body)[] | null = null;
   body.material = fieldMaterial(scene);
   const wheels: { mesh: typeof body; side: number; z: number }[] = [];
   for (const side of [-1, 1]) {
@@ -89,8 +94,34 @@ export function createPostModel(scene: Scene, site: Post) {
       'field',
     );
   };
+  let gone = false;
+  function withdraw() {
+    if (gone) return;
+    gone = true;
+    body.dispose();
+    front?.dispose();
+    reverse?.dispose();
+    blinker.dispose();
+    bulbs.dispose();
+  }
   return {
     driver,
+    withdraw,
+    load(open: number) {
+      if (!doors && open <= 0) return;
+      doors ??= [-1, 1].map(side => {
+        const mesh = detailedMesh(scene, 'inspection/rear-door', side < 0 ? kit.doorL : kit.doorR);
+        mesh.material = body.material;
+        mesh.setPivotPoint(new Vector3(side * 0.77, 0, 2.431));
+        mesh.parent = body;
+        return mesh;
+      });
+      body.subMeshes[0]!.indexCount = open > 0 ? staticCount : body.getTotalIndices();
+      doors.forEach((mesh, i) => {
+        mesh.setEnabled(open > 0);
+        mesh.rotation.y = (i === 0 ? -1 : 1) * open * 1.86;
+      });
+    },
     /** Release the street while the officers respond to a refusal. */
     release(dt: number) {
       if (!front || !reverse || opened >= 1) return;
@@ -118,13 +149,15 @@ export function createPostModel(scene: Scene, site: Post) {
       drop: Place | null,
       lanes: { outbound: Lane; inbound: Lane } | null,
     ) {
-      const blend = dark ? 1 : 0.24;
-      const signal = time % BLINK_S < 0.44 ? 2.4 : 0.08;
-      blinker.emissiveColor.set(signal, signal * 0.55, 0.045);
-      bulbs.emissiveColor.set(blend, blend * 0.98, blend * 0.88);
-      if (lanes) {
-        front?.show(lanes.outbound);
-        reverse?.show(lanes.inbound);
+      if (!gone) {
+        const blend = dark ? 1 : 0.24;
+        const signal = time % BLINK_S < 0.44 ? 2.4 : 0.08;
+        blinker.emissiveColor.set(signal, signal * 0.55, 0.045);
+        bulbs.emissiveColor.set(blend, blend * 0.98, blend * 0.88);
+        if (lanes) {
+          front?.show(lanes.outbound);
+          reverse?.show(lanes.inbound);
+        }
       }
       if (drop) {
         if (!supply) {
@@ -137,12 +170,8 @@ export function createPostModel(scene: Scene, site: Post) {
       } else supply?.setEnabled(false);
     },
     dispose() {
-      body.dispose();
-      front?.dispose();
-      reverse?.dispose();
+      withdraw();
       supply?.dispose();
-      blinker.dispose();
-      bulbs.dispose();
     },
   };
 }

@@ -218,24 +218,46 @@ function fascia(b: BusDetails, glass: BusDetails) {
   ]);
 }
 
+function loadingDoor(s: number) {
+  const b = new BusDetails();
+  if (s < 0) numberPlate(b, 1);
+  b.pad(OLIVE, LOW, [s * 0.385, 1.193, 2.369], 0.758, 1.246, 0.073, Math.PI);
+  b.pad(SHADE, EDGE, [s * 0.385, 1.478, 2.393], 0.666, 0.513, 0.047, Math.PI);
+  b.boxes.push(
+    [TRIM, 0.234, 0.053, 0.062, s * 0.126, 0.989, 2.403],
+    [BLACK, 0.671, 0.536, 0.053, s * 0.385, 0.932, 2.321],
+    [LOW, 0.613, 0.484, 0.033, s * 0.385, 0.932, 2.283],
+    [BLACK, 0.654, 0.489, 0.048, s * 0.385, 1.481, 2.326],
+    [LOW, 0.115, 0.038, 0.071, s * 0.153, 1.153, 2.267],
+  );
+  for (const y of [0.805, 1.593]) {
+    b.boxes.push([TRIM, 0.058, 0.132, 0.066, s * 0.768, y, 2.41]);
+    b.tube(SILVER, 0.012, [s * 0.77, y - 0.079, 2.451], [s * 0.77, y + 0.079, 2.451], 6);
+  }
+  return b.data();
+}
+
 export function panelVan() {
   const b = new BusDetails(),
     glass = new BusDetails(),
     lamps = new BusDetails(),
     indicators = new BusDetails();
   b.boxes.push(
-    [BLACK, 1.49, 0.51, 4.509, 0, 0.507, 0],
+    [BLACK, 1.49, 0.311, 4.509, 0, 0.406, 0],
+    [BLACK, 1.49, 0.202, 2.076, 0, 0.663, -1.216],
+    [TRIM, 1.51, 0.031, 2.382, 0, 0.576, 1.069],
     [LOW, 1.445, 0.128, 3.376, 0, 1.884, 0.636],
     [OLIVE, 1.459, 0.037, 3.21, 0, 1.934, 0.623],
-    [LOW, 1.728, 1.548, 0.163, 0, 1.1, 2.277],
-    [OLIVE, 1.728, 0.857, 0.074, 0, 1.55, 0.162],
+    [LOW, 1.728, 0.062, 0.163, 0, 1.85, 2.277],
+    [TRIM, 1.728, 1.288, 0.074, 0, 1.183, 0.162],
     [LOW, 1.881, 0.312, 0.236, 0, 0.406, 2.332],
     [BLACK, 1.822, 0.049, 0.176, 0, 0.571, 2.366],
     [RED, 0.453, 0.044, 0.049, 0, 1.859, 2.382],
-    [TRIM, 0.468, 0.053, 0.062, 0, 0.989, 2.403],
+    [BLACK, 1.244, 0.067, 0.256, 0, 0.307, 2.41],
+    [SILVER, 1.22, 0.021, 0.129, 0, 0.343, 2.469],
   );
   for (const s of [-1, 1]) {
-    numberPlate(b, s);
+    if (s < 0) numberPlate(b, -1);
     const out: V = [s, 0, 0];
     b.panel(
       OLIVE,
@@ -266,9 +288,10 @@ export function panelVan() {
     skirt(b, s);
     cab(b, glass, s);
     fittings(b, s);
-    b.pad(OLIVE, LOW, [s * 0.385, 1.193, 2.369], 0.758, 1.246, 0.073, Math.PI);
-    b.pad(SHADE, EDGE, [s * 0.385, 1.478, 2.393], 0.666, 0.513, 0.047, Math.PI);
     b.boxes.push(
+      [BLACK, 0.188, 1.217, 2.096, s * 0.784, 1.192, 1.248],
+      [TRIM, 0.325, 0.157, 1.566, s * 0.559, 0.883, 1.152],
+      [SHADE, 0.112, 0.341, 1.559, s * 0.656, 1.117, 1.144],
       [LOW, 0.135, 1.148, 0.145, s * 0.855, 0.903, 2.297],
       [LOW, 0.101, 0.481, 0.171, s * 0.878, 0.551, -2.312],
     );
@@ -277,6 +300,8 @@ export function panelVan() {
   vanLights(b, lamps, indicators);
   return {
     body: b.data(),
+    doorL: loadingDoor(-1),
+    doorR: loadingDoor(1),
     left: vanWheel(-1),
     right: vanWheel(1),
     glass: glass.data(),

@@ -167,6 +167,8 @@ export interface PedestrianSim {
     /** Footprint of the stationary player car: nobody walks or stands up into it. */
     stoppedCar?: MovingBody | null,
   ): void;
+  /** Off the carriageway, optionally requiring a paved walking surface. */
+  walkingSpace(x: number, z: number, pavement: boolean): boolean;
   values(): IterableIterator<SimPed>;
   get(id: number): SimPed | undefined;
   count(): number;
@@ -789,6 +791,7 @@ export function createPedestrianSim(
         }
       }
     },
+    walkingSpace: (x, z, pavement) => (pavement ? isValidAt(x, z) : isSidewalkPoint(network, x, z)),
     values: () => peds.values(),
     get: id => peds.get(id),
     count: () => peds.size,

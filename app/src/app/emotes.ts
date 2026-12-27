@@ -1,5 +1,6 @@
 // Moves the player shows: the panel, its key, and the camera that turns to the face meanwhile.
 import type { PlayerInput } from '../game/state';
+import { mocking } from '../inspection/intake';
 import { lockPointer } from '../input/pointer-lock';
 import type { ClipName } from '../render/avatars/people-clips';
 import { createEmotesPanel, type Emote } from '../ui/emotes-panel';
@@ -71,9 +72,15 @@ export function createEmotes(s: Session): Emotes {
     listener?.(emote.clip);
   };
 
+  let warned = false;
   const panel = createEmotesPanel({
+    warning() {
+      warned = s.inspectorWatching?.() ?? false;
+      return warned ? mocking : null;
+    },
     onChoose(emote) {
       show(emote);
+      if (warned && shown === emote && mocking(emote.clip)) s.mockInspector?.();
       if (wasLocked) lockPointer(s.canvas);
     },
     onOpen() {

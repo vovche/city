@@ -1,3 +1,19 @@
+body:has(.bell-intake-veil) .bell-hud__region--top-left > * {
+  display: none !important;
+}
+
+.bell-intake-veil {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background: #0a101e;
+  opacity: 0;
+  z-index: 9;
+}
+.bell-intake-veil--cut {
+  animation: bell-blink 0.62s ease-out;
+}
+
 .bell-inspection {
   --accent: #ffda7c;
   box-sizing: border-box;

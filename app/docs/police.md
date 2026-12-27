@@ -90,6 +90,13 @@ releases the lane.
   still pursue other offences, with armoured vehicles at three stars and the tank and
   helicopter at four.
 
+- Within 4.5 m of a visible inspector, E or «Рухи» highlights three gestures with
+  a red border and an exclamation mark. Choosing «Курчатко», «67» or «Ой, леле»
+  while on foot triggers an escort to the van and a short hearing in a fictional office.
+  An adult hero has a 5% chance of a forced draft, flagged as unlawful in the story.
+  Otherwise police arrive and the game deducts up to 60 ₴, capped at the current balance.
+  K, a tap or an eight-second timeout closes the decision. Turning off «ТЦК» before
+  that point cancels the scene without a charge. These are game rules.
 - A hero of 25 or younger passes the check. The smallest child characters skip the encounter.
 - At 26 or older the check starts a temporary «ЗСУ» shift. Follow the arrow and stop beside
   each medical crate to make three deliveries, on foot or by car. The original clothes and
@@ -100,6 +107,9 @@ releases the lane.
 
 See `src/inspection` for the rules and layout, `src/app/inspection*.ts` for the encounter
 and its lifecycle and `src/render/inspection` for the van, gate and deliveries.
+`src/site/intake` loads on demand. The original, locally bundled sheet
+`public/assets/things/office-materials.webp` supplies surfaces and blank forms.
+It uses no actual documents, addresses or personal details.
 
 ## Detention
 

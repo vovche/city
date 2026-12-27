@@ -1,6 +1,7 @@
 import './inspection-hud.css';
 import { DANGER_S, DOCUMENT_S, RETURN_S, type Notice } from '../inspection/demand';
 import { CHECK_S, DROPS, REACH_M, UNLOAD_S, type EncounterState } from '../inspection/encounter';
+import { charge, type intake, RESULT_S } from '../inspection/intake';
 import type { Encounter } from '../inspection/roadside';
 import { mountHud, unmountHud } from './hud-regions';
 
@@ -131,6 +132,30 @@ export function inspectionText(
   }
 }
 
+type Intake = ReturnType<typeof intake>['state'];
+export function intakeText(s: Intake, cash: number) {
+  switch (s.phase) {
+    case 'caught':
+      return ['Затримання за насмішку', 'Службовець викликає супровід'];
+    case 'escort':
+      return ['Супровід до бусіка', 'Доправлення до ТЦК та СП'];
+    case 'board':
+      return ['Посадка в бусік', 'Затримання · ТЦК та СП'];
+    case 'journey':
+      return ['Дорогою до ТЦК та СП', 'Після прибуття складуть протокол'];
+    case 'statement':
+      return ['Складають протокол', 'Приймальня ТЦК та СП · Затримання'];
+    case 'call':
+      return ['Викликали поліцію', 'Чекай на рішення у приймальні'];
+    case 'decision':
+      return s.decision === 'draft'
+        ? ['Примусовий призов', 'Порушення закону у грі · Почнеться служба']
+        : ['Штраф · ' + charge(cash) + ' ₴', 'Поліція прибула · Тебе відпускають'];
+    case 'left':
+      return ['', ''];
+  }
+}
+
 export function createInspectionHud(present: () => void) {
   const panel = document.createElement('section');
   panel.className = 'bell-inspection';
@@ -146,13 +171,38 @@ export function createInspectionHud(present: () => void) {
   button.type = 'button';
   const key = document.createElement('kbd');
   key.textContent = 'K';
-  button.append(key, 'Показати документи');
+  const action = document.createTextNode('Показати документи');
+  button.append(key, action);
   button.addEventListener('pointerdown', event => event.stopPropagation());
   button.addEventListener('click', present);
   panel.append(badge, text, info, button);
   mountHud(panel, 'top-center');
   let last = '';
   return {
+    detention(s: Intake, cash: number) {
+      const [heading, body] = intakeText(s, cash);
+      const closing = s.phase === 'decision';
+      const seconds = closing ? Math.ceil(RESULT_S - s.elapsed) + ' с' : '';
+      const signature = s.phase + seconds + heading;
+      if (last === signature) return;
+      last = signature;
+      panel.hidden = false;
+      panel.dataset.phase = s.phase;
+      panel.classList.toggle(
+        'bell-inspection--alert',
+        s.phase === 'caught' || s.decision === 'draft',
+      );
+      badge.textContent = 'ТЦК';
+      title.textContent = heading!;
+      hint.textContent = body!;
+      info.textContent = seconds;
+      action.nodeValue = s.decision === 'draft' ? 'До завдання' : 'Повернутися на вулицю';
+      button.hidden = !closing;
+      panel.style.setProperty(
+        '--done',
+        closing ? Math.max(0, 100 - (100 * s.elapsed) / RESULT_S) + '%' : '0%',
+      );
+    },
     display(
       s: EncounterState,
       kind: Encounter,
@@ -182,6 +232,7 @@ export function createInspectionHud(present: () => void) {
         title.textContent = message.title;
         hint.textContent = message.hint;
         info.textContent = message.detail;
+        action.nodeValue = 'Показати документи';
         button.hidden = s.phase !== 'card';
       }
       const v = Math.floor(100 * (message.ratio ?? 0)) + '%';

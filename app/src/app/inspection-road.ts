@@ -110,8 +110,26 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
       apply();
     }
   };
+  let withdrawn = false;
+  function withdraw() {
+    if (withdrawn) return;
+    withdrawn = true;
+    openRoad();
+    s.vanDriver = null;
+    s.postArea = s.patrolArea = null;
+    collision.removeSolid(VAN_ID);
+    if (patrol) collision.removeSolid(PATROL_ID);
+    patrol?.dispose();
+    police?.remove();
+    officer.remove();
+    view.withdraw();
+  }
   return {
     openRoad,
+    withdraw,
+    get withdrawn() {
+      return withdrawn;
+    },
     officer,
     view,
     post,
@@ -131,14 +149,7 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
     clock: 0,
     retry: 0,
     dispose() {
-      openRoad();
-      s.vanDriver = null;
-      s.postArea = s.patrolArea = null;
-      collision.removeSolid(VAN_ID);
-      if (patrol) collision.removeSolid(PATROL_ID);
-      patrol?.dispose();
-      police?.remove();
-      officer.remove();
+      withdraw();
       view.dispose();
     },
   };

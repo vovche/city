@@ -44,6 +44,7 @@ export interface EmotesPanel {
 }
 
 export interface EmotesPanelOptions {
+  warning?(): ((clip: ClipName) => boolean) | null;
   onChoose(emote: Emote): void;
   onOpen(): void;
   onClose(): void;
@@ -118,7 +119,17 @@ export function createEmotesPanel(options: EmotesPanelOptions): EmotesPanel {
     },
     open() {
       if (!panel.hidden) return;
+      const warning = options.warning?.();
+      title.textContent = warning ? 'Червоні жести — затримання ТЦК' : 'Рухи';
+      head.classList.toggle('bell-emotes__head--warn', !!warning);
+      EMOTES.forEach((emote, i) => {
+        const button = grid.children[i]!;
+        const risky = warning?.(emote.clip) ?? false;
+        button.classList.toggle('bell-emotes__item--warn', risky);
+        button.setAttribute('aria-label', risky ? emote.name + ' · затримання ТЦК' : emote.name);
+      });
       panel.hidden = false;
+      panel.scrollTop = 0;
       leaveEscape = pushEscapeLayer(close);
       addEventListener('keydown', onKeyDown);
       options.onOpen();

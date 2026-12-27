@@ -129,7 +129,7 @@ export function createSections(port: SettingsPort, extra: SharedRows): Section[]
           'bell-settings-tck',
           'ТЦК',
           port.tck,
-          'З поліцією. Блокпости, перевірки та служба. За втечу — погоня й вогонь.',
+          'З поліцією. Перевірки, служба й затримання за жести. За втечу — погоня й вогонь.',
         ),
         switchRow('bell-settings-hunger', 'Голод', port.hunger),
         switchRow('bell-settings-minimal', 'Менше підказок', port.minimal),

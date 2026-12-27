@@ -36,6 +36,7 @@ const BOW_RAD = 0.32;
 export interface Cast {
   officer: boolean;
   woman?: boolean;
+  inspector?: boolean;
   /** Picks the body and the colours. */
   seed: number;
 }
@@ -75,7 +76,7 @@ export async function createFigures(
     name: `ped-crowd-player-${name}`,
     rows: cast.length,
   });
-  const bodies = cast.map(({ officer, woman, seed }, row) => {
+  const bodies = cast.map(({ officer, woman, seed, inspector }, row) => {
     const category = woman ? 'woman' : 'man';
     const adults = PEOPLE_VARIANTS.filter(v => v.category === category);
     const variant = adults[seed % adults.length]!;
@@ -89,7 +90,7 @@ export async function createFigures(
       running: false,
       evening: false,
     };
-    const outfit = officer ? uniform(person, shape) : dress(person, shape);
+    const outfit = officer ? uniform(person, shape, false, inspector) : dress(person, shape);
     renderer.setLook(row, outfit, shape);
     const pose = createCrowdPose();
     pose.scale = variant.heightM / shape.heightM;

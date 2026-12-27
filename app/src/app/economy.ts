@@ -57,6 +57,7 @@ export interface Economy {
   stomach(): number;
   /** Pays the player, such as for a quest of the calendar. */
   earn(sum: number): void;
+  fine(sum: number): void;
   /** What a test topic pays today, share of the full pay. */
   testShare(topic: string): number;
   /** Pays for a marked test; returns the ₴. */
@@ -197,6 +198,9 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
     },
     money: () => state.money,
     stomach: () => state.stomach,
+    fine(sum) {
+      if (sum > 0 && pay(state, sum)) changed();
+    },
     earn(sum) {
       state.money += sum;
       changed();

@@ -72,7 +72,7 @@ export function createRecorder(s: Session): Recorder {
   return {
     update(dt) {
       // A panel is open or a scene of the free camera: nothing of the player to keep.
-      if (s.editor || !s.walk || s.site) return timeline.flush();
+      if (s.editor || !s.walk || s.site || s.intakeActive) return timeline.flush();
       if (s.keyboardOwned()) return null;
       const step = Math.min(LONGEST_FRAME_S, Math.max(0, dt));
       clock += step;
