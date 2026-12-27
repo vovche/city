@@ -113,8 +113,8 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
     for (const id of solid.keys()) s.collision.removeSolid(id);
     solid.clear();
     bodies.length = others.length = near.length = 0;
-    const tank = s.law?.armour();
-    if (tank) others.push(tank);
+    const armour = s.law?.armour();
+    if (armour) for (const unit of armour) others.push(unit);
     for (const { to, length, width } of s.friends?.roadCars() ?? [])
       others.push({ ...to, length, width });
     for (const { motor, spec } of s.law?.policeCars() ?? [])
@@ -149,9 +149,9 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
         boxFromPose(coach.x, coach.z, coach.yaw, coach.length / 2, coach.width / 2),
       );
     }
-    if (!tank) return coaches;
+    if (!armour?.length) return coaches;
     withArmour.length = 0;
-    withArmour.push(...coaches, tank);
+    withArmour.push(...coaches, ...armour);
     return withArmour;
   };
 

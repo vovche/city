@@ -74,6 +74,12 @@ export const STANDARD_END = `
     if (capped > 0.0)
       color.rgb = mix(color.rgb, litSurface(vec3(0.75, 0.77, 0.81), 0.9, vec3(0.04), pageV, normalW,
         ambientLight(normalW), pageSite, 1.0), capped);
+#elif defined(BELL_FIELD_COAT)
+    float fieldRough, fieldF0, fieldGlow;
+    vec3 fieldColour = fieldCoat(baseColor.rgb * diffuseColor, normalW, uHalo.w, uSeason.x, fieldRough, fieldF0, fieldGlow);
+    vec3 plate = reflectance(fieldColour);
+    color.rgb = litSurface(plate, fieldRough, vec3(fieldF0), pageV, normalW, ambientLight(normalW), pageSite, 1.0)
+      + plate * fieldGlow;
 #elif defined(${LIGHT_DEFINES.crowd})
     // Folds of the cloth see less sky; light goes a little way under the skin.
     float fold = vBellCrowdColor.a;

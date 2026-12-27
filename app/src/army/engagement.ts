@@ -2,9 +2,26 @@
 // player briefly, then freezes on the ground so a change of course can dodge it.
 import type { Point } from '../police/route';
 
-export type Unit = 'tank' | 'helicopter';
+export type GroundUnit = 'tank' | 'carrier' | 'escort';
+export type Unit = GroundUnit | 'helicopter';
+export const HEAVY_STARS = 4;
+const FORMATION: readonly Unit[] = ['tank', 'helicopter', 'carrier', 'escort'];
+const BURST = {
+  minM: 6,
+  rangeM: 74,
+  warningS: 1.87,
+  lockedS: 0.79,
+  flightS: 0.31,
+  radiusM: 1.84,
+  damage: 16,
+} as const;
+export function deployed(unit: Unit, stars: number) {
+  return stars >= (unit === 'tank' || unit === 'helicopter' ? HEAVY_STARS : DEPLOY_STARS);
+}
 export const DEPLOY_STARS = 3;
 export const ARMS = {
+  carrier: BURST,
+  escort: BURST,
   tank: {
     minM: 13,
     rangeM: 92,
@@ -59,12 +76,12 @@ export function inRange(unit: Unit, from: Point, at: Point) {
 
 export function createEngagement() {
   let shot: Attack | null = null;
-  let next: Unit = 'tank';
+  let next = 0;
   let waitS = FIRST_S;
   function reset() {
     shot = null;
     waitS = FIRST_S;
-    next = 'tank';
+    next = 0;
   }
   function breakContact() {
     shot = null;
@@ -76,11 +93,17 @@ export function createEngagement() {
     step({ dt, stars, player, velocity, canSee, muzzle, fired, landed }: Frame) {
       if (stars < DEPLOY_STARS) return reset();
       waitS -= dt;
-      if (!player) return breakContact();
+      if (!player || (shot && !deployed(shot.unit, stars))) return breakContact();
       if (!shot) {
         if (waitS > 0) return;
-        const other = next === 'tank' ? 'helicopter' : 'tank';
-        const unit = canSee(next, player) ? next : canSee(other, player) ? other : null;
+        let unit: Unit | null = null;
+        for (let i = 0; i < FORMATION.length; i++) {
+          const candidate = FORMATION[(next + i) % FORMATION.length]!;
+          if (deployed(candidate, stars) && canSee(candidate, player)) {
+            unit = candidate;
+            break;
+          }
+        }
         if (!unit) {
           waitS = SELECT_S;
           return;
@@ -113,7 +136,7 @@ export function createEngagement() {
         shot.phase = 'flight';
         shot.leftS = arm.flightS;
         shot.origin = muzzle(unit);
-        next = unit === 'tank' ? 'helicopter' : 'tank';
+        next = (FORMATION.indexOf(unit) + 1) % FORMATION.length;
         fired(shot);
         return;
       }

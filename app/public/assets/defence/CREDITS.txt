@@ -2,9 +2,11 @@ Original sound effects for the fictional city pursuit
 =====================================================
 
 Generated with OpenAI Sound for this game, trimmed and levelled locally.
-Both are mono 24 kHz PCM. No field recordings or music are included.
+All are mono 24 kHz PCM. No field recordings or music are included.
 
 armour.wav   Low cannon report with an outdoor tail
 aerial.wav   Short airborne burst
 rotor.wav    Helicopter blade chop and turbine loop
 links.wav    Diesel and moving steel tracks loop
+carrier.wav  Steady wheeled truck diesel loop
+burst.wav    Three reports from a roof mount and outdoor tail

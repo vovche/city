@@ -157,6 +157,7 @@ export function driveWay(
   road: Line | null,
   topMps: number,
   dt: number,
+  room = Infinity,
 ): void {
-  follow(car, motor, road, topMps, Infinity, dt);
+  follow(car, motor, road, topMps, room, dt);
 }

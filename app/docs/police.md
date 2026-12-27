@@ -26,7 +26,10 @@ fight, and a child character (passer-by or player) is never shot, hit or hurt.
   does not replace the saved outfit or confer police powers. No existing quest issues the uniform.
 - An offence counts when the victim, a passer-by (30 m) or an officer sees it; buildings hide.
 - Unseen for a few seconds the level cools, faster inside the school, lyceum or cathedral.
-- Police cars appear from two stars while the player drives, and follow the way the player drove.
+- Police cars appear from two stars. They follow a recorded driving trail when available.
+  For a short trail, a blocked spawn or a pursuit on foot, they join on a clear nearby street
+  and approach the last sighting. The car sees up to 86 metres with a clear line of sight.
+  The second patrol joins at four stars.
   The patrol is a Renault Duster II and a Toyota Corolla 2017. Both cars also stand in the station
   yard. The older sedans stay in the car library and can stand in if a patrol model fails to load.
   `pursuit.ts` steers, accelerates and brakes through the same `DriveMode` as the player's car, with
@@ -116,22 +119,30 @@ Humans `build/custody.py`).
 A player whose health is gone falls, the screen says WASTED, and they wake up on a pavement
 300–900 m away (not in a building, water, a road lane or near an officer), with no stars.
 
-## Three-star pursuit
+## Military pursuit
 
-From three stars, a helicopter searches near the last sighting and a tank joins from a
-clear street. The helicopter breaks off after each 23-second pass. Buildings hide the
-player from the tank. The aircraft checks the actual roof heights along its line of sight.
-The minimap zooms in during pursuit and highlights the unit lining up an attack.
+Two wheeled armoured vehicles try to join from opposite directions at three stars.
+They accelerate, steer and brake independently, rolling back if blocked. Street openings
+determine how many can appear. At four stars a tracked vehicle and a helicopter join.
+Police keep pursuing at both levels. These responses to regular offences are independent
+of the optional ТЦК encounters.
+
+The squad heads to the last sighting. The helicopter breaks off after each 23-second pass.
+Buildings hide the player from ground units. The aircraft checks the actual roof heights
+along its line of sight. The minimap zooms in during pursuit, separates stacked contacts
+and highlights the unit lining up an attack.
 
 Only one unit can fire at a time. The amber mark follows briefly, then freezes and turns
 red. Leave the marked area, take cover or surrender. Press Y or tap the surrender button
 in a car to brake to a stop and hold. Press again to drive away. Stopping, surrendering,
-losing sight or dropping below three stars cancels an incoming attack.
+losing sight or dropping below the firing unit's star threshold cancels an incoming
+attack, including a shot already in flight.
 
-| Unit       | Warning | Locked area radius | Damage on foot | Damage in a vehicle |
-| ---------- | ------- | ------------------ | -------------- | ------------------- |
-| Tank       | 2.6 s   | 3.65 m             | 36             | 18                  |
-| Helicopter | 2.2 s   | 2.4 m              | 21             | 10.5                |
+| Unit         | Warning | Locked area radius | Damage on foot | Damage in a vehicle |
+| ------------ | ------- | ------------------ | -------------- | ------------------- |
+| Armoured car | 1.87 s  | 1.84 m             | 16             | 8                   |
+| Tank         | 2.6 s   | 3.65 m             | 36             | 18                  |
+| Helicopter   | 2.2 s   | 2.4 m              | 21             | 10.5                |
 
 At four and five stars the units reload sooner. The timing and rules live in
 `src/army/engagement.ts`. The collision and roof probes are in `src/app/army-world.ts`.

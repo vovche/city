@@ -11,7 +11,7 @@ function scenario() {
     hits: number[] = [];
   const frame: Frame = {
     dt: 0.05,
-    stars: 3,
+    stars: 4,
     player: here,
     velocity: here,
     canSee: () => true,
@@ -26,12 +26,12 @@ function scenario() {
 }
 
 describe('army escalation', () => {
-  test('two stars never dispatch a weapon, three alternate both with warning and reload time', () => {
+  test('two stars never dispatch a weapon, four alternate both with warning and reload time', () => {
     const { fight, frame, run, hits, shots } = scenario();
     frame.stars = 2;
     run(30);
     expect(fight.current()).toBeNull();
-    frame.stars = 3;
+    frame.stars = 4;
     run(2);
     expect(shots).toEqual([]);
     run(0.5);
@@ -45,6 +45,43 @@ describe('army escalation', () => {
     run(8.7);
     expect(hits).toEqual([ARMS.tank.damage, ARMS.helicopter.damage]);
     expect(shots).toEqual(['tank', 'helicopter']);
+  });
+  test('three stars deploy only armoured cars, ordering the next gun behind the current warning', () => {
+    const { fight, frame, run, hits, shots } = scenario();
+    frame.stars = 3;
+    frame.canSee = unit => {
+      expect(['carrier', 'escort']).toContain(unit);
+      return true;
+    };
+    run(3.55);
+    expect(fight.current()).toMatchObject({ unit: 'carrier', phase: 'locked' });
+    run(8.7);
+    expect(shots).toEqual(['carrier', 'escort']);
+    expect(hits).toEqual([ARMS.carrier.damage, ARMS.escort.damage]);
+    frame.stars = 2;
+    run(12);
+    expect(shots).toHaveLength(2);
+  });
+  test('dropping from four to three cancels the heavy salvo even in flight', () => {
+    for (const unit of ['tank', 'helicopter'] as const) {
+      const { fight, frame, run, hits, shots } = scenario();
+      frame.canSee = u => u === unit;
+      run(2.28 + ARMS[unit].warningS);
+      expect(fight.current()?.phase).toBe('flight');
+      frame.stars = 3;
+      run(0.35);
+      expect(fight.current()).toBeNull();
+      expect(hits).toHaveLength(0);
+      frame.canSee = () => true;
+      run(4);
+      expect(shots).toEqual([unit, 'carrier']);
+    }
+  });
+  test('all four take turns without overlapping at five stars', () => {
+    const { frame, run, shots } = scenario();
+    frame.stars = 5;
+    run(21);
+    expect(shots.slice(0, 4)).toEqual(['tank', 'helicopter', 'carrier', 'escort']);
   });
   test('lead is capped and a last-second turn evades the entire blast', () => {
     const { fight, frame, run, hits } = scenario();
@@ -76,7 +113,7 @@ describe('army escalation', () => {
     for (const stars of [3, 4, 5]) {
       const { frame, run, shots } = scenario();
       frame.stars = stars;
-      frame.canSee = u => u === 'helicopter';
+      frame.canSee = u => u === 'carrier';
       run(4);
       expect(shots).toEqual([]);
       let elapsed = 4;
@@ -85,7 +122,7 @@ describe('army escalation', () => {
         elapsed += frame.dt;
       }
       expect(shots.length).toBe(2);
-      expect(shots.every(u => u === 'helicopter')).toBe(true);
+      expect(shots.every(u => u === 'carrier')).toBe(true);
       intervals.push(elapsed);
     }
     expect(intervals[1]!).toBeLessThan(intervals[0]!);

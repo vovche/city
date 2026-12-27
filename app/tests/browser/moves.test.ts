@@ -146,7 +146,7 @@ test('the city observes the Kyiv minute even with the accelerator held in Auto',
   }
 });
 
-test('three stars deploy the army and a rolling surrender brakes and cancels fire', async () => {
+test('three stars send armoured vehicles, four add a tank and helicopter, surrender cancels fire', async () => {
   const drive = await openClient(browser, {
     query: 'quality=low&radius=90&audio=0&weather=clear&time=day',
     width: 960,
@@ -163,6 +163,10 @@ test('three stars deploy the army and a rolling surrender brakes and cancels fir
     });
     await drive.waitForFunction(() => window.__bell!.law()?.stars === 2);
     expect(await drive.evaluate(() => window.__bell!.law()!.army)).toBeNull();
+    await drive.waitForFunction(() => window.__bell!.law()?.cars.length === 1);
+    expect(await drive.evaluate(() => Math.abs(window.__bell!.drive!.pose().speed))).toBeLessThan(
+      0.1,
+    );
     await drive.evaluate(() => window.__bell!.offend('hitOfficer'));
     await drive.keyboard.down('KeyW');
     await drive.waitForFunction(() => window.__bell!.drive!.pose().speed > 4);
@@ -171,9 +175,28 @@ test('three stars deploy the army and a rolling surrender brakes and cancels fir
     const before = await drive.evaluate(() => {
       const bell = window.__bell!;
       const army = bell.law()!.army!;
-      return [!!army.tank, army.helicopter.searching, bell.drive!.pose().speed > 1];
+      return [
+        !!army.carrier,
+        !!army.escort,
+        !!army.tank,
+        !!army.helicopter,
+        army.shot?.unit,
+        bell.drive!.pose().speed > 1,
+      ];
     });
-    expect(before).toEqual([true, true, true]);
+    expect(before).toEqual([
+      true,
+      true,
+      false,
+      false,
+      expect.stringMatching(/^(carrier|escort)$/),
+      true,
+    ]);
+    await drive.evaluate(() => window.__bell!.offend('hitOfficer'));
+    await drive.waitForFunction(() => !!window.__bell!.law()?.army?.tank);
+    expect(await drive.evaluate(() => window.__bell!.law()?.army?.helicopter?.searching)).toBe(
+      true,
+    );
     await drive.keyboard.press('KeyY');
     await drive.waitForFunction(() => {
       const bell = window.__bell!;

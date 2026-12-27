@@ -34,7 +34,8 @@ export function createWantedHud(): WantedHud {
       stars.textContent = 'Розшук ' + '★'.repeat(count) + '☆'.repeat(MAX_STARS - count);
       chip.classList.toggle('bell-wanted--danger', !!army);
       if (army) {
-        const source = army.unit === 'tank' ? 'Танк' : 'Вертоліт';
+        const source =
+          army.unit === 'tank' ? 'Танк' : army.unit === 'helicopter' ? 'Вертоліт' : 'Броньовик';
         note.textContent =
           army.phase === 'track'
             ? source + ' · Постріл через ' + seconds + ' с'

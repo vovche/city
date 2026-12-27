@@ -1,15 +1,15 @@
+import { responseStreet, type Heading } from '../police/response-street';
 import { routeBetween, type Point, type RoadRow } from '../police/route';
-import { ARMS } from './engagement';
+import { ARMS, type GroundUnit } from './engagement';
 import { bound, wrap } from './flight';
 
+export type { Heading } from '../police/response-street';
 export const LENGTH_M = 6.54;
 export const WIDTH_M = 3.42;
 export const TRACK_M = 1.37;
 export const HINGE_M = 1.98;
 export const BARREL_M = 5.57;
-const LANE_M = 1.78;
-const JOIN_M = 71;
-const NEAR_M = 45;
+const TANK = { length: LENGTH_M, width: WIDTH_M, join: 71 };
 const RETIRE_M = 180;
 const HALT_M = 27;
 const CRUISE_MPS = 11;
@@ -21,9 +21,7 @@ const LIFT_RAD_S = 1.48;
 const CLEAR_RAD = 0.212;
 const REPLAN_S = 2.8;
 const WAYPOINT_M = 4;
-const STREETS = /^(primary|secondary|tertiary|residential|unclassified|trunk)$/;
 
-export type Heading = Point & { yaw: number };
 export type Tank = Heading & {
   y: number;
   pitch: number;
@@ -45,66 +43,13 @@ export const range = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.z - q.z);
 export const bearing = (p: Point, q: Point) => Math.atan2(p.x - q.x, p.z - q.z);
 export const beyondContact = (tank: Tank, goal: Point) => range(tank, goal) > RETIRE_M;
 
-/** Look up the street nearest the approach point, including long straight
- * sections with no vertices for hundreds of metres. Try a different direction
- * when the preferred lane is busy. */
 export function deploy(
   roads: readonly RoadRow[],
   goal: Heading,
   fits: (p: Heading) => boolean,
+  { length, width, join: joinM } = TANK,
 ): Tank | null {
-  const c = Math.cos(goal.yaw),
-    s = Math.sin(goal.yaw);
-  const hits: (Heading & { score: number })[] = [];
-  for (const [kind, line] of roads) {
-    if (!STREETS.test(kind)) continue;
-    for (let i = 1; i < line.length; i++) {
-      const a = line[i - 1]!,
-        b = line[i]!;
-      const ax = a[0]!,
-        az = a[1]!,
-        bx = b[0]!,
-        bz = b[1]!;
-      if (
-        goal.x < Math.min(ax, bx) - JOIN_M ||
-        goal.x > Math.max(ax, bx) + JOIN_M ||
-        goal.z < Math.min(az, bz) - JOIN_M ||
-        goal.z > Math.max(az, bz) + JOIN_M
-      )
-        continue;
-      const ex = bx - ax,
-        ez = bz - az,
-        d2 = ex * ex + ez * ez;
-      if (d2 < 1) continue;
-      // The intersections of the segment with an arrival circle.
-      const offsetX = goal.x - ax,
-        offsetZ = goal.z - az;
-      const t = (offsetX * ex + offsetZ * ez) / d2;
-      const delta = Math.sqrt(
-        Math.max(0, (JOIN_M ** 2 - (offsetX - t * ex) ** 2 - (offsetZ - t * ez) ** 2) / d2),
-      );
-      for (const root of [t - delta, t + delta]) {
-        const u = Math.max(0, Math.min(1, root));
-        const dx = ax + ex * u - goal.x,
-          dz = az + ez * u - goal.z;
-        const far = Math.hypot(dx, dz);
-        if (far < NEAR_M || far > JOIN_M + 1) continue;
-        const yaw = ex * dx + ez * dz > 0 ? Math.atan2(ex, ez) : Math.atan2(-ex, -ez);
-        hits.push({
-          x: goal.x + dx + Math.cos(yaw) * LANE_M,
-          z: goal.z + dz - Math.sin(yaw) * LANE_M,
-          yaw,
-          score:
-            Math.abs(JOIN_M - far) +
-            (dx * s + dz * c) * 0.46 +
-            Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) * 0.72,
-        });
-        if (root > 1 || delta === 0) break;
-      }
-    }
-  }
-  hits.sort((a, b) => a.score - b.score);
-  const found = hits.slice(0, 32).find(fits);
+  const found = responseStreet(roads, goal, fits, joinM);
   if (!found) return null;
   const { x, z, yaw } = found;
   return {
@@ -121,8 +66,8 @@ export function deploy(
     rightM: 0,
     path: [],
     planInS: 0,
-    length: LENGTH_M,
-    width: WIDTH_M,
+    length,
+    width,
     vx: 0,
     vz: 0,
   };
@@ -130,17 +75,16 @@ export function deploy(
 
 type Ground = (x: number, z: number) => number;
 
-export function settle(t: Tank, ground: Ground) {
+export function settle(t: Tank, ground: Ground, wheelbase = 5.1, track = TRACK_M) {
   const c = Math.cos(t.yaw),
     s = Math.sin(t.yaw);
   const y = (side: number, forward: number) =>
     ground(t.x + side * c - forward * s, t.z - side * s - forward * c);
-  const wheelbase = 5.1;
   const front = y(0, wheelbase / 2),
     back = y(0, -wheelbase / 2);
   t.y = (front + back) * 0.5;
   t.pitch = Math.atan2(front - back, wheelbase);
-  t.roll = Math.atan2(y(TRACK_M, 0) - y(-TRACK_M, 0), TRACK_M * 2);
+  t.roll = Math.atan2(y(track, 0) - y(-track, 0), track * 2);
 }
 
 /** Hull and turret have separate turn rates. Track lengths are signed even
@@ -185,13 +129,22 @@ export function drive(
   t.yaw = yaw;
 }
 
-export function aim(t: Tank, dt: number, goal: Point, y: number) {
+export function aim(
+  t: Tank,
+  dt: number,
+  goal: Point,
+  y: number,
+  unit: GroundUnit = 'tank',
+  mountY = HINGE_M,
+) {
   const turn = wrap(bearing(t, goal) - t.bearing);
   t.bearing += bound(turn, TURRET_RAD_S * dt);
   // Raise the barrel inside the blind zone. The car can pass directly
   // under the overhang before its bumper reaches the front of the hull.
   const distance = range(t, goal);
-  const close = distance < ARMS.tank.minM;
-  const elevation = close ? CLEAR_RAD : bound(Math.atan2(y - t.y - HINGE_M, distance), 0.2);
+  const close = distance < ARMS[unit].minM;
+  const elevation = close
+    ? CLEAR_RAD
+    : bound(Math.atan2(y - t.y - mountY, distance), unit === 'tank' ? 0.2 : 0.412);
   t.elevation += bound(elevation - t.elevation, dt * (close ? LIFT_RAD_S : 0.49));
 }

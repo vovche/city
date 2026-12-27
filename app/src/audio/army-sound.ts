@@ -4,8 +4,9 @@ import type { AudioEngine } from './engine';
 import { sampleFor, type Recording } from './samples';
 import { noiseBurst, tone, type Voice } from './synth';
 
-const VEHICLES = { tank: 'links', helicopter: 'rotor' };
-const WEAPONS = { tank: 'armour', helicopter: 'aerial' };
+const VEHICLES = { tank: 'links', helicopter: 'rotor', carrier: 'carrier' };
+const WEAPONS = { tank: 'armour', helicopter: 'aerial', carrier: 'burst', escort: 'burst' };
+type Motor = Point & { speed: number };
 const MIX_S = 0.075;
 const LOAD_RETRY_S = 0.43;
 type Ear = { at: Point; right: ArrayLike<number> | undefined; inside: boolean };
@@ -43,7 +44,7 @@ function path({ ctx, out }: Voice, mix: Mix) {
   return { pan, filter };
 }
 
-function engine(audio: AudioEngine, unit: Unit) {
+function engine(audio: AudioEngine, unit: keyof typeof VEHICLES) {
   let clip: Recording | undefined;
   let playing: Loop | null = null;
   let retry = 0;
@@ -94,14 +95,18 @@ function engine(audio: AudioEngine, unit: Unit) {
 }
 
 export function armySound(audio: AudioEngine) {
+  // Share one voice between wheeled units. Cross the street with the closest one.
+  const carrier = engine(audio, 'carrier');
   const tank = engine(audio, 'tank'),
     air = engine(audio, 'helicopter');
   return {
     stop() {
+      carrier.stop();
       tank.stop();
       air.stop();
     },
-    update(dt: number, ground: (Point & { speed: number }) | null, flight: Point, ear: Ear) {
+    update(dt: number, ground: Motor | null, flight: Point | null, truck: Motor | null, ear: Ear) {
+      carrier.update(dt, truck, ear, 0.765 + Math.abs(truck?.speed ?? 0) * 0.021);
       tank.update(dt, ground, ear, 0.68 + (ground?.speed ?? 0) * 0.041);
       air.update(dt, flight, ear, 1);
     },

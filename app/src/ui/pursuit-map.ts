@@ -3,7 +3,9 @@ import type { Point } from '../police/route';
 
 export type Pursuit = {
   tank: Point | null;
-  helicopter: Point & { searching: boolean };
+  carrier: Point | null;
+  escort: Point | null;
+  helicopter: (Point & { searching: boolean }) | null;
   shot: { unit: Unit } | null;
 };
 
@@ -40,6 +42,15 @@ function icon(ctx: CanvasRenderingContext2D, x: number, y: number, unit: Unit, f
     ctx.fillRect(6, -5, 4, 15);
     ctx.fillRect(-5, -6, 10, 14);
     ctx.fillRect(-1.5, -13, 3, 10);
+  } else if (unit !== 'helicopter') {
+    ctx.fillRect(-10, -5, 20, 9);
+    ctx.fillRect(-4, -9, 10, 5);
+    ctx.fillRect(4, -11, 8, 2);
+    for (const x of [-6, 6]) {
+      ctx.beginPath();
+      ctx.arc(x, 7, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -59,6 +70,36 @@ function icon(ctx: CanvasRenderingContext2D, x: number, y: number, unit: Unit, f
   ctx.restore();
 }
 
+type Pin = { x: number; y: number; unit: Unit };
+
+/** Preserve the bearing when contacts stack. Try neighbouring radii before
+ * spreading icons around the arc. Pin the source of a warning first. */
+export function contacts(squad: Pursuit, car: Driver, zoom: number, limit: number) {
+  const placed: Pin[] = [];
+  function place(unit: Unit) {
+    const at = squad[unit];
+    if (!at || (unit === 'helicopter' && !squad.helicopter?.searching)) return;
+    const offset = contactOffset(at, car, zoom, limit);
+    const length = Math.hypot(offset.x, offset.y);
+    const phi = Math.atan2(offset.y, offset.x);
+    for (const shift of [0, 0.33, -0.33, 0.68, -0.68, 1, -1]) {
+      for (const ring of [0, 1, -1, 2, -2, 3, -3]) {
+        const radius = Math.min(limit, Math.max(CENTRE_PX, length + ring * SEPARATION_PX));
+        const x = radius * Math.cos(phi + shift),
+          y = radius * Math.sin(phi + shift);
+        if (placed.some(p => Math.hypot(p.x - x, p.y - y) < SEPARATION_PX - 0.01)) continue;
+        placed.push({ x, y, unit });
+        return;
+      }
+    }
+  }
+  const firing = squad.shot?.unit;
+  if (firing) place(firing);
+  for (const unit of ['tank', 'helicopter', 'carrier', 'escort'] as const)
+    if (unit !== firing) place(unit);
+  return placed;
+}
+
 export function paintPursuit(
   ctx: CanvasRenderingContext2D,
   car: Driver,
@@ -67,15 +108,7 @@ export function paintPursuit(
   squad: Pursuit,
 ) {
   const limit = half - ICON_PX - 6;
-  const ground = squad.tank && contactOffset(squad.tank, car, zoom, limit);
-  const air = squad.helicopter.searching && contactOffset(squad.helicopter, car, zoom, limit);
-  if (ground && air && Math.hypot(ground.x - air.x, ground.y - air.y) < SEPARATION_PX) {
-    const distance = Math.hypot(ground.x, ground.y);
-    const shift = distance + SEPARATION_PX <= limit ? SEPARATION_PX : -SEPARATION_PX;
-    const ratio = (distance + shift) / Math.hypot(air.x, air.y);
-    air.x *= ratio;
-    air.y *= ratio;
+  for (const pin of contacts(squad, car, zoom, limit)) {
+    icon(ctx, half + pin.x, half + pin.y, pin.unit, squad.shot?.unit === pin.unit);
   }
-  if (ground) icon(ctx, half + ground.x, half + ground.y, 'tank', squad.shot?.unit === 'tank');
-  if (air) icon(ctx, half + air.x, half + air.y, 'helicopter', squad.shot?.unit === 'helicopter');
 }

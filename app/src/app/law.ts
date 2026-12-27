@@ -114,7 +114,8 @@ export function createLaw(s: Session, driving: () => Driving): Law {
     collision: () => s.collision,
     ground: s.surfaceIndex,
     physics: () => s.physics,
-    obstacles: () => s.crossings?.obstacles ?? null,
+    obstacles: () => s.roadObstacles(),
+    heading: () => (s.driveActive ? s.drive?.pose().yaw : s.current?.yaw) ?? 0,
     nearbyCars(x, z, reach, visit) {
       s.traffic?.forEachNearbyCar(x, z, reach, visit);
       const pose = s.driveActive ? s.drive?.pose() : null;
@@ -249,9 +250,7 @@ export function createLaw(s: Session, driving: () => Driving): Law {
         seen =
           at !== null &&
           stars > 0 &&
-          (squad.sees(at, stars) ||
-            cars.positions().some(car => clear(car, at)) ||
-            army.sees(at, stars));
+          (squad.sees(at, stars) || cars.sees(at) || army.sees(at, stars));
       }
       if (seen && at) lastKnown = { x: at.x, z: at.z };
       stepWanted(wanted, dt, seen, s.site !== null);
@@ -277,7 +276,9 @@ export function createLaw(s: Session, driving: () => Driving): Law {
         standOffM: gunplay.standOff(),
       });
       gunplay.update({ dt, stars: now, officers: squad.officers(), player: at, clear });
-      if (!s.patrolAttempt) cars.update(dt, at, s.driveActive, PATROL_CARS[now]!, now, shore);
+      // The player can double back unseen. Stop giving police a live trail when hidden.
+      if (!s.patrolAttempt)
+        cars.update(dt, at && (lastKnown ?? at), s.driveActive, PATROL_CARS[now]!, now, shore);
       army.update(dt, now, at, lastKnown, seen);
       hud.show(now, seen, army.threat());
       if (stepHold(hold, dt, held(now))) arrest();
