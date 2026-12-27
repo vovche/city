@@ -179,6 +179,8 @@ export class Session {
   holiday: Holiday | null = null;
   rescue: Rescue | null = null;
   policeOn = true;
+  tckOn = false;
+  cancelInspection: (() => void) | null = null;
   patrolAttempt = false;
   localCarPassenger: (() => boolean) | null = null;
   localPassengerModel: (() => string | undefined) | null = null;

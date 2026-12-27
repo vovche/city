@@ -25,6 +25,17 @@ test('choices survive a visit; junk falls back to the defaults', () => {
   expect(PREFERENCES_KEY).toBe('bell.preferences');
 });
 
+test('roadside checks require explicit opt-in even on old profiles with police enabled', () => {
+  for (const raw of [null, '{}', '{"police":true}', '{"tck":"true"}', '{"tck":1}', '{broken'])
+    expect(loadPreferences(storageWith(raw)).tck).toBe(false);
+  const storage = storageWith('{"police":true,"camera":"orbit"}');
+  const prefs = loadPreferences(storage);
+  savePreferences(storage, { ...prefs, tck: true });
+  expect(loadPreferences(storage)).toEqual({ ...prefs, tck: true });
+  savePreferences(storage, { ...loadPreferences(storage), tck: false });
+  expect(loadPreferences(storage)).toEqual(prefs);
+});
+
 test('saved choices start the game and the address wins over them', () => {
   const saved = { quality: 'low', time: 'night', camera: 'orbit' } as const;
   expect(parseParams('', '/drive', saved)).toMatchObject(saved);

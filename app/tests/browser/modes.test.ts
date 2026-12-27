@@ -268,7 +268,19 @@ test('on foot: walking, tab switch, HUD keys and the appearance editor', async (
     await page.locator('#bell-settings-open').click();
     const search = page.getByRole('searchbox', { name: 'Пошук у меню' });
     await search.fill('шипи');
-    expect(await page.locator('#bell-settings-police').isVisible()).toBe(true);
+    const police = page.locator('#bell-settings-police');
+    expect(await police.isVisible()).toBe(true);
+    const enabled = await police.isChecked();
+    await search.fill('тцк');
+    const tck = page.locator('#bell-settings-tck');
+    expect(await tck.isVisible()).toBe(true);
+    expect(await tck.isChecked()).toBe(false);
+    await tck.check();
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('bell.preferences')!).tck),
+    ).toBe(true);
+    await tck.uncheck();
+    expect(await police.isChecked()).toBe(enabled);
     await page.keyboard.press('Escape');
     expect(await search.inputValue()).toBe('');
     await search.fill('вік героя');

@@ -172,7 +172,7 @@ export function createLookControls(
     }
     list.addEventListener('change', () => choose({ ...look, age: Number(list.value) }));
     const note = document.createElement('span');
-    note.textContent = 'З 26 років після перевірки ТЦК починається ігрова служба.';
+    note.textContent = 'Якщо ввімкнути ТЦК, з 26 років після перевірки почнеться ігрова служба.';
     return group(title, [list, note]);
   };
   const TABS: readonly [name: string, rows: () => HTMLElement[]][] = [

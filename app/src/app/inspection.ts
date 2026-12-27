@@ -96,8 +96,9 @@ export function createInspection(s: Session) {
     )
       present();
   };
-  addEventListener('keydown', key);
   const retire = (delay: number) => {
+    removeEventListener('keydown', key);
+    s.cancelInspection = null;
     if (live?.state.phase === 'duty' || live?.state.phase === 'enlisted')
       s.playerCamera.setServiceUniform(null);
     live?.dispose();
@@ -107,7 +108,6 @@ export function createInspection(s: Session) {
     hud?.hide();
   };
   s.onDispose(() => {
-    removeEventListener('keydown', key);
     retire(0);
     hud?.dispose();
   });
@@ -124,12 +124,16 @@ export function createInspection(s: Session) {
     vanNext = kind === 'gate';
     hud ??= createInspectionHud(present);
     live = install(s, post, officer);
+    addEventListener('keydown', key);
+    s.cancelInspection = () => {
+      retire(START_S);
+      vanNext = false;
+    };
   };
   return (dt: number) => {
-    if (dt <= 0) return;
+    if (!s.tckOn || dt <= 0) return;
     if (!live && (next -= dt) > 0) return;
     if (
-      !s.policeOn ||
       s.editor ||
       s.survey ||
       s.heliActive ||

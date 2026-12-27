@@ -62,7 +62,12 @@ identity records or actual locations. The character editor sets an adult hero's 
 «Хто». Older adult saves start at 28. Only the appearance saved in this browser includes
 that choice. Neither version of the multiplayer appearance payload sends it.
 
-With «Поліція» enabled, the game can place a roadside van or a staffed barrier on a
+«Гра» → «ТЦК» is off by default, including for existing players. The switch is stored on the
+device and also needs «Поліція». Turning either switch off immediately removes the van, its
+collision and traffic restrictions, officer, barrier, prompt and temporary uniform. Switching
+off «ТЦК» leaves regular police and wanted-level responses active.
+
+With both options enabled, the game can place a roadside van or a staffed barrier on a
 loaded street. Stop before the arm or approach the parked «ТЦК» van. The officer walks
 to the car or pedestrian. Use K or the on-screen button to show the character's card.
 Moving away cancels the check. The barrier opens if the inspector cannot reach the
