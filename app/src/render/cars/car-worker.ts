@@ -9,6 +9,7 @@ import { WHEEL_KIND } from '../../traffic/car-parts';
 import { withWheels, type CarGeometryData, type WheelSpec } from '../../traffic/car-wheels';
 import { decodeMeshoptGlb } from '../tile-decode';
 import { refinePanels } from './car-curves';
+import { fitBody } from './car-fittings';
 import { readCarFile } from './car-file';
 import { packCar, type CarSize, type PackedCar } from './car-pack';
 import { drawPlates } from './car-plates';
@@ -145,7 +146,7 @@ async function make(
   const levels = bodies.slice(first).map((body, index) => {
     const level = index + first;
     const detailed = highDetail && level === 0;
-    const shell = detailed ? refinePanels(body) : body;
+    const shell = fitBody(detailed ? refinePanels(body) : body, id, size.height, level);
     const wheel = own[Math.min(level, own.length - 1)];
     return wheels ? withWheels(shell, wheels, level, wheel, id, detailed) : shell;
   });

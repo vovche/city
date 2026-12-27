@@ -22,9 +22,8 @@ const ZEBRA_GAP_M = 0.8;
 /** Drivers come to an uncontrolled zebra no faster than this, m/s, braking this gently. */
 const ZEBRA_MPS = 7;
 const ZEBRA_BRAKE_MPS2 = 2;
-/** Braking for a red light, the hardest still worth it, and the one an amber asks, m/s². */
+/** Braking for a red light, and the threshold for committing on amber, m/s². */
 const RED_BRAKE_MPS2 = 3;
-const HARD_BRAKE_MPS2 = 5;
 const AMBER_BRAKE_MPS2 = 2.5;
 /** A nose this far over the line still stops there instead of driving on, m. */
 const LINE_SLACK_M = 0.5;
@@ -37,6 +36,8 @@ export interface YieldView {
 export interface Yield {
   /** Speed limit from here, m/s. */
   limit: number;
+  /** Metres to a mandatory stop, even if the light just changed. */
+  room: number;
   blocker: number;
   /** Stopping at a light: the car must not be promised the junction. */
   halted: boolean;
@@ -87,8 +88,8 @@ export function createYieldLook() {
     if (stopLine) {
       const color = view.rules!.color(gate.signal!);
       if (color === 'green' || nose < -LINE_SLACK_M) return;
-      const brake = color === 'amber' ? AMBER_BRAKE_MPS2 : HARD_BRAKE_MPS2;
-      if (v > 1 && nose < (v * v) / (2 * brake)) return;
+      if (color === 'amber' && v > 1 && nose < (v * v) / (2 * AMBER_BRAKE_MPS2)) return;
+      found.room = Math.min(found.room, Math.max(0, nose));
       found.halted = true;
       lower(stopWithin(nose, RED_BRAKE_MPS2), SIGNAL_BLOCKER);
       return;
@@ -97,7 +98,7 @@ export function createYieldLook() {
     if (room < -ZEBRA_GAP_M) return;
     const occupied = view.people?.some(gate.x, gate.z, gate.half + 3, onZebra) ?? false;
     if (occupied) {
-      if (v > 1 && room < (v * v) / (2 * HARD_BRAKE_MPS2)) return;
+      found.room = Math.min(found.room, Math.max(0, room));
       lower(stopWithin(Math.max(room, 0), WALKER_BRAKE_MPS2), PERSON_BLOCKER);
     } else if (!gate.signal) {
       lower(Math.sqrt(ZEBRA_MPS ** 2 + 2 * ZEBRA_BRAKE_MPS2 * Math.max(room, 0)), NO_BLOCKER);
@@ -111,6 +112,7 @@ export function createYieldLook() {
     out.limit = Number.POSITIVE_INFINITY;
     out.blocker = NO_BLOCKER;
     out.halted = false;
+    out.room = Number.POSITIVE_INFINITY;
     const v = car.currentSpeed;
     resting = v < STANDING_MPS;
     const reach = Math.min(LOOK_MAX_M, LOOK_MIN_M + (v * v) / (2 * AMBER_BRAKE_MPS2));

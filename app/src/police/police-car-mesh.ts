@@ -4,6 +4,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { carRenderer } from '../traffic/car-renderer';
+import { lightbarZ } from './lightbar';
 import type { CarFleet } from '../drive/car-fleet';
 import { carModelForFleet, findCarSpec, type CarModelSpec } from '../traffic/car-catalog';
 
@@ -70,15 +72,22 @@ export function createPoliceCar(
       ? []
       : [-1, 1].map(side => box(0.03, BAND.height, spec.length * 0.62, side * half, BAND.up));
   for (const band of bands) band.material = blue;
-  const barZ = spec.id === 'police-duster' ? 0.02 : 0.23;
-  const base = box(1.08, 0.045, 0.29, 0, spec.height + 0.025, barZ);
-  base.material = colour('lightbar-base', 0.027, 0.034, 0.046);
+  const barZ = lightbarZ(spec.id);
+  // On page cars the worker already fitted the housing. Only the flashing LEDs move.
+  const fitted = spec.role === 'police' && carRenderer(scene).hollowBodies;
+  if (!fitted) {
+    const base = box(1.08, 0.045, 0.29, 0, spec.height + 0.025, barZ);
+    base.material = colour('lightbar-base', 0.027, 0.034, 0.046);
+    bands.push(base);
+  }
   const lamps = [-1, 1].map(side =>
-    box(0.48, 0.095, 0.26, side * 0.27, spec.height + ROOF_M, barZ),
+    fitted
+      ? box(0.448, 0.048, 0.256, side * 0.3, spec.height + 0.081, barZ)
+      : box(0.48, 0.095, 0.26, side * 0.27, spec.height + ROOF_M, barZ),
   );
   lamps[0]!.material = ambulance ? blue : colour('lightbar-red', 1, 0.045, 0.06);
   lamps[1]!.material = light;
-  const parts = [...bands, base, ...lamps];
+  const parts = [...bands, ...lamps];
   return {
     mesh,
     spec,

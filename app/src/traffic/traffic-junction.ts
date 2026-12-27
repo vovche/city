@@ -1,6 +1,5 @@
-// Right of way: may this car enter the junction in front of it? The more important street goes
-// first, then whoever is not turning left, then whoever came first. Two cars whose ways do not
-// cross drive together. The order is total, so nobody waits in a circle. Pure; no allocation.
+// Only conflicting paths compete for priority. On equal streets give way to the right,
+// then to oncoming traffic when turning left. The driver resolves circular waits.
 import { NO_BLOCKER, SIGNAL_BLOCKER, STANDING_MPS, type TrafficCar } from './traffic-car';
 import { RIBBON_STEP_M } from './traffic-ribbon';
 import { junctionAt, type JunctionAhead } from './traffic-route';
@@ -18,7 +17,7 @@ const HARD_BRAKE_MPS2 = 5.5;
 const ESTIMATE_SPEED_MPS = 4;
 /** Time left between two cars that cross, s. */
 const GAP_S = 1.2;
-/** After this long at the line the driver goes before everyone who has not entered, s. */
+/** After this long at the line the driver goes before peers who have not entered, s. */
 const PATIENCE_S = 7;
 /** Length assumed for a junction the ribbon has not crossed yet, m. */
 const UNKNOWN_LENGTH_M = 20;
@@ -36,9 +35,14 @@ function goesFirst(
   bWay: JunctionAhead,
   aFirstByIndex: boolean,
 ): boolean {
+  if (aWay.rank !== bWay.rank) return aWay.rank > bWay.rank;
   const aPatient = a.wait < PATIENCE_S;
   if (aPatient !== b.wait < PATIENCE_S) return !aPatient;
-  if (aWay.rank !== bWay.rank) return aWay.rank > bWay.rank;
+  // Sample before the curve. Nearly parallel or opposing approaches use the turn rule.
+  const ai = Math.max(a.ribbon.first, Math.floor(aWay.enter / RIBBON_STEP_M));
+  const bi = Math.max(b.ribbon.first, Math.floor(bWay.enter / RIBBON_STEP_M));
+  const cross = a.ribbon.hx(ai) * b.ribbon.hz(bi) - a.ribbon.hz(ai) * b.ribbon.hx(bi);
+  if (Math.abs(cross) > 0.5) return cross > 0;
   const aLeft = aWay.signal < 0;
   if (aLeft !== bWay.signal < 0) return !aLeft;
   if (a.arrival !== b.arrival) return a.arrival < b.arrival;
@@ -151,7 +155,6 @@ export function readJunction(
   // Nobody waits in the middle of a junction for a queue behind it.
   if (
     standing !== NO_BLOCKER &&
-    car.wait < PATIENCE_S &&
     standingAt > way.enter &&
     standingAt < exit + car.length + EXIT_ROOM_M
   )

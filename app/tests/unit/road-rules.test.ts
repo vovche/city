@@ -103,6 +103,33 @@ describe('drivers', () => {
     expect(used.nose()).toBeGreaterThan(152);
   });
 
+  test('a late red or a pedestrian at the kerb still stops the nose before the crossing', () => {
+    const lights = createRoadRules(roads, () => 0, { zebras: [], signals: [[200, 0]] }, [
+      { x: 197, z: 10, ground: 0, nx: -1, nz: 0 },
+    ]);
+    const line = lights.gates.find(g => g.kind === 'stop' && g.hx > 0)!;
+    let red = false;
+    const driver = setup({ ...lights, color: () => (red ? 'red' : 'green') });
+    while (driver.nose() < line.x - 4) driver.run(FRAME_S);
+    red = true;
+    driver.run(2);
+    expect(driver.car.currentSpeed).toBe(0);
+    expect(driver.nose()).toBeLessThanOrEqual(line.x + 0.1);
+
+    let occupied = false;
+    const zebra = setup(
+      createRoadRules(roads, () => 0, zebraAt160),
+      add => {
+        if (occupied) add(160, ROAD_LIFT_M, -10.2, 2.2);
+      },
+    );
+    while (zebra.nose() < 155) zebra.run(FRAME_S);
+    occupied = true;
+    zebra.run(2);
+    expect(zebra.car.currentSpeed).toBe(0);
+    expect(zebra.nose()).toBeLessThan(158);
+  });
+
   test('wait at a red light behind the line and leave on green', () => {
     let time = 0;
     const at = { zebras: [], signals: [[200, 0]] };

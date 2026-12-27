@@ -7,6 +7,7 @@ import {
   classOfByte,
   MODEL_TEXEL,
   PLACE_STEPS,
+  PLAIN_TINT,
   ROW_FLOATS,
   WHEEL_CODE,
   WHEEL_SHIFT,
@@ -193,7 +194,7 @@ export function packCar(levels: readonly CarGeometryData[], options: PackOptions
   let first = 0;
   for (const level of levels) {
     const { positions, normals, uvs, colours, wheels } = level;
-    const { plates } = measure(level, options.size);
+    const { plates } = level === levels[0] ? measures : measure(level, options.size);
     const count = positions.length / 3;
     let open = false;
     for (let v = 0; v < count; v++) {
@@ -205,7 +206,8 @@ export function packCar(levels: readonly CarGeometryData[], options: PackOptions
       shorts[at + 1] = Math.round(y * PLACE_STEPS);
       shorts[at + 2] = Math.round(z * PLACE_STEPS);
       const wheel = wheelCode(wheels, v);
-      shorts[at + 3] = part | (wheel << WHEEL_SHIFT);
+      const plain = uvs && uvs[v * 2] === -1 && uvs[v * 2 + 1] === -1;
+      shorts[at + 3] = part | (wheel << WHEEL_SHIFT) | (plain ? PLAIN_TINT : 0);
       const normal = octahedral(normals[v * 3]!, normals[v * 3 + 1]!, normals[v * 3 + 2]!);
       shorts[at + 4] = Math.round(normal[0] * 32767);
       shorts[at + 5] = Math.round(normal[1] * 32767);

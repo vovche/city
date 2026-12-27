@@ -42,13 +42,13 @@ const MAIN = LANE_OFFSET_M;
 const NARROW = NARROW_LANE_OFFSET_M;
 /** Widths are the layout widths of the map generator (map/generator, ROAD_WIDTH). */
 const CLASSES: Readonly<Record<string, StreetClass>> = {
-  trunk: { rank: 4, speedMps: 14.5, halfWidthM: 9, laneM: MAIN, carsPerKm: 16 },
-  primary: { rank: 4, speedMps: 13.9, halfWidthM: 9, laneM: MAIN, carsPerKm: 16 },
+  trunk: { rank: 4, speedMps: 50 / 3.6, halfWidthM: 9, laneM: MAIN, carsPerKm: 16 },
+  primary: { rank: 4, speedMps: 50 / 3.6, halfWidthM: 9, laneM: MAIN, carsPerKm: 16 },
   secondary: { rank: 3, speedMps: 13.3, halfWidthM: 7.5, laneM: MAIN, carsPerKm: 14 },
   tertiary: { rank: 2, speedMps: 12.2, halfWidthM: 5.5, laneM: MAIN, carsPerKm: 10 },
   unclassified: { rank: 1, speedMps: 9.7, halfWidthM: 3.5, laneM: NARROW, carsPerKm: 6 },
   residential: { rank: 1, speedMps: 9.2, halfWidthM: 3.5, laneM: NARROW, carsPerKm: 6 },
-  living_street: { rank: 0, speedMps: 5.6, halfWidthM: 3.5, laneM: NARROW, carsPerKm: 2 },
+  living_street: { rank: 0, speedMps: 20 / 3.6, halfWidthM: 3.5, laneM: NARROW, carsPerKm: 2 },
 };
 const TWO_LANE_HALF_WIDTH_M = 3.5;
 /** Cars on a roundabout go before everyone who enters it. */

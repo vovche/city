@@ -111,7 +111,7 @@ export function createDriver() {
 
   const junction: JunctionWait = { room: 0, yieldTo: NO_BLOCKER };
   const look = createYieldLook();
-  const give: Yield = { limit: 0, blocker: NO_BLOCKER, halted: false };
+  const give: Yield = { limit: 0, room: 0, blocker: NO_BLOCKER, halted: false };
 
   const stand = (car: TrafficCar, dt: number, blocker: number, yielding = false): number => {
     car.currentSpeed = 0;
@@ -205,6 +205,7 @@ export function createDriver() {
         nose + ahead.gap,
         junction,
       );
+    contact = Math.min(contact, give.room, junction.room);
     const turn = stopWithin(junction.room, JUNCTION_BRAKE_MPS2);
     const yielding = turn < limit;
     if (yielding) {

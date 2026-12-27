@@ -45,7 +45,7 @@ export const TRAFFIC_CAR_COUNT = 48;
 export const VISIBLE_RADIUS_M = 900;
 /** Paint slots; traffic.ts maps them to the paints of the car catalogue. */
 export const TRAFFIC_COLOR_COUNT = 3;
-/** Drivers differ by this much around the usual speed of a street. */
+/** Drivers may cruise this far below the speed of a street. */
 const PACE_SPREAD = 0.12;
 /** Ribbon drawn behind a new car, so that its rear wheels stand on it, m. */
 const BEHIND_M = 4.5;
@@ -153,7 +153,7 @@ export function createTrafficPath(
     const car = cars[index]!;
     resetTrafficCar(car);
     const { route, ribbon } = car;
-    route.pace = 1 + (nextRandom(route) * 2 - 1) * PACE_SPREAD;
+    route.pace = 1 - nextRandom(route) * PACE_SPREAD;
     car.travel = pen.place(route, ribbon, edge, distance, direction, BEHIND_M);
     for (let k = ribbon.first; k < ribbon.end; k++) probeRibbon(ribbon, k, heightAt);
     car.speed = ribbon.limitAt(car.travel);

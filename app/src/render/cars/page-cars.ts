@@ -119,7 +119,7 @@ export function createPageCars(options: PageCarsOptions): PageCars {
   });
   context.memory.add('layers', 'машини', () => stock.bytes + pictureBytes);
   setCarRenderer(scene, lists);
-  raw(() => CAR_KINDS.forEach(kind => stock.add(silhouette(kind))));
+  raw(() => stock.addMany(CAR_KINDS.map(silhouette)));
 
   const worker = new Worker(new URL('./car-worker.ts', import.meta.url), { type: 'module' });
   const highDetail =
@@ -130,21 +130,33 @@ export function createPageCars(options: PageCarsOptions): PageCars {
   let disposed = false;
   let pictureBytes = 0;
 
-  /** Adds the models as they come; resolves with their pictures. */
+  /** Keep the starting cars available immediately. Traffic waits for the full library. */
   function receiveModels(specs: readonly CarModelSpec[]): Promise<NamedPicture[]> {
     const pictures: NamedPicture[] = [];
+    const traffic: PackedCar[] = [];
     const kindOf = (id: string): CarKind => findCarSpec(specs, id)?.kind ?? 'sedan';
+    const upload = (batch: PackedCar[]) =>
+      raw(() => stock.addMany(batch, id => stock.find(farId(kindOf(id)))));
     return new Promise((resolve, reject) => {
       worker.onerror = event => reject(new Error(event.message || 'the car worker stopped'));
       worker.onmessage = ({ data }: MessageEvent<CarsReply>) => {
         if (disposed) return;
-        if ('done' in data) resolve(pictures);
-        else if ('plates' in data) pictures.push({ id: PLATES, picture: data.plates });
-        else if ('error' in data) onProblem(`car ${data.id}: ${data.error}`);
-        else {
-          const { id, packed, picture } = data;
-          raw(() => stock.add(packed, stock.find(farId(kindOf(id)))));
-          if (picture) pictures.push({ id, picture });
+        try {
+          if ('done' in data) {
+            upload(traffic);
+            traffic.length = 0;
+            resolve(pictures);
+          } else if ('plates' in data) pictures.push({ id: PLATES, picture: data.plates });
+          else if ('error' in data) onProblem(`car ${data.id}: ${data.error}`);
+          else {
+            const { id, packed, picture } = data;
+            const spec = findCarSpec(specs, id);
+            if (!spec || spec.role === 'hero') upload([packed]);
+            else traffic.push(packed);
+            if (picture) pictures.push({ id, picture });
+          }
+        } catch (error) {
+          reject(error);
         }
       };
       const finest = context.lean ? 1 : 0;
@@ -175,8 +187,7 @@ export function createPageCars(options: PageCarsOptions): PageCars {
 
   async function load(): Promise<CarLibrary> {
     const specs = await loadSpecs();
-    const pictures = await receiveModels(specs);
-    worker.terminate();
+    const pictures = await receiveModels(specs).finally(() => worker.terminate());
     await showPictures(pictures);
     const loaded = specs.filter(({ id }) => stock.find(id));
     if (!loaded.length) throw new Error('no car models loaded');

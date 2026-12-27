@@ -5,7 +5,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { MIN_IMPACT_SPEED_MPS, type ImpactPoint, type MovingBody } from '../drive/impact-geometry';
 import type { SurfaceHeightSource } from '../drive/surface-index';
 import { createCarBatch, type CarBatch, type CarInstance } from './car-batch';
-import { assignTrafficModels, type CarModelSpec } from './car-catalog';
+import { movingFleet, type CarModelSpec } from './car-catalog';
 import { loadCarLibrary, type CarLibrary, type CarLibraryDeps } from './car-library';
 import { CAR_DIMENSIONS, CAR_KINDS, trafficPaintIndex, type CarKind } from './car-model';
 import type { RoadBody } from './traffic-bodies';
@@ -208,7 +208,7 @@ export function createTraffic(
   const buildBatches = (library: CarLibrary): void => {
     // The buses are among the cars that drive at every quality; their routes keep to main streets.
     const kinds = cars.map((_, index) => (index < TRAFFIC_LIMIT.low ? 'primary' : 'residential'));
-    const assigned = assignTrafficModels(kinds, library.specs);
+    const assigned = movingFleet(kinds, library.specs);
     for (const id of new Set(assigned)) {
       const spec = library.spec(id);
       if (!spec) continue;
@@ -241,6 +241,9 @@ export function createTraffic(
     },
   );
 
+  const paintFor = (index: number): number =>
+    specOf[index]?.role === 'police' ? 0 : trafficPaintIndex(cars[index]!.color, index);
+
   const infoFor = (index: number): TrafficCarInfo | null => {
     const car = cars[index];
     if (!car || car.absent) return null;
@@ -253,7 +256,7 @@ export function createTraffic(
       yaw: car.yaw,
       kind: spec?.kind ?? kindOf(car.color),
       model: spec?.id ?? '',
-      paint: trafficPaintIndex(car.color, index),
+      paint: paintFor(index),
       dist: 0,
       active: car.active,
       speed: car.currentSpeed,
@@ -276,7 +279,7 @@ export function createTraffic(
     drawn.damage = car.damage;
     drawn.dentX = car.dentX;
     drawn.dentZ = car.dentZ;
-    drawn.paint = trafficPaintIndex(car.color, index);
+    drawn.paint = paintFor(index);
     drawn.seed = index;
     batch.add(drawn);
   };

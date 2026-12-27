@@ -1,5 +1,5 @@
 // Everything the shaders read about the models: one vertex and one index buffer for all of them,
-// their rows, their pictures. Models come in while the game runs; the buffers grow by copying.
+// their rows, their pictures. Grow once per batch, even when the catalogue has dozens of models.
 import type { CityContext } from '../city/city-layer';
 import { CAR_ATTRIBUTE, CAR_VERTEX_BYTES, MODEL_ROWS, MODEL_TEXEL, ROW_FLOATS } from './car-format';
 import { levelStart } from './car-levels';
@@ -33,7 +33,7 @@ export interface CarStock {
   readonly bytes: number;
   find(id: string): StockModel | undefined;
   /** Inside `context.raw`. `coarse`: the silhouette that follows the last level. */
-  add(car: PackedCar, coarse?: StockModel): StockModel;
+  addMany(cars: readonly PackedCar[], coarse?: (id: string) => StockModel | undefined): void;
   place(id: string, cell: SheetCell, side: number): void;
   dispose(): void;
 }
@@ -47,12 +47,12 @@ export function createCarStock({ gl }: CityContext): CarStock {
   let vertexBytes = 0;
   let indexBytes = 0;
 
-  /** A longer copy of `from` with `data` behind it. */
-  function longer(
+  /** Keep the earlier models and allocate exactly enough room for the next batch. */
+  function grow(
     target: GLenum,
     from: WebGLBuffer | null,
     used: number,
-    data: ArrayBufferView,
+    extra: number,
   ): WebGLBuffer {
     const made = gl.createBuffer();
     // WebGL lets a buffer hold indices only if that was its first use.
@@ -60,14 +60,13 @@ export function createCarStock({ gl }: CityContext): CarStock {
     gl.bindBuffer(target, made);
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.COPY_WRITE_BUFFER, made);
-    gl.bufferData(gl.COPY_WRITE_BUFFER, used + data.byteLength, gl.STATIC_DRAW);
+    gl.bufferData(gl.COPY_WRITE_BUFFER, used + extra, gl.STATIC_DRAW);
     if (from) {
       gl.bindBuffer(gl.COPY_READ_BUFFER, from);
       gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, used);
       gl.bindBuffer(gl.COPY_READ_BUFFER, null);
       gl.deleteBuffer(from);
     }
-    gl.bufferSubData(gl.COPY_WRITE_BUFFER, used, data);
     gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
     return made;
   }
@@ -94,36 +93,47 @@ export function createCarStock({ gl }: CityContext): CarStock {
       return vertexBytes + indexBytes;
     },
     find: id => models.get(id),
-    add(car, coarse) {
-      const row = models.size;
-      if (row >= MODEL_ROWS) throw new Error('Too many car models');
-      const firstVertex = vertexBytes / CAR_VERTEX_BYTES;
-      const firstIndex = indexBytes / INDEX_BYTES;
-      const { indices } = car;
-      for (let i = 0; i < indices.length; i++) indices[i] = indices[i]! + firstVertex;
-      vertexBuffer = longer(gl.ARRAY_BUFFER, vertexBuffer, vertexBytes, car.vertices);
-      indexBuffer = longer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer, indexBytes, indices);
-      vertexBytes += car.vertices.byteLength;
-      indexBytes += indices.byteLength;
+    addMany(cars, coarseOf) {
+      if (!cars.length) return;
+      const extraVertices = cars.reduce((sum, car) => sum + car.vertices.byteLength, 0);
+      const extraIndices = cars.reduce((sum, car) => sum + car.indices.byteLength, 0);
+      vertexBuffer = grow(gl.ARRAY_BUFFER, vertexBuffer, vertexBytes, extraVertices);
+      indexBuffer = grow(gl.ELEMENT_ARRAY_BUFFER, indexBuffer, indexBytes, extraIndices);
       bindBuffers();
-      const levels = car.levels.map(({ first, count, solid }) => ({
-        offset: (firstIndex + first) * INDEX_BYTES,
-        count,
-        solid,
-        row,
-      }));
-      if (coarse) levels.push(...coarse.levels);
-      rows.set(car.row, row * ROW_FLOATS);
-      const model: StockModel = {
-        id: car.id,
-        row,
-        levels,
-        starts: Float32Array.from(levels, ({ count }) => levelStart(count / 3)),
-        shape: car.row,
-      };
-      models.set(car.id, model);
-      this.revision++;
-      return model;
+      for (const car of cars) {
+        const coarse = coarseOf?.(car.id);
+        const row = models.size;
+        if (row >= MODEL_ROWS) throw new Error('Too many car models');
+        const firstVertex = vertexBytes / CAR_VERTEX_BYTES;
+        const firstIndex = indexBytes / INDEX_BYTES;
+        const { indices } = car;
+        for (let i = 0; i < indices.length; i++) indices[i] = indices[i]! + firstVertex;
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, vertexBuffer);
+        gl.bufferSubData(gl.COPY_WRITE_BUFFER, vertexBytes, car.vertices);
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, indexBuffer);
+        gl.bufferSubData(gl.COPY_WRITE_BUFFER, indexBytes, indices);
+        vertexBytes += car.vertices.byteLength;
+        indexBytes += indices.byteLength;
+
+        const levels = car.levels.map(({ first, count, solid }) => ({
+          offset: (firstIndex + first) * INDEX_BYTES,
+          count,
+          solid,
+          row,
+        }));
+        if (coarse) levels.push(...coarse.levels);
+        rows.set(car.row, row * ROW_FLOATS);
+        const model: StockModel = {
+          id: car.id,
+          row,
+          levels,
+          starts: Float32Array.from(levels, ({ count }) => levelStart(count / 3)),
+          shape: car.row,
+        };
+        models.set(car.id, model);
+        this.revision++;
+      }
+      gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
     },
     place(id, { layer, x, y, width, height }, side) {
       const model = models.get(id);

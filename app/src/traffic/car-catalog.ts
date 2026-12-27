@@ -188,6 +188,23 @@ export function assignTrafficModels(
   return models;
 }
 
+/** One marked patrol per group of moving cars. Keep the two bus routes and the parked pool intact. */
+export function movingFleet(kinds: readonly string[], specs: readonly CarModelSpec[]): string[] {
+  const models = assignTrafficModels(kinds, specs);
+  const patrols = specs.filter(spec => spec.role === 'police');
+  if (!patrols.length) return models;
+  const groupSize = 20;
+  for (let first = 0, patrol = 0; first < models.length; first += groupSize) {
+    // Start near the front of the active set so the smallest traffic preset gets a patrol too.
+    for (let i = first + 4; i < Math.min(first + groupSize, models.length); i++) {
+      if (findCarSpec(specs, models[i]!)?.role !== 'car') continue;
+      models[i] = patrols[patrol++ % patrols.length]!.id;
+      break;
+    }
+  }
+  return models;
+}
+
 /**
  * Chooses the model for a parked car row from its footprint `[cx,cz,tx,tz,length,width]`.
  * The three closest car models are sorted deterministically; a van-sized row occasionally gets

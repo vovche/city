@@ -3,12 +3,13 @@ import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { refinePanels } from '../../src/render/cars/car-curves';
+import { fitBody } from '../../src/render/cars/car-fittings';
 import { readCarFile } from '../../src/render/cars/car-file';
 import { CAR_VERTEX_BYTES, MODEL_TEXEL, PLACE_STEPS } from '../../src/render/cars/car-format';
 import { packCar } from '../../src/render/cars/car-pack';
 import { decodeMeshoptGlb } from '../../src/render/tile-decode';
 import { parseCarManifest } from '../../src/traffic/car-catalog';
-import { WHEEL_KIND } from '../../src/traffic/car-parts';
+import { partClassByte, WHEEL_KIND } from '../../src/traffic/car-parts';
 import { withWheels } from '../../src/traffic/car-wheels';
 
 const root = resolve(import.meta.dir, '../../public/assets/cars');
@@ -25,7 +26,15 @@ describe.each(specs.map(spec => [spec.id, spec] as const))('%s', (id, spec) => {
     expect(refined.indices.length).toBeLessThanOrEqual(2 * finest.indices.length);
     expect(refined.positions.every(Number.isFinite)).toBe(true);
     const levels = bodies.map((body, i) => {
-      const shell = i === 0 ? refined : body;
+      const shell = fitBody(i === 0 ? refined : body, id, height, i);
+      if (i === 0) {
+        const fittings = shell.colours.subarray(refined.colours.length);
+        for (const part of ['frontLamp', 'rearLamp'] as const)
+          expect(fittings.some((n, k) => k % 4 === 3 && n === partClassByte(part))).toBe(true);
+        expect(shell.indices.length - refined.indices.length).toBeLessThan(6000);
+      } else if (spec.role !== 'police') expect(shell).toBe(body);
+      if (spec.role === 'police')
+        expect(shell.positions.some((n, k) => k % 3 === 1 && n > height + 0.1)).toBe(true);
       return wheels ? withWheels(shell, wheels, i, undefined, id, true) : shell;
     });
     expect(levels[0]!.normals.every(Number.isFinite)).toBe(true);

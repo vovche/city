@@ -7,6 +7,7 @@ export const CAR_VERTEX_BYTES = 20;
 /** Steps of a place per metre: half a millimetre, up to 16 m from the middle of the car. */
 export const PLACE_STEPS = 2048;
 /** The code of a vertex: part class, and from here on the wheel it belongs to. */
+export const PLAIN_TINT = 1 << 7;
 export const WHEEL_SHIFT = 4;
 export const WHEEL_CODE = {
   none: 0,

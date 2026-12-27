@@ -9,6 +9,8 @@ import {
   CAR_TEXEL,
   MODEL_TEXEL,
   PLACE_STEPS,
+  PLAIN_TINT,
+  WHEEL_SHIFT,
   PLATE_COUNT,
   WHEEL_CODE,
 } from '../car-format';
@@ -97,7 +99,7 @@ void main() {
   int model = int(who.z);
   int code = int(aPlace.w);
   int part = code & 15;
-  int wheel = code >> 4;
+  int wheel = (code & ${PLAIN_TINT - 1}) >> ${WHEEL_SHIFT};
   vec3 p = aPlace.xyz * ${(1 / PLACE_STEPS).toFixed(12)};
   vec3 n = vec3(aNormal.x, 1.0 - abs(aNormal.x) - abs(aNormal.y), aNormal.y);
   if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0);
@@ -161,7 +163,8 @@ void main() {
   vec4 cabinMax = rowTexel(model, ${MODEL_TEXEL.cabinMax});
   vec4 sizes = rowTexel(model, ${MODEL_TEXEL.sizes});
   // Wheels from the lathe have no place in the picture: all their corners say 0, 0.
-  vPicture = vec4(aUv, wheel > 0 && aUv == vec2(0.0) ? -1.0 : cabinMax.w, aTint.a);
+  bool plain = (code & ${PLAIN_TINT}) != 0 || (wheel > 0 && aUv == vec2(0.0));
+  vPicture = vec4(aUv, plain ? -1.0 : cabinMax.w, aTint.a);
   if (part == ${PART_CLASS.plate}) {
     // Every car carries one of the plates of the game.
     int plate = int(mod(who.x, ${PLATE_COUNT}.0));
