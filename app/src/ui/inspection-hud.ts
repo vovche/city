@@ -1,4 +1,5 @@
 import './inspection-hud.css';
+import { DANGER_S, DOCUMENT_S, RETURN_S, type Notice } from '../inspection/demand';
 import { CHECK_S, DROPS, REACH_M, UNLOAD_S, type EncounterState } from '../inspection/encounter';
 import type { Encounter } from '../inspection/roadside';
 import { mountHud, unmountHud } from './hud-regions';
@@ -28,11 +29,20 @@ export function inspectionText(
   angle: number,
   driving: boolean,
   lane?: 'queue' | 'lifting',
+  notice?: Notice | null,
 ) {
   const near = metres < REACH_M;
   const distance = route(angle) + ' ' + Math.round(metres) + ' м';
   const unit = 'ТЦК';
   const pass = 'ЗСУ';
+  if (notice?.kind === 'return')
+    return {
+      label: unit,
+      title: 'Повернись до перевірки',
+      hint: 'Втеча — погоня й вогонь · ★★',
+      detail: Math.ceil(notice.seconds) + ' с',
+      ratio: notice.seconds / RETURN_S,
+    };
   switch (s.phase) {
     case 'waiting':
       if (lane === 'queue')
@@ -44,7 +54,12 @@ export function inspectionText(
         };
       return {
         label: unit,
-        title: kind === 'gate' ? 'Блокпост із поліцією' : 'Перевірка документів',
+        title:
+          notice?.kind === 'stop'
+            ? 'Зупинись · За втечу ★★'
+            : kind === 'gate'
+              ? 'Блокпост із поліцією'
+              : 'Перевірка документів',
         hint: driving
           ? kind === 'gate'
             ? 'Зупинись перед шлагбаумом'
@@ -57,9 +72,15 @@ export function inspectionText(
     case 'card':
       return {
         label: unit,
-        title: 'Посвідчення героя',
-        hint: age > 25 ? 'Після перевірки почнеться служба' : 'Перевірка документів',
-        detail: years(age),
+        title: (age > 25 ? 'Служба · ' : 'Посвідчення · ') + years(age),
+        hint:
+          notice && notice.seconds <= DANGER_S
+            ? 'Відмова — погоня й вогонь · ★★'
+            : age > 25
+              ? 'Після перевірки почнеться служба'
+              : 'Покажи документи до кінця відліку',
+        detail: notice ? Math.ceil(notice.seconds) + ' с' : '',
+        ratio: notice ? notice.seconds / DOCUMENT_S : 0,
       };
     case 'checking':
       return {
@@ -140,8 +161,9 @@ export function createInspectionHud(present: () => void) {
       angle: number,
       driving: boolean,
       lane?: 'queue' | 'lifting',
+      notice?: Notice | null,
     ) {
-      const message = inspectionText(s, kind, age, metres, angle, driving, lane);
+      const message = inspectionText(s, kind, age, metres, angle, driving, lane, notice);
       if (!message) {
         if (!panel.hidden) panel.hidden = true;
         last = '';
@@ -151,6 +173,10 @@ export function createInspectionHud(present: () => void) {
       if (signature !== last) {
         last = signature;
         panel.dataset.phase = s.phase;
+        panel.classList.toggle(
+          'bell-inspection--alert',
+          !!notice && notice.kind !== 'stop' && notice.seconds <= DANGER_S,
+        );
         panel.hidden = false;
         badge.textContent = message.label;
         title.textContent = message.title;

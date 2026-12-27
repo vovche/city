@@ -11,7 +11,7 @@ export function uniform(
   person: DressedAs,
   shape: ShapePieces,
   medic = false,
-  inspector = false,
+  field: boolean | 'soldier' = false,
 ): CrowdOutfit {
   const has = (part: string): boolean => part in shape.parts;
   const first = (...names: string[]): string => names.find(has) ?? names[0]!;
@@ -23,7 +23,12 @@ export function uniform(
       name.endsWith('-hat') === covered &&
       /^(sidepart|crop|long|messy|bob|ponytail|bun)/.test(name),
   );
-  const colors = inspector ? FIELD_COLORS : POLICE_COLORS;
+  const colors =
+    field === 'soldier'
+      ? { shirt: 0x7d8260, navy: 0x454e38, boots: 0x423629 }
+      : field
+        ? FIELD_COLORS
+        : POLICE_COLORS;
   const palette = [...usual.palette];
   palette[1] = medic ? WHITE : colors.shirt;
   palette[2] = colors.navy;
@@ -47,7 +52,7 @@ export function uniform(
     parts,
     props: [],
     palette,
-    pattern: medic ? PATTERN.block : inspector ? PATTERN.field : PATTERN.plain,
-    patternColor: inspector ? 0x4c5138 : RED,
+    pattern: medic ? PATTERN.block : field ? PATTERN.field : PATTERN.plain,
+    patternColor: field ? 0x4c5138 : RED,
   };
 }

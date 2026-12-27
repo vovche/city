@@ -41,6 +41,9 @@
   background: #ffffff10;
   letter-spacing: 0.05em;
 }
+.bell-inspection--alert {
+  --accent: #ff9a76;
+}
 .bell-inspection div span {
   display: block;
   color: #cad6e5;

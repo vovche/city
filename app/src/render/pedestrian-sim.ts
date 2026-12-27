@@ -144,6 +144,7 @@ export interface SimPed {
   /** An officer in the white of an ambulance. */
   medic?: boolean;
   inspector?: boolean;
+  soldier?: boolean;
   /** Stands up to the player, see pedestrian-resistance.ts. */
   brave: boolean;
   /** On the way over a zebra. */
@@ -182,7 +183,12 @@ export interface PedestrianSim {
   scare(id: number, from: Spot): void;
   addDriver(seed: number, x: number, z: number, role?: 'patrol' | 'bus'): Guest | null;
   /** A police officer on the pavement nearest to (x, z). */
-  addOfficer(seed: number, x: number, z: number, role?: 'medic' | 'inspector'): Officer | null;
+  addOfficer(
+    seed: number,
+    x: number,
+    z: number,
+    role?: 'medic' | 'inspector' | 'soldier',
+  ): Officer | null;
   /** Shooting at `at`: people round it panic; null when it is over. */
   panic(at: Spot | null): void;
   /** Who lies beaten. */
@@ -869,6 +875,7 @@ export function createPedestrianSim(
       ped.guest = ped.officer = true;
       ped.medic = role === 'medic';
       ped.inspector = role === 'inspector';
+      ped.soldier = role === 'soldier';
       ped.deed = scene();
       return createOfficer(ped, {
         network,

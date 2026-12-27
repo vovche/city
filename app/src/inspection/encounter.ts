@@ -84,7 +84,7 @@ export function stepEncounter(state: EncounterState, visit: Visit, dt: number) {
     return;
   }
   state.waited += dt;
-  if (visit.passed || state.waited >= WAIT_S) {
+  if (visit.passed || (state.phase === 'waiting' && state.waited >= WAIT_S)) {
     change('away');
     return;
   }

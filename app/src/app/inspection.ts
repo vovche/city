@@ -181,7 +181,11 @@ export function createInspection(s: Session) {
     live.clock += dt;
     live.patrol?.flash(live.clock);
     lanes?.step(dt, player, live.approved);
-    if (range(player, stop) > RELEASE_M && (inspecting(old) || old === 'away'))
+    if (
+      !live.demand.notice &&
+      range(player, stop) > RELEASE_M &&
+      (inspecting(old) || old === 'away')
+    )
       return retire(live.served ? SERVED_S : INTERVAL_S);
     const { side, ahead } = local(stop, player);
     const aim = s.driveActive && kind === 'gate' ? stop : guard;
@@ -205,13 +209,42 @@ export function createInspection(s: Session) {
     const metresToDrop = drop
       ? Math.hypot(drop.x - player.x, drop.z - player.z, drop.y - player.y)
       : Infinity;
-    if (!lanes?.outbound.queued || !inspecting(old) || ahead > 13)
+    const queued = !!lanes?.outbound.queued;
+    const paused = s.keyboardOwned() || document.hidden;
+    if (!paused && (!queued || !inspecting(old)))
       stepEncounter(
         state,
-        { near, still, age, officerHere: here, presented, passed: ahead > 13, metresToDrop },
+        {
+          near,
+          still,
+          age,
+          officerHere: here,
+          presented,
+          passed: !live.demand.notice && ahead > 13,
+          metresToDrop,
+        },
         dt,
       );
     presented = false;
+    const ignored = live.demand.step(dt, {
+      phase: state.phase,
+      kind,
+      queued,
+      paused,
+      driving: s.driveActive,
+      ahead: kind === 'gate' ? ahead : local({ ...guard, yaw: stop.yaw }, player).ahead,
+      side,
+      height: player.y - aim.y,
+      distance: range(player, aim),
+    });
+    if (ignored && s.law?.refuse(live)) {
+      // The response now owns these actors, the vehicle and its solid.
+      live = null;
+      removeEventListener('keydown', key);
+      hud?.hide();
+      next = INTERVAL_S;
+      return;
+    }
     if (state.phase === 'cleared' || state.phase === 'enlisted') live.approved = true;
     if (state.phase === 'away' && !live.approved && lanes) return retire(INTERVAL_S);
     if (old !== state.phase && state.phase === 'enlisted')
@@ -261,6 +294,7 @@ export function createInspection(s: Session) {
         : lanes && live.approved && lanes.outbound.light !== 'green'
           ? 'lifting'
           : undefined,
+      live.demand.notice,
     );
   };
 }

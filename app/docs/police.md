@@ -77,8 +77,18 @@ The patrol car parks on the opposite verge where space allows. Stop before the a
 or approach the parked «ТЦК» van. The officer walks to the car or pedestrian. Use K
 or the on-screen button to show the character's card. Drive after the green light.
 Each barrier waits for the vehicle's tail to clear before lowering.
-Moving away cancels the check. The barrier opens if the inspector cannot reach the
-player, the wait expires or a pursuit begins.
+A driver who passes the stop or retreats after a clear request has 3 seconds to come
+back. Pedestrians must have met the officer first. The card gives 16 seconds to respond.
+The clock pauses while waiting in line or using a menu. A failed walk to the window
+releases the lane.
+
+- Ignoring the warning starts a two-star pursuit. The inspector, a soldier and the van
+  join regular patrols. After one last call the field team can fire at a visible target.
+  Y or the surrender button stops their gunfire immediately. An officer who reaches
+  a stopped driver can make an arrest. Losing sight of the player starts the usual search.
+- Turning off «ТЦК» cancels the detail and its share of the wanted level. Police can
+  still pursue other offences, with armoured vehicles at three stars and the tank and
+  helicopter at four.
 
 - A hero of 25 or younger passes the check. The smallest child characters skip the encounter.
 - At 26 or older the check starts a temporary «ЗСУ» shift. Follow the arrow and stop beside

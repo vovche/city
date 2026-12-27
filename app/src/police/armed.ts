@@ -64,7 +64,10 @@ export interface FireControl {
   reset(): void;
 }
 
-export function createFireControl(): FireControl {
+/** A driver leaving an announced checkpoint has already seen the countdown.
+ * Give the detail a final, audible warning before it can fire. */
+const LAST_CALL_S = 0.85;
+export function createFireControl(team: 'patrol' | 'inspection' = 'patrol'): FireControl {
   const cooling = new Map<number, number>();
   let warnedS: number | null = null;
   let unseenS = 0;
@@ -77,7 +80,8 @@ export function createFireControl(): FireControl {
   return {
     reset,
     step({ dt, stars, compliant, speedMps, driving, officers, random }) {
-      const weapon = weaponFor(stars);
+      const detail = team === 'inspection';
+      const weapon = detail ? (stars >= 2 ? 'pistol' : null) : weaponFor(stars);
       const events: FireEvent[] = [];
       for (const [id, left] of cooling) cooling.set(id, left - dt);
       pauseS -= dt;
@@ -100,7 +104,8 @@ export function createFireControl(): FireControl {
         return { weapon, drawn, events };
       }
       warnedS += dt;
-      if (compliant || warnedS < WARNING_S) return { weapon, drawn, events };
+      if (compliant || warnedS < (detail ? LAST_CALL_S : WARNING_S))
+        return { weapon, drawn, events };
       for (const officer of armed) {
         if (pauseS > 0) break;
         if ((cooling.get(officer.id) ?? 0) > 0) continue;

@@ -1,6 +1,7 @@
 import { boxFromPose } from '../drive/city-collision';
 import { rectangleGap, type MovingBody } from '../drive/impact-geometry';
 import { createPostArm, RETURN } from '../inspection/arm';
+import { createDemand } from '../inspection/demand';
 import { newEncounter } from '../inspection/encounter';
 import {
   local,
@@ -16,7 +17,7 @@ import type { Officer } from '../render/pedestrian-officers';
 import { createLanes } from './inspection-lanes';
 import type { Session } from './session';
 
-const VAN_ID = 900_002;
+export const VAN_ID = 900_002;
 const PATROL_ID = 900_006;
 const WALK_BACK_M = 9.6;
 const SIDE_GAP_M = 0.17;
@@ -76,6 +77,7 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
   }
   if (other && police) police.place(other.guard.x, other.guard.z, other.guard.yaw);
   const view = createPostModel(s.scene, post);
+  s.vanDriver = view.driver;
   const { van, stop } = post;
   const collision = s.collision!;
   collision.setSolid(VAN_ID, boxFromPose(van.x, van.z, van.yaw, VAN_LENGTH_M / 2, VAN_WIDTH_M / 2));
@@ -102,7 +104,14 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
     s.returnArm = reverse;
     apply();
   }
+  const openRoad = () => {
+    if (arm && arm === s.postArm) {
+      s.postArm = s.returnArm = null;
+      apply();
+    }
+  };
   return {
+    openRoad,
     officer,
     view,
     post,
@@ -111,6 +120,7 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
     lanes,
     police,
     patrol,
+    demand: createDemand(),
     state: newEncounter(),
     collision,
     people: s.pedestrians,
@@ -121,10 +131,8 @@ export function install(s: Session, post: Post, officer: Officer, serial: number
     clock: 0,
     retry: 0,
     dispose() {
-      if (arm && arm === s.postArm) {
-        s.postArm = s.returnArm = null;
-        apply();
-      }
+      openRoad();
+      s.vanDriver = null;
       s.postArea = s.patrolArea = null;
       collision.removeSolid(VAN_ID);
       if (patrol) collision.removeSolid(PATROL_ID);

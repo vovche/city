@@ -185,7 +185,7 @@ export function createBarrier(scene: Scene, stop: Place, kit: ReturnType<typeof 
   paint.diffuseColor.set(0, 0, 0);
   light.material = paint;
   return {
-    show(lane: Lane) {
+    show(lane: Pick<Lane, 'lift' | 'light'>) {
       beam.rotation.z = -lane.lift * LIFT_RAD;
       const colour = lane.light;
       const shift = colour === 'red' ? 1 : colour === 'amber' ? 0 : -1;

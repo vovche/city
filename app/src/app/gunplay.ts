@@ -1,8 +1,8 @@
 // The armed side of the police in the running game: shouts, weapons in hand, strikes and shots, the
 // damage they do to the player and the car, and giving up. The rules are in police/armed.ts.
 import { createPoliceSound } from '../audio/police-sound';
-import { createFireControl, WEAPONS, weaponFor } from '../police/armed';
-import { createGunProps, type Hand } from '../police/gun-props';
+import { WEAPONS, weaponFor } from '../police/armed';
+import { createArmedTeam } from './armed-team';
 import { playsRough } from '../render/avatars/player-wardrobe';
 import type { Officer } from '../render/pedestrian-officers';
 import { createSurrenderHud } from '../ui/surrender-hud';
@@ -14,11 +14,6 @@ const STILL_MPS = 0.6;
 const STILL_S = 1.5;
 /** After an offence the player is not believed to have stopped, s. */
 const WARY_S = 3;
-/** A body this wide shows partly from behind a corner, m. */
-const SIDE_M = 0.45;
-const AIM_AT_S = 0.6;
-const HAND_UP_M = 1.3;
-const CHEST_M = 1.2;
 /** Share of a shot's damage that reaches the driver through the car. */
 const THROUGH_CAR = 0.5;
 const CAR_DENT = 0.12;
@@ -27,6 +22,7 @@ export interface GunFrame {
   dt: number;
   stars: number;
   officers: readonly Officer[];
+  detail?: readonly Officer[];
   /** The player on the ground; null indoors and in the air. */
   player: { x: number; z: number } | null;
   clear(from: { x: number; z: number }, to: { x: number; z: number }): boolean;
@@ -43,6 +39,7 @@ export interface Gunplay {
   shout(text: string): void;
   /** Nothing drawn, nothing surrendered. */
   stop(): void;
+  clearDetail(): void;
 }
 
 export function createGunplay(
@@ -50,9 +47,7 @@ export function createGunplay(
   driving: () => Driving,
   onShot: (x: number, z: number) => void,
 ): Gunplay {
-  const control = createFireControl();
   const sound = createPoliceSound(s.audio);
-  const props = createGunProps(s.scene);
   let surrendered = false;
   let stillS = 0;
   let waryS = 0;
@@ -60,10 +55,6 @@ export function createGunplay(
   let last: { x: number; z: number } | null = null;
   let standOff = 0;
   let shownFor = false;
-  /** Officers whose baton is swinging, and for how long. */
-  const swings = new Map<number, number>();
-  const posed = new Set<Officer>();
-
   const give = (on: boolean): void => {
     surrendered = on && !s.law?.detained();
     s.playerCamera.body.raise(surrendered && !s.driveActive);
@@ -77,32 +68,13 @@ export function createGunplay(
   s.onDispose(() => {
     removeEventListener('keydown', onKey);
     hud.dispose();
-    props.dispose();
+    patrol.dispose();
+    clearDetail();
   });
 
-  const handOf = (officer: Officer): Hand => {
-    const at = s.pedestrians?.handOf(officer.id);
-    const yaw = officer.yaw;
-    // Before the figure is posed: where an outstretched hand would be.
-    return at
-      ? { ...at, yaw }
-      : {
-          x: officer.x - Math.sin(yaw) * 0.5,
-          y: officer.y + HAND_UP_M,
-          z: officer.z - Math.cos(yaw) * 0.5,
-          yaw,
-        };
-  };
-
-  const rest = (): void => {
-    for (const officer of posed) officer.act(null, 0);
-    posed.clear();
-    swings.clear();
-    props.hold(null, []);
-  };
   const stop = (): void => {
-    control.reset();
-    rest();
+    patrol.stop();
+    clearDetail();
     if (surrendered) give(false);
     standOff = 0;
     shownFor = false;
@@ -128,7 +100,15 @@ export function createGunplay(
     s.impacts.beat({ x: (at.x - from.x) / far, z: (at.z - from.z) / far });
   };
 
+  const shout = (text: string) => hud.shout(text);
+  const patrol = createArmedTeam(s, sound, onShot, struck, shout);
+  let crew: ReturnType<typeof createArmedTeam> | null = null;
+  const clearDetail = () => {
+    crew?.dispose();
+    crew = null;
+  };
   return {
+    clearDetail,
     surrendered: () => surrendered,
     compliant: () => compliant || surrendered,
     struck,
@@ -136,10 +116,9 @@ export function createGunplay(
     offended() {
       waryS = WARY_S;
     },
-    shout: text => hud.shout(text),
+    shout,
     stop,
-    update({ dt, stars, officers, player, clear }) {
-      props.update(dt);
+    update({ dt, stars, officers, player, clear, detail }) {
       hud.update(dt);
       waryS -= dt;
       // Children are never shot, hit or hurt: against a small child officers only walk up.
@@ -154,86 +133,15 @@ export function createGunplay(
       if (surrendered && !s.driveActive && speed >= STILL_MPS * 2) give(false);
       compliant = surrendered || stillS >= STILL_S;
 
-      const exposure = (from: Officer): number => {
-        const dx = player.x - from.x;
-        const dz = player.z - from.z;
-        const far = Math.hypot(dx, dz) || 1;
-        const shows = [0, -SIDE_M, SIDE_M].filter(side =>
-          clear(from, { x: player.x - (dz / far) * side, z: player.z + (dx / far) * side }),
-        );
-        return shows.length / 3;
-      };
-      const { weapon, drawn, events } = control.step({
-        dt,
-        stars,
-        compliant,
-        speedMps: speed,
-        driving: s.driveActive,
-        random: Math.random,
-        officers: officers.map(o => ({
-          id: o.id,
-          distanceM: Math.hypot(player.x - o.x, player.z - o.z),
-          exposure: exposure(o),
-          down: o.down(),
-        })),
-      });
       const next = weaponFor(stars);
-      // The warning leaves time for the first shot to decode.
-      if (next === 'pistol' && drawn.length) sound.prepare();
       standOff = compliant || !next ? 0 : WEAPONS[next].standOffM;
       shownFor = true;
       hud.show(true, surrendered, s.driveActive);
-
-      const armed = officers.filter(o => drawn.includes(o.id));
-      for (const event of events) {
-        const officer = armed.find(o => o.id === event.id);
-        if (!officer) continue;
-        if (event.kind === 'warn') {
-          hud.shout('👮 «Стій! Поліція! Руки вгору!»');
-          continue;
-        }
-        if (event.weapon === 'baton') swings.set(officer.id, 0);
-        else onShot(officer.x, officer.z);
-        const from = handOf(officer);
-        const miss = event.hit ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random());
-        props.shot(
-          from,
-          {
-            x: player.x + miss,
-            y: officer.y + CHEST_M + (event.hit ? 0 : Math.random() * 0.6),
-            z: player.z + miss * 0.5,
-          },
-          event.weapon,
-        );
-        sound.play(
-          event.weapon,
-          from,
-          player,
-          s.scene.activeCamera?.getWorldMatrix().m,
-          s.driveActive && s.drive?.chase.view === 'cockpit',
-        );
-        if (event.hit) struck(WEAPONS[event.weapon].damage, officer, player);
-      }
-
-      // The clips: a pistol and a taser are aimed, a baton swings.
-      for (const officer of armed) {
-        const swing = swings.get(officer.id);
-        if (weapon === 'baton') {
-          if (swing === undefined) officer.act(null, 0);
-          else {
-            officer.act('punch', swing);
-            if (swing > 1) swings.delete(officer.id);
-            else swings.set(officer.id, swing + dt);
-          }
-        } else officer.act('point', AIM_AT_S);
-        posed.add(officer);
-      }
-      for (const officer of posed)
-        if (!armed.includes(officer)) {
-          officer.act(null, 0);
-          posed.delete(officer);
-        }
-      props.hold(weapon, armed.map(handOf));
+      patrol.update(dt, stars, officers, player, clear, compliant, speed);
+      if (detail?.length && !s.impacts.kind()) {
+        crew ??= createArmedTeam(s, sound, onShot, struck, shout, true);
+        crew.update(dt, stars, detail, player, clear, compliant, speed);
+      } else clearDetail();
     },
   };
 }

@@ -273,6 +273,7 @@ export class Session {
   postArm: PostArm | null = null;
   returnArm: PostArm | null = null;
   patrolArea: import('../traffic/traffic-bodies').RoadBody | null = null;
+  vanDriver: import('../traffic/car-renderer').CarDrivers | null = null;
   /** A van and the short length of shoulder behind it left clear by traffic. */
   postArea: import('../traffic/traffic-bodies').RoadBody | null = null;
   roadObstacles() {

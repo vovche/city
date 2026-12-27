@@ -64,6 +64,8 @@ const AT_BANK_M = 1.5;
 
 export interface Force {
   update(frame: ForceFrame): void;
+  /** Officers already on scene share route finding and line-of-sight rules. */
+  follow(officers: readonly Officer[], frame: ForceFrame): void;
   officers(): readonly Officer[];
   /** Does any officer see this point? */
   sees(at: Point, stars: number): boolean;
@@ -207,6 +209,12 @@ export function createForce(ports: ForcePorts): Force {
       }
       list = [...bySlot.values()];
       list.forEach((officer, i) => act(officer, i, frame));
+    },
+    follow(officers, frame) {
+      for (let i = 0; i < officers.length; i++) {
+        const officer = officers[i]!;
+        if (!officer.down()) act(officer, i + list.length, frame);
+      }
     },
     officers: () => list,
     sees: (at, stars) =>

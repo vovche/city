@@ -1,8 +1,8 @@
-import type { BusDetails } from '../bus-details';
+import { BusDetails } from '../bus-details';
 import type { Colour } from '../bus-parts';
 
-export const OLIVE: Colour = [0.272, 0.28, 0.188];
-export const EDGE: Colour = [0.324, 0.332, 0.224];
+export const OLIVE: Colour = [0.247, 0.278, 0.19];
+export const EDGE: Colour = [0.285, 0.315, 0.22];
 export const LOW: Colour = [0.187, 0.194, 0.135];
 export const BLACK: Colour = [0.055, 0.065, 0.072];
 const DUST: Colour = [0.142, 0.148, 0.141];
@@ -15,12 +15,14 @@ const AMBER: Colour = [0.965, 0.474, 0.063];
 const BLUE: Colour = [0.071, 0.265, 0.534];
 const YELLOW: Colour = [1, 0.781, 0.127];
 
-export function vanWheel(b: BusDetails, s: number, z: number) {
+export const TRACK_M = 0.822;
+export const RADIUS_M = 0.335;
+export function vanWheel(s: number) {
+  const b = new BusDetails();
   const axis = [s, 0, 0] as const;
-  const y = 0.335;
   // Sidewall, tread shoulder, bead, steel dish and a shadowed hub.
   b.turn(
-    [s * 0.822, y, z],
+    [0, 0, 0],
     axis,
     24,
     [
@@ -49,7 +51,7 @@ export function vanWheel(b: BusDetails, s: number, z: number) {
     const dy = Math.cos(a),
       dz = Math.sin(a);
     b.turn(
-      [s * 0.912, y + dy * 0.152, z + dz * 0.152],
+      [s * 0.09, dy * 0.152, dz * 0.152],
       axis,
       7,
       [
@@ -60,7 +62,7 @@ export function vanWheel(b: BusDetails, s: number, z: number) {
     );
     if (i % 2 === 0)
       b.turn(
-        [s * 0.923, y + dy * 0.078, z + dz * 0.078],
+        [s * 0.101, dy * 0.078, dz * 0.078],
         axis,
         6,
         [
@@ -70,6 +72,7 @@ export function vanWheel(b: BusDetails, s: number, z: number) {
         true,
       );
   }
+  return b.data();
 }
 
 /** Small raised lettering on the loading door, stacked blue and yellow bands. */

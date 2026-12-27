@@ -154,6 +154,7 @@ export function startPedestrians(s: Session): void {
           if (body) body.seatTravel = wheel.travel;
         } else if (id !== s.stage?.driver) visit(id, world, seat, steer, officer);
       });
+      s.vanDriver?.(eye, visit);
       const bus = own && routeBusKind(own.model);
       if (
         own &&

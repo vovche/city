@@ -20,14 +20,15 @@ import { createArmy } from './army';
 import { createCustody } from './custody';
 import { createGunplay } from './gunplay';
 import { createTownPanic } from './panic';
-import { drivenSize, type Driving } from './driving';
-import { PEOPLE_VARIANTS } from '../render/avatars/people-variants';
-import { playsRough } from '../render/avatars/player-wardrobe';
+import type { Driving } from './driving';
+import { createResponse } from './inspection-response';
+import { policeMotor } from './police-motor';
 import type { EscortOfficer } from './custody-scene';
 import type { Session } from './session';
 import { playerOnWater, wetAt } from './wet';
 
 export interface Law {
+  refuse: ReturnType<typeof createResponse>['start'];
   army: ReturnType<typeof createArmy>['state'];
   offence(kind: Offence): void;
   update(dt: number): void;
@@ -50,6 +51,7 @@ export interface Law {
 }
 
 export interface LawState {
+  response: ReturnType<ReturnType<typeof createResponse>['state']>;
   army: ReturnType<Law['army']>;
   heat: number;
   stars: number;
@@ -105,35 +107,9 @@ export function createLaw(s: Session, driving: () => Driving): Law {
     s.collision!.collideCircle(x, z, 0.1, undefined, true).hit;
   const clear = (a: Point, b: Point): boolean => clearLine(blocked, a.x, a.z, b.x, b.z);
 
-  const cars = createPoliceCars(s.scene, {
-    wet,
-    way,
-    fleet: () => s.fleet,
-    models: () => s.carLibrary?.specs ?? [],
-    surface: () => s.surface,
-    collision: () => s.collision,
-    ground: s.surfaceIndex,
-    physics: () => s.physics,
-    obstacles: () => s.roadObstacles(),
-    heading: () => (s.driveActive ? s.drive?.pose().yaw : s.current?.yaw) ?? 0,
-    nearbyCars(x, z, reach, visit) {
-      s.traffic?.forEachNearbyCar(x, z, reach, visit);
-      const pose = s.driveActive ? s.drive?.pose() : null;
-      if (pose && Math.hypot(x - pose.x, z - pose.z) <= reach)
-        visit({ from: pose, to: pose, ...drivenSize(s) });
-    },
-    protectedPeople(x, z, reach) {
-      const people = [];
-      const walker = s.walkerOnRoad();
-      if (walker && !playsRough(s.look.body)) people.push(walker);
-      for (const ped of s.pedestrians?.people() ?? []) {
-        if (Math.hypot(ped.x - x, ped.z - z) > reach) continue;
-        const category = PEOPLE_VARIANTS[ped.variantId]?.category;
-        if (category === 'boy' || category === 'girl') people.push(ped);
-      }
-      return people;
-    },
-  });
+  const ports = policeMotor(s, wet, way);
+  const cars = createPoliceCars(s.scene, ports);
+  const response = createResponse(s, ports, wanted, gunplay, clear);
 
   /** The officers live among the passers-by, who are made anew with the town. */
   const officers = (): Force | null => {
@@ -179,6 +155,7 @@ export function createLaw(s: Session, driving: () => Driving): Law {
   };
 
   const forget = (): void => {
+    response.clear();
     clearWanted(wanted);
     lastKnown = null;
     shore = null;
@@ -205,20 +182,26 @@ export function createLaw(s: Session, driving: () => Driving): Law {
     const near = (other: Point, reach: number): boolean =>
       Math.hypot(other.x - at.x, other.z - at.z) <= reach;
     const list = force?.officers() ?? [];
-    if (!s.driveActive) return list.some(o => !o.down() && near(o, FOOT_REACH_M));
+    if (!s.driveActive)
+      return (
+        response.closeTo(at, FOOT_REACH_M) || list.some(o => !o.down() && near(o, FOOT_REACH_M))
+      );
     if (Math.abs(s.drive!.pose().speed) > CAR_HELD_MPS) return false;
     return (
+      response.closeTo(at, CAR_REACH_M) ||
       list.some(o => !o.down() && near(o, CAR_REACH_M)) ||
       cars.positions().some(car => near(car, CAR_REACH_M))
     );
   };
 
   s.onDispose(() => {
+    response.clear();
     cars.dispose();
     hud.dispose();
   });
 
   return {
+    refuse: response.start,
     offence,
     arrest,
     forget,
@@ -244,16 +227,22 @@ export function createLaw(s: Session, driving: () => Driving): Law {
       const squad = officers();
       if (!squad) return;
       const at = player();
+      if (response.started()) {
+        lastKnown = at && { x: at.x, z: at.z };
+        lookIn = 0;
+      }
       const stars = starsOf(wanted.heat);
       if ((lookIn -= dt) <= 0) {
         lookIn = LOOK_EVERY_S;
         seen =
           at !== null &&
           stars > 0 &&
-          (squad.sees(at, stars) || cars.sees(at) || army.sees(at, stars));
+          (squad.sees(at, stars) || cars.sees(at) || army.sees(at, stars) || response.sees(at));
       }
       if (seen && at) lastKnown = { x: at.x, z: at.z };
+      const heat = wanted.heat;
       stepWanted(wanted, dt, seen, s.site !== null);
+      response.cooled(heat - wanted.heat);
       const now = starsOf(wanted.heat);
       if (now === 0) lastKnown = null;
       if (now === 0 || !at || !playerOnWater(s)) shore = null;
@@ -266,7 +255,7 @@ export function createLaw(s: Session, driving: () => Driving): Law {
         gunplay.shout('👮 «Греби до берега! Ми чекаємо!»');
       } else if (!shore) hailIn = 0;
       const centre = at ?? s.current ?? s.scene.activeCamera!.globalPosition;
-      squad.update({
+      const frame = {
         dt,
         player: at,
         lastKnown,
@@ -274,8 +263,10 @@ export function createLaw(s: Session, driving: () => Driving): Law {
         stars: now,
         centre,
         standOffM: gunplay.standOff(),
-      });
-      gunplay.update({ dt, stars: now, officers: squad.officers(), player: at, clear });
+      };
+      squad.update(frame);
+      const detail = response.update(squad, frame);
+      gunplay.update({ dt, stars: now, officers: squad.officers(), player: at, clear, detail });
       // The player can double back unseen. Stop giving police a live trail when hidden.
       if (!s.patrolAttempt)
         cars.update(dt, at && (lastKnown ?? at), s.driveActive, PATROL_CARS[now]!, now, shore);
@@ -288,8 +279,12 @@ export function createLaw(s: Session, driving: () => Driving): Law {
     army: army.state,
     armour: army.armour,
     policeCars: () => cars.positions(),
-    forEachMovingCar: cars.forEachMovingCar,
+    forEachMovingCar(visit) {
+      cars.forEachMovingCar(visit);
+      response.visit(visit);
+    },
     state: () => ({
+      response: response.state(),
       army: army.state(),
       heat: wanted.heat,
       stars: starsOf(wanted.heat),

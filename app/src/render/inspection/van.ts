@@ -20,7 +20,7 @@ const TRIM: Colour = [0.126, 0.136, 0.134];
 const SILVER: Colour = [0.569, 0.601, 0.613];
 const RED: Colour = [0.712, 0.037, 0.021];
 type V = [number, number, number];
-const WHEEL_Z = [-1.54, 1.46];
+export const WHEEL_Z = [-1.54, 1.46];
 const ARCH_M = 0.403;
 const STEPS = 14;
 const SHOULDER_M = 0.805;
@@ -63,7 +63,6 @@ function skirt(b: BusDetails, s: number) {
       b.panel(BLACK, inner, at(i, 0.377, 0.732), at(i + 1, 0.377, 0.732), next, [0, -1, 0]);
     }
     start = z + ARCH_M;
-    vanWheel(b, s, z);
   }
   fill(start, 2.295);
   // A shoulder that rises from the short bonnet, with a folded return on the sill.
@@ -278,6 +277,8 @@ export function panelVan() {
   vanLights(b, lamps, indicators);
   return {
     body: b.data(),
+    left: vanWheel(-1),
+    right: vanWheel(1),
     glass: glass.data(),
     lamps: lamps.data(),
     indicators: indicators.data(),

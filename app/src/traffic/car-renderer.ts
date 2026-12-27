@@ -72,7 +72,7 @@ export type CarDrivers = (
     world: Matrix,
     seat: CarCabin,
     steer: number,
-    police: boolean,
+    police: boolean | 'field',
     body?: CarBody,
   ) => void,
 ) => void;

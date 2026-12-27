@@ -41,7 +41,7 @@ function sit(
   { renderer, data, clips }: Crowd,
   rows: CrowdRowPool,
   evening: boolean,
-  officer: boolean,
+  officer: boolean | 'field',
 ): Driver {
   const key = driverKey(id);
   const person = createFigure(
@@ -52,7 +52,8 @@ function sit(
       guest: true,
       driverSeed: id,
       transitDriver: typeof kind === 'string',
-      officer,
+      officer: !!officer,
+      inspector: officer === 'field',
       walking: false,
       running: false,
       distanceWalked: 0,
@@ -101,7 +102,7 @@ export function createBusDrivers(rows: CrowdRowPool) {
         steer: number,
         distance: number,
         doors: number,
-        officer: boolean,
+        officer: boolean | 'field',
       ) => {
         let driver = active.get(id);
         if (driver && driver.seating.kind !== kind) {

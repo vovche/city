@@ -6,7 +6,12 @@ import { VAN_LENGTH_M, VAN_WIDTH_M, type Post, type Place } from '../../inspecti
 import { BusDetails } from '../bus-details';
 import { detailedMesh, type Colour } from '../bus-parts';
 import { groundShades } from '../light/page-light-state';
-import { panelVan } from './van';
+import { bodyDriverId } from '../../traffic/car-cabin';
+import type { CarDrivers } from '../../traffic/car-renderer';
+import { vanCabin } from './van-cabin';
+import { fieldMaterial } from '../army/field-material';
+import { RADIUS_M, TRACK_M } from './van-fittings';
+import { panelVan, WHEEL_Z } from './van';
 import { BLACK, OLIVE, EDGE, LOW } from './van-fittings';
 
 const WHITE: Colour = [0.951, 0.958, 0.941];
@@ -41,6 +46,17 @@ export function createPostModel(scene: Scene, site: Post) {
   const { van, stop } = site;
   const kit = panelVan();
   const body = detailedMesh(scene, 'inspection/van', kit.body);
+  body.material = fieldMaterial(scene);
+  const wheels: { mesh: typeof body; side: number; z: number }[] = [];
+  for (const side of [-1, 1]) {
+    const tyre = detailedMesh(scene, 'inspection/tyre', side < 0 ? kit.left : kit.right);
+    for (const z of WHEEL_Z) {
+      const mesh = z < 0 ? tyre : tyre.clone('inspection/tyre');
+      mesh.parent = body;
+      mesh.position.set(side * TRACK_M, RADIUS_M, z);
+      wheels.push({ mesh, side, z });
+    }
+  }
   body.position.set(van.x, van.y, van.z);
   body.rotation.set(van.pitch, van.yaw, van.roll);
   groundShades(scene)?.follow(body, { length: VAN_LENGTH_M, width: VAN_WIDTH_M, height: 1.95 });
@@ -59,7 +75,43 @@ export function createPostModel(scene: Scene, site: Post) {
   const front = kitGate && createBarrier(scene, stop, kitGate);
   const reverse = site.opposite && kitGate && createBarrier(scene, site.opposite.stop, kitGate);
   let supply: typeof body | undefined;
+  let opened = 0;
+  let lastYaw = van.yaw;
+  const cabin = vanCabin(scene, body);
+  const driver: CarDrivers = (eye, visit) => {
+    if (Math.hypot(body.position.x - eye.x, body.position.z - eye.z) > 22 || !body.isEnabled())
+      return;
+    visit(
+      bodyDriverId(body.uniqueId),
+      body.computeWorldMatrix(true),
+      cabin.seat,
+      cabin.angle,
+      'field',
+    );
+  };
   return {
+    driver,
+    /** Release the street while the officers respond to a refusal. */
+    release(dt: number) {
+      if (!front || !reverse || opened >= 1) return;
+      opened = Math.min(1, opened + dt / 1.15);
+      const light = opened < 1 ? 'amber' : 'green';
+      const lift = opened * opened * (3 - 2 * opened);
+      front.show({ lift, light });
+      reverse.show({ lift, light });
+    },
+    move(at: Place, pitch: number, roll: number, travel: number, steer: number, lean: number) {
+      body.position.set(at.x, at.y, at.z);
+      body.rotation.set(pitch, at.yaw, roll + lean);
+      const turn = Math.atan2(Math.sin(at.yaw - lastYaw), Math.cos(at.yaw - lastYaw));
+      lastYaw = at.yaw;
+      cabin.steer(steer);
+      for (const { mesh, side, z } of wheels) {
+        mesh.rotation.x -= (travel + turn * TRACK_M * side) / RADIUS_M;
+        mesh.rotation.y = z < 0 ? steer : 0;
+        mesh.position.y = RADIUS_M - lean * side * TRACK_M;
+      }
+    },
     display(
       time: number,
       dark: boolean,
