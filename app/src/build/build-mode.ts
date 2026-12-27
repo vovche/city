@@ -7,6 +7,7 @@ import { createBuildHud } from './hud';
 import type { EditHudModel } from './hud-types';
 import { attachEditInput } from './edit-input';
 import { Editor } from './editor';
+import { alignBuildingRows } from './building-rows';
 import { readApplied } from './applied';
 import {
   LENGTH_MISMATCH_TEXT,
@@ -99,10 +100,8 @@ export async function createBuildMode(options: BuildOptions): Promise<BuildMode>
     const text = error instanceof Error ? error.message : String(error);
     return closedEditor(scene, rts, hud, `Не вдалося прочитати drive.json: ${text}`);
   }
-  const ids = options.world.buildingIds as (string | null)[];
-  if (drive.buildings.length !== ids.length) {
-    return closedEditor(scene, rts, hud, LENGTH_MISMATCH_TEXT);
-  }
+  const rows = alignBuildingRows(options.world, drive.buildings);
+  if (!rows) return closedEditor(scene, rts, hud, LENGTH_MISMATCH_TEXT);
   let applied;
   try {
     // B1 introduced roadIds and the optional sidecar together.
@@ -115,7 +114,7 @@ export async function createBuildMode(options: BuildOptions): Promise<BuildMode>
       'Не вдалося прочитати застосовані зміни. ' + String(error),
     );
   }
-  return connect(new Editor({ ...options, drive, ids, rts, hud, applied }));
+  return connect(new Editor({ ...options, ...rows, drive, rts, hud, applied }));
 }
 
 /**

@@ -10,6 +10,8 @@ import {
   type CityPlace,
   type CityPlaceFilter,
 } from '../drive/city-places';
+import { createMapSelection } from './map-selection';
+import { drawWaypoint, type Waypoint } from './waypoint';
 import { releasePointer } from '../input/pointer-lock';
 import { pushEscapeLayer } from './escape';
 
@@ -31,6 +33,7 @@ export interface CityMapOptions {
   places: readonly CityPlace[];
   bounds?: CityMapBounds;
   mapUrl?: string;
+  canPin?: boolean;
   toggleParent?: HTMLElement;
   getPose(): CityMapPose | null;
   /** Places of the day's quest (calendar). */
@@ -45,6 +48,7 @@ export interface CityMapUi {
   close(): void;
   toggle(): void;
   isOpen(): boolean;
+  waypoint(): Waypoint | null;
   update(): void;
   dispose(): void;
 }
@@ -61,6 +65,7 @@ const CITY_VIEW = { x: 450, z: 450, zoom: 5.5 };
 const REGION_VIEW = { x: 0, z: 0, zoom: 1.02 };
 const DRAG_THRESHOLD_PX = 6;
 const PIN_HIT_RADIUS_PX = 16;
+const WAYPOINT_RADIUS_PX = 12;
 const DRAW_INTERVAL_MS = 85;
 /** Zoomed out further than this the machines would cover the town. */
 const FOOD_ZOOM = 4;
@@ -200,7 +205,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   scalePill.append(scaleBar, scaleText);
   const cursorCoords = document.createElement('div');
   cursorCoords.className = 'bell-map__coords';
-  cursorCoords.textContent = 'Клікніть точку на карті для переходу';
+  cursorCoords.textContent = 'Оберіть точку на карті';
   const legend = document.createElement('div');
   legend.className = 'bell-map__coords';
   stageInfo.append(scalePill, legend, cursorCoords);
@@ -219,21 +224,17 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   zoomOutBtn.setAttribute('aria-label', 'Віддалити карту');
   zoomControls.append(zoomInBtn, zoomOutBtn);
 
-  const selectionBar = document.createElement('div');
-  selectionBar.className = 'bell-map__selection';
-  selectionBar.hidden = true;
-  const selectionText = document.createElement('div');
-  selectionText.className = 'bell-map__selection-text';
-  const selectionTitle = document.createElement('strong');
-  const selectionSub = document.createElement('span');
-  selectionText.append(selectionTitle, selectionSub);
-  const selectionGo = document.createElement('button');
-  selectionGo.type = 'button';
-  selectionGo.className = 'bell-button bell-map__selection-go';
-  selectionGo.textContent = 'Перейти';
-  selectionBar.append(selectionText, selectionGo);
-
-  stage.append(canvas, stageInfo, zoomControls, selectionBar);
+  stage.append(canvas, stageInfo, zoomControls);
+  const selection = createMapSelection(
+    stage,
+    stageInfo,
+    !!options.canPin,
+    () => close(),
+    () => {
+      if (selectedPlace) teleportToPlace(selectedPlace);
+      else teleportToCustomPin();
+    },
+  );
 
   // --- sidebar: search + tabs + list ----------------------------------------
   const sidebar = document.createElement('aside');
@@ -292,7 +293,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   let filteredPlaces: CityPlace[] = filterCityPlaces(allPlaces, '', 'all');
   let selectedPlace: CityPlace | null = null;
   let hoveredPlaceId: string | null = null;
-  let customPin: { x: number; z: number; label: string } | null = null;
+  let customPin: Waypoint | null = null;
   let view = { ...CITY_VIEW };
   let viewW = 640;
   let viewH = 480;
@@ -348,24 +349,6 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     mapImage = img;
   };
 
-  const syncSelectionBar = (): void => {
-    if (selectedPlace) {
-      selectionBar.hidden = false;
-      selectionTitle.textContent = selectedPlace.name;
-      selectionSub.textContent = ` · ${selectedPlace.subtitle}`;
-      selectionGo.textContent = 'Перейти';
-      return;
-    }
-    if (customPin) {
-      selectionBar.hidden = false;
-      selectionTitle.textContent = 'Обрана точка на карті';
-      selectionSub.textContent = ` · ${customPin.label}`;
-      selectionGo.textContent = 'Перейти сюди';
-      return;
-    }
-    selectionBar.hidden = true;
-  };
-
   const updateScaleBar = (): void => {
     const scale = pxPerMeter();
     let bestMeters = SCALE_CANDIDATES_M[0]!;
@@ -418,7 +401,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       view.zoom = Math.max(view.zoom, place.category === 'landmark' ? 5.5 : 3.2);
       clampView();
     }
-    syncSelectionBar();
+    selection.show({ x: place.x, z: place.z, label: place.name }, place.subtitle);
     updateListSelection();
     if (scrollRow) {
       const row = itemButtons.get(place.id);
@@ -429,6 +412,10 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
 
   const renderList = (): void => {
     filteredPlaces = filterCityPlaces(allPlaces, query, category);
+    if (selectedPlace && !filteredPlaces.includes(selectedPlace)) {
+      selectedPlace = null;
+      selection.show(null);
+    }
     itemButtons.clear();
     listEl.replaceChildren();
 
@@ -670,8 +657,15 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       ctx.fill();
     }
 
+    const target = selection.waypoint();
+    if (target) {
+      const { sx, sy } = worldToScreen(target.x, target.z);
+      drawWaypoint(ctx, sx, sy, WAYPOINT_RADIUS_PX);
+    }
+
     // Live player arrow (north-up map: forward = (-sin(yaw), -cos(yaw)), angle = -yaw)
     const pose = options.getPose();
+    selection.update(pose);
     if (pose) {
       const { sx, sy } = worldToScreen(pose.x, pose.z);
       ctx.save();
@@ -723,7 +717,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     selectedPlace = null;
     customPin = { x: wx, z: wz, label: `${lat.toFixed(5)}, ${lon.toFixed(5)}` };
     updateListSelection();
-    syncSelectionBar();
+    selection.show(customPin);
     drawCanvas(true);
   };
 
@@ -886,11 +880,6 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   zoomInBtn.addEventListener('click', () => zoomAt(1.4));
   zoomOutBtn.addEventListener('click', () => zoomAt(1 / 1.4));
 
-  selectionGo.addEventListener('click', () => {
-    if (selectedPlace) teleportToPlace(selectedPlace);
-    else teleportToCustomPin();
-  });
-
   tabAll.addEventListener('click', () => {
     category = 'all';
     renderList();
@@ -952,6 +941,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     open,
     close,
     toggle: toggleOpen,
+    waypoint: selection.waypoint,
     isOpen: () => !backdrop.hidden,
     update() {
       if (!backdrop.hidden) drawCanvas(false);

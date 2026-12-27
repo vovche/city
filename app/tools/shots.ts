@@ -62,7 +62,7 @@ export async function launchChrome(gpu = process.env.BELL_GPU === '1'): Promise<
     args: [
       '--no-sandbox',
       ...(gpu
-        ? ['--enable-gpu', '--use-angle=gl']
+        ? ['--enable-gpu', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=gl']
         : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
       '--ignore-gpu-blocklist',
       '--hide-scrollbars',

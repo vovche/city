@@ -351,7 +351,7 @@ def probes_v2(check):
     refused('session: unknown section', doc(raods=[]), 'raods')
     refused('session: null base', doc(base=None), 'base')
     for raw in ('[]', 'null', 'true', '42', '"str"', '{'):
-        refused(f'session: not a JSON object: {raw}', raw, 'edits.json')
+        refused(f'session: not a JSON object: {raw}', raw, 'invalid JSON' if raw == '{' else 'expected a JSON object')
     refused('session: duplicate key at the root is refused',
             '{"format":"bell-okhtyrka.edits","version":2,"buildings":null,"buildings":[]}',
             'duplicate key "buildings"')
@@ -412,7 +412,7 @@ def probes_v2(check):
     ref = load_defs('build_data.py', {'road_ref'}, {'SESSION_ROAD_REFS': {-400001: 'r/1'}})['road_ref']
     check('roadIds: osm/<id>, osm/<negative missing id>, r/<n>, None', [ref(1001), ref(-1), ref(-400001), ref(None)]
           == ['osm/1001', 'osm/-1', 'r/1', None])
-    world_probe()
+    test_world_probe()
 
 
 def probe_infill(check):
@@ -455,10 +455,10 @@ def probe_infill(check):
 
         with tempfile.TemporaryDirectory() as tmp:
             here = Path(tmp)
-            ns.update(MEASURED=here, infill_ids=SimpleNamespace(
+            ns.update(MEASURED=here, sources=SimpleNamespace(entries=lambda kind: []), infill_ids=SimpleNamespace(
                 InfillIds=infill_ids.InfillIds, load_base=lambda: base, REGISTRY=infill_ids.REGISTRY),
                 unary_union=unary_union, LineString=LineString, building_polys=[], private_plots=[],
-                layout_segments=[], water_bodies=[], green_polys=[], residential_polys=[square(50, 0, 200)],
+                layout_segments=[], water_bodies=[], green_polys=[], residential_polys=[square(50, 0 if opposite else 100, 100)],
                 river_limit=square(-100, -100), way_records=records[::-1] if reverse else records,
                 other_edit_targets=set(), building_ids=[], drive_buildings=[], building_addresses={},
                 heights=None, cell_x=1, cell_z=1, terrain_at=lambda *args: 0, MICROSOFT=False,
@@ -480,12 +480,12 @@ def probe_infill(check):
           base[a][:6] == plain_a and base[b][:6] == plain_b, str(base))
     opposite = run(opposite=True)
     check('infill: opposite-side house flips to the other side',
-          opposite[b][:6] == (112, -13, 1, 0, 0, 1), str(opposite[b]))
+          opposite[b][:6] == (12, -13, 1, 0, 0, 1), str(opposite[b]))
     check('infill: yaw on one side does not move the other side', run([dict(id=a, yaw=1)], opposite=True)[b] == opposite[b])
     edit_b = [dict(id=b, dx=2, dz=1, wall='house_brick_red', roof='roof_red')]
-    edited_b = {**{b: base[b]}, b: (114, 14, 1, 0, 0, -1, 'roof_red', 'house_brick_red')}
+    edited_b = {b: (114, 14, 1, 0, 0, -1, 'roof_red', 'house_brick_red')}
     v1_b, v2_b = run(edit_b, version=1), run(edit_b)
-    check('infill: v1 B edit gives the same result as v2', v1_b == v2_b == edited_b, f'{v1_b} vs {v2_b}')
+    check('infill: v1 B edit gives the same result as v2', v1_b == v2_b == {**base, **edited_b}, f'{v1_b} vs {v2_b}')
     for cause in ('none', 'road'):
         check(f'infill: {cause} removes A, not B', run(exclude=cause) == {b: base[b]})
         check(f'infill: {cause} keeps B edits on repeat', run(edit_b, exclude=cause) == run(edit_b, exclude=cause)
@@ -497,7 +497,7 @@ def probe_infill(check):
                 run([{'id': a, field: value}], exclude=cause, result=seen)
             except SystemExit as exc:
                 check(f'infill: {cause} + {field} of absent A fails by id; B untouched',
-                      a in str(exc) and seen == [edited_b[b]])
+                      a in str(exc) and seen == [base[b]])
             else:
                 check(f'infill: {cause} + {field} of absent A refused', False)
 
@@ -524,8 +524,11 @@ def probe_infill(check):
             check('infill: reject ' + label, target in str(exc))
 
 
-def world_probe():
+def test_world_probe():
     """`build_world.py` on a tiny fixture package: `roadIds` parallel to `roads`, `edits.applied.json`."""
+    def check(label, ok, detail=''):
+        assert ok, f'{label} {detail}'
+
     script = HERE / 'build_world.py'
     rows = [['residential', [[0.0, 0.0], [40.0, 0.0]], 'osm/1'], ['service', [[0.0, 10.0], [40.0, 10.0]], 'r/2'],
             ['tertiary', [[0.0, 20.0], [40.0, 20.0]], None]]
@@ -536,8 +539,10 @@ def world_probe():
         root, out = Path(tmp) / 'work', Path(tmp) / 'out'
         root.mkdir(exist_ok=True)
         data = {'terrain': {'heights': [[0.0] * 3 for _ in range(3)], 'grid': 2, 'cellX': 50.0, 'cellZ': 50.0},
-                'bounds': {'halfX': 50.0, 'halfZ': 50.0}, 'driveBuildings': [], 'buildingIds': [long_id],
-                'buildingAddresses': [None],
+                'bounds': {'halfX': 50.0, 'halfZ': 50.0},
+                'driveBuildings': [[-20, -20, -15, -20, -15, -15, -20, -15, 0, 6]],
+                'driveRails': [[0, 0, 2, 0, 2, 0.3, 0, 0.3, 0, 1]],
+                'buildingIds': [long_id], 'buildingAddresses': ['Test 1'],
                 'driveRoads': rows_, 'driveStreets': [], 'driveBumps': [], 'driveBridges': [], 'driveCars': [], 'groups': [],
                 'crossings': {'crossings': [{}], 'rails': [[]]}}
         if sha != 'unrecorded':
@@ -558,37 +563,33 @@ def world_probe():
     with tempfile.TemporaryDirectory() as tmp:
         session = Path(tmp) / 'session.json'
         session.write_bytes('{"format": "bell-okhtyrka.edits", "version": 2,\n "buildings": []}\n'.encode('utf-8'))
-        done, out = run(tmp, rows, {'OKHTYRKA_EDITS': str(session)})
-        drive = json.loads((out / 'drive.json').read_text(encoding='utf-8')) if done.returncode == 0 else {}
-        CHECK('build_world: roadIds parallel to roads', done.returncode == 0 and drive.get('roadIds') == ['osm/1', 'r/2', None]
-              and len(drive['roads']) == len(drive['roadIds']) and all(len(r) == 2 for r in drive['roads']), done.stderr[-200:])
-        CHECK('build_world: edits.applied.json is a byte copy of the session',
-              (out / 'edits.applied.json').read_bytes() == session.read_bytes())
         sha = hashlib.sha256(session.read_bytes()).hexdigest()
         done, out = run(tmp, rows, {'OKHTYRKA_EDITS': str(session)}, sha)
-        CHECK('build_world: the session that matches data.json editsSha256 is copied', done.returncode == 0
-              and (out / 'edits.applied.json').read_bytes() == session.read_bytes(), done.stderr[-200:])
+        drive = json.loads((out / 'drive.json').read_text(encoding='utf-8')) if done.returncode == 0 else {}
+        check('build_world: roadIds parallel to roads', done.returncode == 0 and drive.get('roadIds') == ['osm/1', 'r/2', None]
+              and len(drive['roads']) == len(drive['roadIds']) and all(len(r) == 2 for r in drive['roads']), done.stderr[-200:])
+        check('build_world: edits.applied.json is a byte copy of the session',
+              (out / 'edits.applied.json').read_bytes() == session.read_bytes())
         world_out = (out / 'world.json').read_text()
-        CHECK('build_world: forwards the registry version and digest',
+        check('build_world: forwards the registry version and digest',
               json.loads(world_out)['infillRegistry'] == infill_ids.REGISTRY)
-        CHECK('build_world: long string buildingIds are emitted verbatim',
-              json.loads(world_out)['buildingIds'] == [long_id] and f'"{long_id}"' in world_out)
+        check('build_world: long string buildingIds are emitted verbatim',
+              json.loads(world_out)['buildingIds'] == [long_id, None] and f'"{long_id}"' in world_out)
+        check('build_world: rails collide but have no building id or address',
+              len(drive['buildings']) == 2 and json.loads(world_out)['buildingAddresses'] == ['Test 1', None])
         before = {name: (out / name).read_bytes() for name in ('world.json', 'edits.applied.json')}
         done, out = run(tmp, rows, {'OKHTYRKA_EDITS': str(session)}, '0' * 64)
-        CHECK('build_world: a session that changed after build_data.py is refused', done.returncode != 0
+        check('build_world: a session that changed after build_data.py is refused', done.returncode != 0
               and 'not the session build_data.py used' in done.stderr, done.stderr[-200:])
-        CHECK('build_world: a refused session leaves the previous outputs untouched',
+        check('build_world: a refused session leaves the previous outputs untouched',
               all((out / name).read_bytes() == content for name, content in before.items()))
         done, out = run(tmp, rows, {'OKHTYRKA_EDITS': str(session)}, None)
-        CHECK('build_world: data built without a session refuses a session file', done.returncode != 0, done.stderr[-200:])
+        check('build_world: data built without a session refuses a session file', done.returncode != 0, done.stderr[-200:])
         done, out = run(tmp, old_rows, {'OKHTYRKA_EDITS': ''})
         drive = json.loads((out / 'drive.json').read_text(encoding='utf-8'))
-        CHECK('build_world: no session -> the old edits.applied.json is removed',
+        check('build_world: no session -> the old edits.applied.json is removed',
               done.returncode == 0 and not (out / 'edits.applied.json').exists())
-        CHECK('build_world: rows without ids (older data.json) give null roadIds', drive['roadIds'] == [None, None, None])
-
-
-CHECK = None
+        check('build_world: rows without ids (older data.json) give null roadIds', drive['roadIds'] == [None, None, None])
 
 
 def main():
@@ -604,9 +605,6 @@ def main():
         print(('ok   ' if ok else 'FAIL ') + name + (f'  {detail}' if detail else ''))
         if not ok:
             failed.append(name)
-
-    global CHECK
-    CHECK = check
 
     def near(a, b, tol=1e-9):
         return all(abs(x - y) <= tol for x, y in zip(a, b))

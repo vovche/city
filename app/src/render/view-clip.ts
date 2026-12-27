@@ -2,6 +2,7 @@
 // each fragment. The package heightfield gives the ground elevation in the shader, so the cut
 // follows the hills instead of being one fixed world-height plane. Uniforms are live: switching
 // the slice needs no shader recompile and never touches the session.
+import { fragmentUniforms } from './fragment-uniforms';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
@@ -74,12 +75,10 @@ export class ViewClipPlugin extends MaterialPluginBase {
   }
 
   override getUniforms() {
-    return {
-      ubo: [
-        { name: 'bellViewHfA', size: 4, type: 'vec4' },
-        { name: 'bellViewHfB', size: 4, type: 'vec4' },
-      ],
-    };
+    return fragmentUniforms([
+      { name: 'bellViewHfA', size: 4, type: 'vec4' },
+      { name: 'bellViewHfB', size: 4, type: 'vec4' },
+    ]);
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {

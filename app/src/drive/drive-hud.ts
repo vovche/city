@@ -5,6 +5,7 @@ import type { DriveSurface } from './drive';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { createMinimapImage } from './minimap-image';
 import { createStreetLocator } from './street-locator';
+import { drawWaypoint, minimapOffset, type Waypoint } from '../ui/waypoint';
 import { drawFoodPin } from '../ui/food-pin';
 import MACHINES from './vending-spots.json';
 
@@ -17,6 +18,7 @@ export interface DriveHud {
 export interface DriveHudOptions {
   /** Clicking the round minimap opens the interactive city & region map. */
   onOpenMap?: () => void;
+  waypoint?(): Waypoint | null;
 }
 
 const MAP_URL = '/okhtyrka/minimap.jpg';
@@ -27,6 +29,8 @@ const CANVAS = 400;
 const HALF = CANVAS / 2;
 const DRAW_INTERVAL_MS = 80;
 const FOOD_PIN_PX = 14;
+const WAYPOINT_RADIUS_PX = 17;
+const WAYPOINT_LIMIT_PX = HALF - WAYPOINT_RADIUS_PX - 6;
 
 export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions): DriveHud {
   const root = document.createElement('div');
@@ -113,6 +117,12 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
       const dz = (machine.z - z) * zoom;
       if (Math.abs(dx) > HALF || Math.abs(dz) > HALF) continue;
       drawFoodPin(context, HALF + dx * cos - dz * sin, HALF + dx * sin + dz * cos, FOOD_PIN_PX);
+    }
+
+    const target = options?.waypoint?.();
+    if (target) {
+      const offset = minimapOffset(target, { x, z, yaw }, zoom, WAYPOINT_LIMIT_PX);
+      drawWaypoint(context, HALF + offset.x, HALF + offset.y, WAYPOINT_RADIUS_PX);
     }
 
     // Car marker: a white arrow at the centre, always pointing up.

@@ -3,6 +3,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { boxFromPose, carHalfExtents } from '../drive/city-collision';
 import { ENTER_DISTANCE_M, nearestEnterCandidate, type EnterCandidate } from '../drive/city-enter';
 import { createDriftEffects } from '../drive/drift-effects';
+import type { DriveHudOptions } from '../drive/drive-hud';
 import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/drive';
 import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
@@ -152,7 +153,7 @@ export interface Driving {
 }
 
 export interface DrivingOptions {
-  openMap(): void;
+  hud: DriveHudOptions;
   /** The key of the car the player sat down in; null after getting out. */
   onCar(key: string | null): void;
 }
@@ -212,7 +213,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.scene,
       surface,
       s.collision ?? undefined,
-      { onOpenMap: options.openMap },
+      options.hud,
       s.surfaceIndex,
       {
         ...(crashes ? { contacts: crashes.contacts } : {}),

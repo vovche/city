@@ -2,6 +2,7 @@
 // StandardMaterial (gamma-space base colour) and PBRMaterial (linear albedo), uniform-gated per
 // scene view. Priorities: after every StandardMaterial plugin (250), and for PBR after the foliage
 // SSS (235) but before the tree fog (240), so blueprint trees still fade into the paper.
+import { fragmentUniforms } from './fragment-uniforms';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
@@ -60,9 +61,7 @@ export class CityViewPlugin extends MaterialPluginBase {
   }
 
   override getUniforms() {
-    return {
-      ubo: [{ name: 'bellViewInfo', size: 4, type: 'vec4' }],
-    };
+    return fragmentUniforms([{ name: 'bellViewInfo', size: 4, type: 'vec4' }]);
   }
 
   /** x: view mode, y: palette category, z: colour family, w: name seed (cached per material). */

@@ -199,6 +199,8 @@ def perimeter(side, f):
         return (half_x - 2 * half_x * f, half_z)
     return (-half_x, half_z - 2 * half_z * f)
 
+# drive.json appends rails after the building checks. Keep every rail unselectable in the editor.
+rails = data.get('driveRails', [])
 world = {
     'format': 'bell-world', 'version': 1, 'units': 'm',
     'source': {'repo': 'city', 'commit': 'osm-okhtyrka', 'dirty': True, 'exporter': 'osm-okhtyrka@0.1'},
@@ -217,8 +219,8 @@ world = {
                 'colour': data.get('horizonEdge', {}).get('colour')},
     # WT-110: editable buildings, parallel to `driveBuildings` in drive.json (null = not a building).
     **({'infillRegistry': data['infillRegistry']} if 'infillRegistry' in data else {}),
-    'buildingIds': data.get('buildingIds', []),
-    'buildingAddresses': data.get('buildingAddresses', []),
+    'buildingIds': data.get('buildingIds', []) + [None] * len(rails),
+    'buildingAddresses': data.get('buildingAddresses', []) + [None] * len(rails),
     'nav': {'nodes': [], 'edges': []},
     'render': {
         'glb': 'world.glb',  # name only: the file is not shipped in the client package (OKH-G3)
@@ -279,7 +281,7 @@ drive = {
         'heights': heights_walk,
     },
     # Guard rails collide like boxes but are no buildings: they stay out of every check above.
-    'buildings': data.get('driveBuildings', []) + data.get('driveRails', []),
+    'buildings': data.get('driveBuildings', []) + rails,
     # Tight convex quads `[buildingIndex, x0,z0, ...]` for concave buildings; absent in old packages.
     'buildingParts': data.get('driveBuildingParts', []),
     'cars': data.get('driveCars', []),

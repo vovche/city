@@ -2,6 +2,7 @@
 // material, so one building cannot be hidden by a mesh mask. Instead a material plugin discards
 // building-material fragments inside any hidden footprint (+0.3 m). Up to 64 footprints are packed
 // into two vec4 per quad in a UBO, live uniforms: nothing recompiles and the session is untouched.
+import { fragmentUniforms } from './fragment-uniforms';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
@@ -122,12 +123,10 @@ export class BuildingMaskPlugin extends MaterialPluginBase {
   }
 
   override getUniforms() {
-    return {
-      ubo: [
-        { name: 'bellMaskMeta', size: 4, type: 'vec4' },
-        { name: 'bellMaskQuads', size: 4, type: 'vec4', arraySize: BUILDING_MASK_MAX * 2 },
-      ],
-    };
+    return fragmentUniforms([
+      { name: 'bellMaskMeta', size: 4, type: 'vec4' },
+      { name: 'bellMaskQuads', size: 4, type: 'vec4', arraySize: BUILDING_MASK_MAX * 2 },
+    ]);
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {

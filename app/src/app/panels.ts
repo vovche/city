@@ -2,6 +2,7 @@
 import { extractCityPlaces, readCityMapBounds } from '../drive/city-places';
 import { createStreetLocator } from '../drive/street-locator';
 import { createCityMapUi, type CityMapUi } from '../ui/city-map';
+import { createWaypointHud } from '../ui/waypoint-hud';
 import { createCoordinates } from '../ui/coordinates';
 import { isTextField } from '../ui/escape';
 import { mountHud, unmountHud } from '../ui/hud-regions';
@@ -16,6 +17,7 @@ export interface Panels {
   open(): void;
   update(): void;
   openMap(): void;
+  waypoint: CityMapUi['waypoint'];
   openCoordinates(): void;
   hasCoordinates(): boolean;
   closeCoordinates(): void;
@@ -43,6 +45,11 @@ function createPlaceName(s: Session): () => void {
 
 export function createPanels(s: Session, closeRadio: () => void): Panels {
   let map: CityMapUi | null = null;
+  const waypoint = () => map?.waypoint() ?? null;
+  const getPose = () => cityPose(s);
+  const getLook = () => s.scene.activeCamera?.getForwardRay().direction;
+  const guide = s.params.mode === 'build' ? null : createWaypointHud(getPose, getLook);
+  s.onDispose(() => guide?.dispose());
   let coordinates: ReturnType<typeof createCoordinates> | null = null;
   let updatePlace: (() => void) | null = null;
 
@@ -62,6 +69,7 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
       const source = s.worldSource!;
       updatePlace = createPlaceName(s);
       const cityMap = createCityMapUi({
+        canPin: !!guide,
         places: extractCityPlaces(source.json, source.heroes),
         bounds: readCityMapBounds(source.json, s.surface?.map),
         questPins: () => s.holiday?.pins() ?? [],
@@ -86,7 +94,7 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
       map = cityMap;
       const position = createCoordinates({
         onOpen: closeRadio,
-        getPose: () => cityPose(s),
+        getPose,
         onApply: ({ x, y, z, yaw, pitch }) =>
           void travelTo(s, { x, y, z, yaw, pitch, exactPose: true }),
         onInputFocusChange: focused => s.setKeyboardOwner('coordinates-input', focused),
@@ -101,8 +109,10 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
     update() {
       coordinates?.update();
       map?.update();
+      guide?.update(s.replays?.playing || s.site ? null : waypoint());
       updatePlace?.();
     },
+    waypoint,
     openMap: () => void (s.law?.detained() || map?.open()),
     openCoordinates: () => coordinates?.open(),
     hasCoordinates: () => coordinates !== null,

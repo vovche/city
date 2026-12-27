@@ -2,6 +2,7 @@
 // noise tile, and the display palette the city fog / clear colour match so distant terrain
 // melts into the horizon instead of sitting on a white sheet. Works on every quality preset:
 // graded presets paint the tone-mapped fog colour as the horizon, `low` paints the raw palette.
+import { fragmentUniforms } from './fragment-uniforms';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Constants } from '@babylonjs/core/Engines/constants';
@@ -154,17 +155,15 @@ export class CitySkyPlugin extends MaterialPluginBase {
   }
 
   override getUniforms() {
-    return {
-      ubo: [
-        { name: 'bellSkyA', size: 4, type: 'vec4' },
-        { name: 'bellSkyB', size: 4, type: 'vec4' },
-        { name: 'bellSkyC', size: 4, type: 'vec4' },
-        { name: 'bellSkyD', size: 4, type: 'vec4' },
-        { name: 'bellSkyE', size: 4, type: 'vec4' },
-        { name: 'bellSkyF', size: 4, type: 'vec4' },
-        { name: 'bellSkyG', size: 4, type: 'vec4' },
-      ],
-    };
+    return fragmentUniforms([
+      { name: 'bellSkyA', size: 4, type: 'vec4' },
+      { name: 'bellSkyB', size: 4, type: 'vec4' },
+      { name: 'bellSkyC', size: 4, type: 'vec4' },
+      { name: 'bellSkyD', size: 4, type: 'vec4' },
+      { name: 'bellSkyE', size: 4, type: 'vec4' },
+      { name: 'bellSkyF', size: 4, type: 'vec4' },
+      { name: 'bellSkyG', size: 4, type: 'vec4' },
+    ]);
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {

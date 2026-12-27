@@ -3,6 +3,7 @@
 // zero extra assets), Fresnel sky reflection and a sun glint. Injected into the one shared
 // StandardMaterial named `water` (classic-look.ts reuses it for every tile), so fog and the
 // city tone mapping still apply after the colour is written.
+import { fragmentUniforms } from './fragment-uniforms';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Material } from '@babylonjs/core/Materials/material';
@@ -53,16 +54,14 @@ export class WaterPlugin extends MaterialPluginBase {
   }
 
   override getUniforms() {
-    return {
-      ubo: [
-        { name: 'bellWaterA', size: 4, type: 'vec4' },
-        { name: 'bellWaterB', size: 4, type: 'vec4' },
-        { name: 'bellWaterC', size: 4, type: 'vec4' },
-        { name: 'bellWaterD', size: 4, type: 'vec4' },
-        { name: 'bellWaterE', size: 4, type: 'vec4' },
-        { name: 'bellWaterF', size: 4, type: 'vec4' },
-      ],
-    };
+    return fragmentUniforms([
+      { name: 'bellWaterA', size: 4, type: 'vec4' },
+      { name: 'bellWaterB', size: 4, type: 'vec4' },
+      { name: 'bellWaterC', size: 4, type: 'vec4' },
+      { name: 'bellWaterD', size: 4, type: 'vec4' },
+      { name: 'bellWaterE', size: 4, type: 'vec4' },
+      { name: 'bellWaterF', size: 4, type: 'vec4' },
+    ]);
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {

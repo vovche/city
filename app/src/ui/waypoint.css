@@ -1,0 +1,62 @@
+.bell-waypoint {
+  box-sizing: border-box;
+  max-width: min(340px, 100%);
+  padding: 6px 10px;
+  border: 1px solid #61edff;
+  border-radius: 9px;
+  background: #071e26ed;
+  color: #fff;
+  font:
+    600 14px/1.3 system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.bell-waypoint:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bell-waypoint::before {
+  content: '◆';
+  color: #61edff;
+}
+.bell-waypoint span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bell-waypoint b,
+.bell-map__selection b {
+  color: #61edff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bell-map__stage-info .bell-map__clear-pin {
+  pointer-events: auto;
+  max-width: 100%;
+  color: #61edff;
+  background: #071e26ed;
+  border-color: #61edff;
+}
+.bell-map__clear-pin:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bell-map__clear-pin span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bell-map__selection .bell-map__selection-pin {
+  flex: none;
+  padding: 6px 12px;
+  min-height: 34px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #062933;
+  background: #61edff;
+}
+.bell-map__selection .bell-map__selection-pin:hover,
+.bell-map__selection .bell-map__selection-pin:focus-visible {
+  background: #adf6ff;
+}

@@ -188,6 +188,35 @@ for (const screen of SCREENS) {
     await page.locator('#bell-map-toggle').click();
     await page.locator('#bell-map-search').waitFor();
     await expectClean(page, `${name}-map`, []);
+
+    const search = page.locator('#bell-map-search');
+    const station = 'Вокзал Охтирка';
+    const guide = page.locator('.bell-waypoint');
+    const position = () => page.evaluate(() => window.__bell!.player.get());
+    const before = await position();
+    await search.fill(station);
+    await page.locator('.bell-map__item-main').click();
+    await page.getByRole('button', { name: 'Поставити мітку' }).click();
+    await guide.waitFor();
+    expect(await guide.textContent()).toContain(station);
+    expect(await guide.locator('b').textContent()).toContain('км');
+    const after = await position();
+    expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(1);
+    await expectClean(page, `${name}-waypoint`, ['bell-waypoint']);
+
+    await page.locator('#bell-map-toggle').click();
+    await search.fill('---');
+    expect(await page.locator('.bell-map__selection').isVisible()).toBe(false);
+    expect(await page.locator('.bell-map__clear-pin').textContent()).toContain(station);
+    // The map is centred on the station. Pick a different point to replace it.
+    await page.locator('.bell-map__canvas').click({ position: { x: 80, y: 145 } });
+    await page.getByRole('button', { name: 'Замінити мітку' }).click();
+    await page.waitForFunction(() =>
+      document.querySelector('.bell-waypoint span')?.textContent?.includes(','),
+    );
+    await page.locator('#bell-map-toggle').click();
+    await page.getByRole('button', { name: 'Зняти мітку' }).click();
+    await guide.waitFor({ state: 'hidden' });
     await page.keyboard.press('Escape');
     expect(await page.locator('#bell-map-search').isVisible()).toBe(false);
     expect(await page.locator('#bell-dashboard').isVisible()).toBe(false);
