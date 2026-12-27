@@ -40,7 +40,7 @@ interface Ribbons {
   count: number;
 }
 
-function connect(part: SourcePart): Ribbons {
+export function connectedRibbons(part: SourcePart): Ribbons {
   const { positions, indices } = part;
   const place = weld(positions);
   const parent = Int32Array.from(place);
@@ -93,7 +93,7 @@ function edgeOffset(offsets: readonly number[]): number {
 }
 
 function widths(part: SourcePart, unitM: number): { ribbons: Ribbons; width: Float32Array } {
-  const ribbons = connect(part);
+  const ribbons = connectedRibbons(part);
   const offsets = Array.from({ length: ribbons.count }, (): number[] => []);
   for (let v = 0; v < ribbons.of.length; v++)
     offsets[ribbons.of[v]!]!.push(offsetM(part.uv![v * 2 + 1]!, unitM));

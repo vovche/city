@@ -15,6 +15,7 @@ import { LOOK_KIND } from '../look-kinds';
 import { STREET_GLSL } from '../street-sampling';
 import { BANK_GLSL } from '../water/shore-glsl';
 import { FRAGMENT_HEAD } from './fragment-kit';
+import { PAINT_GLSL } from './ground/paint-glsl';
 import { ASPHALT_GLSL } from './ground/asphalt-glsl';
 import { GREEN_GLSL, GREEN_TINT_GLSL } from './ground/green-glsl';
 import { GROUND_KIT_GLSL, GROUND_NOISE_GLSL, closeScale } from './ground/ground-kit';
@@ -31,6 +32,7 @@ ${GREEN_GLSL}
 ${EARTH_GLSL}
 #ifdef ONLY_SEALED
 ${ASPHALT_GLSL}
+${PAINT_GLSL}
 ${WALKED_GLSL}
 ${WINTER_SEALED_GLSL}
 #ifndef LEAN
@@ -144,11 +146,10 @@ void main() {
   albedo = albedo * (1.0 - g.film.a) + g.film.rgb * mix(1.0, grit, g.grain);
 #ifdef ONLY_SEALED
   if (g.paint > 0.0) {
-    // Paint goes first where wheels roll and stones stick out.
-    float chip = 0.45 * close.b + 0.3 * close.r + 0.25 * wide.r + 0.3 * (grit - 1.0);
-    float ragged = 0.05 + 0.5 * pixel;
-    g.paint = mix(0.94, 0.22, smoothstep(0.53 - ragged, 0.53 + ragged, chip)) * (1.0 - 0.25 * wide.b);
-    albedo = mix(albedo, PAINT_TONE * (0.85 + 0.2 * close.b), g.paint);
+    // The local coordinates run from -1 to 1 across and along a dash.
+    vec2 inset = (1.0 - abs(vUv)) * vec2(1.7, 0.073);
+    float edge = abs(ribbon - 1.0) < 0.5 ? min(inset.x, inset.y) : 1.0;
+    roadPaint(g, albedo, P.xz, close, wide, pixel, edge, PAINT_TONE);
   }
 #endif
   Surface s = Surface(albedo, g.rough, normalize(vNormal), vMore.x * g.shade * scan.a, vec3(0.04));

@@ -13,6 +13,7 @@ import { decodeMeshoptGlb, type MeshoptLike } from '../tile-decode';
 import { repairTileBuffer } from '../tile-repair-buffer';
 import { repairLandmarks } from './heroes/landmark-repair';
 import { drawGroundKinds, type GroundKinds } from './ground-kinds';
+import { drapeDashes } from './ground/markings';
 import { markRibbons } from './ground/ribbons';
 import { withoutParkedCars } from './page-cars';
 import { findLights, type LightSite } from './night/light-sites';
@@ -69,6 +70,12 @@ export async function buildPage(
     source.filter(({ material }) => isWater(material)),
     terrain,
   );
+  // Paint has no thickness under the wheels. Raised tables enter separately.
+  const ground = buildGroundTile(
+    pick(source, name => name !== 'road_marking' && isGroundSurface(name)),
+  );
+  if (ground)
+    for (const part of source) if (part.material === 'road_marking') drapeDashes(part, ground);
   const parts = source.filter(part => part.indices.length > 0);
   const props = findPageProps(options.variant === 'near' ? parts : [], groundAt);
   const packed = packPage({ ...read, parts }, planThings(parts, props), options, groundAt);
@@ -80,7 +87,7 @@ export async function buildPage(
       trim: options.trim && options.variant === 'near' ? kitFrames(parts, groundAt) : undefined,
       props: packProps(packed, props, packed.things),
     },
-    ground: buildGroundTile(pick(parts, isGroundSurface)),
+    ground,
     water: water.length ? buildWaterTile(water) : null,
     kinds:
       options.variant === 'near'
