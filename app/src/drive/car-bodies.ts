@@ -48,7 +48,7 @@ export interface CarBodies {
   setDamage(mesh: Mesh, amount: number, localX: number, localZ: number): void;
   /** What `setDamage` was told last; null for a mesh that is no car of its own. */
   getDamage(mesh: Mesh): CarDamage | null;
-  /** Swings the driver's door out, rad; 0 shuts it. Only the pages of the town draw it. */
+  /** Swing in radians, negative for rear right. Only the pages of the town draw it. */
   setDoor(mesh: Mesh, angle: number): void;
   /** Lamps after dusk: on while somebody drives, off in a car left at the kerb. */
   setLights(mesh: Mesh, on: boolean): void;

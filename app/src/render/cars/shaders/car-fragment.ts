@@ -59,20 +59,29 @@ float glint(vec3 N, vec3 V, float a) {
   return a / (d * d * 4.0 * max(lh * lh, 0.1));
 }
 void main() {
+  int part = int(vPlace.w + 0.5);
+  bool wheel = part >= ${PART_CLASS.tyre} && part <= ${PART_CLASS.disc};
 #ifdef FADE
   // Two levels share the pixels of the change between them.
   float turn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
   if (vNormal.w > 0.0 ? turn >= vNormal.w : turn < 1.0 + vNormal.w) discard;
   bool lining = !gl_FrontFacing;
   if (vDoorway.w != 0.0) {
-    // The driver's door is cut out of the shell; what is left shows its other face through the hole.
+    // Cut one leaf out of the shell. Its opening shows the other side of the cabin.
     float up = clamp((vLocal.y - vDoorway.x) / (vDoorway.y - vDoorway.x), 0.0, 1.0);
     bool nose = vDoor.w <= -2.0;
     float rake = nose ? -2.0-vDoor.w : (vDoor.w <= -1.0 ? -1.0-vDoor.w : vDoor.w);
     float post = vDoor.x + rake * up;
     // The outer panel alone: floor and wheel arch stay. The glass leans in towards the roof.
-    bool door = vLocal.x < -mix(0.74, 0.45, up) * vDoorway.z && vLocal.z > post && vLocal.z < vDoor.y
-      && vLocal.y > vDoor.z && vLocal.y < vDoorway.y + 0.02;
+    bool rear = vDoor.z < 0.0;
+    float sill = abs(vDoor.z);
+    float edge = vDoor.y;
+    if (rear) {
+      // The trailing lower seam follows the arch. The quarter window stays fixed.
+      edge -= 0.30 * clamp(1.0 - (vLocal.y - sill) / 0.47, 0.0, 1.0) + up * 0.16;
+    }
+    bool door = (rear ? vLocal.x : -vLocal.x) > mix(0.74, 0.45, up) * vDoorway.z
+      && vLocal.z > post && vLocal.z < edge && vLocal.y > sill && vLocal.y < vDoorway.y + 0.02;
     if (nose) {
       // Follow the curved windscreen all the way from the nose to the header.
       float screen = clamp((vLocal.y - 0.80) / 0.62, 0.0, 1.0);
@@ -80,10 +89,10 @@ void main() {
       door = vLocal.z < -0.98 - arch + rake * screen && vLocal.x > -vDoor.y && vLocal.x < -vDoor.x
         && vLocal.y > vDoor.z && vLocal.y < 1.43;
     }
-    if (door != (vDoorway.w > 0.0)) discard;
+    // Rotating tyres can cross the sill in the original car coordinates.
+    if ((door && !wheel) != (vDoorway.w > 0.0)) discard;
   }
 #endif
-  int part = int(vPlace.w + 0.5);
   vec3 v = vPlace.xyz;
   vec3 V = -normalize(v);
   vec3 N = normalize(vNormal.xyz);
@@ -94,7 +103,6 @@ void main() {
   vec4 texel = vPicture.z < 0.0
     ? vec4(1.0, 1.0, 1.0, ${isPart('body')} ? ${paint.toFixed(2)} : ${plain.toFixed(2)})
     : texture(uCarPictures, vPicture.xyz);
-  bool wheel = part >= ${PART_CLASS.tyre} && part <= ${PART_CLASS.disc};
   bool lamp = ${isPart('frontLamp')} || ${isPart('rearLamp')};
   float sheet = ${isPart('body')} || lamp ? smoothstep(${between(plain, paint, 0.3)}, ${between(plain, paint, 0.7)}, texel.a) : 0.0;
   bool pane = ${isPart('glass')} || ${isPart('body')} && texel.a < ${between(glass, plain, 0.5)};
@@ -119,7 +127,8 @@ void main() {
       inside *= cloth;
     } else if (vDoorway.w < 0.0) {
       // Seats and dashboard as the windows show them, seen from the doorway.
-      vec3 way = vLocal.xyz + d * ((-vDoorway.z - vLocal.x) / (d.x == 0.0 ? 1e-4 : d.x));
+      float wall = vDoor.z < 0.0 ? vDoorway.z : -vDoorway.z;
+      vec3 way = vLocal.xyz + d * ((wall - vLocal.x) / (d.x == 0.0 ? 1e-4 : d.x));
       vec3 cabin = (vAmbient * 0.6 + ambientLight(vec3(0.0, 1.0, 0.0)) * 0.4) * 1.3;
       inside = carInside(way, d, vBoxMin.xyz, vBoxMax.xyz, floor(vBoxMin.w + 0.5), 0.0, seed, cabin, cabin * 0.6);
     }

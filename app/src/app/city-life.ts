@@ -59,6 +59,7 @@ export function startTraffic(s: Session): void {
     parked: add => {
       if (s.postArea) add(s.postArea);
       if (s.patrolArea) add(s.patrolArea);
+      if (s.custodyArea) add(s.custodyArea);
       addStandingCars(
         s.scene.activeCamera?.globalPosition ?? null,
         s.destruction?.forEachDisplaced,

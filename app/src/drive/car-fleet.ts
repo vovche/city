@@ -46,7 +46,7 @@ export interface CarFleet {
   setDamage(mesh: Mesh, amount: number, localX: number, localZ: number): void;
   /** The damage a car has already; null for a mesh without a body. */
   getDamage(mesh: Mesh): CarDamage | null;
-  /** Swings the driver's door out, rad; 0 shuts it. */
+  /** Angle in radians. Negative opens a patrol car's right rear door, positive the driver's. */
   setDoor(mesh: Mesh, angle: number): void;
   /** Applies pose to a car mesh (y is the model's ground contact). */
   /** `wheels`: angle of the front wheels, rad, + = left; without it they follow the path. */

@@ -1,5 +1,5 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { noiseBurst, tone } from '../audio/synth';
+import { latch } from './service-latch';
 import { toCar, toWorld, wayRound } from '../drive/car-entry';
 import { BOARD_S, type IntakeStep } from '../inspection/intake';
 import {
@@ -23,21 +23,6 @@ const smooth = (time: number) => {
   const t = Math.max(0, Math.min(1, time));
   return t * t * (3 - 2 * t);
 };
-
-function latch(s: Session, closing: boolean) {
-  s.audio.play({ sound: 'van-latch', gain: closing ? 0.27 : 0.16 }, v => {
-    noiseBurst(v, { filter: 'bandpass', fromHz: 3350, toHz: 1184, seconds: 0.085, gain: 0.62 });
-    tone(v, { fromHz: closing ? 139 : 213, toHz: 52, seconds: 0.216, gain: 0.55, at: 0.04 });
-    noiseBurst(v, {
-      filter: 'lowpass',
-      fromHz: 1123,
-      toHz: 178,
-      seconds: 0.19,
-      gain: 0.8,
-      at: 0.045,
-    });
-  });
-}
 
 export function pickup(s: Session, unit: NonNullable<ReturnType<typeof install>>, cut: () => void) {
   const { officer, view, post, collision } = unit;

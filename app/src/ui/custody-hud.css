@@ -1,41 +1,120 @@
+body:has(#bell-custody.bell-stage)
+  :is(.bell-touch-pad, .bell-stick-guide, .bell-touch-root, .bell-hud__region--top-left > *),
+body:has(#bell-custody:not([hidden]), #bell-cell:not([hidden])) .bell-replay-offer,
+body:has(.bell-emotes:not([hidden])) #bell-cell {
+  display: none !important;
+}
 #bell-custody,
 #bell-cell {
-  padding: 8px 16px;
-  border-radius: 12px;
-  background: rgb(18 32 70 / 90%);
-  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100%, 92vw);
+  margin-inline: auto;
+  padding: 9px 13px;
+  border-radius: 14px;
+  color: var(--hud-text);
+  background: var(--hud-glass);
+  box-shadow:
+    inset 0 0 0 1px var(--hud-edge),
+    var(--hud-shadow);
   font:
-    600 16px/1.4 system-ui,
+    650 14px/1.38 system-ui,
     sans-serif;
   text-align: center;
 }
-
+#bell-custody > span {
+  padding: 4px 7px;
+  border-radius: 7px;
+  color: #baddff;
+  background: #578fc02e;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+#bell-custody strong {
+  font-weight: 650;
+}
 #bell-custody[hidden],
-#bell-cell[hidden] {
+#bell-cell[hidden],
+#bell-custody button[hidden],
+#bell-cell button[hidden] {
   display: none;
 }
-
 .bell-cell__time {
-  font-size: 22px;
-  color: #ffd84a;
+  color: var(--hud-gold);
+  font-variant-numeric: tabular-nums;
 }
-
 .bell-cell__actions {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px;
   justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
 }
-
+#bell-ride-skip,
 .bell-cell__actions button {
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
   font: inherit;
-  font-size: 14px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: #34475c;
+  color: var(--hud-text);
   cursor: pointer;
   pointer-events: auto;
+}
+#bell-ride-skip,
+.bell-cell__actions button:last-child {
+  color: #102337;
+  background: var(--hud-mint);
+}
+#bell-custody button:hover,
+#bell-cell button:hover {
+  filter: brightness(1.09);
+}
+#bell-custody button:focus-visible,
+#bell-cell button:focus-visible {
+  outline: 3px solid white;
+}
+#bell-custody kbd,
+#bell-cell kbd {
+  font: inherit;
+  margin-right: 6px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+@media (pointer: coarse) {
+  #bell-custody kbd,
+  #bell-cell kbd {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 430px) {
+  #bell-custody,
+  #bell-cell {
+    font-size: 13px;
+    gap: 6px;
+    padding: 7px;
+  }
+  #bell-ride-skip,
+  .bell-cell__actions button {
+    padding-inline: 8px;
+  }
+  #bell-custody > span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #bell-custody {
+    max-width: min(58vw, 230px);
+  }
+  #bell-ride-skip {
+    width: 100%;
+  }
 }
 
 #bell-custody-dark {

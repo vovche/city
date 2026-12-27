@@ -222,7 +222,7 @@ export function createInside(s: Session, { station, blink, feed }: InsideOptions
             s.playerCamera.body.act('rub_wrists');
           }
         } else if (timeS < BELONGINGS_AT_S) {
-          line = 'Фото: дивись у камеру 📸';
+          line = 'Фото для протоколу';
           if (!flashed) {
             flashed = true;
             stand(PHOTO_STAND);
@@ -252,7 +252,7 @@ export function createInside(s: Session, { station, blink, feed }: InsideOptions
       if (current === 'cell') {
         dinnerStep(dt);
         line = dinnerState === 'brought' ? 'Обід! Поїсти можна на лаві' : null;
-      } else if (current === 'open') line = '🔓 Камера відчинена. Вихід — через головні двері';
+      } else if (current === 'open') line = 'Вихід через головні двері';
       return false;
     },
     sit: () => void settle(BENCH_AT, 0, BENCH_STAND, 'sit_bench', 'bench'),

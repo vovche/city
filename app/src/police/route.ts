@@ -12,7 +12,7 @@ const GRID_M = 0.5;
 /** A long way is shortened to this much at its start and at its end, m. */
 export const SHOWN_M = 150;
 /** A car keeps right of the middle of the road, m. */
-const LANE_M = 1.8;
+export const LANE_M = 1.8;
 /** A place to leave the road from is looked for this far from the goal, m. */
 const LEAD_FROM_M = 90;
 /** Most places tried: every try walks a line through the colliders. */

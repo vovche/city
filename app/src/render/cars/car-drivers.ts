@@ -50,7 +50,7 @@ export function carDrivers(
       if (insideOnly && !car.cockpit) continue;
       const { model, mesh, lights, look, lean: body } = car;
       const seat = CAR_CABINS[model];
-      if (!seat || (!lights && car.rider === undefined) || !mesh.isEnabled() || body[DOOR_AT])
+      if (!seat || (!lights && car.rider === undefined) || !mesh.isEnabled() || body[DOOR_AT]! > 0)
         continue;
       const m = mesh.computeWorldMatrix();
       if (!car.cockpit && !near(m.m)) continue;

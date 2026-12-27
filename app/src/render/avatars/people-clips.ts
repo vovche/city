@@ -185,3 +185,28 @@ export function endMix({ turns }: ClipMix): void {
     turns[i + 3] = w * k;
   }
 }
+
+// Mirror a clip in the sagittal plane before forward kinematics. Exchange paired
+// bones and reflect their rotations, leaving the skin, clothes and normals intact.
+const mirrorOf = PEOPLE_BONES.map((name, i) =>
+  name.endsWith('_l')
+    ? BONE[(name.slice(0, -1) + 'r') as keyof typeof BONE]
+    : name.endsWith('_r')
+      ? -1
+      : i,
+);
+export function mirrorMix({ turns, pelvis }: ClipMix) {
+  pelvis[0] = -pelvis[0]!;
+  for (let i = 0; i < mirrorOf.length; i++) {
+    const other = mirrorOf[i]!;
+    if (other < 0) continue;
+    for (let k = 0; k < 4; k++) {
+      const sign = k === 1 || k === 2 ? -1 : 1;
+      const a = i * 4 + k,
+        b = other * 4 + k;
+      const old = turns[a]!;
+      turns[a] = sign * turns[b]!;
+      turns[b] = sign * old;
+    }
+  }
+}

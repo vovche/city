@@ -92,6 +92,7 @@ export function createStationSite(options: StationOptions): StationSite {
         createOutdoor({ scene, groundAt: options.groundAt, ...options.cars }, groundY),
     },
     hint(x, z, inside) {
+      if (options.detained()) return null;
       if (inside) {
         const { u, v } = toLocal(inside.x, inside.z);
         return placeName(u, v);

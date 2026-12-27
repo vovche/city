@@ -2,7 +2,7 @@
 // two-sided shell around a passenger. Traffic, parked cars and the player keep their lists
 // (car-lists.ts); a frame copies the visible ones into the rows of one texture.
 import { CAR_FLOATS, DENT_OFFSET, LOOK_OFFSET } from '../../traffic/car-instances';
-import { doorOf } from '../../traffic/car-doors';
+import { doorOf, patrolDoor } from '../../traffic/car-doors';
 import { aim, visible, type Visit } from './car-view';
 import { setDials } from './cabin-dials';
 import type { CarBody } from '../../traffic/car-renderer';
@@ -147,10 +147,11 @@ export function createCarLayer(context: CityContext, options: CarLayerOptions): 
         context.street.focus(x, middle, z);
       }
     }
-    const door = lean?.[DOOR_AT] ? doorOf(model.id) : null;
+    const angle = lean?.[DOOR_AT] ?? 0;
+    const door = angle < 0 ? patrolDoor(model.id) : angle > 0 ? doorOf(model.id) : null;
     if (door) {
       extra.door = door;
-      for (const swing of [-lean![DOOR_AT]!, lean![DOOR_AT]!]) {
+      for (const swing of [-Math.abs(angle), Math.abs(angle)]) {
         extra.swing = swing;
         push(doors, model, model.levels[0]!, 1, size, data, at, lean);
       }

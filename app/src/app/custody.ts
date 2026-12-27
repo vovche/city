@@ -26,14 +26,16 @@ const SETTLE_S = 5;
 const HOUSE: readonly Phase[] = ['desk', 'process', 'lead', 'cell', 'open'];
 
 const CAPTIONS: Partial<Record<Phase, string>> = {
-  cuff: '👮 Тебе затримали. Наручники!',
-  escort: 'До поліцейської машини…',
-  board: 'Сідай у машину',
-  drive: '🚓 Їдемо до відділку',
-  unload: 'Приїхали. Виходь',
-  walkIn: 'Заходимо до відділку',
-  cell: '🔒 Камера замкнена. Посидь і подумай про правила',
-  open: '🔓 Камера відчинена. Можеш іти, будь чемним!',
+  cuff: 'Тебе затримано',
+  escort: 'Конвой до патрульного авто',
+  board: 'Посадка в авто',
+  drive: 'Їдемо до відділку',
+  unload: 'Біля відділку',
+  walkIn: 'Прямуємо до входу',
+  desk: 'Реєстрація у відділку',
+  process: 'Оформлення',
+  lead: 'До камери',
+  open: 'Вихід через головні двері',
 };
 
 export interface Custody {
@@ -61,7 +63,11 @@ export function createCustody(s: Session, driving: () => Driving): Custody {
   const act = (what: 'sit' | 'lie' | 'eat'): void => {
     if (inCell()) inside![what]();
   };
+  const skip = () => {
+    if (detention?.phase === 'drive' && !s.keyboardOwned()) scene?.skipRide();
+  };
   const hud = createCustodyHud({
+    skip,
     sit: () => act('sit'),
     lie: () => act('lie'),
     eat: () => act('eat'),
@@ -71,7 +77,13 @@ export function createCustody(s: Session, driving: () => Driving): Custody {
     },
   });
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (!inCell() || event.repeat || s.keyboardOwned()) return;
+    if (event.repeat || s.keyboardOwned()) return;
+    if (event.code === 'KeyK' && detention?.phase === 'drive') {
+      event.preventDefault();
+      skip();
+      return;
+    }
+    if (!inCell()) return;
     if (event.code === 'KeyZ') act('sit');
     else if (event.code === 'KeyX') act('lie');
     else if (event.code === 'KeyF') act('eat');
@@ -161,7 +173,7 @@ export function createCustody(s: Session, driving: () => Driving): Custody {
   const show = (): void => {
     if (!detention) return;
     const { phase } = detention;
-    hud.caption(inside?.caption() ?? CAPTIONS[phase] ?? null);
+    hud.caption(inside?.caption() ?? CAPTIONS[phase] ?? null, phase);
     hud.countdown(phase === 'cell' || phase === 'open' ? sentenceLeft(detention) : null);
     hud.dinner(inside?.dinner() ?? false);
   };
@@ -183,6 +195,7 @@ export function createCustody(s: Session, driving: () => Driving): Custody {
       return true;
     },
     update(dt) {
+      if (dt <= 0 || document.hidden || s.keyboardOwned('emotes')) return;
       if (resume > 0 && !detention) {
         const station = s.station;
         if (!station || !s.walker || !s.collision || !s.current || !s.pedestrians) return;
@@ -214,7 +227,7 @@ export function createCustody(s: Session, driving: () => Driving): Custody {
           if (phase === 'open') finished = inside!.walkedOut();
         }
       } else finished = scene?.step(phase, dt) ?? false;
-      if (stepDetention(detention, dt, finished)) {
+      if (stepDetention(detention, dt, finished, scene?.available)) {
         const next: Phase = detention.phase;
         if (next === 'done') return release();
         if (!HOUSE.includes(next)) scene?.enter(next);

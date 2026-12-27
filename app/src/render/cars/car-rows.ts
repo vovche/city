@@ -121,7 +121,9 @@ export function pushRow(
   const edges = o + CAR_TEXEL.door * 4;
   data[edges] = door?.hinge ?? extra.speedKmh ?? 0;
   data[edges + 1] = door?.end ?? extra.dial ?? 0;
-  data[edges + 2] = door?.sill ?? 0;
+  // Sills are above ground. A negative sill flags the right rear door
+  // without adding a texel or changing the open/closed draw sign.
+  data[edges + 2] = door?.rearRight ? -door.sill : (door?.sill ?? 0);
   // Encode the hinge axis with the rake so the instance row stays the same size.
   data[edges + 3] =
     door?.cabin === 'front'

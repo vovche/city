@@ -66,6 +66,8 @@ export interface PlayerFigure {
     moment: {
       clip: ClipName;
       timeS: number;
+      /** Reflect the move in the body's centre plane for the opposite side of a vehicle. */
+      mirrorX?: boolean;
       seat?: { y: number; share: number } | undefined;
       target?: import('./reach').HandTarget | undefined;
     } | null,
@@ -196,7 +198,10 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
     const shown = visible && loaded !== null;
     // A move or a scene would swing the body through the view; its shadow may stay.
     const inTheWay = eyes && (held || swims || motion.playing() !== null);
-    if (loaded) loaded.renderer.mesh.setEnabled(shown && !inTheWay);
+    if (loaded) {
+      loaded.renderer.mesh.setEnabled(shown && !inTheWay);
+      if (!shown || inTheWay) cuffs?.place(loaded.renderer.rows, false);
+    }
     loaded?.renderer.shadows.setRows(shown ? 1 : 0);
   };
 
@@ -297,6 +302,7 @@ export function createPlayerFigure(scene: Scene, name: string, height: number): 
     acting: motion.playing,
     hold(moment) {
       held = moment !== null;
+      pose.mirrorX = moment?.mirrorX ?? false;
       seat = moment?.seat;
       pose.target = moment?.target;
       motion.hold(moment);

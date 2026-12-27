@@ -80,6 +80,7 @@ export function createCarPrograms(
   const marks = make('car-marks', MARK_VERTEX, MARK_FRAGMENT);
   const glows = make('car-glows', GLOW_VERTEX, GLOW_FRAGMENT);
   const programs = [solid, fade, glass, depth, marks, glows];
+  let fadeDrawn = false;
   const nothing = gl.createVertexArray();
 
   /** Until the pictures of the models are there: one layer nobody reads. */
@@ -117,7 +118,7 @@ export function createCarPrograms(
 
   function run(
     program: GlProgram,
-    { first, used }: Section,
+    { first, used }: Pick<Section, 'first' | 'used'>,
     counts: Int32Array,
     offsets: Int32Array,
   ): number {
@@ -145,7 +146,14 @@ export function createCarPrograms(
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.frontFace(gl.CW);
-    const draws = run(program, section, counts, offsets);
+    let draws = run(program, section, counts, offsets);
+    // Metal may defer pipeline creation past a successful program link. On Low
+    // this variant can otherwise go unused until the first door opens. Replay
+    // just the first opaque triangle with the same depth and winding at load.
+    if (program === solid && !fadeDrawn) {
+      draws += run(fade, { first: section.first, used: 1 }, new Int32Array([3]), offsets);
+      fadeDrawn = true;
+    }
     gl.frontFace(gl.CCW);
     gl.disable(gl.CULL_FACE);
     return draws;

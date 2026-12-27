@@ -222,9 +222,10 @@ void main() {
       p.xy = pivot + turned(p.xy - pivot, who.w);
       n.xy = turned(n.xy, who.w);
     } else {
-      vec2 hinge = vec2(0.03 - side, vDoor.x);
-      p.xz = hinge + turned(p.xz - hinge, -who.w);
-      n.xz = turned(n.xz, -who.w);
+      float hand = vDoor.z < 0.0 ? 1.0 : -1.0;
+      vec2 hinge = vec2(hand * (side - 0.03), vDoor.x);
+      p.xz = hinge + turned(p.xz - hinge, hand * who.w);
+      n.xz = turned(n.xz, hand * who.w);
     }
   }
 #endif

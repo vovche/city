@@ -19,14 +19,16 @@ export type Phase = (typeof PHASES)[number];
 
 /** Time behind bars, s. */
 export const SENTENCE_S = 60;
+export const BOARD_S = 2.86;
+export const UNLOAD_S = 2.54;
 /** Least and longest time of a stage, s. It ends early when the scene reports it is finished. */
 const LIMITS: Record<Phase, readonly [number, number]> = {
   cuff: [3, 3],
   escort: [1, 8],
-  board: [1.8, 1.8],
+  board: [BOARD_S, BOARD_S],
   drive: [3, 50],
-  unload: [1.8, 1.8],
-  walkIn: [1.5, 8],
+  unload: [UNLOAD_S, UNLOAD_S],
+  walkIn: [1.5, 14],
   desk: [4, 4],
   process: [11, 11],
   lead: [1.5, 18],
@@ -56,12 +58,20 @@ export const sentenceLeft = ({ phase, timeS }: Detention): number => {
 };
 
 /** One step; `finished` says the scene of the stage is over. True when a new stage began. */
-export function stepDetention(detention: Detention, dt: number, finished: boolean): boolean {
+export function stepDetention(
+  detention: Detention,
+  dt: number,
+  finished: boolean,
+  pickup = true,
+): boolean {
   if (detention.phase === 'done') return false;
   detention.timeS += Math.max(0, dt);
   const [least, most] = LIMITS[detention.phase];
   if (detention.timeS < most && !(finished && detention.timeS >= least)) return false;
-  detention.phase = PHASES[PHASES.indexOf(detention.phase) + 1]!;
+  // A fully blocked street has no safe spot to stage the vehicle. Cut to
+  // reception at the end of the arrest. The sentence stays unchanged.
+  detention.phase =
+    detention.phase === 'cuff' && !pickup ? 'desk' : PHASES[PHASES.indexOf(detention.phase) + 1]!;
   detention.timeS = 0;
   return true;
 }

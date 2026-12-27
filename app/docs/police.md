@@ -35,8 +35,8 @@ fight, and a child character (passer-by or player) is never shot, hit or hurt.
   `pursuit.ts` steers, accelerates and brakes through the same `DriveMode` as the player's car, with
   the current driving physics, road grip and ordinary city collision. Patrol bodies block walkers
   and other patrol vehicles. Their movement uses the same swept impacts as traffic for grown
-  characters, and the patrol brakes for children. The scripted detention ride still follows its
-  staged route.
+  characters, and the patrol brakes for children. During detention the patrol car follows a road
+  route, brakes behind traffic and appears to cars and buses as a moving obstacle.
 - Rebuild the patrol models from `app/` with
   `bun tools/cars/modern/build.ts police-duster police-corolla`.
 - G on the driver's side of a patrol car starts a failed takeover. The officer comes out, counters
@@ -118,7 +118,13 @@ and last 150 m) → walk to the door → duty desk → processing room (handcuff
 corridor → 60 s in the cell → the door opens and the player walks out through the house (90 s at most)
 → free in front of the station with no stars.
 
-- Time passes only with the game's frames: a hidden tab serves nothing. A stage that cannot finish
+- The escort follows the player's path around parked cars. The fleet renderer opens the right
+  rear door of a Duster or Corolla and seats the passenger behind the front passenger seat.
+  Classic mode fades the player out during boarding. A blocked walk or a queue lasting more
+  than 3.5 seconds cuts to the next safe position.
+- Press K or tap «Пропустити поїздку» to skip the drive. The patrol parks in the station yard
+  on the regular approach. The timer in the cell always starts at 60 seconds after intake.
+- The clock pauses with a hidden tab or the settings menu. A stage that cannot finish
   its action ends by its time limit.
 - No driving, fighting, map travel or teleports meanwhile; the Escape menu works. Switching the
   police off releases at once.

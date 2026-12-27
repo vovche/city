@@ -128,6 +128,7 @@ export function createBusTraffic(s: Session, riding: () => BusAt | null) {
       others.push({ ...motor.pose(), length: spec.length, width: spec.width });
     if (s.postArea) others.push(s.postArea);
     if (s.patrolArea) others.push(s.patrolArea);
+    if (s.custodyArea) others.push(s.custodyArea);
     barrier(s.postArm);
     barrier(s.returnArm);
     const coaches = dispatch.update(

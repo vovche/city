@@ -1,204 +1,177 @@
-// The part of a detention in the town: handcuffs, the walk to the police car, the ride to the
-// station and the walk in. The player, the officer and the car are moved; the camera watches.
-import { followShare } from '../game/motion';
+// The outside half of a detention. The player and escort walk the same clear
+// route. While seated, the walker streams the city and the clip poses the body.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { Phase } from '../police/detention';
-import { stationDoor } from '../site/police/site';
-import { createPoliceCar, type PoliceCar } from '../police/police-car-mesh';
-import {
-  lanePose,
-  lengthOf,
-  lineOf,
-  routeBetween,
-  shownStretches,
-  type Point,
-  type RoadRow,
-} from '../police/route';
-import { cornerSpeed, turnBy } from '../police/smooth-way';
+import { followShare } from '../game/motion';
+import { offset, range, type Heading, type Point } from '../inspection/roadside';
+import { BOARD_S, UNLOAD_S, type Phase } from '../police/detention';
+import { aroundCar, clearWalk, followSteps, walkRoute } from '../police/escort';
+import { turnBy } from '../police/smooth-way';
 import type { Officer } from '../render/pedestrian-officers';
+import { stationDoor } from '../site/police/site';
+import { custodyRide } from './custody-ride';
 import type { Session } from './session';
 
 const WALK_MPS = 1.7;
-const DRIVE_MPS = 13;
-const DRIVE_ACCEL_MPS2 = 4;
-const CAR_DOOR_M = 1.5;
-/** The camera of the ride comes round after the car at this rate, 1/s. */
 const CAMERA_TURN_PER_S = 3;
+const TURN_PER_S = 11;
+const FACE_DOOR_RAD = Math.PI / 2;
+const face = (a: Point, b: Point) => Math.atan2(a.x - b.x, a.z - b.z);
 
-export interface CustodyScene {
-  /** One step of the stage; true when its action is over. */
-  step(phase: Phase, dt: number): boolean;
-  /** A new stage begins. */
-  enter(phase: Phase): void;
-  dispose(): void;
-}
+export type EscortOfficer = Pick<Officer, 'place' | 'remove'> & Partial<Pick<Officer, 'act'>>;
+export type CustodyScene = ReturnType<typeof createCustodyScene>;
 
-export type EscortOfficer = Pick<Officer, 'place' | 'remove'>;
-
-export function createCustodyScene(
-  s: Session,
-  blink: () => void,
-  arresting?: EscortOfficer,
-): CustodyScene {
+export function createCustodyScene(s: Session, blink: () => void, arresting?: EscortOfficer) {
   const walker = s.walker!;
   const from = walker.get();
-  let { x, z, yaw } = from;
+  const door = stationDoor();
+  const ride = custodyRide(s, from, door, blink);
+  if (ride.available) ride.place(0);
+  else ride.car?.mesh.setEnabled(false);
+  let actor: Heading = from;
   let officer: EscortOfficer | null = arresting ?? null;
-  let car: PoliceCar | null = null;
-  let parkedReport = -1;
-  let timeS = 0;
-  const DOOR = stationDoor();
-  const way = routeBetween((s.surface?.roads ?? []) as unknown as RoadRow[], from, DOOR) ?? [
-    { x: from.x, z: from.z },
-    DOOR,
-  ];
-  const stretches = shownStretches(lengthOf(way));
-  let stretch = 0;
-  let driven = 0;
-  let speed = 0;
-  /** Where the camera of the ride looks; null: straight behind the car at once. */
-  let behind: number | null = null;
+  let timeS = 0,
+    clockS = 0;
+  let route = ride.pickup;
+  let behind = from.yaw;
   const eye = new Vector3();
   const aim = new Vector3();
 
-  const ground = (at: Point): number =>
-    s.surfaceIndex.heightAt(at.x, at.z) ?? walker.groundAt(at.x, at.z);
-
-  const carAt = (m: number): { x: number; z: number; yaw: number } => lanePose(way, m);
-  const parkCar = (m: number): { x: number; z: number; yaw: number } => {
-    const pose = carAt(m);
-    car ??= s.fleet && createPoliceCar(s.scene, s.fleet, s.carLibrary?.specs ?? []);
-    const y = ground(pose);
-    if (car) s.fleet!.setPose(car.mesh, pose.x, y, pose.z, pose.yaw);
-    if ((m === 0 || m === lengthOf(way)) && parkedReport !== m) {
-      parkedReport = m;
-      s.friends?.custodyCar({ ...pose, y });
-    }
-    return pose;
-  };
-  /** Beside the back door of a car, on the kerb side. */
-  const doorOfCar = (pose: { x: number; z: number; yaw: number }): Point => ({
-    x: pose.x + Math.cos(pose.yaw) * CAR_DOOR_M,
-    z: pose.z - Math.sin(pose.yaw) * CAR_DOOR_M,
-  });
-
-  const put = (nx: number, nz: number, heading: number): void => {
-    [x, z, yaw] = [nx, nz, heading];
-    walker.place(x, z, yaw);
+  const walkable = () => aroundCar(ride.pose, ride.size.length, ride.size.width, ride.free);
+  function put(pos: Point, yaw: number) {
+    actor = { x: pos.x, z: pos.z, yaw };
+    walker.place(pos.x, pos.z, yaw);
     s.snapToWalker();
+  }
+  const standBehind = (at: Heading) => {
+    const spots = [-0.34, 0.34, 0, -0.8, 0.8].map(x => offset(at, x, -0.78));
+    return spots.find(walkable()) ?? spots[0]!;
   };
-  /** The officer a step behind and to the side of the player. */
-  const escort = (): void => {
-    officer?.place(
-      x + Math.sin(yaw) * 0.6 + Math.cos(yaw) * 0.65,
-      z + Math.cos(yaw) * 0.6 - Math.sin(yaw) * 0.65,
+  let guard = standBehind(actor);
+  let follow = followSteps(actor, guard);
+  function placeOfficer(p: Point, yaw: number) {
+    guard = p;
+    officer ??= s.pedestrians?.addOfficer(424242, p.x, p.z) ?? null;
+    officer?.place(p.x, p.z, yaw);
+  }
+  function walk(dt: number) {
+    const target = route?.[0];
+    if (!target) return true;
+    const far = range(actor, target);
+    const step = Math.min(1, (WALK_MPS * dt) / Math.max(0.0001, far));
+    const yaw = actor.yaw + turnBy(actor.yaw, face(actor, target)) * followShare(TURN_PER_S, dt);
+    put(
+      { x: actor.x + (target.x - actor.x) * step, z: actor.z + (target.z - actor.z) * step },
       yaw,
     );
-  };
-  const call = (): void => {
-    officer ??= s.pedestrians?.addOfficer(424242, x, z) ?? null;
-    escort();
-  };
-  const walk = (to: Point, dt: number): boolean => {
-    const far = Math.hypot(to.x - x, to.z - z);
-    if (far > 0.15) {
-      const step = Math.min(far, WALK_MPS * dt);
-      put(
-        x + ((to.x - x) / far) * step,
-        z + ((to.z - z) / far) * step,
-        Math.atan2(x - to.x, z - to.z),
-      );
-    }
-    escort();
-    return far <= 0.15;
-  };
-  const watch = (at: Point, heading: number, back: number, side: number, up: number): void => {
-    const y = ground(at);
-    eye.set(
-      at.x + Math.sin(heading) * back - Math.cos(heading) * side,
-      y + up,
-      at.z + Math.cos(heading) * back + Math.sin(heading) * side,
-    );
-    aim.set(at.x, y + 0.9, at.z);
+    if (step === 1) route!.shift();
+    const trailing = follow(actor);
+    placeOfficer(trailing, trailing.yaw);
+    return !route?.length;
+  }
+  function watch(at: Point, camera: Point, up: number, lookM = 1.03) {
+    const y = s.surfaceIndex.heightAt(at.x, at.z) ?? walker.groundAt(at.x, at.z);
+    aim.set(at.x, y + lookM, at.z);
+    eye.set(camera.x, y + up, camera.z);
     s.playerCamera.setScene({ eye, aim });
-  };
-
-  const hideInCar = (inside: boolean): void => {
-    s.playerCamera.setHidden(inside);
-    if (!inside) return;
-    officer?.remove();
-    officer = null;
-  };
-
+  }
+  // Prefer one side for a whole shot. At a parked car or wall pick a new
+  // sightline before the camera passes into the obstruction.
+  let angle = 0;
+  function onFoot(at: Heading, dt: number, cuff = false) {
+    behind += turnBy(behind, at.yaw) * followShare(CAMERA_TURN_PER_S, dt);
+    const target = { ...at, yaw: behind };
+    const back = cuff ? 1.17 : 3.85;
+    const side = cuff ? 2.85 : 2.22;
+    const visible = aroundCar(
+      ride.pose,
+      ride.size.length,
+      ride.size.width,
+      p => !!s.collision?.isClear(p.x, p.z, 0.12),
+    );
+    const view = (n: number) =>
+      offset({ ...target, yaw: behind + (n * Math.PI) / 4 }, -side, -back);
+    if (!clearWalk(at, view(angle), visible)) {
+      angle = [0, 2, -2, 4, 1, -1, 3, -3].find(n => clearWalk(at, view(n), visible)) ?? angle;
+    }
+    watch(at, view(angle), cuff ? 1.68 : 2.25);
+  }
+  function beside(unloading: boolean) {
+    const car = ride.pose;
+    const landing = ride.landing(car);
+    if (!unloading && range(landing, actor) > 1) blink();
+    put(landing, car.yaw + FACE_DOOR_RAD);
+    const at = offset(car, 1.52, -2.36);
+    const p = ride.free(at) ? at : standBehind(actor);
+    placeOfficer(p, face(p, landing));
+    follow = followSteps(actor, p);
+  }
   return {
-    enter(phase) {
-      if (phase === 'board') {
-        const pose = carAt(0);
-        const door = doorOfCar(pose);
-        // Too far to walk within the time: the dark covers the rest.
-        if (Math.hypot(door.x - x, door.z - z) > 1) blink();
-        put(door.x, door.z, pose.yaw + Math.PI / 2);
-        escort();
-      } else if (phase === 'drive') hideInCar(true);
-      else if (phase === 'unload') {
-        const pose = parkCar(lengthOf(way));
-        const door = doorOfCar(pose);
-        put(door.x, door.z, pose.yaw - Math.PI / 2);
-        hideInCar(false);
-        call();
-      }
-    },
-    step(phase, dt) {
-      timeS += dt;
-      car?.flash(timeS);
-      if (phase === 'cuff') {
-        call();
-        watch({ x, z }, yaw, 2.1, 1, 1.7);
-        return false;
-      }
-      if (phase === 'escort') {
-        const pose = parkCar(0);
-        watch({ x, z }, yaw, 3.2, 1.6, 2.2);
-        return walk(doorOfCar(pose), dt);
-      }
-      if (phase === 'board' || phase === 'unload') {
-        const pose = carAt(phase === 'board' ? 0 : lengthOf(way));
-        watch({ x, z }, pose.yaw, 4, -2.2, 2.2);
-        return false;
-      }
+    available: ride.available,
+    skipRide: ride.skip,
+    enter(phase: Phase) {
+      timeS = 0;
+      angle = 0;
+      officer?.act?.(null, 0);
+      if (phase === 'board' || phase === 'unload') beside(phase === 'unload');
       if (phase === 'drive') {
-        const [, end] = stretches[stretch]!;
-        const room = Math.max(0, end - driven);
-        const last = stretch === stretches.length - 1;
-        const top = last ? Math.sqrt(2 * DRIVE_ACCEL_MPS2 * room) + 0.5 : DRIVE_MPS;
-        const turn = cornerSpeed(lineOf(way), driven, DRIVE_MPS);
-        speed = Math.min(turn, top, speed + DRIVE_ACCEL_MPS2 * dt);
-        driven = Math.min(end, driven + speed * dt);
-        const pose = parkCar(driven);
-        // The town streams in round the player, who rides along.
-        put(pose.x, pose.z, pose.yaw);
-        const share = followShare(CAMERA_TURN_PER_S, dt);
-        behind = behind === null ? pose.yaw : behind + turnBy(behind, pose.yaw) * share;
-        watch(pose, behind, 9, 0, 4);
-        if (driven < end) return false;
-        if (last) return true;
-        driven = stretches[++stretch]![0];
-        behind = null;
-        blink();
-        return false;
+        officer?.remove();
+        officer = null;
       }
       if (phase === 'walkIn') {
-        watch({ x, z }, yaw, 3.5, 2, 2.4);
-        return walk(DOOR, dt);
+        ride.seat?.finish();
+        const pos = ride.landing(ride.pose);
+        put(pos, face(pos, door));
+        behind = actor.yaw;
+        const free = walkable();
+        route = walkRoute(actor, door, free) ?? walkRoute(actor, offset(door, 0, 1.22), free);
+      }
+    },
+    step(phase: Phase, dt: number) {
+      timeS += dt;
+      clockS += dt;
+      ride.car?.flash(clockS);
+      if (phase === 'cuff') {
+        placeOfficer(guard, face(guard, actor));
+        officer?.act?.('talk', timeS);
+        onFoot(actor, dt, true);
+      } else if (phase === 'escort' || phase === 'walkIn') {
+        const done = walk(dt);
+        // Keep the frame on the gap as the pair turn into it. Tracking every
+        // change of direction would sweep the camera twice through 90 degrees.
+        if (phase === 'escort')
+          watch(actor, offset({ ...actor, yaw: ride.pose.yaw }, -3.85, -1.62), 3.7);
+        else onFoot(actor, dt);
+        return done;
+      } else if (phase === 'board' || phase === 'unload') {
+        const arriving = phase === 'unload';
+        const share = Math.min(1, timeS / (arriving ? UNLOAD_S : BOARD_S));
+        ride.seat?.show(ride.pose, arriving ? 1 - share : share);
+        placeOfficer(guard, face(guard, actor));
+        const at = ride.pose;
+        const portrait = innerWidth < innerHeight;
+        watch(
+          offset(at, 0.99, portrait ? -1.57 : -1.03),
+          offset(at, portrait ? 5.25 : 4.72, -0.3 + 0.64 * share),
+          1.57,
+          0.96,
+        );
+      } else if (phase === 'drive') {
+        if (timeS >= 49) ride.skip();
+        const arrived = ride.drive(dt);
+        const car = ride.pose;
+        put(car, car.yaw);
+        ride.seat?.show(car, 1);
+        if (ride.cut()) behind = car.yaw;
+        behind += turnBy(behind, car.yaw) * followShare(CAMERA_TURN_PER_S, dt);
+        watch(car, offset({ ...car, yaw: behind }, 0.55, -8.04), 3.51);
+        return arrived;
       }
       return false;
     },
     dispose() {
       officer?.remove();
       officer = null;
-      car?.dispose();
-      car = null;
-      if (parkedReport !== -1) s.friends?.custodyCar(null);
+      ride.dispose();
       s.playerCamera.setHidden(false);
       s.playerCamera.setScene(null);
     },

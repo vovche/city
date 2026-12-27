@@ -3,6 +3,8 @@
 
 export type Cabin = 'low' | 'high' | 'truck' | 'front' | 'wing';
 export interface CarDoor {
+  /** Passenger-side rear leaf of a patrol car. */
+  rearRight?: boolean;
   cabin?: Cabin;
   /** Front edge with the hinges, and the rear edge with the lock, m along the car. */
   hinge: number;
@@ -50,6 +52,29 @@ const DOORS: Readonly<Record<string, CarDoor>> = {
   'hero/hatchback': { cabin: 'low', hinge: -0.8, end: 0.22, sill: 0.31, rake: 0.4, side: 0.82 },
   'hero/sedan': { hinge: -0.86, end: 0.12, sill: 0.31, rake: 0.5, side: 0.87 },
 };
+
+// Distances from the centre to the B pillar and the trailing seam in
+// tools/cars/modern/patrol.ts. Keep the lower corner above the wheel arch.
+const PASSENGER: Readonly<Record<string, CarDoor>> = {
+  'police-duster': {
+    rearRight: true,
+    cabin: 'high',
+    hinge: 0.3195,
+    end: 1.3595,
+    sill: 0.42,
+    rake: 0.025,
+    side: 0.89,
+  },
+  'police-corolla': {
+    rearRight: true,
+    hinge: 0.3,
+    end: 1.35,
+    sill: 0.31,
+    rake: 0.027,
+    side: 0.883,
+  },
+};
+export const patrolDoor = (model: string): CarDoor | null => PASSENGER[model] ?? null;
 
 /** Null for a car whose driver cannot be reached this way (buses, unknown models). */
 export const doorOf = (model: string): CarDoor | null => DOORS[model] ?? null;

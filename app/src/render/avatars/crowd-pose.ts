@@ -13,6 +13,7 @@ import {
   beginMix,
   createClipMix,
   endMix,
+  mirrorMix,
   hasClip,
   type ClipName,
   type PeopleClips,
@@ -39,6 +40,7 @@ export interface ArmPose {
 export const restingArm = (): ArmPose => ({ weight: 0, upper: [0, -1, 0], lower: [0, -1, 0] });
 
 export interface CrowdPose {
+  mirrorX?: boolean;
   target?: HandTarget | undefined;
   legs?: ReturnType<typeof import('./seat-pose').seatedLegs>;
   secondTarget?: HandTarget | undefined;
@@ -228,6 +230,7 @@ function mixClips({ clips }: CrowdRig, pose: CrowdPose): void {
   addClip(mix, clips, pose.past, pose.pastS, past);
   addClip(mix, clips, pose.act, pose.actS, act);
   endMix(mix);
+  if (pose.mirrorX) mirrorMix(mix);
 }
 
 function poseBody(rig: CrowdRig, pose: CrowdPose): void {
