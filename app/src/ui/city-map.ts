@@ -13,6 +13,7 @@ import {
   type CityPlaceFilter,
 } from '../drive/city-places';
 import { createMapSelection } from './map-selection';
+import { createMapRaster } from './map-raster';
 import { MAP_IMAGE_URL, watchMapImage, type MapImage } from './map-image';
 import { drawWaypoint, type Waypoint } from './waypoint';
 import { releasePointer } from '../input/pointer-lock';
@@ -310,6 +311,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   let viewW = 640;
   let viewH = 480;
   let lastDrawMs = 0;
+  const raster = createMapRaster();
   let mapImage: MapImage | null = null;
   let releaseImage: (() => void) | undefined;
 
@@ -530,7 +532,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
 
     if (mapImage) {
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(mapImage, topLeft.sx, topLeft.sy, mapPx, mapPx);
+      raster.draw(ctx, mapImage, topLeft.sx, topLeft.sy, mapPx, dpr);
       ctx.fillStyle = 'rgba(7, 14, 10, 0.14)';
       ctx.fillRect(0, 0, viewW, viewH);
     } else {
@@ -908,6 +910,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     backdrop.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     setInputFocused(false);
+    raster.clear();
     options.onOpenChange?.(false);
   };
 
@@ -1013,6 +1016,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       if (!backdrop.hidden) drawCanvas(false);
     },
     dispose() {
+      raster.clear();
       releaseImage?.();
       mapImage = null;
       observer?.disconnect();
