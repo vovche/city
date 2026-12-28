@@ -20,7 +20,14 @@ import type { Scene } from '@babylonjs/core/scene';
 import { isFacadeMaterial } from './facade-plugin';
 import { materialGroundFamily, type GroundFamily } from './ground-plugin';
 import { isTreeCanopyMesh } from './lighting';
-import { batchKey, batchLayer, exporterTile, fallbackTile, parkedPart } from './batch-family';
+import {
+  batchKey,
+  batchLayer,
+  exporterTile,
+  fallbackTile,
+  MAX_SHORT_VERTICES,
+  parkedPart,
+} from './batch-family';
 import { batchParts, rememberBatchParts } from './batch-parts';
 import type { MeshLayerId } from './layer-families';
 import { copyPacked, packedPair, type PackedPair, type UniformTransform } from './packed-batch';
@@ -250,9 +257,6 @@ function fillColors(
   }
 }
 
-/** Most vertices 16-bit indices can address: index 65535 is the primitive restart of WebGL 2. */
-const MAX_SHORT_VERTICES = 65_535;
-
 interface BatchOutputs {
   batches: Mesh[];
   materials: StandardMaterial[];
@@ -429,6 +433,7 @@ function batchPlan(scene: Scene, world: BatchableWorld, intended?: Map<AbstractM
   const outputs: BatchOutputs = { batches: [], materials: [], hidden: !!intended };
   const { batches } = outputs;
   const removed = new Set<AbstractMesh>();
+  const shortOnly = !scene.getEngine().getCaps().uintIndices;
   let kept = 0;
   function collect(mesh: AbstractMesh) {
     const prepared = preparedGroup(mesh);
@@ -458,6 +463,14 @@ function batchPlan(scene: Scene, world: BatchableWorld, intended?: Map<AbstractM
     }
     if (group.meshes.length < 2 && !group.parked) {
       kept++;
+      return;
+    }
+    // Without OES_element_index_uint Babylon would silently truncate the merged indices.
+    if (
+      shortOnly &&
+      group.meshes.reduce((sum, mesh) => sum + mesh.getTotalVertices(), 0) > MAX_SHORT_VERTICES
+    ) {
+      kept += group.meshes.length;
       return;
     }
     buildBatch(scene, group, outputs);

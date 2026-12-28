@@ -155,7 +155,9 @@ describe('benchmark transform', () => {
         .slice(code.indexOf('async function direct'), code.indexOf('function newMaterials'))
         .replace("const { importBinaryTile } = await import('./tile-render');", '')}
       return async (trace, batches, art = false) => {
-        const scene = {useRightHandedSystem:true, art}, url = 'tile', input = new Uint8Array();
+        const engine = { getCaps: () => ({ uintIndices: true }) };
+        const scene = { useRightHandedSystem:true, art, getEngine: () => engine };
+        const url = 'tile', input = new Uint8Array();
         const workerBinary = true, asset = {workerPacket:true};
         const decode = {takePrepared: () => batches && {batches}};
         ${code.slice(code.indexOf('const prepared ='), code.indexOf('\n      } catch (error) {', code.indexOf('const prepared =')))}

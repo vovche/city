@@ -13,6 +13,7 @@ import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { Scene } from '@babylonjs/core/scene';
+import { MAX_SHORT_VERTICES } from './batch-family';
 import { rememberZoneSource } from './surface-match';
 import { buildNewMaterials } from './new-materials';
 import { bindPreparedBatch } from './prepared-batch';
@@ -176,7 +177,10 @@ function preparedRows(scene: Scene, parts: TilePart[], value: unknown) {
   // A worker cannot know whether this scene installed the art catalog. Replay
   // affected rows through classic conversion and its semantic merge key.
   const art = cityArt(scene);
+  const shortOnly = !scene.getEngine().getCaps().uintIndices;
   for (const batch of value) {
+    // The worker does not know which index types the browser accepts.
+    if (shortOnly && batch.positions.length > MAX_SHORT_VERTICES * 3) continue;
     if (art && batch.rows.some(i => citySurface(parts[i]!.material))) continue;
     for (const row of batch.rows) rows.set(row, batch);
   }

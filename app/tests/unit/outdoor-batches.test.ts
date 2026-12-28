@@ -220,6 +220,7 @@ describe('outdoor material batching', () => {
 
   test('uses 16-bit indices up to 65,535 vertices and 32-bit ones above', () => {
     const engine = new NullEngine();
+    engine.getCaps().uintIndices = true;
     const scene = new Scene(engine);
     try {
       const material = new StandardMaterial('wall', scene);

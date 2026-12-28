@@ -1,6 +1,9 @@
 import type { GroundFamily } from './ground-family';
 import { classifyMesh, type MeshLayerId } from './layer-families';
 
+/** Largest 16-bit batch. WebGL 2 reserves index 65535 for primitive restart. */
+export const MAX_SHORT_VERTICES = 65_535;
+
 /** Fallback tile size when a mesh name carries no exporter bucket (`c<x>_<z>`). */
 const FALLBACK_TILE_M = 32;
 const BUCKET_PATTERN = /\/c(-?\d+)_(-?\d+)\//;
