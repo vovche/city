@@ -19,6 +19,7 @@ const PLAIN = Uint8Array.of(88, 94, 58, 128);
 
 export interface LandLayerOptions {
   context: CityContext;
+  graphicsLost: AbortSignal;
   region: HeightGrid;
   city: HeightGrid | null;
   /** End of the single trees in the town and outside it, m (hand-over.ts). */
@@ -41,10 +42,8 @@ export interface LandLayer extends CityLayer {
   readonly bytes: number;
 }
 
-const nextFrame = (): Promise<unknown> => new Promise(done => requestAnimationFrame(done));
-
 export function createLandLayer(options: LandLayerOptions): LandLayer {
-  const { context, region, city, woodsFrom, show, onReady, onProblem } = options;
+  const { context, graphicsLost, region, city, woodsFrom, show, onReady, onProblem } = options;
   const { gl, raw, lean } = context;
   const fineness: Fineness = lean ? 'coarse' : 'fine';
   const size = lean ? 1024 : 2048;
@@ -132,6 +131,8 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
 
   const worker = new Worker(new URL('./land-worker.ts', import.meta.url), { type: 'module' });
   const fresh = raw(() => createPictures(size));
+  // The pictures upload in series. Release the waiting one even if frames stop in a hidden tab.
+  let cancelFrame: (() => void) | undefined;
   async function takePicture(layer: number, pixels: Uint8Array): Promise<void> {
     const row = size * 4;
     for (let y = 0; y < size; y += SLICE_ROWS) {
@@ -141,7 +142,14 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, fresh);
         writeRows(y, layer, size, SLICE_ROWS, pixels.subarray(y * row, (y + SLICE_ROWS) * row));
       });
-      await nextFrame();
+      await new Promise<void>(done => {
+        const handle = requestAnimationFrame(() => done());
+        cancelFrame = () => {
+          cancelAnimationFrame(handle);
+          done();
+        };
+      });
+      cancelFrame = undefined;
     }
   }
   let uploads = Promise.resolve();
@@ -166,11 +174,19 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
         onReady();
       });
   };
-  worker.onerror = () => onProblem('Далекі краєвиди не завантажились');
+  worker.onerror = () => {
+    if (!disposed) onProblem('Далекі краєвиди не завантажились');
+  };
+  function stop(): void {
+    disposed = true;
+    worker.terminate();
+    cancelFrame?.();
+  }
+  graphicsLost.addEventListener('abort', stop, { once: true });
   worker.postMessage({ region, city, fineness, size } satisfies LandRequest);
 
   return {
-    ready: () => programs.ready() && vertices !== null,
+    ready: () => !disposed && programs.ready() && vertices !== null,
     // After everything solid: most of it lies behind tiles and costs only its depth test.
     drawLate() {
       const program = programs.bind(pictures === fresh);
@@ -197,8 +213,8 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
     },
     dispose() {
       if (disposed) return;
-      disposed = true;
-      worker.terminate();
+      graphicsLost.removeEventListener('abort', stop);
+      stop();
       if (vertices) gl.deleteVertexArray(vertices);
       for (const made of buffers) gl.deleteBuffer(made);
       gl.deleteTexture(pictures);

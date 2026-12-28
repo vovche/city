@@ -20,15 +20,16 @@ const flat = ({ x0, z0, cell, n, heights }: Grid): HeightGrid => ({
 /** `?horizon=off` leaves it out, for measurements; `?horizon=pink` shows what is not covered. */
 async function layFarLand(s: Session, { renderer, onTile }: PageCity): Promise<void> {
   const wish = new URLSearchParams(location.search).get('horizon');
-  if (wish === 'off') return;
+  if (wish === 'off' || s.contextLost) return;
   const drive = (await loadDriveData(`${s.cityRoot}/drive.json`)) as {
     terrain: Grid;
     regionTerrain?: Grid;
   };
-  if (!drive.regionTerrain) return;
+  if (!drive.regionTerrain || s.contextLost) return;
   const empty = new Float32Array();
   const land = createLandLayer({
     context: renderer.context,
+    graphicsLost: s.graphicsLost.signal,
     region: flat(drive.regionTerrain),
     city: flat(drive.terrain),
     // Until the package plants the woods of the region, nothing stands there to hand over from.
@@ -54,5 +55,7 @@ async function layFarLand(s: Session, { renderer, onTile }: PageCity): Promise<v
 
 /** Loads behind the game: the town does not wait for it. */
 export function startFarLand(s: Session, city: PageCity): void {
-  layFarLand(s, city).catch((error: unknown) => console.warn('far land:', error));
+  layFarLand(s, city).catch((error: unknown) => {
+    if (!s.contextLost) console.warn('far land:', error);
+  });
 }
