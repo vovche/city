@@ -3,6 +3,11 @@ export const MAP_IMAGE_URL = '/okhtyrka/minimap.jpg?v=23';
 export type MapImage = ImageBitmap | HTMLImageElement;
 type Receiver = (picture: MapImage) => void;
 
+interface Source {
+  url: string;
+  compressed?: Blob;
+}
+
 interface SharedImage {
   controller: AbortController;
   listeners: Set<Receiver>;
@@ -12,7 +17,8 @@ interface SharedImage {
 
 const images = new Map<string, SharedImage>();
 
-async function load(url: string, entry: SharedImage): Promise<void> {
+async function load(source: Source, entry: SharedImage): Promise<void> {
+  const { url } = source;
   entry.loading = true;
   const { signal } = entry.controller;
   function show(picture: MapImage) {
@@ -30,13 +36,17 @@ async function load(url: string, entry: SharedImage): Promise<void> {
   if (typeof createImageBitmap === 'function') {
     let bitmap: ImageBitmap | undefined;
     try {
-      const response = await fetch(url, { signal });
-      if (response.ok) {
-        const blob = await response.blob();
-        if (signal.aborted) return;
+      let blob = source.compressed;
+      if (!blob) {
+        const response = await fetch(url, { signal });
+        if (response.ok) blob = await response.blob();
+      }
+      if (blob && !signal.aborted) {
         bitmap = await createImageBitmap(blob);
+        if (!signal.aborted) source.compressed = blob;
       }
     } catch {
+      if (!signal.aborted) delete source.compressed;
       // Some browsers can display an image that they cannot turn into a bitmap.
     }
     if (bitmap) return show(bitmap);
@@ -65,7 +75,9 @@ async function load(url: string, entry: SharedImage): Promise<void> {
 }
 
 /** Call the returned function when this canvas no longer needs the picture. */
-export function watchMapImage(url: string, receive: Receiver): () => void {
+export function watchMapImage(input: string | Source, receive: Receiver): () => void {
+  const source = typeof input === 'string' ? { url: input } : input;
+  const { url } = source;
   let entry = images.get(url);
   if (!entry) {
     entry = {
@@ -79,7 +91,7 @@ export function watchMapImage(url: string, receive: Receiver): () => void {
   const listener: Receiver = picture => receive(picture);
   entry.listeners.add(listener);
   if (entry.picture) receive(entry.picture);
-  else if (!entry.loading) void load(url, entry);
+  else if (!entry.loading) void load(source, entry);
 
   return () => {
     if (!entry.listeners.delete(listener) || entry.listeners.size) return;
@@ -87,5 +99,45 @@ export function watchMapImage(url: string, receive: Receiver): () => void {
     entry.controller.abort();
     if (entry.picture && 'close' in entry.picture) entry.picture.close();
     entry.picture = null;
+  };
+}
+
+/** Keep the pixels for a quick toggle. On phones there is no HUD map to hold them afterwards. */
+const MAP_REOPEN_MS = 5_000;
+
+export function createFullMapImage(url: string, redraw: () => void, reopenMs = MAP_REOPEN_MS) {
+  // Retain the compressed source only for this map's lifetime. Decode again after a long break.
+  const source: Source = { url };
+  let image: MapImage | null = null;
+  let release: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const drop = () => {
+    release?.();
+    release = undefined;
+    image = null;
+  };
+
+  return {
+    picture: () => image,
+    open() {
+      clearTimeout(timer);
+      if (image || typeof Image !== 'function') return;
+      // Subscribe first so a pending download stays alive. A failed one can retry.
+      const previous = release;
+      release = watchMapImage(source, picture => {
+        image = picture;
+        redraw();
+      });
+      previous?.();
+    },
+    close() {
+      clearTimeout(timer);
+      if (release) timer = setTimeout(drop, reopenMs);
+    },
+    dispose() {
+      clearTimeout(timer);
+      drop();
+      delete source.compressed;
+    },
   };
 }

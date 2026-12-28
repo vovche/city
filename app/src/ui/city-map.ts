@@ -14,7 +14,7 @@ import {
 } from '../drive/city-places';
 import { createMapSelection } from './map-selection';
 import { createMapRaster } from './map-raster';
-import { MAP_IMAGE_URL, watchMapImage, type MapImage } from './map-image';
+import { MAP_IMAGE_URL, createFullMapImage } from './map-image';
 import { drawWaypoint, type Waypoint } from './waypoint';
 import { releasePointer } from '../input/pointer-lock';
 import { pushEscapeLayer } from './escape';
@@ -310,8 +310,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   let viewH = 480;
   let lastDrawMs = 0;
   const raster = createMapRaster();
-  let mapImage: MapImage | null = null;
-  let releaseImage: (() => void) | undefined;
+  const background = createFullMapImage(mapUrl, () => drawCanvas(true));
 
   const itemButtons = new Map<string, HTMLElement>();
   const ctx = canvas.getContext('2d');
@@ -345,17 +344,6 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       wx: clamp(view.x + (sx - viewW * 0.5) / scale, bounds.x0, bounds.x0 + bounds.size),
       wz: clamp(view.z + (sy - viewH * 0.5) / scale, bounds.z0, bounds.z0 + bounds.size),
     };
-  };
-
-  const ensureImageLoaded = (): void => {
-    if (mapImage || typeof Image !== 'function') return;
-    // Reopening retries a failed load. Subscribe first so a pending download stays alive.
-    const previous = releaseImage;
-    releaseImage = watchMapImage(mapUrl, picture => {
-      mapImage = picture;
-      if (!backdrop.hidden) drawCanvas(true);
-    });
-    previous?.();
   };
 
   const updateScaleBar = (): void => {
@@ -528,6 +516,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     const scale = pxPerMeter();
     const mapPx = imageBounds.size * scale;
 
+    const mapImage = background.picture();
     if (mapImage) {
       ctx.imageSmoothingEnabled = true;
       raster.draw(ctx, mapImage, topLeft.sx, topLeft.sy, mapPx, dpr);
@@ -894,7 +883,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     toggle.setAttribute('aria-expanded', 'true');
     releasePointer();
     releaseEscape = pushEscapeLayer(close, true);
-    ensureImageLoaded();
+    background.open();
     const pose = options.getPose();
     if (options.corridor && pose && !inOkhtyrkaMap(pose.x, pose.z)) {
       view = { x: pose.x, z: pose.z, zoom: 4 };
@@ -914,6 +903,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     toggle.setAttribute('aria-expanded', 'false');
     setInputFocused(false);
     raster.clear();
+    background.close();
     options.onOpenChange?.(false);
   };
 
@@ -1020,8 +1010,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     },
     dispose() {
       raster.clear();
-      releaseImage?.();
-      mapImage = null;
+      background.dispose();
       observer?.disconnect();
       releaseEscape?.();
       setInputFocused(false);
