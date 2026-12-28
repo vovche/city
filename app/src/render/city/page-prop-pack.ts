@@ -130,7 +130,8 @@ export function packProps(
     page.indexBytes === 2 ? new Uint16Array(page.indices) : new Uint32Array(page.indices);
   const placeAt = placeReader(page);
   const keys = new Uint16Array(page.vertices, 0, page.vertexCount * 4);
-  const surface = new Int8Array(page.vertices, page.vertexCount * POSITION_BYTES);
+  const surface = new Uint32Array(page.vertices, page.vertexCount * POSITION_BYTES);
+  const byVertex = new Uint32Array(page.vertexCount);
   const at = [0, 0, 0];
 
   found.things.forEach(({ thing, wires }, n) => {
@@ -149,33 +150,53 @@ export function packProps(
           (piece.minZ + piece.maxZ) / 2,
         );
 
-    const own: number[] = [];
-    for (let r = runStarts[n]!; r < runStarts[n + 1]!; r++)
-      for (let i = runs[r * 2]!; i < runs[r * 2]! + runs[r * 2 + 1]!; i++) own.push(index[i]!);
-    const vertices = [...new Set(own)];
-    const numbers = new Map(vertices.map((v, i) => [v, i]));
-    const partOf = numberParts(
-      kind,
-      vertices.flatMap(v => {
-        placeAt(v, at);
-        return [at[0]! - box.cx, at[1]! - minY, at[2]! - box.cz];
-      }),
-      vertices.map(v => keys[v * 4 + 3]! >> KEY_FRAME_BITS),
-      own.map(v => numbers.get(v)!),
-    );
-    // Walls share the corners of a house: a corner is copied once per part.
-    const local = new Map<number, number>();
-    own.forEach((v, i) => {
-      const part = partOf[Math.floor(i / 3)]!;
-      const name = v * (MAX_PART + 1) + part;
-      let corner = local.get(name);
-      if (corner === undefined) {
-        local.set(name, (corner = local.size));
-        corners.push(v);
-        parts.push(part);
+    // Only kiosks and shelters need to split a vertex between parts.
+    // Other props use part zero, so the page vertex alone identifies a corner.
+    const split: number[] | null = kind === 'kiosk' || kind === 'shelter' ? [] : null;
+    const base = corners.length;
+    for (let r = runStarts[n]!; r < runStarts[n + 1]!; r++) {
+      const first = runs[r * 2]!;
+      const end = first + runs[r * 2 + 1]!;
+      for (let i = first; i < end; i++) {
+        const v = index[i]!;
+        if (split) {
+          split.push(v);
+          continue;
+        }
+        // One-based page-wide corner numbers let us reuse the table across props.
+        if (byVertex[v]! <= base) {
+          byVertex[v] = corners.push(v);
+          parts.push(0);
+        }
+        indices.push(byVertex[v]! - base - 1);
       }
-      indices.push(corner);
-    });
+    }
+    if (split) {
+      const vertices = [...new Set(split)];
+      const numbers = new Map(vertices.map((v, i) => [v, i]));
+      const partOf = numberParts(
+        kind,
+        vertices.flatMap(v => {
+          placeAt(v, at);
+          return [at[0]! - box.cx, at[1]! - minY, at[2]! - box.cz];
+        }),
+        vertices.map(v => keys[v * 4 + 3]! >> KEY_FRAME_BITS),
+        split.map(v => numbers.get(v)!),
+      );
+      // Walls share the corners of a house: a corner is copied once per part.
+      const local = new Map<number, number>();
+      split.forEach((v, i) => {
+        const part = partOf[Math.floor(i / 3)]!;
+        const name = v * (MAX_PART + 1) + part;
+        let corner = local.get(name);
+        if (corner === undefined) {
+          local.set(name, (corner = local.size));
+          corners.push(v);
+          parts.push(part);
+        }
+        indices.push(corner);
+      });
+    }
     cornerStarts[n + 1] = corners.length;
     indexStarts[n + 1] = indices.length;
   });
@@ -184,6 +205,7 @@ export function packProps(
   const place = new Int16Array(copy);
   const words = new Uint16Array(copy);
   const bytes = new Int8Array(copy);
+  const copied = new Uint32Array(copy);
   for (let n = 0; n < count; n++) {
     const b = n * PROP_BOX_FLOATS;
     for (let c = cornerStarts[n]!; c < cornerStarts[n + 1]!; c++) {
@@ -194,8 +216,10 @@ export function packProps(
       place[word + 1] = looseStep(at[1]! - boxes[b + 6]!);
       place[word + 2] = looseStep(at[2]! - boxes[b + 1]!);
       words[word + 3] = keys[v * 4 + 3]! >> KEY_FRAME_BITS;
-      const from = v * SURFACE_BYTES;
-      bytes.set(surface.subarray(from, from + SURFACE_BYTES), c * LOOSE_BYTES + LOOSE.normal);
+      // Both surface runs are word-aligned. Copy raw bits without a view per corner.
+      const from = v * (SURFACE_BYTES / 4);
+      const to = (c * LOOSE_BYTES + LOOSE.normal) / 4;
+      for (let i = 0; i < SURFACE_BYTES / 4; i++) copied[to + i] = surface[from + i]!;
       bytes[c * LOOSE_BYTES + LOOSE.part] = parts[c]!;
     }
   }
