@@ -1,7 +1,7 @@
 // Interactive Okhtyrka city & surrounding settlements fast-travel map + searchable menu.
 import { symbol } from './hud-symbol';
 import MACHINES from '../drive/vending-spots.json';
-import { drawFoodPin, FOOD_ICON, GARAGE_ICON } from './food-pin';
+import { drawFoodPin, FOOD_ICON, GARAGE_ICON, MACHINE_RADIUS_PX, showFoodPins } from './food-pin';
 import { drawQuestPins, type QuestMapPin } from './quest-pin';
 import { localToLatLon } from '../app/geo';
 import { inOkhtyrkaMap, paintCorridorRoads } from '../app/corridor-navigation';
@@ -71,8 +71,6 @@ const DRAG_THRESHOLD_PX = 6;
 const PIN_HIT_RADIUS_PX = 16;
 const WAYPOINT_RADIUS_PX = 12;
 const DRAW_INTERVAL_MS = 85;
-/** Zoomed out further than this the machines would cover the town. */
-const FOOD_ZOOM = 4;
 const SCALE_CANDIDATES_M = [50000, 20000, 10000, 5000, 2000, 1000, 500, 250, 100, 50];
 
 interface LabelRect {
@@ -576,6 +574,19 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       visiblePins.push({ place, sx, sy });
     }
 
+    // Draw service signs under the nameplates so the selected place stays readable.
+    const food = showFoodPins(view.zoom, scale);
+    const key = food ? 'Автомат з їжею' : 'Їжа (наблизьте)';
+    const caption = `${FOOD_ICON} ${key} · ${GARAGE_ICON} СТО`;
+    if (legend.textContent !== caption) legend.textContent = caption;
+    if (food) {
+      for (const machine of MACHINES) {
+        const { sx, sy } = worldToScreen(machine.x, machine.z);
+        if (sx < -12 || sx > viewW + 12 || sy < -12 || sy > viewH + 12) continue;
+        drawFoodPin(ctx, sx, sy, MACHINE_RADIUS_PX);
+      }
+    }
+
     for (const { place, sx, sy } of visiblePins) {
       const isSelected = selectedPlace?.id === place.id;
       const isHovered = hoveredPlaceId === place.id;
@@ -606,6 +617,9 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
         ctx.stroke();
       }
     }
+
+    for (const { place, sx, sy } of visiblePins)
+      if (place.kind === 'garage') drawFoodPin(ctx, sx, sy, 10, GARAGE_ICON);
 
     // Labels: prioritized so selected & hovered always appear first without text clutter
     const placedLabels: LabelRect[] = [];
@@ -657,17 +671,6 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       ctx.fillStyle = forced ? '#ecfff2' : '#eef5f0';
       ctx.fillText(text, bx + 5, sy + 0.5);
     }
-
-    const food = view.zoom >= FOOD_ZOOM;
-    legend.textContent = `${FOOD_ICON} Автомат з їжею${food ? '' : ' (наблизьте карту)'} · ${GARAGE_ICON} СТО`;
-    for (const machine of food ? MACHINES : []) {
-      const { sx, sy } = worldToScreen(machine.x, machine.z);
-      if (sx < -12 || sx > viewW + 12 || sy < -12 || sy > viewH + 12) continue;
-      drawFoodPin(ctx, sx, sy, 9);
-    }
-
-    for (const { place, sx, sy } of visiblePins)
-      if (place.kind === 'garage') drawFoodPin(ctx, sx, sy, 10, GARAGE_ICON);
 
     if (!options.corridor || view.zoom >= 1)
       drawQuestPins(ctx, options.questPins?.() ?? [], worldToScreen, viewW, viewH);
