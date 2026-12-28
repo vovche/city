@@ -8,6 +8,7 @@ import { HERO_SPECS } from '../../drive/hero/hero-spec';
 import { WHEEL_KIND } from '../../traffic/car-parts';
 import { withWheels, type CarGeometryData, type WheelSpec } from '../../traffic/car-wheels';
 import { decodeMeshoptGlb } from '../tile-decode';
+import { compactCarLevel } from './car-compact';
 import { refinePanels } from './car-curves';
 import { carDownloads } from './car-downloads';
 import { fitBody } from './car-fittings';
@@ -86,33 +87,6 @@ async function heroLevels(kind: NonNullable<CarOrder['hero']>): Promise<CarGeome
   );
 }
 
-/** Drops the vertices no triangle of this level uses. */
-function compact(level: CarGeometryData): CarGeometryData {
-  const { positions, normals, uvs, colours, wheels, indices } = level;
-  const place = new Map<number, number>();
-  const renamed = Uint32Array.from(indices, index => {
-    let to = place.get(index);
-    if (to === undefined) place.set(index, (to = place.size));
-    return to;
-  });
-  const from = [...place.keys()];
-  const take = <T extends Float32Array | Uint8Array>(data: T, width: number): T => {
-    const out = new (data.constructor as new (n: number) => T)(from.length * width);
-    from.forEach((source, v) => {
-      for (let k = 0; k < width; k++) out[v * width + k] = data[source * width + k]!;
-    });
-    return out;
-  };
-  return {
-    positions: take(positions, 3),
-    normals: take(normals, 3),
-    uvs: uvs && take(uvs, 2),
-    colours: take(colours, 4),
-    wheels: wheels && take(wheels, 4),
-    indices: renamed,
-  };
-}
-
 async function picture(
   { bytes, type }: { bytes: Uint8Array<ArrayBuffer>; type: string },
   side: number,
@@ -142,7 +116,7 @@ async function make(
   const cabin = carCabin(id, finest !== 0, wheels);
   let wipers = finest === 0 ? carWipers(id) : undefined;
   if (hero) {
-    const levels = (await heroLevels(hero)).slice(finest).map(compact);
+    const levels = (await heroLevels(hero)).slice(finest).map(compactCarLevel);
     const wheelRadius =
       hero === 'cybertruck' ? CYBERTRUCK_WHEEL.radius : HERO_SPECS[hero].wheelRadius;
     return {
