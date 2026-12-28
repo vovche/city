@@ -1,7 +1,8 @@
 // From app/ after map:pull, run bun tools/bench-water.ts.
 // For V8: bun build tools/bench-water.ts --target=node --outfile=../.cache/water.mjs
 // then node ../.cache/water.mjs. Use the same runner, engine and map across revisions.
-// Measure only live surface queries and writing results, excluding setup, file I/O and hashing.
+// Query timings cover live surface lookups and writing results. Add --plants to also replay
+// the spawn shoreline and time plant planning alone. Both exclude setup, file I/O and hashing.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -10,7 +11,11 @@ import type { WorldChunkManifest } from '../src/app/world-chunks';
 import type { WorldJson } from '../src/app/world-json';
 import type { DriveSurface } from '../src/drive/drive';
 import { createWaterField } from '../src/drive/water-field';
-import { buildPage } from '../src/render/city/page-build';
+import type { HeightfieldMeta } from '../src/render/city-heightfield';
+import { buildPage, type BuiltPage } from '../src/render/city/page-build';
+import { createGroundHeights } from '../src/render/city/water/drawn-ground';
+import { planPlants } from '../src/render/city/water/plant-planner';
+import { createShoreField, type ShoreRect } from '../src/render/city/water/shore-field';
 
 const root = 'public/okhtyrka/';
 const { chunks, world } = JSON.parse(
@@ -27,6 +32,8 @@ const pages = chunks.map(({ id, bounds }) => {
 const { load } = planPages(pages, new Map(), focus, PAGE_REACH.high);
 const field = createWaterField();
 const shore: number[] = [];
+type Tile = Pick<BuiltPage, 'heights' | 'water'> & { id: string; exact: boolean };
+const replay: Tile[] | null = process.argv.includes('--plants') ? [] : null;
 let wetTiles = 0;
 await MeshoptDecoder.ready;
 for (const { id, variant } of load) {
@@ -34,12 +41,13 @@ for (const { id, variant } of load) {
   const file = variant === 'near' ? glb : (far?.glb ?? glb);
   if (!/^[a-z0-9_-]+\.glb$/i.test(file)) throw Error(`Invalid tile filename ${file}`);
   const bytes = new Uint8Array(readFileSync(root + file)).buffer;
-  const { water } = await buildPage(bytes, MeshoptDecoder, {
+  const { water, heights } = await buildPage(bytes, MeshoptDecoder, {
     id,
     variant,
     trim: true,
     bounds: bounds!,
   });
+  replay?.push({ id, water, heights, exact: variant === 'near' });
   if (!water) continue;
   field.installPreparedTile!(id, water);
   wetTiles++;
@@ -89,3 +97,39 @@ for (const speed of [3, 15]) {
   measure(`roads ${speed} m/s`, points);
 }
 measure('water', shore);
+
+// Match water-worker's generated shore updates, including later redraws of lake banks.
+if (replay) {
+  const { size, x0, z0, width } = JSON.parse(
+    readFileSync(root + 'heightfield.json', 'utf8'),
+  ) as HeightfieldMeta;
+  const ground = createGroundHeights();
+  const drawn = createShoreField({ size, x0, z0, texelM: width / size }, ground.at);
+  const digest = createHash('sha256');
+  let totalMs = 0,
+    patches = 0;
+
+  const plan = (rect: ShoreRect) => {
+    const start = performance.now();
+    const planned = planPlants(drawn, rect, ground.at);
+    totalMs += performance.now() - start;
+    patches += planned.length;
+    for (const { column, row, plants, floaters } of planned) {
+      digest.update(`${column} ${row} ${plants.byteLength} ${floaters.byteLength}\n`);
+      digest.update(new Uint8Array(plants));
+      digest.update(floaters);
+    }
+  };
+
+  for (const { id, water, heights, exact } of replay) {
+    const changed = heights && ground.set(id, heights, exact) ? heights : null;
+    const rect = drawn.addTile(id, water);
+    if (rect) plan(rect);
+    if (!changed) continue;
+    const { x0: minX, z0: minZ, stepM, side } = changed;
+    const reach = stepM * (side - 1);
+    const bounds = { minX, minZ, maxX: minX + reach, maxZ: minZ + reach };
+    for (const more of drawn.redraw(bounds, rect && id)) plan(more);
+  }
+  console.log(JSON.stringify({ scene: 'plants', patches, totalMs, sha256: digest.digest('hex') }));
+}

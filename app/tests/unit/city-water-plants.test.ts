@@ -139,3 +139,34 @@ test('the mirrored heights hold ground, houses and crowns', () => {
   expect(metres(5)).toBeCloseTo(30, 0);
   expect(metres(8 * 16 + 8)).toBeGreaterThan(29);
 });
+
+test('shore patches keep seeded species and sample ground only for rooted lake plants', () => {
+  function sample(still: boolean, inside: number) {
+    const field = createShoreField({ x0: 3712, z0: 128, size: 64, texelM: 1 }, () => NaN);
+    let waterProbes = 0,
+      groundProbes = 0;
+    field.insideAt = () => inside;
+    field.waterNear = () => {
+      waterProbes++;
+      return { level: LEVEL, still };
+    };
+    const [patch] = planPlants(field, { x: 0, z: 0, width: 63, height: 63 }, () => {
+      groundProbes++;
+      return LEVEL + 0.2;
+    });
+    const data = new Uint8Array(patch!.plants);
+    const counts = [0, 0, 0, 0];
+    for (let i = 12; i < data.length; i += PLANT_WORDS * 4) counts[data[i]!]!++;
+    expect(groundProbes).toBe(still ? counts[0]! + counts[1]! + counts[2]! : 0);
+    return { counts, waterProbes };
+  }
+
+  // This rural square has sedge among the reeds. The river grows a thinner belt.
+  expect(sample(false, 0.3).counts).toEqual([3322, 440, 1955, 0]);
+  expect(sample(true, 0.3).counts).toEqual([5785, 774, 1637, 0]);
+  expect(sample(true, 3.8).counts).toEqual([4512, 708, 0, 3]);
+  const deep = sample(true, 6.5);
+  expect(deep.counts).toEqual([0, 0, 0, 276]);
+  // One square has 9,216 candidate sites. Only possible lilies and floaters need the water level.
+  expect(deep.waterProbes).toBeLessThan(400);
+});
