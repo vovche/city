@@ -7,7 +7,12 @@ import { resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { checkLandmark } from './landmark';
 import { checkDrivingMirrors } from './driving-mirrors';
-import { checkHudDownload, checkLoadingScreen, checkMenuDownload } from './loading-screen';
+import {
+  checkEarlyFailure,
+  checkHudDownload,
+  checkLoadingScreen,
+  checkMenuDownload,
+} from './loading-screen';
 import { checkWebGL1 } from './webgl1';
 import { checkPhoneCanvas } from './phone-canvas';
 import type { CityMode } from '../../src/app/params';
@@ -391,6 +396,9 @@ test('WebGL 1 reaches driving without optional shader extensions', () =>
 
 test('start screen: the cover appears before the menu and retries a failed download', () =>
   checkMenuDownload(browser));
+
+test('the loading screen catches a rejected startup after the module arrives', () =>
+  checkEarlyFailure(browser));
 
 test('the game downloads alongside HUD styles and waits before starting', () =>
   checkHudDownload(browser));

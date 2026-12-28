@@ -106,3 +106,32 @@ export async function checkHudDownload(browser: Browser) {
     /\/assets\/app-[^/]+\.js$/,
   );
 }
+
+/** The game module can arrive successfully and still reject before creating a scene. */
+export async function checkEarlyFailure(browser: Browser) {
+  const page = await browser.newPage({ viewport: { width: 414, height: 715 }, hasTouch: true });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.route(
+      /\/assets\/app-[^/]+\.js$/,
+      route =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: 'export async function startApp() { throw new Error("driver unavailable"); }',
+        }),
+      { times: 1 },
+    );
+    await page.goto(PREVIEW_URL + '/fly?webgpu=0&quality=low&radius=60');
+    const text = await page.locator('#bell-loading [role="alert"]').innerText();
+    expect(text).toContain('Не вдалося завантажити');
+    expect(text).not.toContain('driver unavailable');
+    await page.locator('#bell-load-retry').tap();
+    await page.waitForFunction(() => window.__bell !== undefined);
+    await page.evaluate(() => window.__bell!.ready);
+    expect(await page.locator('#bell-loading').count()).toBe(0);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+}

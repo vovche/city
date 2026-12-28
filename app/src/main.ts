@@ -43,6 +43,10 @@ if (location.pathname === '/fly' && params.has('corridor')) {
       : import('./app/world-source').then(module => module.resolveCitySource()).catch(() => null);
   // The illustration can render while the game modules and HUD are still in flight.
   const overlay = createOverlay();
+  const fail = (error: unknown) => {
+    console.error('Game startup failed', error);
+    overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
+  };
   try {
     // Queue HUD styles in cascade order, then fetch the engine without waiting for CSS.
     const styles = Promise.all([
@@ -51,10 +55,10 @@ if (location.pathname === '/fly' && params.has('corridor')) {
       import('./ui/hud-parts.css'),
     ]);
     const [{ startApp }] = await Promise.all([import('./app/app'), styles]);
-    void startApp(canvas, overlay, earlyWorld);
+    // Startup can still reject before the city's own error handling is installed.
+    void startApp(canvas, overlay, earlyWorld).catch(fail);
   } catch (error) {
-    console.error('Game download failed', error);
-    overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
+    fail(error);
   }
 }
 
