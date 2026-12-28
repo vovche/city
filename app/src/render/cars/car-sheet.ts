@@ -101,6 +101,7 @@ export async function uploadSheet(
   raw: RawGl,
   pictures: readonly ImageBitmap[],
   { cells, layers, width: sheetWidth, height: sheetHeight }: SheetLayout,
+  maxAnisotropy: number,
   pause: () => Promise<void>,
   signal?: AbortSignal,
 ): Promise<WebGLTexture> {
@@ -118,11 +119,10 @@ export async function uploadSheet(
       gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       if (sheetWidth > 1024) {
+        // Keep the unprefixed extension check. Babylon also accepts vendor-prefixed versions.
         const ext = gl.getExtension('EXT_texture_filter_anisotropic');
-        if (ext) {
-          const max = gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
-          gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, max));
-        }
+        if (ext)
+          gl.texParameterf(target, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAnisotropy));
       }
     });
     for (const [i, picture] of pictures.entries()) {

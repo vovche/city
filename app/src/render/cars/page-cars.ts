@@ -124,7 +124,7 @@ export function createPageCars(options: PageCarsOptions): PageCars {
 
   const controller = new AbortController();
   const { signal } = controller;
-  const textureLimit: number = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const textureLimit = context.engine.getCaps().maxTextureSize;
   const highDetail = quality === 'high' && !context.lean && textureLimit >= PICTURE_SIDE.high;
   const side = PICTURE_SIDE[quality === 'high' && !highDetail ? 'medium' : quality];
   let pictureBytes = 0;
@@ -166,7 +166,9 @@ export function createPageCars(options: PageCarsOptions): PageCars {
       for (const image of bitmaps) image.close();
       throw error;
     }
-    const texture = await uploadSheet(gl, raw, bitmaps, layout, nextTask, signal);
+    // Babylon already read the limits. Asking GL again after texStorage3D can stall the upload.
+    const { maxAnisotropy } = context.engine.getCaps();
+    const texture = await uploadSheet(gl, raw, bitmaps, layout, maxAnisotropy, nextTask, signal);
     if (signal.aborted) {
       gl.deleteTexture(texture);
       signal.throwIfAborted();

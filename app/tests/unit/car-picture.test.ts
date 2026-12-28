@@ -82,6 +82,7 @@ test('both cropped offsets apply to the first upload and are cleared even if tha
       work => work(),
       [picture],
       layout,
+      0,
       async () => {},
     ),
   ).rejects.toThrow('interrupted');

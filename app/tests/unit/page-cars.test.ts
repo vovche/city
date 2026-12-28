@@ -235,6 +235,7 @@ test('upload each picture once and copy only narrow rims without leaking WebGL o
     work => work(),
     pictures,
     layout,
+    0,
     async () => {
       expect(unpack.get(gl.UNPACK_SKIP_PIXELS) ?? 0).toBe(0);
       expect(unpack.get(gl.UNPACK_SKIP_ROWS) ?? 0).toBe(0);
@@ -244,4 +245,35 @@ test('upload each picture once and copy only narrow rims without leaking WebGL o
   const contents = sizes.reduce((n, size) => n + size.width * size.height, 0);
   expect(pixels).toBeGreaterThan(contents);
   expect(pixels).toBeLessThan(contents * 1.1);
+});
+
+test.each([
+  [2080, 4, 4],
+  [2080, 16, 8],
+  [1024, 16, 0],
+])('a %i px car sheet uses the cached anisotropy limit of %i', async (width, limit, expected) => {
+  const ignore = () => {};
+  const applied: number[] = [];
+  const gl = {
+    createTexture: () => ({}),
+    bindTexture: ignore,
+    texStorage3D: ignore,
+    texParameteri: ignore,
+    generateMipmap: ignore,
+    getExtension: (name: string) =>
+      name === 'EXT_texture_filter_anisotropic' ? { TEXTURE_MAX_ANISOTROPY_EXT: 1 } : null,
+    texParameterf: (_target: number, key: number, value: number) => {
+      expect(key).toBe(1);
+      applied.push(value);
+    },
+  } as unknown as WebGL2RenderingContext;
+  await uploadSheet(
+    gl,
+    work => work(),
+    [],
+    layoutSheet([], width),
+    limit,
+    async () => {},
+  );
+  expect(applied).toEqual(expected ? [expected] : []);
 });
