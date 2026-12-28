@@ -105,3 +105,51 @@ test('orders pages by distance and preserves insertion order for ties', () => {
   view.eye[0] = 600;
   expect(ids()).toEqual(['two', 'one', 'three']);
 });
+
+test('distant runs remain valid across camera moves only while the whole page is visible', () => {
+  const { page, store, view, select } = fixture();
+  view.eye[0] = 5000;
+  view.smallReach = 100;
+  view.reachPerMetre = 100;
+  const boxes = page.boxes;
+  let visits = 0;
+  Object.defineProperty(page, 'boxes', {
+    get() {
+      visits++;
+      return boxes;
+    },
+  });
+  expect(select(view, solid)[0]!.runs.indices).toBe(60);
+  const prepared = visits;
+  expect(prepared).toBeGreaterThan(0);
+  view.eye[0] = 6000;
+  expect(select(view, solid)[0]!.runs.indices).toBe(60);
+  expect(visits).toBe(prepared);
+  // Only the rail remains in front of this plane. The page itself still intersects it.
+  view.planes[3] = -10;
+  expect(select(view, solid)).toBeEmpty();
+  view.planes[0] = -1;
+  view.planes[3] = -100;
+  expect(select(view, solid)[0]!.runs.indices).toBeLessThan(60);
+  view.planes[3] = 5000;
+  expect(select(view, solid)[0]!.runs.indices).toBe(60);
+  const first = page.things.values().next().value!.runs[0]![0];
+  page.holes = Uint32Array.of(first, first + 3);
+  store.revision++;
+  expect(select(view, solid)[0]!.runs.indices).toBe(57);
+});
+
+test('an overhanging rail comes back as soon as its geometry is in reach', () => {
+  const { view, select } = fixture();
+  view.smallReach = 100;
+  view.reachPerMetre = 100;
+  view.eye[0] = 5000;
+  expect(select(view, detail)).toBeEmpty();
+  view.eye[0] = 3000;
+  expect(select(view, detail)[0]!.runs.indices).toBe(30);
+  view.eye[0] = 5000;
+  expect(select(view, detail)).toBeEmpty();
+  view.smallReach = Infinity;
+  view.reachPerMetre = Infinity;
+  expect(select(view, detail)[0]!.runs.indices).toBe(60);
+});

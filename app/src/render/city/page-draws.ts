@@ -2,7 +2,9 @@
 // static index runs are cached: lights, animation, uniforms and draws still run every frame.
 import {
   MAX_DRAW_RUNS,
+  beyondDetail,
   createDrawRuns,
+  isBoxInside,
   isBoxSeen,
   pageRanges,
   sameCoordinates,
@@ -16,11 +18,14 @@ interface Draw {
   page: StoredPage;
   runs: DrawRuns;
   rangeIds: Uint32Array;
+  coarsestRevision: number;
 }
 
 interface Candidate {
   page: StoredPage;
   distance: number;
+  inside: boolean;
+  coarsest: boolean;
   draws: Map<number, Draw | null>;
 }
 
@@ -60,7 +65,8 @@ export function createPageDraws(store: Pick<PageStore, 'shown' | 'revision'>) {
     }
     ordered.length = 0;
     for (const page of store.shown.values()) {
-      if (!isBoxSeen(page.box, 0, planes)) continue;
+      const { box } = page;
+      if (!isBoxSeen(box, 0, planes)) continue;
       const { bounds } = page;
       const dx = Math.max(bounds[0] - eye[0]!, 0, eye[0]! - bounds[2]);
       const dz = Math.max(bounds[1] - eye[2]!, 0, eye[2]! - bounds[3]);
@@ -68,10 +74,18 @@ export function createPageDraws(store: Pick<PageStore, 'shown' | 'revision'>) {
       if (distance > reach * reach) continue;
       let entry = candidates.get(page);
       if (!entry) {
-        entry = { page, distance, draws: new Map() };
+        entry = {
+          page,
+          distance,
+          inside: false,
+          coarsest: false,
+          draws: new Map(),
+        };
         candidates.set(page, entry);
       }
       entry.distance = distance;
+      entry.inside = isBoxInside(box, planes);
+      entry.coarsest = entry.inside && beyondDetail(box, view);
       // Nearest first. Equal distances keep the page store's insertion order.
       let at = ordered.length;
       while (at > 0 && ordered[at - 1]!.distance > distance) {
@@ -87,7 +101,7 @@ export function createPageDraws(store: Pick<PageStore, 'shown' | 'revision'>) {
     let list = lists.get(passes);
     if (list?.ready) return list.draws;
     if (!list) lists.set(passes, (list = { ready: false, draws: [] }));
-    for (const { page, draws } of ordered) {
+    for (const { page, draws, inside, coarsest } of ordered) {
       let draw = draws.get(passes);
       if (draw === null) continue;
       const rangeIds = draw?.rangeIds ?? pageRanges(page, passes);
@@ -98,10 +112,20 @@ export function createPageDraws(store: Pick<PageStore, 'shown' | 'revision'>) {
       // A selected range is a prefix. Each hidden interval can split at most one more run.
       const capacity = Math.min(MAX_DRAW_RUNS, rangeIds.length + page.holes.length / 2);
       if (!draw || draw.runs.first.length < capacity) {
-        draw = { page, rangeIds, runs: createDrawRuns(capacity) };
+        draw = {
+          page,
+          rangeIds,
+          coarsestRevision: -1,
+          runs: createDrawRuns(capacity),
+        };
         draws.set(passes, draw);
       }
-      selectRuns(page, rangeIds, view, draw.runs);
+      // When all ranges pass the planes and even the closest is past every detail
+      // threshold, only the largest pieces remain. Their runs change only with holes.
+      if (!coarsest || draw.coarsestRevision !== revision) {
+        selectRuns(page, rangeIds, view, draw.runs, inside);
+        draw.coarsestRevision = coarsest ? revision : -1;
+      }
       if (draw.runs.length) list.draws.push(draw);
     }
     list.ready = true;

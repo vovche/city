@@ -13,7 +13,7 @@ export interface CullView {
   reachPerMetre: number;
 }
 
-/** Runs for one draw call: rangeIds in bytes, counts in indices. */
+/** Runs for one draw call: offsets in bytes, counts in indices. */
 export interface DrawRuns {
   readonly first: Int32Array;
   readonly count: Int32Array;
@@ -38,17 +38,44 @@ export function sameCoordinates(a: Float64Array, b: Float64Array): boolean {
   return true;
 }
 
-export function isBoxSeen(boxes: Float32Array, at: number, planes: Float64Array): boolean {
+// Test the corner furthest along each plane normal (+1) or the opposite corner (-1).
+function cornersInside(
+  boxes: Float32Array,
+  at: number,
+  planes: Float64Array,
+  sign: 1 | -1,
+): boolean {
   for (let p = 0; p < planes.length; p += 4) {
     const a = planes[p]!;
     const b = planes[p + 1]!;
     const c = planes[p + 2]!;
-    const x = boxes[a > 0 ? at + 3 : at]!;
-    const y = boxes[b > 0 ? at + 4 : at + 1]!;
-    const z = boxes[c > 0 ? at + 5 : at + 2]!;
+    const x = boxes[sign * a > 0 ? at + 3 : at]!;
+    const y = boxes[sign * b > 0 ? at + 4 : at + 1]!;
+    const z = boxes[sign * c > 0 ? at + 5 : at + 2]!;
     if (a * x + b * y + c * z + planes[p + 3]! < 0) return false;
   }
   return true;
+}
+
+/** The box may be visible if its best corner passes every plane. */
+export function isBoxSeen(boxes: Float32Array, at: number, planes: Float64Array): boolean {
+  return cornersInside(boxes, at, planes, 1);
+}
+
+/** If the worst corner passes each plane, every range in the box passes as well. */
+export function isBoxInside(box: Float32Array, planes: Float64Array): boolean {
+  return cornersInside(box, 0, planes, -1);
+}
+
+/** The geometry may overhang its tile. Use the actual box for the distance lower bound. */
+export function beyondDetail(box: Float32Array, view: CullView): boolean {
+  const x = view.eye[0]!;
+  const z = view.eye[2]!;
+  const dx = Math.max(box[0]! - x, 0, x - box[3]!);
+  const dz = Math.max(box[2]! - z, 0, z - box[5]!);
+  return (
+    Math.sqrt(dx * dx + dz * dz) > Math.max(view.smallReach, PIECE_SIZES_M[0] * view.reachPerMetre)
+  );
 }
 
 function push(out: DrawRuns, from: number, to: number, bytes: number): void {
@@ -81,6 +108,7 @@ export function selectRuns(
   rangeIds: Uint32Array,
   view: CullView,
   out: DrawRuns,
+  wholePageVisible = false,
 ): void {
   out.length = 0;
   out.indices = 0;
@@ -103,7 +131,7 @@ export function selectRuns(
         count = ranges[r + RANGE.ends + k]!;
         break;
       }
-    if (!count || !isBoxSeen(boxes, box, view.planes)) continue;
+    if (!count || (!wholePageVisible && !isBoxSeen(boxes, box, view.planes))) continue;
     let from = ranges[r + RANGE.first]!;
     const end = from + count;
     // Holes and ranges are both sorted: walk them side by side.
