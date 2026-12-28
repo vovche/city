@@ -44,12 +44,13 @@ if (location.pathname === '/fly' && params.has('corridor')) {
   // The illustration can render while the game modules and HUD are still in flight.
   const overlay = createOverlay();
   try {
-    await Promise.all([
+    // Queue HUD styles in cascade order, then fetch the engine without waiting for CSS.
+    const styles = Promise.all([
       import('./ui/ui.css'),
       import('./ui/hud-regions.css'),
       import('./ui/hud-parts.css'),
     ]);
-    const { startApp } = await import('./app/app');
+    const [{ startApp }] = await Promise.all([import('./app/app'), styles]);
     void startApp(canvas, overlay, earlyWorld);
   } catch (error) {
     console.error('Game download failed', error);

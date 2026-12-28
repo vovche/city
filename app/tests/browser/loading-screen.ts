@@ -8,6 +8,7 @@ async function withBlockedBundle(
   path: string,
   bundle: RegExp,
   check: (page: Page, failDownload: () => void) => Promise<void>,
+  parallel?: RegExp,
 ) {
   const page = await browser.newPage({ viewport: { width: 414, height: 715 }, hasTouch: true });
   let release!: () => void;
@@ -24,6 +25,7 @@ async function withBlockedBundle(
     );
     await Promise.all([
       page.waitForRequest(bundle),
+      parallel && page.waitForResponse(parallel),
       page.goto(PREVIEW_URL + path, { waitUntil: 'commit' }),
     ]);
     await page.waitForFunction(
@@ -86,5 +88,21 @@ export async function checkMenuDownload(browser: Browser) {
       );
       expect(await page.locator('#bell-loading').count()).toBe(0);
     },
+  );
+}
+
+/** The engine downloads during a slow HUD request, but cannot start without the styles. */
+export async function checkHudDownload(browser: Browser) {
+  await withBlockedBundle(
+    browser,
+    '/fly?webgpu=0&quality=low&radius=60',
+    /\/assets\/hud-parts-[^/]+\.css$/,
+    async (page, failDownload) => {
+      expect(await page.evaluate(() => window.__bell === undefined)).toBe(true);
+      failDownload();
+      await page.locator('#bell-load-retry').waitFor();
+      expect(await page.evaluate(() => window.__bell === undefined)).toBe(true);
+    },
+    /\/assets\/app-[^/]+\.js$/,
   );
 }
