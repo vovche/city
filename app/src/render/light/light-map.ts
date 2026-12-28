@@ -144,7 +144,7 @@ export function createLightMapBaker(
       gl.deleteFramebuffer(frame);
       gl.deleteVertexArray(vertices);
       gl.deleteTexture(map);
-      gl.deleteProgram(program.program);
+      program.dispose();
     },
   };
 }
