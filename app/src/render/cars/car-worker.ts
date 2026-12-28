@@ -9,6 +9,7 @@ import { WHEEL_KIND } from '../../traffic/car-parts';
 import { withWheels, type CarGeometryData, type WheelSpec } from '../../traffic/car-wheels';
 import { decodeMeshoptGlb } from '../tile-decode';
 import { refinePanels } from './car-curves';
+import { carDownloads } from './car-downloads';
 import { fitBody } from './car-fittings';
 import { readCarFile } from './car-file';
 import { packCar, type CarSize, type PackedCar } from './car-pack';
@@ -134,8 +135,9 @@ async function picture(
 }
 
 async function make(
-  { id, size, url, hero, wheels }: CarOrder,
+  { id, size, hero, wheels }: CarOrder,
   { finest, highDetail, pictureSide }: CarsRequest,
+  bytes: ArrayBuffer | null,
 ): Promise<{ packed: PackedCar; picture: ImageBitmap | null }> {
   const cabin = carCabin(id, finest !== 0, wheels);
   let wipers = finest === 0 ? carWipers(id) : undefined;
@@ -148,9 +150,7 @@ async function make(
       picture: null,
     };
   }
-  const response = await fetch(url!);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const file = readCarFile(await decodeMeshoptGlb(await response.arrayBuffer(), MeshoptDecoder));
+  const file = readCarFile(await decodeMeshoptGlb(bytes!, MeshoptDecoder));
   const { levels: bodies, wheels: own } = file;
   if (!bodies.length) throw new Error('no body');
   const first = Math.min(finest, bodies.length - 1);
@@ -178,10 +178,12 @@ const answer = (reply: CarsReply, transfer: Transferable[] = []): void =>
   postMessage(reply, transfer);
 
 self.onmessage = async ({ data }: MessageEvent<CarsRequest>) => {
-  for (const order of data.orders) {
+  for await (const download of carDownloads(data)) {
+    const { order } = download;
     const { id } = order;
     try {
-      const { packed, picture } = await make(order, data);
+      if ('error' in download) throw download.error;
+      const { packed, picture } = await make(order, data, download.bytes);
       const buffers = [packed.vertices.buffer, packed.indices.buffer, packed.row.buffer];
       const area = picture ? sampledArea(packed.vertices, picture) : undefined;
       answer({ id, packed, picture, area }, picture ? [...buffers, picture] : buffers);
