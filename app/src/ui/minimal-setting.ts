@@ -12,10 +12,10 @@ export function resolveMinimalSetting(
   return isMobile;
 }
 
-export function readMinimalPreference(
-  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
-): boolean | null {
+export function readMinimalPreference(storage?: Storage | null): boolean | null {
   try {
+    // A browser can refuse access to the storage object itself.
+    if (storage === undefined) storage = globalThis.localStorage;
     const value = storage?.getItem(MINIMAL_KEY);
     return value === null || value === undefined ? null : value === '1';
   } catch {
@@ -23,11 +23,9 @@ export function readMinimalPreference(
   }
 }
 
-export function writeMinimalPreference(
-  value: boolean,
-  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
-): void {
+export function writeMinimalPreference(value: boolean, storage?: Storage | null): void {
   try {
+    if (storage === undefined) storage = globalThis.localStorage;
     storage?.setItem(MINIMAL_KEY, value ? '1' : '0');
   } catch {
     // Private mode: the choice just is not remembered.

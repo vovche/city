@@ -64,4 +64,28 @@ describe('HUD minimal mode', () => {
     writeMinimalPreference(false, mockStorage);
     expect(readMinimalPreference(mockStorage)).toBe(false);
   });
+
+  test('the HUD can start and switch modes when the localStorage getter is blocked', () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    let attempts = 0;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        attempts++;
+        throw new DOMException('Storage is disabled', 'SecurityError');
+      },
+    });
+    try {
+      expect(readMinimalPreference()).toBeNull();
+      writeMinimalPreference(true);
+      expect(attempts).toBe(2);
+
+      expect(readMinimalPreference(null)).toBeNull();
+      writeMinimalPreference(false, null);
+      expect(attempts).toBe(2);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  });
 });
