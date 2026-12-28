@@ -143,7 +143,8 @@ class MeadowPlugin extends MaterialPluginBase {
   override getUniforms() {
     return {
       ubo: [{ name: 'bellMeadow', size: 4, type: 'vec4' }],
-      vertex: 'uniform vec4 bellMeadow;',
+      // Babylon's scene block includes the eye. Without it only the fragment stage declares it.
+      vertex: 'uniform vec4 bellMeadow;\nuniform vec4 vEyePosition;',
     };
   }
   override hardBindForSubMesh(
