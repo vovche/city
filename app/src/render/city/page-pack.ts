@@ -163,7 +163,7 @@ export function packPage(
   const [x0, z0, x1, z1] = bounds;
   const midX = (x0 + x1) / 2;
   const midZ = (z0 + z1) / 2;
-  const members = planMembers(source.parts, plan);
+  const members = planMembers(source, plan);
   let reach = 0;
   for (const { part } of members)
     for (let i = 0; i < part.positions.length; i += 3)

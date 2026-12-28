@@ -152,7 +152,7 @@ export const readIndices = (page: CityPage): Uint16Array | Uint32Array =>
   page.indexBytes === 2 ? new Uint16Array(page.indices) : new Uint32Array(page.indices);
 
 export interface ReadRange {
-  bucket: number;
+  draws: number;
   first: number;
   ends: number[];
   box: number[];
@@ -160,7 +160,7 @@ export interface ReadRange {
 
 export const readRanges = (page: CityPage): ReadRange[] =>
   Array.from({ length: page.ranges.length / RANGE_WORDS }, (_, r) => ({
-    bucket: page.ranges[r * RANGE_WORDS + RANGE.bucket]!,
+    draws: page.ranges[r * RANGE_WORDS + RANGE.draws]!,
     first: page.ranges[r * RANGE_WORDS + RANGE.first]!,
     ends: [...page.ranges.subarray(r * RANGE_WORDS + RANGE.ends, (r + 1) * RANGE_WORDS)],
     box: [...page.boxes.subarray(r * 6, r * 6 + 6)],

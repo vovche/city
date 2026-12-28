@@ -28,6 +28,15 @@ export const LOOK_KIND = {
 } as const;
 export type LookKind = (typeof LOOK_KIND)[keyof typeof LOOK_KIND];
 
+/** Ground drawn by the sealed-surface shader. Shared by the page worker and the vertex shader. */
+export const SEALED_KINDS: readonly LookKind[] = [
+  LOOK_KIND.asphalt,
+  LOOK_KIND.mainRoad,
+  LOOK_KIND.marking,
+  LOOK_KIND.raisedCrossing,
+  LOOK_KIND.paving,
+];
+
 /** How a standing surface ages. Roofs first, then walls: the shader compares ranges. */
 export const SURFACE_TRAIT = {
   plain: 0,

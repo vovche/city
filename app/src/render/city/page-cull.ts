@@ -58,8 +58,8 @@ function push(out: DrawRuns, from: number, to: number, bytes: number): void {
   out.length++;
 }
 
-/** Fills `out` with the visible runs of the draw classes in `buckets` (bits by `BUCKET`). */
-export function selectRuns(page: StoredPage, buckets: number, view: CullView, out: DrawRuns): void {
+/** Fills `out` with the visible runs of the requested passes (bits by `BUCKET` and `GROUND_PASS`). */
+export function selectRuns(page: StoredPage, passes: number, view: CullView, out: DrawRuns): void {
   out.length = 0;
   out.indices = 0;
   const { ranges, boxes, holes, indexBytes } = page;
@@ -68,12 +68,12 @@ export function selectRuns(page: StoredPage, buckets: number, view: CullView, ou
   const eyeZ = view.eye[2]!;
   let hole = 0;
   for (let r = 0, box = 0; r < ranges.length; r += RANGE_WORDS, box += BOX_WORDS) {
-    const bucket = 1 << ranges[r + RANGE.bucket]!;
-    if (!(bucket & buckets)) continue;
+    const draws = ranges[r + RANGE.draws]!;
+    if (!(draws & passes)) continue;
     const dx = Math.max(boxes[box]! - eyeX, 0, eyeX - boxes[box + 3]!);
     const dz = Math.max(boxes[box + 2]! - eyeZ, 0, eyeZ - boxes[box + 5]!);
     const distance = Math.sqrt(dx * dx + dz * dz);
-    if (bucket & SMALL && distance > view.smallReach) continue;
+    if (draws & SMALL && distance > view.smallReach) continue;
     let count = ranges[r + RANGE.ends + PIECE_CLASSES - 1]!;
     for (let k = 0; k < PIECE_CLASSES - 1; k++)
       if (distance > PIECE_SIZES_M[k]! * view.reachPerMetre) {

@@ -2,7 +2,7 @@
 // only places it, for shadow maps. With LOOSE the corner belongs to a body that broke off
 // (loose-format.ts): its place counts from the middle of the body.
 import { FACADE_KIND_STEP, FACADE_STYLE_STEP } from '../facade-contract';
-import { LOOK_KIND } from '../look-kinds';
+import { LOOK_KIND, SEALED_KINDS } from '../look-kinds';
 import { FRAME_GLSL } from '../../light/frame-block';
 import { SKY_GLSL } from '../../light/light-glsl';
 import { LOOK_GLSL } from '../look-table';
@@ -101,8 +101,7 @@ void main() {
 #if defined(ONLY_SEALED) || defined(ONLY_SOIL)
   // The ground is drawn by two programs, each leaves out what belongs to the other.
   int kind = int(look.kind + 0.5);
-  bool sealed = kind == ${LOOK_KIND.asphalt} || kind == ${LOOK_KIND.mainRoad}
-    || kind == ${LOOK_KIND.marking} || kind == ${LOOK_KIND.raisedCrossing} || kind == ${LOOK_KIND.paving};
+  bool sealed = ${SEALED_KINDS.map(kind => `kind == ${kind}`).join(' || ')};
 #ifdef ONLY_SEALED
   if (!sealed) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 #else

@@ -9,7 +9,7 @@ import type { GlProgram } from './gl-program';
 import type { CoverView } from './ground/edge-map';
 import { COVER_FRAGMENT, GROUND_UNITS, type GroundMaps } from './ground/ground-maps';
 import { createDrawRuns, selectRuns, type CullView } from './page-cull';
-import { BUCKET, type Bucket } from './page-format';
+import { BUCKET, GROUND_PASS, type Bucket } from './page-format';
 import type { PageStore, StoredPage } from './page-store';
 import type { PageView } from './page-view';
 import { bindStreet, STREET_UNITS } from './street-sampling';
@@ -257,7 +257,7 @@ export function createCityPass(
       gl.useProgram(ground.program);
       groundMaps.bind(ground);
       if (context.street && ground === grounds[0]) bindStreet(gl, ground, context.street);
-      drawPages(ground, GROUND, view);
+      drawPages(ground, ground === grounds[0] ? GROUND_PASS.sealed : GROUND_PASS.soil, view);
     }
     drawPages(water, WATER, view);
   }

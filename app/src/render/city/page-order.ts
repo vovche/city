@@ -130,14 +130,17 @@ export function orderTriangles(
       open = key >> SIZE_BITS;
       range++;
       const word = range * RANGE_WORDS;
-      ranges[word + RANGE.bucket] = key >> BUCKET_SHIFT;
       ranges[word + RANGE.frame] = open & FRAME_MASK;
       ranges[word + RANGE.first] = i * 3;
     }
     frames[i] = open & FRAME_MASK;
     const end = range * RANGE_WORDS + RANGE.ends + (key & SIZE_MASK);
     ranges[end] = ranges[end]! + 3;
-    const { positions: p, indices } = members[member[t]!]!.part;
+    // A range can contain both grass and paving. Keep its original order, bounds and LOD.
+    const { part, draws } = members[member[t]!]!;
+    const mask = range * RANGE_WORDS + RANGE.draws;
+    ranges[mask] = ranges[mask]! | draws;
+    const { positions: p, indices } = part;
     const owner = owners[t]!;
     for (let k = 0; k < 3; k++) {
       const v = indices[first[t]! + k]! * 3;

@@ -39,6 +39,8 @@ export const MAX_LOOKS = 1 << (16 - KEY_FRAME_BITS);
 export const BUCKET = { solid: 0, detail: 1, ground: 2, water: 3, masked: 4 } as const;
 export type Bucket = (typeof BUCKET)[keyof typeof BUCKET];
 export const BUCKETS = 5;
+/** Extra bits in a range's draw mask. The cover map needs the whole ground bucket. */
+export const GROUND_PASS = { sealed: 1 << BUCKETS, soil: 1 << (BUCKETS + 1) } as const;
 
 /** Levels of coplanar ground, from the terrain up. */
 export const GROUND_LAYERS = [
@@ -69,7 +71,7 @@ export const PIECE_CLASSES = PIECE_SIZES_M.length + 1;
 
 /** One range: words of `ranges`. `ends[k]` = indices of the classes 0..k. */
 export const RANGE_WORDS = 3 + PIECE_CLASSES;
-export const RANGE = { bucket: 0, frame: 1, first: 2, ends: 3 } as const;
+export const RANGE = { draws: 0, frame: 1, first: 2, ends: 3 } as const;
 /** Box of a range in world metres: x0, y0, z0, x1, y1, z1. */
 export const BOX_WORDS = 6;
 

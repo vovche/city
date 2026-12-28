@@ -61,7 +61,7 @@ test('ranges follow each other, and their boxes hold what is in them', () => {
 });
 
 test('what covers is drawn before what it covers, and the shader is told', () => {
-  const ground = readRanges(page).filter(({ bucket }) => bucket === BUCKET.ground);
+  const ground = readRanges(page).filter(({ draws }) => draws & (1 << BUCKET.ground));
   const tops = ground.map(({ first }) => readVertex(page, readIndices(page)[first]!));
   expect(tops.map(({ material }) => material)).toEqual(['road_major', 'green_grass']);
   const [street, lawn] = tops.map(({ flags }) => flags & FLAG_DEPTH_MASK);

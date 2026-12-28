@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createDrawRuns, selectRuns, type CullView } from '../../src/render/city/page-cull';
-import { BUCKET, BUCKETS, type CityPage } from '../../src/render/city/page-format';
+import { BUCKET, BUCKETS, GROUND_PASS, type CityPage } from '../../src/render/city/page-format';
 import { packPage } from '../../src/render/city/page-pack';
 import { boxAround, mergeRuns, type StoredPage } from '../../src/render/city/page-store';
 import { planThings } from '../../src/render/city/page-things';
@@ -51,6 +51,37 @@ test('an open view draws the whole page', () => {
 
 test('only the wanted draw classes', () => {
   expect(drawn({}, undefined, 1 << BUCKET.ground)).toEqual({ green_grass: 2, road_major: 2 });
+});
+
+test('ground programs skip ranges that only the other program can draw', () => {
+  expect(drawn({}, undefined, GROUND_PASS.sealed)).toEqual({ road_major: 2 });
+  expect(drawn({}, undefined, GROUND_PASS.soil)).toEqual({ green_grass: 2 });
+});
+
+test('same-level mixed ranges still reach both programs without changing their bounds', () => {
+  const tile = inventedTile();
+  const surface = tile.parts[1]!;
+  surface.material = 'yard_asphalt';
+  // As with raised crossings, the shader uses the look, not the geometry's material name.
+  tile.looks[surface.look]!.name = 'road_marking_raised';
+  tile.parts.push({ ...surface, look: 0 });
+  const mixed = packPage(tile, planThings(tile.parts), {
+    id: 'yard',
+    variant: 'near',
+    bounds: BOUNDS,
+  });
+  const target = {
+    ...mixed,
+    box: boxAround(mixed.boxes),
+    holes: new Uint32Array(),
+  } as unknown as StoredPage;
+  const runs = createDrawRuns();
+  selectRuns(target, GROUND_PASS.sealed, view(), runs);
+  expect(runs.indices).toBe(12);
+  selectRuns(target, GROUND_PASS.soil, view(), runs);
+  expect(runs.indices).toBe(18);
+  selectRuns(target, 1 << BUCKET.ground, view(), runs);
+  expect(runs.indices).toBe(18);
 });
 
 test('what lies behind a plane of the view is left out', () => {
