@@ -19,7 +19,7 @@ import { installShaderGuard } from '../render/shader-guard';
 import { TRAFFIC_LIMIT } from '../traffic/traffic';
 import { createDiagnostics } from '../ui/diagnostics';
 import { createLocate } from '../ui/diag-locate';
-import { loadDiagSettings, saveDiagSettings } from '../ui/diag-settings';
+import { loadDiagSettings, saveDiagSettings, webGpuRestartUrl } from '../ui/diag-settings';
 import { LOAD_FAILED_TEXT } from '../ui/load-progress';
 import { createOverlay } from '../ui/overlay';
 import { loadOperations } from '../operations/client';
@@ -179,7 +179,8 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
     storage,
     coarsePointer: hasCoarsePointer(),
     layersReady: () => s.layers !== null,
-    getDiag: () => diag,
+    // Show this launch's request without saving a URL override when another switch changes.
+    getDiag: () => ({ ...diag, webgpu: backend.webgpu }),
     setDiag: (key, value) => {
       diag = { ...diag, [key]: value };
       saveDiagSettings(storage, diag);
@@ -189,6 +190,7 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
       // The backend is chosen at start: a restart applies the switch.
       if (key === 'webgpu') {
         markWebGpuBoot(storage, null);
+        history.replaceState(history.state, '', webGpuRestartUrl(location.href, value, storage));
         location.reload();
       }
     },

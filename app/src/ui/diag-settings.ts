@@ -90,6 +90,15 @@ export function saveDiagSettings(storage: DiagStorage, settings: DiagSettings): 
   }
 }
 
+/** A link overrides the switch only until the player changes it. Carry the new choice
+ * in the address only when the browser did not save it. */
+export function webGpuRestartUrl(href: string, enabled: boolean, storage: DiagStorage): URL {
+  const url = new URL(href);
+  if (loadDiagSettings(storage).webgpu === enabled) url.searchParams.delete('webgpu');
+  else url.searchParams.set('webgpu', enabled ? '1' : '0');
+  return url;
+}
+
 export function anyDiagEnabled(settings: DiagSettings): boolean {
   return settings.fps || settings.engine || settings.extended || settings.graphs || settings.locate;
 }

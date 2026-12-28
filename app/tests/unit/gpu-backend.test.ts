@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { WEBGPU_BOOT_KEY, markWebGpuBoot, resolveBackendWish } from '../../src/render/gpu-backend';
+import {
+  DEFAULT_DIAG,
+  loadDiagSettings,
+  saveDiagSettings,
+  webGpuRestartUrl,
+} from '../../src/ui/diag-settings';
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   const store = new Map<string, string>();
@@ -11,6 +17,31 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 }
 
 describe('WebGPU switch', () => {
+  for (const enabled of [false, true]) {
+    const option = enabled ? '0' : '1';
+    const link = `https://example.test/drive?time=dusk&webgpu=${option}#play=room`;
+    test(`an explicit switch overrules a link with webgpu=${option} without losing the room`, () => {
+      const storage = memoryStorage();
+      saveDiagSettings(storage, { ...DEFAULT_DIAG, webgpu: enabled });
+      const next = webGpuRestartUrl(link, enabled, storage);
+      expect(next.href).toBe('https://example.test/drive?time=dusk#play=room');
+      expect(
+        resolveBackendWish(loadDiagSettings(storage).webgpu, next.search, storage).webgpu,
+      ).toBe(enabled);
+    });
+
+    test(`the switch can override webgpu=${option} even if preferences cannot be saved`, () => {
+      const storage = memoryStorage();
+      saveDiagSettings(storage, { ...DEFAULT_DIAG, webgpu: !enabled });
+      const next = webGpuRestartUrl(link, enabled, storage);
+      expect(
+        resolveBackendWish(loadDiagSettings(storage).webgpu, next.search, storage).webgpu,
+      ).toBe(enabled);
+      expect(next.hash).toBe('#play=room');
+      expect(next.searchParams.get('time')).toBe('dusk');
+    });
+  }
+
   test('off by default, on when saved or forced by URL', () => {
     expect(resolveBackendWish(false, '', null)).toEqual({ webgpu: false, note: null });
     expect(resolveBackendWish(true, '', null).webgpu).toBe(true);
