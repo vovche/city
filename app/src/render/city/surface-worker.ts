@@ -35,14 +35,16 @@ async function open(url: string, side?: number): Promise<ImageBitmap> {
 
 type Box = readonly [x: number, y: number, width: number, height: number];
 
-/** A part of a picture, scaled. */
-function cut(from: ImageBitmap, box: Box, width: number, height: number): Uint8Array {
-  const canvas = new OffscreenCanvas(width, height);
+/** Each crop gets its own pixels. Only the scratch canvas is shared within one request. */
+function makeCut(canvas: OffscreenCanvas) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No 2D canvas in the worker');
   context.imageSmoothingQuality = 'high';
-  context.drawImage(from, ...box, 0, 0, width, height);
-  return new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
+  return (from: ImageBitmap, box: Box, width: number, height: number): Uint8Array => {
+    context.clearRect(0, 0, width, height);
+    context.drawImage(from, ...box, 0, 0, width, height);
+    return new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
+  };
 }
 
 /** Moves the grey of one picture into a channel of another. */
@@ -55,36 +57,52 @@ async function decode(request: DecodeRequest): Promise<DecodedLayer[]> {
   if (request.kind === 'shops') return [{ colours: paintShops(side) }];
   if (request.kind === 'picture') return [{ colours: await open(request.colours, side) }];
   const picture = await open(request.colours);
-  if (request.kind === 'previews')
-    return Array.from({ length: request.count }, (_, row) => {
-      const tile = (n: number) => cut(picture, [n * side, row * side, side, side], side, side);
-      const colours = tile(0);
-      const reliefs = tile(1);
-      fill(reliefs, 1, tile(2));
-      fill(colours, PREVIEW_TILES - 1, tile(PREVIEW_TILES - 1));
-      return { colours, reliefs };
-    });
-  const relief = await open(request.relief);
-  const { width, height } = relief;
-  const { reliefSide } = request;
-  const tile = height / RELIEF_TILES;
-  const colours = cut(picture, [0, 0, picture.width, picture.height], side, side);
-  fill(colours, 3, cut(relief, [0, 2 * tile, width, tile], side, side));
-  const normals = cut(relief, [0, 0, width, 2 * tile], reliefSide, reliefSide * 2);
-  const reliefs = normals.slice(0, normals.length / 2);
-  fill(reliefs, 1, normals, reliefSide * reliefSide);
-  return [{ colours, reliefs }];
+  let relief: ImageBitmap | undefined;
+  let canvas: OffscreenCanvas | undefined;
+  try {
+    if (request.kind === 'previews') {
+      canvas = new OffscreenCanvas(side, side);
+      const cut = makeCut(canvas);
+      return Array.from({ length: request.count }, (_, row) => {
+        const tile = (n: number) => cut(picture, [n * side, row * side, side, side], side, side);
+        const colours = tile(0);
+        const reliefs = tile(1);
+        fill(reliefs, 1, tile(2));
+        fill(colours, PREVIEW_TILES - 1, tile(PREVIEW_TILES - 1));
+        return { colours, reliefs };
+      });
+    }
+    relief = await open(request.relief);
+    const { width, height } = relief;
+    const { reliefSide } = request;
+    canvas = new OffscreenCanvas(Math.max(side, reliefSide), Math.max(side, reliefSide * 2));
+    const cut = makeCut(canvas);
+    const tile = height / RELIEF_TILES;
+    const colours = cut(picture, [0, 0, picture.width, picture.height], side, side);
+    fill(colours, 3, cut(relief, [0, 2 * tile, width, tile], side, side));
+    const normals = cut(relief, [0, 0, width, 2 * tile], reliefSide, reliefSide * 2);
+    const reliefs = normals.slice(0, normals.length / 2);
+    fill(reliefs, 1, normals, reliefSide * reliefSide);
+    return [{ colours, reliefs }];
+  } finally {
+    picture.close();
+    relief?.close();
+    if (canvas) canvas.width = 0;
+  }
 }
 
 self.onmessage = async ({ data }: MessageEvent<DecodeRequest>) => {
+  let layers: DecodedLayer[] | undefined;
   try {
-    const layers = await decode(data);
+    layers = await decode(data);
     const buffers = layers.flatMap(({ colours, reliefs }) => [
       colours instanceof ImageBitmap ? colours : colours.buffer,
       ...(reliefs ? [reliefs.buffer] : []),
     ]);
     postMessage({ id: data.id, layers } satisfies DecodeReply, buffers);
   } catch (error) {
+    // When the transfer itself fails, direct pictures still belong to this worker.
+    for (const { colours } of layers ?? []) if ('close' in colours) colours.close();
     postMessage({ id: data.id, error: String(error) } satisfies DecodeReply);
   }
 };
