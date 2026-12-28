@@ -130,19 +130,24 @@ export function createPageCars(options: PageCarsOptions): PageCars {
   let pictureBytes = 0;
 
   /** Keep the starting cars available immediately. Traffic waits for the full library. */
-  function receiveModels(specs: readonly CarModelSpec[]): Promise<NamedPicture[]> {
+  async function receiveModels() {
+    let specs: readonly CarModelSpec[] = [];
     const traffic: PackedCar[] = [];
     const kindOf = (id: string): CarKind => findCarSpec(specs, id)?.kind ?? 'sedan';
     const upload = (batch: PackedCar[]) =>
       raw(() => stock.addMany(batch, id => stock.find(farId(kindOf(id)))));
-    const request: CarsRequest = {
-      orders: ordersOf(specs),
-      finest: context.lean ? 1 : 0,
-      highDetail,
-      pictureSide: side,
-    };
     const worker = new Worker(new URL('./car-worker.ts', import.meta.url), { type: 'module' });
-    return receiveCars(worker, request, signal, {
+    // Fetch the manifest while the browser starts the car worker.
+    const request = async (): Promise<CarsRequest> => {
+      specs = await loadSpecs(signal);
+      return {
+        orders: ordersOf(specs),
+        finest: context.lean ? 1 : 0,
+        highDetail,
+        pictureSide: side,
+      };
+    };
+    const pictures = await receiveCars(worker, request, signal, {
       car(packed) {
         const spec = findCarSpec(specs, packed.id);
         if (!spec || spec.role === 'hero') upload([packed]);
@@ -151,6 +156,7 @@ export function createPageCars(options: PageCarsOptions): PageCars {
       finish: () => upload(traffic),
       onProblem,
     });
+    return { pictures, specs };
   }
 
   async function showPictures(pictures: readonly NamedPicture[]): Promise<void> {
@@ -184,9 +190,7 @@ export function createPageCars(options: PageCarsOptions): PageCars {
   }
 
   async function load(): Promise<CarLibrary> {
-    const specs = await loadSpecs(signal);
-    signal.throwIfAborted();
-    const pictures = await receiveModels(specs);
+    const { pictures, specs } = await receiveModels();
     await showPictures(pictures);
     const loaded = specs.filter(({ id }) => stock.find(id));
     if (!loaded.length) throw new Error('no car models loaded');
@@ -198,6 +202,9 @@ export function createPageCars(options: PageCarsOptions): PageCars {
     };
   }
 
+  // A worker can report an error before traffic has subscribed to the library.
+  const library = load();
+  library.catch(() => undefined);
   return {
     layer: {
       ...layer,
@@ -207,6 +214,6 @@ export function createPageCars(options: PageCarsOptions): PageCars {
         layer.dispose();
       },
     },
-    library: load(),
+    library,
   };
 }

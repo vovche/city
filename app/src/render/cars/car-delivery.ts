@@ -20,7 +20,7 @@ interface Load {
 
 export async function receiveCars(
   worker: Worker,
-  request: CarsRequest,
+  request: () => Promise<CarsRequest>,
   signal: AbortSignal,
   load: Load,
 ) {
@@ -64,7 +64,11 @@ export async function receiveCars(
           reject(error);
         }
       };
-      worker.postMessage(request);
+      request()
+        .then(order => {
+          if (!ended && !signal.aborted) worker.postMessage(order);
+        })
+        .catch(reject);
     });
   } catch (error) {
     for (const { picture } of pictures) picture.close();
