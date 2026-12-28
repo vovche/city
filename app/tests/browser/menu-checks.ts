@@ -54,3 +54,40 @@ export async function checkMenuControls(browser: Browser) {
   await page.locator('#bell-dashboard').waitFor({ state: 'hidden' });
   await page.close();
 }
+
+export async function checkLobby(browser: Browser) {
+  const page = await browser.newPage({
+    viewport: { width: 414, height: 715 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    await page.goto(PREVIEW_URL);
+    await page.getByRole('button', { name: 'Грати з друзями' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Грати з друзями' });
+    await dialog.waitFor();
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H2');
+    for (const [width, height] of [
+      [414, 715],
+      [808, 326],
+      [320, 568],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(
+        await dialog
+          .locator('input, select, button')
+          .evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)),
+      ).toBe(true);
+      if (width >= 414)
+        expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+    }
+    await dialog.getByRole('button', { name: 'Увійти' }).tap();
+    expect(await dialog.getByRole('alert').innerText()).toContain('Перевір');
+    await dialog.getByRole('button', { name: 'Назад' }).tap();
+    await dialog.waitFor({ state: 'hidden' });
+    expect(await page.locator('#start-screen').isVisible()).toBe(true);
+  } finally {
+    await page.close();
+  }
+}

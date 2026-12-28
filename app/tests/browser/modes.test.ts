@@ -1,6 +1,6 @@
 // The production build in a real browser: the start screen and the three modes on the real map.
 // One build and one browser for the whole file.
-import { checkLaunchSettings, checkMenuControls } from './menu-checks';
+import { checkLaunchSettings, checkLobby, checkMenuControls } from './menu-checks';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -443,6 +443,7 @@ test(
 
 test('settings honour launch parameters until the player chooses a replacement', () =>
   checkLaunchSettings(browser));
+test('the friends lobby fits a phone without opening the keyboard', () => checkLobby(browser));
 test('settings keyboard, filtered tabs and a narrow phone', () => checkMenuControls(browser));
 
 test(

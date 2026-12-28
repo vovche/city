@@ -6,6 +6,7 @@ import { isWinterMonth } from '../../season/state';
 import { element } from '../dashboard/controls';
 import { pushEscapeLayer } from '../escape';
 import { loadPreferences } from '../preferences';
+import { isMobileOrCoarse } from '../minimal-setting';
 import { roomPanel } from './panel';
 
 export function lobby(href: string) {
@@ -59,9 +60,19 @@ export function lobby(href: string) {
         : 'summer'
       : saved.season,
   );
-  box.append(element('strong', '', 'Грати з друзями'), field('Прізвисько', nick));
+  const heading = 'Грати з друзями';
+  const title = element('h2', '', heading);
+  dialog.setAttribute('aria-label', heading);
+  // Opening the on-screen keyboard would cover the room choices.
+  const touch = isMobileOrCoarse();
+  if (touch) {
+    title.tabIndex = -1;
+    title.autofocus = true;
+  }
+  box.append(title, field('Прізвисько', nick));
   if (invited) box.append(element('span', '', 'Запрошення · ' + invited.name), join);
   else {
+    box.classList.add('room-setup');
     const settings = element('div', 'room-options');
     settings.append(field('Час', time), field('Погода', weather), field('Сезон', season));
     const entry = element('div', 'room-options');
@@ -114,6 +125,7 @@ export function lobby(href: string) {
         link!.close(false);
         location.assign(href + '#play=' + link!.room.slug);
       };
+      box.classList.remove('room-setup');
       box.replaceChildren(roomPanel(link), play);
       play.focus();
     } catch (e) {
@@ -136,5 +148,5 @@ export function lobby(href: string) {
     if (invite) history.replaceState(null, '', location.pathname + location.search);
   };
   dialog.showModal();
-  nick.select();
+  if (!touch) nick.select();
 }

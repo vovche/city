@@ -1,34 +1,59 @@
+/* One room sheet, with the same ink and lettering as the main menu. */
 .room-dialog {
-  background: #201d28;
-  color: white;
-  border: 3px solid #111;
-  width: min(390px, 85vw);
-  max-height: 85dvh;
-  padding: 20px;
+  --side: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --end: max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: min(440px, 100vw - 2 * var(--side));
+  max-width: none;
+  max-height: calc(100vh - 2 * var(--end));
+  max-height: calc(100dvh - 2 * var(--end));
+  padding: clamp(14px, 3.2vmin, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--city-paper);
+  background: linear-gradient(130deg, var(--city-plum), var(--city-ink) 70%);
+  border: 3px solid var(--city-ink);
+  border-top: 5px solid var(--city-mint);
+  box-shadow:
+    5px 5px var(--city-pink),
+    9px 9px var(--city-ink);
 }
 .room-dialog::backdrop {
-  background: #13111dcc;
+  background: rgb(20 9 36 / 70%);
 }
 .room-card,
 .room-dialog[open] {
   display: grid;
-  gap: 14px;
-  font: 600 16px/1.4 system-ui;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 2vmin, 16px);
+  font: 600 16px/1.35 system-ui;
 }
+.room-card h2,
 .room-card strong {
-  font-size: 21px;
-  color: #ffb02e;
+  margin: 0;
+  font:
+    1000 clamp(20px, 4.6vmin, 30px) / 1.1 'Arial Black',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--city-pink);
+  text-transform: uppercase;
+  text-shadow: 2px 3px var(--city-ink);
+  transform: skewX(-8deg);
+}
+.room-card h2:focus {
+  outline: none;
 }
 .room-card ol {
   margin: 0;
   padding-left: 26px;
 }
 .room-card small {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .room-options {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 .room-options label {
   flex: 1;
@@ -40,23 +65,101 @@
 .room-card input,
 .room-card select {
   display: block;
-  background: white;
-  color: #17131b;
-  padding: 8px;
-  font: inherit;
+  background: var(--city-paper);
+  color: var(--city-ink);
+  padding: 6px;
+  font: 600 16px/1.25 system-ui;
   width: 100%;
+  min-height: 44px;
   box-sizing: border-box;
-  border: 0;
+  border: 2px solid var(--city-ink);
+  border-radius: 4px;
   margin-top: 4px;
+}
+.room-dialog .city-button {
+  font-size: clamp(15px, 3.8vmin, 18px);
+  color: var(--city-ink);
+  background: var(--city-paper);
+  border-color: var(--city-ink);
+}
+.room-dialog .city-button--on {
+  background: var(--city-pink);
+}
+.room-dialog .city-button:is(:hover, :focus-visible, :active) {
+  background: var(--city-mint);
+}
+.room-dialog > .city-button {
+  color: var(--city-paper);
+  border-color: var(--city-paper);
+  background: transparent;
+}
+.room-dialog > .city-button:is(:hover, :focus-visible, :active) {
+  color: var(--city-ink);
+}
+.room-dialog :is(button, input, select):focus-visible {
+  outline: 2px solid var(--city-mint);
+  outline-offset: 2px;
 }
 .room-card [role='alert']:empty {
   display: none;
 }
 .room-card [role='alert'] {
-  color: #ffd496;
+  color: var(--city-gold);
 }
 .room-card button:disabled {
   opacity: 0.65;
+}
+/* Keep both room actions within reach in a landscape phone browser. */
+@media (min-width: 610px) and (max-height: 540px) {
+  .room-dialog {
+    width: min(780px, 100vw - 2 * var(--side));
+    padding: 8px 14px;
+  }
+  .room-dialog[open],
+  .room-dialog .room-setup {
+    row-gap: 8px;
+    font-size: 14px;
+  }
+  .room-dialog .room-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+    align-items: end;
+    grid-template-areas:
+      'heading nick'
+      'options entry'
+      'create join';
+  }
+  .room-setup h2 {
+    grid-area: heading;
+    align-self: center;
+  }
+  .room-setup > label {
+    grid-area: nick;
+  }
+  .room-setup > .room-options:first-of-type {
+    grid-area: options;
+  }
+  .room-setup > .room-options:last-of-type {
+    grid-area: entry;
+  }
+  .room-setup > .city-button--on {
+    grid-area: create;
+  }
+  .room-setup > .city-button:last-of-type {
+    grid-area: join;
+  }
+  .room-setup > [role='alert'] {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 610px) and (max-height: 305px) {
+  .room-dialog {
+    padding-block: 4px;
+  }
+  .room-dialog[open],
+  .room-dialog .room-setup {
+    row-gap: 4px;
+  }
 }
 .friend-name {
   position: fixed;
@@ -65,7 +168,7 @@
   pointer-events: none;
   background: #14101ee6;
   color: white;
-  border-bottom: 2px solid #ffb02e;
+  border-bottom: 2px solid var(--city-gold);
   padding: 2px 8px;
   border-radius: 5px;
   font: bold 14px/1.4 system-ui;
