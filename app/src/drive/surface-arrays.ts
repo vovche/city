@@ -1,4 +1,5 @@
 import { groundFamily } from '../render/ground-family';
+import { MAX_CELLS, MAX_REFS, CELL_RANGE, cellKey, surfaceGrid } from './surface-grid';
 import { SURFACE_KINDS, surfaceKindOf, type SurfaceKind } from './surface-kind';
 
 export const SURFACE_CELL_M = 8;
@@ -116,21 +117,14 @@ export function buildWaterTile(triangles: Float32Array) {
   );
 }
 
-// Two signed 26-bit coordinates fit exactly in a double. Avoid expanding huge
-// faces or pathological tiles by testing their remaining faces directly.
-const RANGE = 2 ** 25;
-const MAX_CELLS = 131072,
-  MAX_REFS = 2097152,
-  MAX_FACE_CELLS = 16384;
-function key(x: number, z: number) {
-  return x * (2 * RANGE) + z;
-}
+// Faces spanning too many cells are tested directly.
+const MAX_FACE_CELLS = 16384;
 function build(triangles: Float32Array, ground?: SurfaceBounds): PreparedSurface | null {
   if (!triangles.length) return null;
   const bounds = ground ?? emptyBounds();
   const size = ground ? SURFACE_CELL_M : WATER_CELL_M;
-  const cells = new Map<number, number[]>(),
-    extra: number[] = [];
+  const cells = surfaceGrid(ground, size, triangles.length / 9);
+  const extra: number[] = [];
   let count = 0;
   for (let i = 0; i < triangles.length; i += 9) {
     for (let j = i; j < i + 9; j++)
@@ -148,8 +142,8 @@ function build(triangles: Float32Array, ground?: SurfaceBounds): PreparedSurface
       z1 = Math.floor(Math.max(az, bz, cz) / size);
     const n = (x1 - x0 + 1) * (z1 - z0 + 1);
     if (
-      Math.min(x0, z0) < -RANGE ||
-      Math.max(x1, z1) >= RANGE ||
+      Math.min(x0, z0) < -CELL_RANGE ||
+      Math.max(x1, z1) >= CELL_RANGE ||
       n > MAX_FACE_CELLS ||
       cells.size + n > MAX_CELLS ||
       count + n > MAX_REFS
@@ -158,31 +152,13 @@ function build(triangles: Float32Array, ground?: SurfaceBounds): PreparedSurface
       continue;
     }
     count += n;
-    for (let x = x0; x <= x1; x++)
-      for (let z = z0; z <= z1; z++) {
-        const k = key(x, z),
-          row = cells.get(k);
-        if (row) row.push(i / 9);
-        else cells.set(k, [i / 9]);
-      }
-  }
-  const keys = Float64Array.from(cells.keys()).sort(),
-    offsets = new Uint32Array(keys.length + 1),
-    refs = new Uint32Array(count);
-  let cursor = 0;
-  for (let i = 0; i < keys.length; i++) {
-    const row = cells.get(keys[i]!)!;
-    refs.set(row, cursor);
-    cursor += row.length;
-    offsets[i + 1] = cursor;
+    cells.add(i / 9, x0, x1, z0, z1);
   }
   return {
     kind: ground ? 'ground' : 'water',
     bounds,
     triangles,
-    keys,
-    offsets,
-    refs,
+    ...cells.pack(count),
     overflow: Uint32Array.from(extra),
   };
 }
@@ -293,7 +269,8 @@ export function surfaceHeightAt(
   const size = ground ? SURFACE_CELL_M : WATER_CELL_M;
   const ix = Math.floor(x / size),
     iz = Math.floor(z / size);
-  const k = Math.min(ix, iz) < -RANGE || Math.max(ix, iz) >= RANGE ? Infinity : key(ix, iz);
+  const k =
+    Math.min(ix, iz) < -CELL_RANGE || Math.max(ix, iz) >= CELL_RANGE ? Infinity : cellKey(ix, iz);
   let lo = 0,
     hi = keys.length;
   while (lo < hi) {
