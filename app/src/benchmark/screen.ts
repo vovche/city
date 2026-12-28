@@ -2,7 +2,7 @@ import type { AudioEngine } from '../audio/engine';
 import { advice, type Reading } from './metrics';
 
 export type ChapterResult = Reading & { name: string; preRoll: number };
-type Report = {
+export type Report = {
   results: ChapterResult[];
   total: Reading;
   loadMs: number;

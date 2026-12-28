@@ -110,7 +110,11 @@ export function serveCity(
   };
 }
 
-export async function launchBenchChrome(headed: boolean, headlessGpu: boolean): Promise<Browser> {
+export async function launchBenchChrome(
+  headed: boolean,
+  headlessGpu: boolean,
+  uncapped = false,
+): Promise<Browser> {
   if (!existsSync(CHROME_PATH)) throw new Error(`Chrome не знайдено: ${CHROME_PATH}`);
   const args = [
     '--no-sandbox',
@@ -123,6 +127,7 @@ export async function launchBenchChrome(headed: boolean, headlessGpu: boolean): 
     '--window-size=1280,800',
   ];
   if (!headed) args.push(...headlessGraphics(headlessGpu));
+  if (uncapped) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: !headed,
