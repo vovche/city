@@ -1,6 +1,41 @@
 import { describe, expect, test } from 'bun:test';
-import { groundFamily, materialGroundFamily } from '../../src/render/ground-plugin';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { WebGLShaderProcessor } from '@babylonjs/core/Engines/WebGL/webGLShaderProcessors';
 import type { Material } from '@babylonjs/core/Materials/material';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+import { Scene } from '@babylonjs/core/scene';
+import { groundFamily, GroundPlugin, materialGroundFamily } from '../../src/render/ground-plugin';
+
+test('road paint keeps its wear without sampling a missing diffuse texture', async () => {
+  const engine = new NullEngine();
+  // Process the same material defines as the WebGL 1 renderer before checking the fragment.
+  engine._getShaderProcessor = () => new WebGLShaderProcessor();
+  const scene = new Scene(engine);
+  try {
+    for (const textured of [false, true]) {
+      const mesh = CreateGround('road', {}, scene);
+      const material = new StandardMaterial('road_marking', scene);
+      new GroundPlugin(material);
+      if (textured) {
+        const paint = new Texture(null, scene);
+        paint.isBlocking = false;
+        material.diffuseTexture = paint;
+      }
+      mesh.material = material;
+      await material.forceCompilationAsync(mesh);
+      expect(material.isReady(mesh)).toBe(true);
+      const fragment = mesh.subMeshes[0]!.effect!.fragmentSourceCode;
+      expect(fragment).toContain('float worn');
+      expect(fragment.includes('texture2D(diffuseSampler, vDiffuseUV, 12.0)')).toBe(textured);
+      expect(fragment.includes('vDiffuseUV')).toBe(textured);
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
 
 describe('ground material families', () => {
   test('roads keep lane tracks, yards and roundabout aprons do not', () => {

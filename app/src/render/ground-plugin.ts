@@ -121,10 +121,12 @@ const SHADER_GLSL = /* glsl */ `
 #endif
 #if defined(${GROUND_MARKING_DEFINE})
 {
-  // The exported paint is torn into blobs: its mean colour with light wear reads as a road.
   vec2 wp = vPositionW.xz;
+#ifdef DIFFUSE
+  // Average the torn paint texture. Outlying tiles already use a solid colour.
   vec3 paint = texture2D(diffuseSampler, vDiffuseUV, 12.0).rgb;
   baseColor.rgb *= mix(paint / max(texture2D(diffuseSampler, vDiffuseUV).rgb, vec3(0.02)), vec3(1.0), 0.04);
+#endif
   float close = 1.0 - smoothstep(18.0, 45.0, length(vEyePosition.xyz - vPositionW));
   float worn = bellGroundNoise(wp * 0.7 + 4.4);
   float grit = close * bellGroundNoise(wp * 23.0 + 1.9);
