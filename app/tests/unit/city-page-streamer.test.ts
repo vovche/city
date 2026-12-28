@@ -11,6 +11,8 @@ import {
   type PageTile,
 } from '../../src/app/page-policy';
 import { createPageStreamer, type PageStreamer } from '../../src/app/page-streamer';
+import { pageWorkerCount } from '../../src/app/page-tiles';
+import { tierFor, TIERS } from '../../src/render/pace/machine-tier';
 import type { TileVariant } from '../../src/render/world';
 
 const SIZE = 920;
@@ -37,6 +39,22 @@ const NOTHING = new Map<string, TileVariant>();
 const MEDIUM = PAGE_REACH.medium;
 
 describe('policy', () => {
+  test('a second tile worker needs six reported threads on any machine', () => {
+    for (const tier of Object.values(TIERS)) {
+      expect(pageWorkerCount(tier)).toBe(1);
+      expect(pageWorkerCount(tier, 5)).toBe(1);
+      expect(pageWorkerCount(tier, 6)).toBe(2);
+      expect(pageWorkerCount(tier, 9)).toBe(2);
+    }
+  });
+
+  test('only desktops with ten or more threads use three workers, at any quality', () => {
+    expect(pageWorkerCount(TIERS.desktop, 10)).toBe(3);
+    expect(pageWorkerCount(tierFor(TIERS.desktop, 'low'), 32)).toBe(3);
+    for (const tier of [TIERS.weakPhone, TIERS.phone, TIERS.laptop])
+      expect(pageWorkerCount(tierFor(tier, 'high'), 16)).toBe(2);
+  });
+
   test('distances count to the rectangle', () => {
     expect(boxDistance([0, 0, 10, 10], 5, 5)).toBe(0);
     expect(boxDistance([0, 0, 10, 10], 13, 14)).toBe(5);

@@ -129,6 +129,7 @@ export async function loadPages(
     chunks,
     () => s.restart.classic('фоновий потік міста двічі впав'),
     level !== 'low' && !show,
+    s.pace!.tier,
   );
   tiles.ahead(
     planPages(townTiles(chunks), new Map(), start, PAGE_REACH[level]).load.slice(0, FIRST_TILES),

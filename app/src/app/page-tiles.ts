@@ -2,11 +2,18 @@
 // list of tiles is known, long before the renderer can show anything.
 import type { BuiltPage } from '../render/city/page-build';
 import { createPageClient } from '../render/city/page-client';
+import type { MachineTier } from '../render/pace/machine-tier';
 import type { TileVariant, WorldChunk } from '../render/world';
 import { tileBounds } from './page-policy';
 
-/** Two tiles are built at the same time on machines that have the threads for it. */
-const MANY_THREADS = 6;
+const TWO_WORKER_THREADS = 6;
+const THREE_WORKER_THREADS = 10;
+
+/** Leave room for rendering and simulation while the workers pack tiles. */
+export function pageWorkerCount(tier: MachineTier, threads = 0): number {
+  if (tier.name === 'desktop' && threads >= THREE_WORKER_THREADS) return 3;
+  return threads >= TWO_WORKER_THREADS ? 2 : 1;
+}
 
 export interface PageTiles {
   readonly workers: number;
@@ -22,9 +29,10 @@ export function createPageTiles(
   chunks: readonly WorldChunk[],
   onDead: () => void,
   trim: boolean,
+  tier: MachineTier,
 ): PageTiles {
   const byId = new Map(chunks.map(chunk => [chunk.id, chunk]));
-  const workers = navigator.hardwareConcurrency >= MANY_THREADS ? 2 : 1;
+  const workers = pageWorkerCount(tier, globalThis.navigator?.hardwareConcurrency);
   const client = createPageClient(workers, onDead);
   const early = new Map<string, Promise<BuiltPage>>();
 
