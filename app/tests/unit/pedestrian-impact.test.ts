@@ -7,7 +7,13 @@ import {
 import { hitsPerson, type MovingBody } from '../../src/drive/impact-geometry';
 import { rotate } from '../../src/render/avatars/crowd-math';
 import { fallAmount, RISE_S } from '../../src/drive/run-over';
-import { IMMUNE_S, KNOCKDOWN_S } from '../../src/render/pedestrian-impact';
+import {
+  createPedestrianSweeps,
+  detectKnockdown,
+  IMMUNE_S,
+  KNOCKDOWN_S,
+} from '../../src/render/pedestrian-impact';
+import { CAR_NOTICE_RANGE_M } from '../../src/render/pedestrian-behaviour';
 import type { PedestrianSurface } from '../../src/render/pedestrian-network';
 import { createPedestrianSim, type SimPed } from '../../src/render/pedestrian-sim';
 import { placePedestrian } from '../../src/render/pedestrian-place';
@@ -142,6 +148,47 @@ function runStopped(
     check();
   }
 }
+
+test('sweep rows cover the notice range and drop stale vehicles at the next step', () => {
+  const prepare = createPedestrianSweeps(CAR_NOTICE_RANGE_M);
+  const car = stoppedAt({ x: 0, y: 0, z: -24 });
+  const at = prepare([car]);
+  expect(at(-24 - CAR_NOTICE_RANGE_M)).toContain(car);
+  expect(at(-24 + CAR_NOTICE_RANGE_M)).toContain(car);
+  car.to.z = 240;
+  const next = prepare([car]);
+  expect(next(-24)).toHaveLength(0);
+  expect(next(240)).toContain(car);
+  expect(prepare([])(240)).toHaveLength(0);
+});
+
+test('a long sweep appears once in source order and keeps police protection', () => {
+  const prepare = createPedestrianSweeps(CAR_NOTICE_RANGE_M);
+  const person = { x: 0, y: 0, z: -24 };
+  const patrol = stoppedAt(person);
+  patrol.from = { ...patrol.from, z: -1000 };
+  patrol.to = { ...patrol.to, z: 1000 };
+  patrol.police = true;
+  const other = stoppedAt(person);
+  const cars = prepare([patrol, other])(person.z);
+  expect(cars).toEqual([patrol, other]);
+  const adult = { knock: null, immuneS: 0 };
+  expect(detectKnockdown(adult, person, person, 1.75, cars)).toBe(patrol);
+  const protectedWalker = { knock: null, immuneS: 0 };
+  const policeOnly = prepare([patrol])(person.z);
+  expect(detectKnockdown(protectedWalker, person, person, 1.75, policeOnly, true)).toBeUndefined();
+  expect(protectedWalker.knock).toBeNull();
+});
+
+test('a wide diagonal candidate still respects the original straight-line cutoff', () => {
+  const from = { x: 0, y: 0, z: 0 };
+  const to = { x: 13, y: 0, z: 4 };
+  const car = stoppedAt(from);
+  car.to = { ...car.to, x: 3, z: 4 };
+  expect(hitsPerson(car, from, to)).toBe(true);
+  const adult = { knock: null, immuneS: 0 };
+  expect(detectKnockdown(adult, from, to, 1.75, [car])).toBeUndefined();
+});
 
 describe('stopped player car', () => {
   test('walkers turn back instead of entering it, without being knocked down', () => {

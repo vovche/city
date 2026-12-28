@@ -9,6 +9,10 @@ export const IMMUNE_S = 1.5;
 /** Extra broad-phase margin around a vehicle sweep. */
 const REACH_MARGIN_M = 1;
 const MIN_TRAVEL_M = 1e-4;
+const ROW_M = 24;
+const ROW_COUNT = 32; // Power of two for wrapping negative and distant coordinates.
+// Keep rounded endpoints away from the coarse cutoff. Exact tests still decide contact.
+const INDEX_PAD_M = 1;
 
 export interface Knockdown {
   elapsedS: number;
@@ -53,6 +57,36 @@ export function advanceKnockdown(person: Knockable, dt: number, blocked = false)
   return false;
 }
 
+// The sum of the travel along both axes bounds the straight-line travel, even on a diagonal.
+function sweepBound(body: MovingBody): number {
+  return (
+    (body.length + body.width) / 2 +
+    Math.abs(body.to.x - body.from.x) +
+    Math.abs(body.to.z - body.from.z) +
+    REACH_MARGIN_M +
+    INDEX_PAD_M
+  );
+}
+
+/** Reuse the same rows for noticing a car before walking and checking contact afterwards. */
+export function createPedestrianSweeps(noticeM: number) {
+  const rows = Array.from({ length: ROW_COUNT }, () => [] as MovingBody[]);
+  const at = (z: number): readonly MovingBody[] => rows[Math.floor(z / ROW_M) & (ROW_COUNT - 1)]!;
+  return (vehicles: readonly MovingBody[]) => {
+    for (const row of rows) row.length = 0;
+    for (const body of vehicles) {
+      const reach = Math.max(noticeM + INDEX_PAD_M, sweepBound(body));
+      const first = Math.floor((body.to.z - reach) / ROW_M);
+      const last = Math.floor((body.to.z + reach) / ROW_M);
+      // Wrapping only adds distant candidates. Even a very long sweep enters each row
+      // once, so vehicles stay in source order and the first contact still wins.
+      const count = Math.min(ROW_COUNT, last - first + 1);
+      for (let i = 0; i < count; i++) rows[(first + i) & (ROW_COUNT - 1)]!.push(body);
+    }
+    return at;
+  };
+}
+
 /** Knocks the person over if a vehicle sweep touches their path during this step. */
 export function detectKnockdown(
   person: Knockable,
@@ -65,11 +99,13 @@ export function detectKnockdown(
   if (person.knock || person.immuneS > 0) return;
   for (const body of vehicles) {
     if (protectedFromPolice && body.police) continue;
+    const dx = Math.abs(to.x - body.to.x);
+    if (dx > sweepBound(body)) continue;
     const travelX = body.to.x - body.from.x;
     const travelZ = body.to.z - body.from.z;
     const travel = Math.hypot(travelX, travelZ);
     const reach = (body.length + body.width) / 2 + travel + REACH_MARGIN_M;
-    if (Math.abs(to.x - body.to.x) > reach || Math.abs(to.z - body.to.z) > reach) continue;
+    if (dx > reach || Math.abs(to.z - body.to.z) > reach) continue;
     if (!hitsPerson(body, from, to, undefined, height)) continue;
     // Tip along the vehicle's motion; a turn on the spot pushes away from its centre.
     let x = travelX;

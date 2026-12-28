@@ -33,6 +33,7 @@ import {
   type CrowdHour,
 } from './pedestrian-hours';
 import {
+  CAR_NOTICE_RANGE_M,
   CHAT_M,
   companyOf,
   createMood,
@@ -63,7 +64,12 @@ import { createOfficer, flinch, type Officer } from './pedestrian-officers';
 import { calm, resist } from './pedestrian-resistance';
 import { alarm, layDown } from './pedestrian-casualty';
 import { createRecovery } from './pedestrian-recovery';
-import { besideCar, detectKnockdown, type Knockdown } from './pedestrian-impact';
+import {
+  besideCar,
+  createPedestrianSweeps,
+  detectKnockdown,
+  type Knockdown,
+} from './pedestrian-impact';
 import { RUN_OVER_S, runOver } from '../drive/run-over';
 import {
   buildForcedSidewalkPool,
@@ -723,6 +729,7 @@ export function createPedestrianSim(
     ped.dir = dir === 1 ? -1 : 1;
   };
 
+  const prepareSweeps = createPedestrianSweeps(CAR_NOTICE_RANGE_M);
   const stayDown = createRecovery({ collision, groundAt, isValidAt, heightOf });
 
   /** `stayDown`, and the feet follow the clip once somebody is up again. */
@@ -770,6 +777,8 @@ export function createPedestrianSim(
         refreshTimer = REFRESH_INTERVAL_S;
         refresh(viewerX, viewerZ, shared ? 0 : viewerYaw);
       }
+      const sweepsAt =
+        step > 0 && peds.size && vehicles?.length ? prepareSweeps(vehicles) : undefined;
       for (const ped of peds.values()) {
         const fromS = ped.s;
         const fromDistance = ped.distanceWalked;
@@ -792,19 +801,19 @@ export function createPedestrianSim(
           if (!ped.deed) leaveLane(ped);
         } else if (step > 0 && !standUp(ped, step, stoppedCar)) {
           if (!(ped.hurryS <= 0 && crossings?.step(ped, step, crossingTraffic))) {
-            stepMood(ped, peds.get(ped.mood.partner), step, viewer, vehicles);
+            stepMood(ped, peds.get(ped.mood.partner), step, viewer, sweepsAt?.(ped.z));
             walkAround(ped, step, stoppedCar);
           }
         }
         // A paused step carries no motion, so it cannot knock anyone down.
-        if (step > 0 && vehicles?.length && (ped.officer || ped.deed?.kind !== 'scene')) {
+        if (sweepsAt && (ped.officer || ped.deed?.kind !== 'scene')) {
           const category = categoryOf(ped);
           const hitter = detectKnockdown(
             ped,
             stepFrom,
             ped,
             heightOf(ped),
-            vehicles,
+            sweepsAt(ped.z),
             category === 'boy' || category === 'girl',
           );
           if (hitter?.localDriver) deeds.onKnock?.(ped);

@@ -64,6 +64,7 @@ const CLOSE_PASS_M = 1.5;
 /** A car closer than this to a straight hit leaves no time to hop, m. */
 const NO_ESCAPE_M = 0.45;
 const LOOK_AT_CAR_M = 18;
+export const CAR_NOTICE_RANGE_M = LOOK_AT_CAR_M * 2;
 const LOOK_AT_VIEWER_M = 9;
 const WAVE_M = 11;
 const WAVE_S = 2.4;
@@ -202,7 +203,7 @@ function noticeCars(who: Walker, dt: number, vehicles: readonly MovingBody[]): v
   for (const car of vehicles) {
     const dx = car.to.x - who.x;
     const dz = car.to.z - who.z;
-    if (Math.abs(dx) > LOOK_AT_CAR_M * 2 || Math.abs(dz) > LOOK_AT_CAR_M * 2) continue;
+    if (Math.abs(dx) > CAR_NOTICE_RANGE_M || Math.abs(dz) > CAR_NOTICE_RANGE_M) continue;
     const distance = Math.hypot(dx, dz);
     const speed = Math.hypot(car.to.x - car.from.x, car.to.z - car.from.z) / dt;
     if (distance < nearest && speed > FAST_CAR_MPS) {

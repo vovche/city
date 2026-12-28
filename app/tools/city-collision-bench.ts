@@ -1,5 +1,6 @@
 // bun tools/city-collision-bench.ts (in app/, after map:pull).
 // Replay the walking, junction and speed shots with the local map and no renderer.
+// Add --moving to populate the local traffic pool and feed each vehicle sweep to the crowd.
 // Compare medians on the same machine and check the number of contacts and the checksums.
 import { cityShot, COURSE } from '../src/benchmark/course';
 import {
@@ -7,6 +8,7 @@ import {
   createNearProbe,
   type WalkingVehicle,
 } from '../src/drive/city-collision';
+import { movesForImpact, type MovingBody } from '../src/drive/impact-geometry';
 import { ENTER_DISTANCE_M } from '../src/drive/city-enter';
 import type { PedestrianSurface } from '../src/render/pedestrian-network';
 import { createPedestrianSim } from '../src/render/pedestrian-sim';
@@ -16,6 +18,7 @@ const MAP = import.meta.dir + '/../public/okhtyrka/';
 const STEP_S = 1 / 60;
 const RUNS = 7;
 const TRAFFIC = 60;
+const MOVING = process.argv.includes('--moving');
 const BENCHMARK_SEED = 62891;
 const surface: PedestrianSurface = await Bun.file(MAP + 'drive.json').json();
 const { chunks }: { chunks: Parameters<typeof createNearProbe>[0] } = await Bun.file(
@@ -26,21 +29,29 @@ const city = createCityCollision(surface, near);
 const options = { roomSeed: BENCHMARK_SEED };
 const traffic = createTrafficPath(surface, TRAFFIC, options);
 // Use identical traffic poses across runs. Only update() and the query loops are timed.
-const frames: { eye: ReturnType<typeof cityShot>; cars: WalkingVehicle[] }[] = [];
+const frames: {
+  eye: ReturnType<typeof cityShot>;
+  cars: WalkingVehicle[];
+  moving?: MovingBody[];
+}[] = [];
 for (const [id, , seconds] of COURSE) {
   if (id !== 'walk' && id !== 'junction' && id !== 'speed') continue;
   for (let f = 0; f < seconds / STEP_S; f++) {
     const eye = cityShot(id, f * STEP_S, city.walkHeight);
+    // Capture poses after placement so a respawn never sweeps across town.
+    if (MOVING) traffic.populate(STEP_S, eye);
+    const poses = MOVING ? traffic.cars.map(({ x, y, z, yaw }) => ({ x, y, z, yaw })) : [];
     traffic.update(STEP_S, eye);
-    const cars = traffic.cars
-      .filter(c => c.active)
-      .map(({ x, y, z, yaw, length, width, height }) => ({
-        to: { x, y, z, yaw },
-        length,
-        width,
-        height,
-      }));
-    frames.push({ eye, cars });
+    const cars: WalkingVehicle[] = [];
+    const moving: MovingBody[] = [];
+    traffic.cars.forEach(({ active, x, y, z, yaw, length, width, height }, i) => {
+      if (!active) return;
+      const body = { to: { x, y, z, yaw }, length, width, height };
+      cars.push(body);
+      const from = poses[i];
+      if (from && movesForImpact(from, body.to, body, STEP_S)) moving.push({ ...body, from });
+    });
+    frames.push({ eye, cars, moving: MOVING ? moving : undefined });
   }
 }
 
@@ -48,6 +59,7 @@ type Probe = { x: number; y: number; z: number; radius: number };
 const queries: Probe[][] = frames.map(() => []);
 function runCrowd(record = false) {
   let frame = 0;
+  let hits = 0;
   const collision = record
     ? {
         ...city,
@@ -60,16 +72,19 @@ function runCrowd(record = false) {
   const sim = createPedestrianSim(collision, surface, undefined, undefined, undefined, options);
   let elapsed = 0,
     checksum = 0;
-  for (const { eye, cars } of frames) {
+  for (const { eye, cars, moving } of frames) {
     city.setWalkingVehicles(cars);
     const start = performance.now();
-    sim.update(STEP_S, eye.x, eye.z, eye.yaw);
+    sim.update(STEP_S, eye.x, eye.z, eye.yaw, moving);
     elapsed += performance.now() - start;
-    for (const person of sim.values()) checksum += person.x + person.z;
+    for (const person of sim.values()) {
+      checksum += person.x + person.z;
+      if (person.knock?.elapsedS === 0) hits++;
+    }
     frame++;
   }
   sim.dispose();
-  return { elapsed, checksum };
+  return { elapsed, checksum, hits };
 }
 
 runCrowd(true);
@@ -117,6 +132,7 @@ function bench(name: string, run: () => { elapsed: number; checksum: number; hit
 }
 console.log({
   frames: frames.length,
+  sweeps: frames.reduce((sum, f) => sum + (f.moving?.length ?? 0), 0),
   probes: queries.reduce((sum, q) => sum + q.length, 0),
   runs: RUNS,
 });
