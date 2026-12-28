@@ -17,30 +17,33 @@ export function addBar(
   b: Point,
   size: number,
 ): void {
-  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as Point;
-  const flat = Math.hypot(d[0], d[2]);
-  const u: Point = flat > 1e-6 ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0];
-  const v: Point = [
-    d[1] * u[2] - d[2] * u[1],
-    d[2] * u[0] - d[0] * u[2],
-    d[0] * u[1] - d[1] * u[0],
-  ];
-  const scale = size / 2 / Math.hypot(...v);
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    dz = b[2] - a[2];
+  const flat = Math.hypot(dx, dz);
+  // One axis across the bar horizontally, the other perpendicular to both.
+  const ux = flat > 1e-6 ? -dz / flat : 1;
+  const uz = flat > 1e-6 ? dx / flat : 0;
+  const vx = dy * uz,
+    vy = dz * ux - dx * uz,
+    vz = -dy * ux;
   const half = size / 2;
+  const scale = half / Math.hypot(vx, vy, vz);
+  const sx = ux * half,
+    sz = uz * half;
+  const tx = vx * scale,
+    ty = vy * scale,
+    tz = vz * scale;
   const base = positions.length / 3;
-  for (const end of [a, b]) {
-    for (const [su, sv] of [
-      [1, 1],
-      [-1, 1],
-      [-1, -1],
-      [1, -1],
-    ] as const) {
-      positions.push(
-        end[0] + u[0] * half * su + v[0] * scale * sv,
-        end[1] + u[1] * half * su + v[1] * scale * sv,
-        end[2] + u[2] * half * su + v[2] * scale * sv,
-      );
-    }
+  for (let end = 0; end < 2; end++) {
+    const p = end === 0 ? a : b;
+    const x = p[0],
+      y = p[1],
+      z = p[2];
+    positions.push(x + sx + tx, y + ty, z + sz + tz);
+    positions.push(x - sx + tx, y + ty, z - sz + tz);
+    positions.push(x - sx - tx, y - ty, z - sz - tz);
+    positions.push(x + sx - tx, y - ty, z + sz - tz);
   }
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
@@ -48,9 +51,17 @@ export function addBar(
   }
 }
 
-export function railingGeometry(run: number[]): { positions: number[]; indices: number[] } {
-  const positions: number[] = [];
-  const indices: number[] = [];
+interface Geometry {
+  positions: number[];
+  indices: number[];
+}
+
+/** Append a continuous run to the same buffers even when cuts split the bridge. */
+export function railingGeometry(
+  run: number[],
+  out: Geometry = { positions: [], indices: [] },
+): Geometry {
+  const { positions, indices } = out;
   const points: Point[] = [];
   for (let i = 0; i + 2 < run.length; i += 3) points.push([run[i]!, run[i + 1]!, run[i + 2]!]);
   const lengths = points
@@ -70,7 +81,7 @@ export function railingGeometry(run: number[]): { positions: number[]; indices: 
 
   const bar = (a: Point, b: Point, size: number): void => addBar(positions, indices, a, b, size);
 
-  if (points.length < 2 || total <= 0) return { positions, indices };
+  if (points.length < 2 || total <= 0) return out;
   for (let i = 0; i + 1 < points.length; i++) {
     const a = points[i]!;
     const b = points[i + 1]!;
@@ -97,14 +108,10 @@ export function railingGeometry(run: number[]): { positions: number[]; indices: 
     const right = at(s + half / 2, middle);
     const top = at(s, RAIL_HEIGHT_M);
     const low = at(s, MIDDLE_RAIL_M);
-    for (const [a, b] of [
-      [left, top],
-      [top, right],
-      [right, low],
-      [low, left],
-    ] as const) {
-      bar(a, b, 0.018);
-    }
+    bar(left, top, 0.018);
+    bar(top, right, 0.018);
+    bar(right, low, 0.018);
+    bar(low, left, 0.018);
   }
-  return { positions, indices };
+  return out;
 }
