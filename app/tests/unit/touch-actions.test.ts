@@ -4,6 +4,7 @@ import { createSchoolTest } from '../../src/app/school-test';
 import { createVending, MACHINES } from '../../src/app/vending';
 import { schoolToWorld, schoolYToWorld } from '../../src/site/school-world';
 import { createTouchControls, type TouchControls } from '../../src/ui/touch-controls';
+import { createTouchPedals } from '../../src/ui/touch-pedals';
 
 class Element extends EventTarget {
   style = { setProperty() {} };
@@ -145,4 +146,66 @@ test('an unavailable vending machine leaves the current interaction alone', () =
     expect(vending.prompt(hint)).toBe(true);
     expect(action.textContent).toBe('Їжа');
   });
+});
+
+test('without ResizeObserver the pedals reserve portrait space only when layout changes', () => {
+  let reads = 0;
+  let changed: (() => void) | undefined;
+  const pad = Object.assign(new Element(), {
+    box: { top: 636, height: 140 },
+    getBoundingClientRect() {
+      reads++;
+      return this.box;
+    },
+  });
+  const globals = globalThis as Record<string, unknown>;
+  const fake = {
+    window: new EventTarget(),
+    innerWidth: 400,
+    innerHeight: 800,
+    document: Object.assign(new EventTarget(), {
+      body: new Element(),
+      createElement: () => new Element(),
+      createElementNS: () => new Element(),
+    }),
+    ResizeObserver: undefined,
+    MutationObserver: class {
+      constructor(callback: () => void) {
+        changed = callback;
+      }
+      observe() {}
+      disconnect() {
+        changed = undefined;
+      }
+    },
+  };
+  const saved = new Map(Object.keys(fake).map(key => [key, globals[key]]));
+  Object.assign(globals, fake);
+  try {
+    const pedals = createTouchPedals(pad as unknown as HTMLElement, () => {});
+    pedals.show(true);
+    changed!();
+    for (let frame = 0; frame < 60; frame++) expect(pedals.inset()).toBe(170 / 800);
+    expect(reads).toBe(1);
+    pad.box = { top: 570, height: 206 }; // Extra row for the folding roof.
+    changed!();
+    expect(pedals.inset()).toBe(0.28);
+    globals.innerWidth = 900;
+    window.dispatchEvent(new Event('resize'));
+    expect(pedals.inset()).toBe(0);
+    globals.innerWidth = 400;
+    window.dispatchEvent(new Event('resize'));
+    expect(pedals.inset()).toBe(0.28);
+    pad.box = { top: 0, height: 0 };
+    changed!();
+    expect(pedals.inset()).toBe(0);
+    pedals.dispose();
+    expect(changed).toBeUndefined();
+    window.dispatchEvent(new Event('resize'));
+    expect(reads).toBe(5);
+  } finally {
+    for (const [key, value] of saved)
+      if (value === undefined) delete globals[key];
+      else globals[key] = value;
+  }
 });

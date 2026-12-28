@@ -17,15 +17,29 @@ export function createTouchPedals(pad: HTMLElement, drive: (gas: boolean, brake:
   // Only portrait phones put the pad behind the car. Measure the safe area,
   // margins and button rows on layout changes, never during a drive frame.
   let reserved = 0;
-  const observer = new ResizeObserver(() => {
+  const measure = () => {
+    if (controller.signal.aborted) return;
     const rect = pad.getBoundingClientRect();
     reserved =
       rect.height > 0 && innerWidth < innerHeight
         ? Math.min(0.28, (innerHeight - rect.top + 6) / innerHeight)
         : 0;
-  });
-  observer.observe(pad);
-  observer.observe(document.documentElement);
+  };
+  let observer: ResizeObserver | MutationObserver | undefined;
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(measure);
+    observer.observe(pad);
+    observer.observe(document.documentElement);
+  } else {
+    window.addEventListener('resize', measure, options);
+    document.addEventListener('visibilitychange', measure, options);
+    // The HUD class hides the pad. The flight mode and folding roof change its rows.
+    if (typeof MutationObserver === 'function') {
+      observer = new MutationObserver(measure);
+      observer.observe(document.body, { attributeFilter: ['class'] });
+      observer.observe(pad, { subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+    }
+  }
   let visible = false,
     accelerating = false,
     braking = false;
@@ -106,12 +120,13 @@ export function createTouchPedals(pad: HTMLElement, drive: (gas: boolean, brake:
       if (!on) end();
       brake.hidden = gas.hidden = !on;
       pad.classList.toggle('bell-touch-arc--driving', on);
+      if (on && !observer) queueMicrotask(measure);
     },
     end,
     dispose() {
       end();
       controller.abort();
-      observer.disconnect();
+      observer?.disconnect();
       brake.remove();
       gas.remove();
     },
