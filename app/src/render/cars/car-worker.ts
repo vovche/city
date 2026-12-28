@@ -18,7 +18,7 @@ import { carCabin } from './cabin-shell';
 import { carWipers } from './car-wipers';
 import { withoutFixedWipers } from './car-wiper-mounts';
 import { drawInstruments } from './cabin-instruments';
-import { sampledArea } from './car-picture';
+import { decodeCarPicture, sampledArea } from './car-picture';
 import type { PictureArea } from './car-sheet';
 import { drawPlates } from './car-plates';
 
@@ -87,27 +87,6 @@ async function heroLevels(kind: NonNullable<CarOrder['hero']>): Promise<CarGeome
   );
 }
 
-async function picture(
-  { bytes, type }: { bytes: Uint8Array<ArrayBuffer>; type: string },
-  side: number,
-): Promise<ImageBitmap> {
-  const blob = new Blob([bytes], { type });
-  // The alpha tells sheet from glass: it must never be multiplied into the colours.
-  const plain = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } as const;
-  const whole = await createImageBitmap(blob, plain);
-  const scale = side / Math.max(whole.width, whole.height);
-  if (scale >= 1) return whole;
-  const resizeWidth = Math.round(whole.width * scale);
-  const resizeHeight = Math.round(whole.height * scale);
-  whole.close();
-  return createImageBitmap(blob, {
-    ...plain,
-    resizeWidth,
-    resizeHeight,
-    resizeQuality: 'high',
-  });
-}
-
 async function make(
   { id, size, hero, wheels }: CarOrder,
   { finest, highDetail, pictureSide }: CarsRequest,
@@ -144,7 +123,7 @@ async function make(
     (kind === WHEEL_KIND.front ? wheels?.front : wheels?.rear)?.radius ?? 0.3;
   return {
     packed: packCar(levels, { id, size, cabin, wipers, wheelRadius: radiusOf }),
-    picture: file.picture && (await picture(file.picture, pictureSide)),
+    picture: file.picture && (await decodeCarPicture(file.picture, pictureSide)),
   };
 }
 
