@@ -41,6 +41,7 @@ export interface CityPass {
   drawCover(view: CoverView, looks: WebGLTexture): void;
   /** Whatever else belongs to the town; drawn in the order of the list. */
   readonly layers: CityLayer[];
+  disposeLayers(): void;
   readonly stats: PassStats;
 }
 
@@ -123,6 +124,8 @@ export function createCityPass(
   const secondary = createPageDraws(store);
   const stats: PassStats = { draws: 0, runs: 0, triangles: 0, pages: 0 };
   const layers: CityLayer[] = [];
+  // Other layers can still sample a failed layer's textures until the renderer closes.
+  const dropped: CityLayer[] = [];
   /** Whether the screen has several samples per pixel; asked once, asking stalls. */
   let softEdges: boolean | undefined;
   const present: CityLayer[] = [];
@@ -154,6 +157,7 @@ export function createCityPass(
   }
   function dropLayer(layer: CityLayer, error: unknown): void {
     layers.splice(layers.indexOf(layer), 1);
+    dropped.push(layer);
     onProblem(`Шар міста вимкнено: ${String(error)}`);
   }
   function runLayers(
@@ -265,6 +269,17 @@ export function createCityPass(
       gl.bindVertexArray(null);
     },
     layers,
+    disposeLayers() {
+      const owned = new Set([...layers, ...dropped]);
+      layers.length = present.length = dropped.length = 0;
+      for (const layer of owned) {
+        try {
+          layer.dispose();
+        } catch (error) {
+          onProblem(`Не вдалося звільнити шар міста: ${String(error)}`);
+        }
+      }
+    },
     ready() {
       if (linked) return true;
       // Every program is asked, so that all of them link at the same time.

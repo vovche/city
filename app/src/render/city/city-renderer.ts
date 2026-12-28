@@ -381,7 +381,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     },
     dispose() {
       scene.onBeforeDrawPhaseObservable.remove(draw);
-      for (const layer of pass.layers) layer.dispose();
+      pass.disposeLayers();
       uploads.dispose();
       hours.dispose();
       store.dispose();

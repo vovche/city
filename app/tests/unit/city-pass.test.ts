@@ -51,6 +51,61 @@ test('a layer that breaks goes, the town stays, and it is said once', () => {
   expect(problems).toHaveLength(2);
 });
 
+test.each(['ready', 'draw'] as const)(
+  'a layer that fails in %s stays owned until teardown',
+  step => {
+    const { made, view, problems } = fakePass();
+    const drawn: string[] = [];
+    const disposed: string[] = [];
+    const layer = (name: string): CityLayer => ({
+      ready: () => true,
+      draw: () => void drawn.push(name),
+      dispose: () => void disposed.push(name),
+    });
+    const first = layer('first');
+    const failed = layer('failed');
+    const last = layer('last');
+    failed[step] = () => {
+      throw new Error(step);
+    };
+    made.layers.push(first, failed, last);
+    made.draw(view, textures);
+    made.draw(view, textures);
+    expect(made.layers).toEqual([first, last]);
+    expect(drawn).toEqual(['first', 'last', 'first', 'last']);
+    expect(problems).toHaveLength(1);
+    expect(disposed).toEqual([]);
+    made.disposeLayers();
+    expect(disposed.sort()).toEqual(['failed', 'first', 'last']);
+    made.disposeLayers();
+    expect(disposed).toHaveLength(3);
+  },
+);
+
+test('one cleanup error does not strand a dropped layer', () => {
+  const { made, view, problems } = fakePass();
+  let released = 0;
+  made.layers.push(
+    {
+      ready: () => true,
+      dispose() {
+        throw new Error('cleanup');
+      },
+    },
+    {
+      ready() {
+        throw new Error('refused');
+      },
+      dispose: () => void released++,
+    },
+  );
+  made.draw(view, textures);
+  made.disposeLayers();
+  expect(released).toBe(1);
+  expect(problems).toHaveLength(2);
+  expect(problems[1]).toContain('cleanup');
+});
+
 test('walls know their outer side, whatever was drawn before the town', () => {
   let winding = 'of the last mesh';
   const seen = new Set<string>();
