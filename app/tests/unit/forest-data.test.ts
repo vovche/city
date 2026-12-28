@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { createPageView } from '../../src/render/city/page-view';
 import { crownRadius, drawCrownMap, shadePlants } from '../../src/render/forest/crown-map';
 import { createFarChoice } from '../../src/render/forest/far-choice';
 import { BLOCK_WORDS, packFar, RECORD_WORDS } from '../../src/render/forest/far-records';
@@ -105,6 +106,62 @@ describe('plants in cells', () => {
     expect(thin).toBeLessThan(plants.count * 0.45);
     expect(thin).toBeGreaterThan(plants.count * 0.2);
     expect(choose(view, { thin: 600, end: 1000 }).trees).toBe(0);
+  });
+});
+
+describe('far tree selection', () => {
+  const chooseBlocks = (blocks: Float32Array) =>
+    createFarChoice({ ...packFar(sortPlants([])), blocks });
+
+  test('a moving reflection keeps its own runs as the camera and reaches change', () => {
+    const blocks = new Float32Array([-10, 0, 0, 10, 20, 10, 0, 12, 400, 0, 0, 410, 20, 10, 12, 12]);
+    const choose = chooseBlocks(blocks);
+    const main = createPageView();
+    const mirror = createPageView();
+    const reach = { thin: 500, end: 500 };
+    const runs = choose(main, reach);
+    expect(runs.trees).toBe(24);
+    mirror.planes[0] = -1;
+    expect(choose(mirror, reach).trees).toBe(12);
+    expect(runs.trees).toBe(24);
+    expect(choose(main, reach)).toBe(runs);
+    main.planes[0] = -1;
+    expect(choose(main, reach).trees).toBe(12);
+    main.planes[0] = 0;
+    expect(choose(main, reach).trees).toBe(24);
+    reach.thin = 100;
+    expect(choose(main, reach).trees).toBe(16);
+    reach.end = 300;
+    expect(choose(main, reach).trees).toBe(12);
+    reach.end = 500;
+    expect(choose(main, reach).trees).toBe(16);
+  });
+
+  test('a block just in reach after a short move, a climb and a jump', () => {
+    const choose = chooseBlocks(Float32Array.of(428, 10, 128, 435, 20, 150, 0, 7));
+    const view = createPageView();
+    const reach = { thin: 300, end: 300 };
+    expect(choose(view, reach).length).toBe(0);
+    view.eye.set([128, 10, 128]);
+    expect(choose(view, reach).length).toBe(1);
+    view.eye[1] = 21;
+    expect(choose(view, reach).length).toBe(0);
+    view.eye.set([-3000, 10, -3000]);
+    expect(choose(view, reach).length).toBe(0);
+    view.eye.set([435, 20, 450]);
+    expect(choose(view, reach).length).toBe(1);
+  });
+
+  test('cap before sorting, breaking rounded distance ties in block order', () => {
+    const blocks = new Float32Array(4097 * BLOCK_WORDS);
+    for (let i = 0; i <= 4096; i++) {
+      const x = i === 4096 ? 0 : i % 2 ? 10 : 10.25;
+      blocks.set([x, 0, 0, x + 1, 1, 1, i, 1], i * BLOCK_WORDS);
+    }
+    const runs = chooseBlocks(blocks)(createPageView(), { thin: 40, end: 40 });
+    expect(runs.length).toBe(4096);
+    expect([...runs.first.slice(0, 3)]).toEqual([0, 24, 48]);
+    expect(runs.first[4095]).toBe(4095 * 24);
   });
 });
 
