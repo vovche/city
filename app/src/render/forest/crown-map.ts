@@ -66,20 +66,26 @@ export function shadePlants(
   };
   const flat = Math.hypot(sun[0], sun[2]) || 1;
   const rise = sun[1] / flat;
+  const sunX = sun[0] / flat;
+  const sunZ = sun[2] / flat;
   for (let i = 0; i < plants.count; i++) {
-    const [x, z, height] = [plants.x[i]!, plants.z[i]!, plants.height[i]!];
+    const x = plants.x[i]!;
+    const z = plants.z[i]!;
+    const crownBase = plants.height[i]! * 0.45;
     const own = crownRadius(plants, i);
     let hidden = 0;
-    for (const far of LOOK_FAR_M)
-      for (const [dx, dz] of LOOKS) {
-        const other = crownAt(x + dx * Math.max(far, own + 2.5), z + dz * Math.max(far, own + 2.5));
-        const above = (other - height * 0.45) / far;
+    for (const far of LOOK_FAR_M) {
+      const distance = Math.max(far, own + 2.5);
+      for (const look of LOOKS) {
+        const other = crownAt(x + look[0] * distance, z + look[1] * distance);
+        const above = (other - crownBase) / far;
         if (above > 0) hidden += above / Math.sqrt(1 + above * above) / (LOOKS.length * 2);
       }
+    }
     plants.open[i] = 255 * (1 - 0.8 * Math.min(hidden * 1.35, 1));
     let shade = 0;
     for (let d = Math.max(own + 2, 5); d < SUN_REACH_M; d += pixel) {
-      const top = crownAt(x + (sun[0] / flat) * d, z + (sun[2] / flat) * d) - rise * d;
+      const top = crownAt(x + sunX * d, z + sunZ * d) - rise * d;
       if (top > shade) shade = top;
     }
     plants.shade[i] = Math.min(shade / SHADE_STEP_M, 255);
