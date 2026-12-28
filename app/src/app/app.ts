@@ -7,7 +7,12 @@ import { createPlayerCamera } from '../camera/player-camera';
 import { getAudioEngine } from '../audio/engine';
 import { captureErrors, collectStats } from '../debug/bell-debug';
 import { installClassicFog } from '../render/classic-fog';
-import { createEngine, markWebGpuBoot, resolveBackendWish } from '../render/gpu-backend';
+import {
+  createEngine,
+  markWebGpuBoot,
+  observeWebGpuBoot,
+  resolveBackendWish,
+} from '../render/gpu-backend';
 import { createLighting } from '../render/lighting';
 import { isCityGraded } from '../render/classic-look';
 import { applyCityTime } from '../render/okh-art/city-time';
@@ -39,8 +44,6 @@ import { createRestart, followLostContext, showGraphicsError } from './restart';
 import { Session } from './session';
 import { createZpLook } from './zp-look';
 
-/** Rendering this long under WebGPU marks the backend as working (gpu-backend.ts guard). */
-const WEBGPU_BOOT_PROOF_MS = 8000;
 /** Fly mode: 200 km/h, 400 km/h with Shift. */
 const FLY_SPEED_MPS = 200 / 3.6;
 const FLY_BOOST_FACTOR = 2;
@@ -131,10 +134,10 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
   }
   if (created.note) console.warn(created.note);
   const { engine, scene } = createRenderContext(created.engine);
-  if (backend.webgpu) {
-    // A few seconds of rendering prove the backend; without this mark the next start falls back.
-    window.setTimeout(() => markWebGpuBoot(storage, 'ok'), WEBGPU_BOOT_PROOF_MS);
-  }
+  const trial = backend.webgpu
+    ? observeWebGpuBoot(storage, engine.isWebGPU, scene.onAfterRenderObservable)
+    : null;
+  if (trial) s.onDispose(trial.dispose);
   const shaderGuard = installShaderGuard(scene);
   s.shaderErrors = () => shaderGuard.getErrors().length;
   s.engine = engine;
@@ -300,6 +303,7 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
       initialLayers: layers.initial,
       renderOnce: () => frame.renderOnce(),
       onReady() {
+        trial?.ready();
         void friends?.start(s, driving);
         if (!params.benchmark) carRadio.begin();
         s.stats?.ready();

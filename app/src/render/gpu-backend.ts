@@ -6,6 +6,7 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine';
 import { Material } from '@babylonjs/core/Materials/material';
 import { WebGPUTintWASM } from '@babylonjs/core/Engines/WebGPU/webgpuTintWASM';
+import type { Scene } from '@babylonjs/core/scene';
 
 export const WEBGPU_BOOT_KEY = 'bell.webgpu.boot';
 
@@ -45,6 +46,34 @@ export function markWebGpuBoot(storage: BootStorage, state: 'pending' | 'ok' | n
   } catch {
     // No storage: the guard simply does not apply.
   }
+}
+
+/** A WebGPU frame this long after the town first appeared proves the backend works. */
+const WEBGPU_BOOT_PROOF_MS = 8000;
+
+/** The loading screen can outlast the trial. A WebGL fallback proves nothing about WebGPU. */
+export function observeWebGpuBoot(
+  storage: BootStorage,
+  isWebGPU: boolean,
+  rendered: Scene['onAfterRenderObservable'],
+  now: () => number = () => performance.now(),
+) {
+  if (!isWebGPU) {
+    markWebGpuBoot(storage, null);
+    return null;
+  }
+  let proveAt = Infinity;
+  const observer = rendered.add(() => {
+    if (now() < proveAt) return;
+    observer.remove(true);
+    markWebGpuBoot(storage, 'ok');
+  });
+  return {
+    ready() {
+      proveAt = now() + WEBGPU_BOOT_PROOF_MS;
+    },
+    dispose: () => observer.remove(true),
+  };
 }
 
 let glslForced = false;
