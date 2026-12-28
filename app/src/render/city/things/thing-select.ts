@@ -12,7 +12,7 @@ export interface ThingRuns {
   readonly counts: Int32Array;
   readonly offsets: Int32Array;
   readonly instances: Int32Array;
-  readonly firsts: Int32Array;
+  readonly firsts: Uint32Array;
   runs: number;
   things: number;
   triangles: number;
@@ -36,7 +36,7 @@ export function createThingRuns(models: readonly ThingModel[], capacity: number)
     counts: new Int32Array(runs),
     offsets: new Int32Array(runs),
     instances: new Int32Array(runs),
-    firsts: new Int32Array(runs),
+    firsts: new Uint32Array(runs),
     runs: 0,
     things: 0,
     triangles: 0,

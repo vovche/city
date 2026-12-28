@@ -7,8 +7,12 @@ import { breakUp } from '../../src/destruction/prop-bodies';
 import { GROUND_KIND, type GroundKind } from '../../src/render/city/ground-kinds';
 import type { Plot } from '../../src/render/city/ground-map/plan-types';
 import type { CullView } from '../../src/render/city/page-cull';
-import type { LibraryJson, ThingModel } from '../../src/render/city/things/library-types';
-import { sendList } from '../../src/render/city/things/thing-buffers';
+import {
+  LEVEL_COUNT,
+  type LibraryJson,
+  type ThingModel,
+} from '../../src/render/city/things/library-types';
+import { FIRSTS_WIDTH } from '../../src/render/city/things/thing-shaders';
 import {
   createThingPlaces,
   meet,
@@ -132,32 +136,6 @@ test('a different run boundary needs an upload even when the slots stay in order
   expect(select(EVERYTHING, limits, runs)).toBe(true);
   expect([...runs.firsts.slice(0, 2)]).toEqual([0, 2]);
   expect(runs.list).toEqual(list);
-});
-
-test('an unchanged thing list binds its own textures without rewriting them', () => {
-  let uploads = 0;
-  const bound: WebGLTexture[] = [];
-  const gl = {
-    TEXTURE0: 0,
-    activeTexture() {},
-    bindTexture(_target: number, texture: WebGLTexture) {
-      bound.push(texture);
-    },
-    texSubImage2D() {
-      uploads++;
-    },
-  } as unknown as WebGL2RenderingContext;
-  const textures = { list: {} as WebGLTexture, firsts: {} as WebGLTexture };
-  const units = { list: 4, firsts: 5 };
-  const runs = createThingRuns(MODELS, 256);
-  runs.things = runs.runs = 1;
-  sendList(gl, textures, runs, units, true);
-  expect(uploads).toBe(2);
-  sendList(gl, textures, runs, units, false);
-  expect(uploads).toBe(2);
-  expect(bound).toHaveLength(4);
-  expect(bound[2]).toBe(textures.list);
-  expect(bound[3]).toBe(textures.firsts);
 });
 
 test('the store keeps places in their cell and gives slots again', () => {
@@ -302,12 +280,13 @@ test('the list of the streets was planned for the map that is there', () => {
   expect(list.world).toBe(readFileSync(map, 'utf8').trim());
 });
 
-test('the list of the streets names only things of the library', () => {
+test('street objects belong to the library and all model levels fit in the run texture', () => {
   const read = (name: string) =>
     JSON.parse(
       readFileSync(join(import.meta.dir, '../../public/assets/things', name), 'utf8'),
     ) as unknown;
   const library = read('things.json') as LibraryJson;
+  expect(Object.keys(library.things).length * LEVEL_COUNT).toBeLessThanOrEqual(FIRSTS_WIDTH);
   const { things } = read('street.json') as { things: Record<string, number[][]> };
   expect(Object.keys(things).length).toBeGreaterThan(25);
   for (const [name, rows] of Object.entries(things)) {

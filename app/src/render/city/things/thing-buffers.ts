@@ -98,8 +98,6 @@ export const createListTextures = (gl: WebGL2RenderingContext, capacity: number)
   firsts: table(gl, gl.R32UI, FIRSTS_WIDTH, 1),
 });
 
-const firstsRow = new Uint32Array(FIRSTS_WIDTH);
-
 /** Bind both textures for every draw, and fill them when the selected list changed. */
 export function sendList(
   gl: WebGL2RenderingContext,
@@ -111,19 +109,18 @@ export function sendList(
   gl.activeTexture(gl.TEXTURE0 + units.list);
   gl.bindTexture(gl.TEXTURE_2D, list);
   if (update) {
-    const lines = Math.ceil(runs.things / LIST_WIDTH);
+    // The shader reads only the visible slots. Longer lists use full rows in one upload.
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
       0,
       0,
-      LIST_WIDTH,
-      lines,
+      Math.min(runs.things, LIST_WIDTH),
+      Math.ceil(runs.things / LIST_WIDTH),
       gl.RED_INTEGER,
       gl.UNSIGNED_INT,
       runs.list,
     );
-    for (let i = 0; i < runs.runs; i++) firstsRow[i] = runs.firsts[i]!;
   }
   gl.activeTexture(gl.TEXTURE0 + units.firsts);
   gl.bindTexture(gl.TEXTURE_2D, firsts);
@@ -133,10 +130,10 @@ export function sendList(
     0,
     0,
     0,
-    FIRSTS_WIDTH,
+    runs.runs,
     1,
     gl.RED_INTEGER,
     gl.UNSIGNED_INT,
-    firstsRow,
+    runs.firsts,
   );
 }
