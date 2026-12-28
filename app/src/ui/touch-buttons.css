@@ -2,10 +2,10 @@
   box-sizing: border-box;
   width: 56px;
   height: 56px;
-  border-radius: 18px;
-  border: 1px solid rgb(214 240 255 / 37%);
+  border-radius: 14px 6px;
+  border: 1.5px solid var(--hud-edge);
   background: var(--hud-glass);
-  color: #fff;
+  color: var(--hud-text);
   padding: 3px 1px;
   pointer-events: auto;
   touch-action: none;
@@ -18,12 +18,10 @@
   justify-content: center;
   gap: 1px;
   font:
-    650 11.5px/1.1 system-ui,
+    790 11.5px/1.1 system-ui,
     sans-serif;
   letter-spacing: -0.02em;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 15%),
-    0 3px 7px rgb(3 14 29 / 30%);
+  box-shadow: var(--hud-shadow);
 }
 .bell-touch-button[hidden] {
   display: none;
@@ -44,17 +42,17 @@
 }
 .bell-touch-button[data-action='nitro'] svg,
 .bell-touch-button[data-action='turbo'] svg {
-  stroke: #ffd47c;
+  stroke: var(--hud-gold);
 }
 .bell-touch-button[aria-pressed='true'],
 .bell-touch-button:not([aria-pressed]):active {
   border-color: var(--hud-mint);
-  background: #0c524b;
-  box-shadow: inset 0 0 0 2px #208d7d;
+  background: #21505a;
+  box-shadow: inset 0 0 0 2px var(--hud-mint);
 }
 
 .bell-stick-base--running {
-  --stick-ring: #63edc6;
+  --stick-ring: var(--city-mint);
 }
 .bell-stick-run {
   position: absolute;
@@ -76,7 +74,7 @@
   margin: auto 0 16px 16px;
   pointer-events: none;
   user-select: none;
-  color: #fff;
+  color: var(--hud-text);
   text-shadow: 0 1px 5px #03101a;
   font:
     650 12px/1.3 system-ui,

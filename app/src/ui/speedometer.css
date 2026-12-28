@@ -12,33 +12,33 @@
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  border-radius: 50% 50% 30% 30%;
-  border: 1px solid var(--hud-edge);
-  background: radial-gradient(ellipse at 50% 85%, rgb(26 49 67 / 89%), rgb(9 20 33 / 93%) 78%);
+  border-radius: 50% 50% 36% 36%;
+  border: 2px solid var(--hud-text);
+  background: radial-gradient(ellipse at 50% 105%, rgb(106 31 87 / 93%), rgb(27 17 41 / 93%) 76%);
   box-shadow:
-    inset 0 0 0 4px rgb(167 217 239 / 5%),
+    inset 0 0 0 2px var(--city-ink),
     var(--hud-shadow);
   font-family: system-ui, sans-serif;
 }
 .bell-speed__ticks,
 .bell-speed__major {
   fill: none;
-  stroke: #8095a8;
+  stroke: #d19bbc;
   stroke-width: 1.55;
 }
 .bell-speed__major {
-  stroke: #dbe8f2;
+  stroke: var(--hud-text);
   stroke-width: 2.4;
 }
 .bell-speed__end {
-  fill: #b6cadd;
+  fill: var(--hud-sub);
   font-size: 10px;
   font-weight: 650;
 }
 .bell-speed__track,
 .bell-speed__progress {
   fill: none;
-  stroke: #31465a;
+  stroke: #77446f;
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -47,27 +47,31 @@
   stroke-width: 5;
 }
 .bell-speed__badge {
-  fill: #274456;
+  fill: var(--city-pink);
 }
 .bell-speed__svg:has(.bell-speed__direction:empty) .bell-speed__badge {
   display: none;
 }
 .bell-speed__direction {
-  fill: var(--hud-mint);
+  fill: var(--city-ink);
   font-size: 15px;
-  font-weight: 780;
+  font-weight: 950;
 }
 .bell-speed__value {
-  fill: #fff;
+  fill: var(--hud-text);
+  stroke: var(--city-ink);
+  stroke-width: 5px;
+  paint-order: stroke fill;
+  font-style: italic;
   font-size: 45px;
-  font-weight: 750;
+  font-weight: 950;
   letter-spacing: -0.043em;
   font-variant-numeric: tabular-nums;
 }
 .bell-speed__label {
-  fill: #b5c9db;
-  font-weight: 690;
-  font-size: 11px;
+  fill: var(--hud-mint);
+  font-weight: 800;
+  font-size: 12px;
   letter-spacing: 0.11em;
 }
 .bell-speed__alt {

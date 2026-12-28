@@ -11,8 +11,9 @@
     14px system-ui,
     sans-serif;
   text-align: center;
-  color: #1c2a22;
-  background: rgba(255, 255, 255, 0.85);
+  color: var(--hud-text);
+  background: var(--hud-glass);
+  box-shadow: var(--hud-shadow);
 }
 /* Keyboard hints are desktop chrome; the minimal HUD and the settings drop more of it. */
 body.bell--touch .bell-chip:not(.bell-chip--ladder),
@@ -38,16 +39,16 @@ body.bell--no-minimap .bell-drive-map {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  border: 3px solid var(--hud-text);
   background: #1d271a;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--hud-shadow);
 }
 .bell-drive-map canvas.bell-drive-map__clickable {
   pointer-events: auto;
   cursor: pointer;
 }
 .bell-drive-map canvas.bell-drive-map__clickable:hover {
-  border-color: #ffb02e;
+  border-color: var(--city-pink);
 }
 #bell-drive-hint {
   display: flex;
@@ -55,9 +56,9 @@ body.bell--no-minimap .bell-drive-map {
   align-items: center;
   justify-content: center;
   gap: 6px 16px;
-  background: rgb(10 23 38 / 87%);
-  border: 1px solid rgb(214 234 255 / 20%);
-  color: #e7f2fe;
+  background: var(--hud-glass);
+  border: 1px solid var(--hud-edge);
+  color: var(--hud-text);
   padding: 8px 12px;
   font-size: 13px;
   border-radius: 12px;
@@ -66,9 +67,9 @@ body.bell--no-minimap .bell-drive-map {
   display: inline-block;
   padding: 2px 6px;
   border-radius: 5px;
-  color: #fff;
-  background: #354859;
-  box-shadow: inset 0 -2px rgb(255 255 255 / 18%);
+  color: var(--city-ink);
+  background: var(--hud-text);
+  box-shadow: 1px 2px var(--city-ink);
   font:
     700 12px/1.5 system-ui,
     sans-serif;
@@ -147,7 +148,7 @@ body:not(.bell--touch) .bell-touch-fly-hint {
   box-sizing: border-box;
   padding: 10px 14px;
   border: 1px solid var(--hud-edge);
-  border-radius: 11px;
+  border-radius: 6px;
   box-shadow: var(--hud-shadow);
   background: var(--hud-glass);
   color: var(--hud-text);
@@ -191,7 +192,7 @@ body:not(.bell--touch) .bell-touch-fly-hint {
   padding: 3px;
   gap: 2px;
   border: 1px solid var(--hud-edge);
-  border-radius: 15px;
+  border-radius: 5px 5px 5px 15px;
   background: var(--hud-glass);
   box-shadow: var(--hud-shadow);
 }
@@ -207,7 +208,7 @@ body:not(.bell--touch) .bell-touch-fly-hint {
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: 6px;
   background: none;
   color: var(--hud-text);
   cursor: pointer;
@@ -233,7 +234,7 @@ body:not(.bell--touch) .bell-touch-fly-hint {
 .bell-hud-button:focus-visible,
 .bell-hud-button--on,
 .bell-hud-button[aria-expanded='true'] {
-  background: rgb(207 222 243 / 14%);
+  background: rgb(255 85 155 / 25%);
   color: var(--hud-mint);
 }
 .bell-hud-button:focus-visible {
@@ -241,7 +242,8 @@ body:not(.bell--touch) .bell-touch-fly-hint {
   outline-offset: -2px;
 }
 .bell-hud-button:active {
-  background: rgb(207 222 243 / 23%);
+  background: var(--city-pink);
+  color: var(--city-ink);
 }
 .bell-hud-button span {
   display: inline-flex;
@@ -272,7 +274,7 @@ body.bell--touch .bell-hud-button {
   .bell-hud-top {
     gap: 0;
     padding: 1px;
-    border-radius: 13px;
+    border-radius: 4px 4px 4px 12px;
   }
 }
 /* The map editor reserves exactly the button height above its side panels. */

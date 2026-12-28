@@ -1,12 +1,12 @@
 /* HUD regions (hud-regions.ts). Every region is a flex stack; the grid keeps them apart. */
 .bell-hud {
-  --hud-glass: linear-gradient(115deg, rgb(13 27 41 / 93%), rgb(12 22 35 / 85%));
-  --hud-edge: rgb(204 228 251 / 19%);
-  --hud-shadow: 0 3px 14px rgb(3 14 26 / 20%);
-  --hud-text: #f6fafc;
-  --hud-sub: #b7c8d8;
-  --hud-mint: #63edc6;
-  --hud-gold: #ffcf77;
+  --hud-glass: linear-gradient(125deg, rgb(49 32 63 / 92%), rgb(22 11 35 / 86%));
+  --hud-edge: rgb(255 247 218 / 32%);
+  --hud-shadow: 0 0 0 1.5px var(--city-ink), 2px 3px 0 var(--city-ink);
+  --hud-text: var(--city-paper);
+  --hud-sub: #dfcee9;
+  --hud-mint: var(--city-mint);
+  --hud-gold: var(--city-gold);
   position: fixed;
   inset: 0;
   z-index: 20;

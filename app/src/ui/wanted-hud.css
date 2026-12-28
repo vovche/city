@@ -1,6 +1,6 @@
 .bell-wanted {
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: 4px 11px;
   border: 1px solid var(--hud-gold);
   box-shadow: var(--hud-shadow);
   font:
@@ -17,8 +17,9 @@
 }
 
 .bell-wanted__stars {
-  font-weight: 700;
+  font-weight: 900;
   color: var(--hud-gold);
+  text-shadow: 1px 2px var(--city-ink);
   letter-spacing: 0.06em;
 }
 
@@ -36,13 +37,13 @@
   body:not(.bell--touch, .bell--minimal) .bell-wanted {
     padding: 7px 17px;
     border: 1px solid var(--hud-gold);
-    border-radius: 14px;
+    border-radius: 5px 12px;
     font-size: 16px;
     box-shadow: var(--hud-shadow);
   }
   body:not(.bell--touch, .bell--minimal) .bell-wanted__stars {
     font-size: 1.35em;
-    text-shadow: 0 1px 8px rgb(252 178 65 / 23%);
+    text-shadow: 1px 2px var(--city-ink);
   }
   body:not(.bell--touch, .bell--minimal) .bell-wanted--seen {
     border-color: #4aa8ff;

@@ -73,6 +73,7 @@ export function createSpeedometer(initialVisible = true): Speedometer {
   unitText.textContent = 'КМ/ГОД';
 
   const ticks = document.createElementNS(SVG_NS, 'path');
+  ticks.setAttribute('class', 'bell-speed__ticks');
   ticks.setAttribute('d', dialTicks(false));
   const indices = document.createElementNS(SVG_NS, 'path');
   indices.setAttribute('class', 'bell-speed__major');
