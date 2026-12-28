@@ -4,15 +4,23 @@
   align-items: center;
   gap: 12px;
   padding: 18px var(--menu-pad);
-  background: linear-gradient(110deg, #1a3043, #112234 70%);
-  border-bottom: 1px solid var(--menu-line);
+  background:
+    radial-gradient(circle, rgb(255 211 192 / 14%) 1px, transparent 1.4px) top left / 6px 6px,
+    linear-gradient(107deg, #833059, #43224e 46%, #261731 90%);
+  border-bottom: 3px solid var(--city-ink);
 }
 .dash__title {
   grid-area: title;
   margin: 0;
-  font-size: clamp(20px, 2.7vw, 27px);
-  letter-spacing: -0.035em;
-  font-weight: 750;
+  color: var(--city-paper);
+  font:
+    italic 950 clamp(22px, 2.85vw, 34px)/1.04 system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0.06em 0.08em 0 var(--city-ink),
+    0.09em 0.13em 0 var(--city-pink);
+  overflow-wrap: anywhere;
 }
 .dash__modes {
   grid-area: modes;
@@ -26,15 +34,15 @@
   gap: 9px;
   padding: 10px 15px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--menu-raise);
   color: inherit;
   font:
-    650 14px/1.2 system-ui,
+    780 14px/1.2 system-ui,
     sans-serif;
   text-transform: none;
   border: 1px solid var(--menu-line);
-  transform: none;
+  transform: skewX(-5deg);
   white-space: normal;
 }
 .dash .city-button:hover {
@@ -43,10 +51,12 @@
 }
 .dash .city-button--on {
   background: var(--menu-mint);
-  color: #0c2629;
+  color: var(--city-ink);
+  border: 2px solid var(--city-ink);
+  box-shadow: 2px 3px 0 var(--city-ink);
 }
 .dash .city-button--on:hover {
-  background: #98f9db;
+  background: #acfff0;
 }
 .dash__modes svg {
   width: 18px;
@@ -62,9 +72,9 @@
   padding-left: 12px;
   height: 44px;
   color: var(--menu-muted);
-  background: rgb(1 11 22 / 34%);
+  background: rgb(25 13 40 / 76%);
   border: 1px solid var(--menu-line);
-  border-radius: 12px;
+  border-radius: 4px;
 }
 .dash__search:focus-within {
   color: var(--menu-mint);
@@ -77,7 +87,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #f0f9ff;
+  color: var(--city-paper);
   font:
     500 16px system-ui,
     sans-serif;
@@ -97,7 +107,7 @@
   background: transparent;
   color: inherit;
   border: none;
-  border-radius: 10px;
+  border-radius: 3px;
   cursor: pointer;
   width: 44px;
   height: 44px;
@@ -108,7 +118,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px 10px;
-  background: #0b1623;
+  background: var(--city-ink);
   border-right: 1px solid var(--menu-line);
 }
 .dash__tab {
@@ -116,15 +126,15 @@
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 9px 14px;
+  padding: 9px 11px;
   margin: 0;
   text-align: left;
   background: none;
   border: 1px solid transparent;
-  border-radius: 12px;
-  color: #bfd0e1;
+  border-radius: 4px;
+  color: #efdaeb;
   font:
-    600 15px/1.2 system-ui,
+    750 15px/1.2 system-ui,
     sans-serif;
   white-space: nowrap;
   cursor: pointer;
@@ -135,9 +145,10 @@
   background: var(--menu-raise);
 }
 .dash__tab[aria-selected='true'] {
-  border-color: rgb(111 244 206 / 14%);
-  background: rgb(68 216 175 / 13%);
-  color: var(--menu-mint);
+  background: var(--city-pink);
+  color: var(--city-ink);
+  font-weight: 850;
+  box-shadow: -2px 2px 0 var(--menu-mint);
 }
 @media (max-width: 860px), (max-height: 500px) {
   .dash__header {

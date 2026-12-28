@@ -4,11 +4,11 @@
 /* A single bounded sheet. Only its active settings and section list scroll.
    The game keeps rendering behind a simple dimmer even on low-end devices. */
 .dash {
-  --menu-mint: #65edc9;
-  --menu-gold: #ffcd78;
-  --menu-muted: #a6bbce;
-  --menu-line: rgb(191 219 239 / 14%);
-  --menu-raise: rgb(183 221 247 / 7%);
+  --menu-mint: var(--city-mint);
+  --menu-gold: var(--city-gold);
+  --menu-muted: #d3bad9;
+  --menu-line: rgb(254 213 227 / 18%);
+  --menu-raise: rgb(255 200 245 / 9%);
   --menu-pad: clamp(14px, 2.4vw, 26px);
   --menu-rail: clamp(166px, 20vw, 194px);
   --menu-gap: clamp(12px, 3.2vmin, 36px);
@@ -22,12 +22,16 @@
   margin: auto;
   padding: 0;
   overflow: hidden;
-  color: #f2f7fc;
+  color: var(--city-paper);
   color-scheme: dark;
-  border: 1px solid rgb(187 221 250 / 20%);
-  border-radius: 22px;
-  background: #101c2a;
-  box-shadow: 0 24px 96px rgb(3 11 22 / 50%);
+  border: 3px solid var(--city-ink);
+  border-radius: 6px;
+  background: linear-gradient(115deg, var(--city-plum), #211831 68%);
+  box-shadow:
+    0 0 0 2px var(--city-paper),
+    5px 6px 0 2px var(--city-ink),
+    8px 9px 0 2px var(--city-pink),
+    0 24px 68px rgb(17 4 25 / 48%);
   font:
     520 15px/1.35 system-ui,
     sans-serif;
@@ -42,7 +46,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .dash::backdrop {
-  background: rgb(3 10 20 / 62%);
+  background: linear-gradient(145deg, rgb(29 6 39 / 65%), rgb(16 14 35 / 77%));
 }
 .dash *,
 .dash *::before,
@@ -70,7 +74,7 @@
 .dash__footer {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #506477 transparent;
+  scrollbar-color: #94718f transparent;
   scrollbar-width: thin;
 }
 .dash__pane,
@@ -91,12 +95,12 @@
   font-size: 11.5px;
   color: var(--menu-muted);
   border-top: 1px solid var(--menu-line);
-  background: #0c1622;
+  background: var(--city-ink);
   max-height: 14dvh;
   user-select: text;
 }
 .dash__footer a {
-  color: #c1d5e5;
+  color: #ffdcd4;
   text-underline-offset: 2px;
 }
 .dash__footer a:hover {
@@ -158,16 +162,18 @@
 }
 .dash__keys dd {
   margin: 0;
-  color: #ccdeee;
+  color: #ffeddd;
 }
 .dash .bell-holiday__card h3 {
   color: var(--menu-gold);
 }
 @media (max-width: 675px) and (min-height: 501px), (max-width: 539px) {
   .dash {
-    --menu-gap: 6px;
+    --menu-gap: 11px;
     font-size: 14px;
-    border-radius: 17px;
+    box-shadow:
+      0 0 0 2px var(--city-paper),
+      4px 5px 0 2px var(--city-pink);
   }
   .dash__sheet {
     grid-template:
@@ -188,11 +194,13 @@
 }
 @media (max-height: 500px) {
   .dash {
-    --menu-gap: 5px;
+    --menu-gap: 10px;
     --menu-pad: 13px;
     --menu-rail: 156px;
     font-size: 14px;
-    border-radius: 15px;
+    box-shadow:
+      0 0 0 2px var(--city-paper),
+      3px 4px 0 2px var(--city-pink);
   }
   .dash__pane {
     padding-top: 6px;

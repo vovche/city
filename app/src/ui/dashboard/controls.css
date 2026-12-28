@@ -24,9 +24,9 @@
   display: flex;
   padding: 3px;
   gap: 3px;
-  background: #091421;
+  background: var(--city-ink);
   border: 1px solid var(--menu-line);
-  border-radius: 12px;
+  border-radius: 5px;
   max-width: 75%;
 }
 .dash__choice {
@@ -35,11 +35,11 @@
   min-height: 38px;
   padding: 5px 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: 3px;
   background: transparent;
-  color: #c4d2e0;
+  color: #f4e3ed;
   font:
-    590 14px/1.25 system-ui,
+    700 14px/1.25 system-ui,
     sans-serif;
   cursor: pointer;
   touch-action: manipulation;
@@ -49,9 +49,9 @@
   background: var(--menu-raise);
 }
 .dash__choice[aria-pressed='true'] {
-  background: #265148;
-  color: #91ffe0;
-  box-shadow: inset 0 0 0 1px rgb(112 251 205 / 42%);
+  background: var(--menu-mint);
+  color: var(--city-ink);
+  font-weight: 850;
 }
 .dash__switch {
   appearance: none;
@@ -61,8 +61,9 @@
   border: none;
   width: 46px;
   height: 26px;
-  border-radius: 20px;
-  background: #4a6075;
+  border-radius: 6px;
+  transform: skewX(-6deg);
+  background: #775675;
   cursor: pointer;
 }
 .dash__switch::before {
@@ -71,18 +72,18 @@
   width: 20px;
   height: 20px;
   background: white;
-  border-radius: 50%;
+  border-radius: 4px;
   box-shadow: 0 2px 6px rgb(3 12 23 / 25%);
 }
 .dash__switch:checked {
   background: var(--menu-mint);
 }
 .dash__switch:checked::before {
-  background: #0e2e33;
+  background: var(--city-ink);
   transform: translateX(20px);
 }
 .dash__slider {
-  accent-color: var(--menu-mint);
+  accent-color: var(--city-pink);
   width: clamp(94px, 38%, 220px);
   height: 34px;
   margin: 0;
@@ -93,6 +94,7 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   font-size: 14px;
+  font-weight: 750;
   color: var(--menu-mint);
 }
 .dash .dash__action {
