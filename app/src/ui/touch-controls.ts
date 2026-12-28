@@ -18,7 +18,8 @@ import { mountHud, setHudTouch, unmountHud } from './hud-regions';
 export { FLY_TOUCH_HINT_TEXT } from './touch-fly-hint';
 
 export type TouchMode = 'auto' | 'on' | 'off';
-type EntryAction = 'enter' | 'climb' | 'descend' | 'photo' | 'candle' | 'tickets';
+type EntryAction =
+  'enter' | 'climb' | 'descend' | 'photo' | 'candle' | 'tickets' | 'kiosk' | 'machine' | 'quiz';
 type CameraMode = 'first' | 'third' | 'orbit' | 'close' | 'wide' | 'cockpit';
 
 export interface TouchControls {

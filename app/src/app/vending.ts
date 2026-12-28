@@ -17,8 +17,8 @@ export interface Vending {
   frame(): void;
   /** A walker stands at a machine. */
   near(): boolean;
-  /** Writes into the hint when a machine is within reach. */
-  prompt(hint: HTMLElement): void;
+  /** True when a shop owns the action button. */
+  prompt(hint: HTMLElement): boolean;
   /** The action key: opens the shop; false when no machine is concerned. */
   toggle(): boolean;
 }
@@ -63,11 +63,12 @@ export function createVending(s: Session): Vending {
     },
     prompt(hint) {
       const kind = nearby();
-      if (!kind) return;
-      hint.textContent =
-        kind === 'machine' ? 'G — автомат із їжею' : `G — кіоск «${SHOP_NAMES[kind]}»`;
-      hint.style.display = '';
-      s.touchControls.setCanEnter(true);
+      if (!kind) return false;
+      const text = kind === 'machine' ? 'G — автомат із їжею' : `G — кіоск «${SHOP_NAMES[kind]}»`;
+      if (hint.textContent !== text) hint.textContent = text;
+      if (hint.style.display !== '') hint.style.display = '';
+      s.touchControls.setCanEnter(true, kind === 'machine' ? 'machine' : 'kiosk');
+      return true;
     },
     toggle() {
       const kind = nearby();

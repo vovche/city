@@ -25,8 +25,8 @@ const BODY_M = 1;
 
 export interface GliderPlay {
   frame(dt: number): void;
-  /** Writes into the hint when the glider has something to say. */
-  prompt(hint: HTMLElement | null): void;
+  /** True when the glider owns the action button. */
+  prompt(hint: HTMLElement | null): boolean;
   /** The action key: takes the glider or puts it down; false when it is not concerned. */
   toggle(): boolean;
 }
@@ -162,17 +162,18 @@ export function createGliderPlay(s: Session): GliderPlay {
       }
     },
     prompt(hint) {
-      if (!hint) return;
+      if (!hint) return false;
       let text: string | null = null;
       if (flight)
         text = flight.flying
           ? 'W — пікірувати · S — гальмувати й сідати · A / D — поворот · жовті стовпи піднімають'
           : 'W — розбіг до краю даху · A / D — поворот · G — покласти';
       else if (near()) text = 'G — взяти дельтаплан';
-      if (!text) return;
+      if (!text) return false;
       if (hint.textContent !== text) hint.textContent = text;
       hint.style.display = '';
       s.touchControls.setCanEnter(true);
+      return true;
     },
     toggle() {
       if (flight) {

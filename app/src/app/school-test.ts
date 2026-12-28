@@ -6,8 +6,8 @@ import { createQuizPanel } from '../ui/quiz-panel';
 import type { Session } from './session';
 
 export interface SchoolTest {
-  /** Writes into the hint while the player is in the classroom; hides it otherwise. */
-  prompt(hint: HTMLElement): void;
+  /** True when the player is in the classroom and the test owns the action button. */
+  prompt(hint: HTMLElement): boolean;
   /** The action key: opens the test; false when the player is not in the classroom. */
   toggle(): boolean;
 }
@@ -31,10 +31,12 @@ export function createSchoolTest(s: Session): SchoolTest {
 
   return {
     prompt(hint) {
-      if (!inRoom()) return;
-      hint.textContent = 'G — тест з англійської (заробіток)';
-      hint.style.display = '';
-      s.touchControls.setCanEnter(true);
+      if (!inRoom()) return false;
+      const text = 'G — тест з англійської (заробіток)';
+      if (hint.textContent !== text) hint.textContent = text;
+      if (hint.style.display !== '') hint.style.display = '';
+      s.touchControls.setCanEnter(true, 'quiz');
+      return true;
     },
     toggle() {
       if (!inRoom()) return false;

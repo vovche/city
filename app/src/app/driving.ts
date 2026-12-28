@@ -660,13 +660,17 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     s.holiday?.frame();
     if (s.stage || s.impacts.kind() || !s.onFoot() || !collision || !fleet) {
       s.heliCandidate = null;
+      if (schoolTest.prompt(hint)) {
+        s.enterCandidate = null;
+        hint.classList.remove('bell-chip--ladder');
+        return;
+      }
       clearCandidate();
       if (boating.aboard()) s.touchControls.setCanEnter(true);
       if (s.cinema && s.site === s.cinema)
         s.touchControls.setCanEnter(s.cinema.canAct(), s.cinema.atOffice() ? 'tickets' : 'enter');
       if (s.cathedral && s.site === s.cathedral)
         s.touchControls.setCanEnter(s.cathedral.canAct(), 'candle');
-      schoolTest.prompt(hint);
       return;
     }
     if (s.walker!.riding()) {
@@ -693,7 +697,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     s.heliCandidate = near && !(carDist !== undefined && carDist <= near.dist) ? near : null;
     s.enterCandidate = !s.heliCandidate && target?.type === 'car' ? target.car : null;
     hint.classList.remove('bell-chip--ladder');
+    // Match toggle(): a timetable or a nearby bike must not hide an available shop.
     if (s.heliCandidate) vehicleHint(hint, s.touchControls, 'G — сісти в гелікоптер');
+    else if (gliderPlay.prompt(hint)) return;
+    else if (!target && vending.prompt(hint)) return;
     else if (!target) vehicleHint(hint, s.touchControls, null);
     else if (target.type === 'friend') s.friends!.passenger!.prompt(hint, target.friend);
     else if (target.type === 'bus' && target.passenger) buses.prompt(hint, target.bus);
@@ -712,12 +719,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
         s.touchControls,
         target.passenger ? 'G — сісти пасажиром' : 'G — сісти за кермо',
       );
-    if (!s.heliCandidate) gliderPlay.prompt(hint);
     const bike = rides.reach();
     if (!s.heliCandidate && bike !== null && !(carDist !== undefined && carDist < bike))
       rides.prompt(hint);
     if (!s.heliCandidate && !target) {
-      vending.prompt(hint);
       s.holiday?.prompt(hint);
       buses.prompt(hint);
     }
