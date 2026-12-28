@@ -8,7 +8,6 @@ import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
 import { createSections } from '../ui/dashboard/sections';
 import { launchSettings } from './launch-settings';
 import { STATS_URL } from '../stats/address';
-import { createArt } from './art';
 
 export const GAME_TITLE = 'Місто-герой';
 
@@ -62,7 +61,7 @@ function createCredits(): HTMLElement {
   return credits;
 }
 
-export function showStartScreen(root: HTMLElement = document.body): void {
+export function showStartScreen(art: HTMLPictureElement, root: HTMLElement = document.body): void {
   const screen = element('main', 'start');
   screen.id = 'start-screen';
 
@@ -120,7 +119,7 @@ export function showStartScreen(root: HTMLElement = document.body): void {
     'Підтвердити',
   );
 
-  screen.append(createArt(), mark, menu, keys, version);
+  screen.append(art, mark, menu, keys, version);
   root.append(screen);
 
   const openRoom = async () => {

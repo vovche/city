@@ -5,7 +5,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: 50% 32%;
   background: #eba25c;
   user-select: none;
+}
+
+@media (orientation: portrait) {
+  .city-art {
+    object-position: 50% 16%;
+  }
 }

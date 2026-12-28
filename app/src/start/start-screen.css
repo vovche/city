@@ -12,9 +12,6 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.start .city-art {
-  object-position: 50% 32%;
-}
 .start::before {
   content: '';
   position: absolute;
@@ -194,9 +191,6 @@
 @media (orientation: portrait) {
   .start {
     --edge: max(6vw, calc(env(safe-area-inset-left, 0px) + 12px));
-  }
-  .start .city-art {
-    object-position: 50% 16%;
   }
   .start::before {
     background: linear-gradient(transparent 50%, rgb(24 9 36 / 83%));

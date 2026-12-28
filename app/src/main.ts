@@ -1,3 +1,4 @@
+import { createArt } from './start/art';
 import { createOverlay } from './ui/overlay';
 import { LOAD_FAILED_TEXT } from './ui/load-progress';
 import { isBenchmarkPage, isStartPage, parseModePath } from './app/params';
@@ -20,9 +21,17 @@ if (location.pathname === '/fly' && params.has('corridor')) {
     params.has('poltava') ? POLTAVA_SURVEY : SUMY_SURVEY,
   );
 } else if (isStartPage(location.pathname)) {
-  document.getElementById('scene')?.remove();
-  const { showStartScreen } = await import('./start/start-screen');
-  showStartScreen();
+  // Start the matching illustration while the menu and settings are still downloading.
+  const art = createArt();
+  document.getElementById('scene')?.replaceWith(art);
+  try {
+    const { showStartScreen } = await import('./start/start-screen');
+    showStartScreen(art);
+  } catch (error) {
+    console.error('Menu download failed', error);
+    art.remove();
+    createOverlay().showError(LOAD_FAILED_TEXT, () => location.reload());
+  }
 } else {
   const canvas = document.getElementById('scene');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('canvas #scene is missing');

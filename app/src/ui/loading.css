@@ -7,14 +7,6 @@
   --left: max(4.5vw, calc(env(safe-area-inset-left, 0px) + 20px));
   --right: max(4.5vw, calc(env(safe-area-inset-right, 0px) + 20px));
 }
-.bell-load .city-art {
-  object-position: 50% 32%;
-}
-@media (orientation: portrait) {
-  .bell-load .city-art {
-    object-position: 50% 16%;
-  }
-}
 /* The editor HUD mounts before loading is finished. */
 body:has(#bell-loading) > :not(#bell-loading, #scene) {
   visibility: hidden !important;
