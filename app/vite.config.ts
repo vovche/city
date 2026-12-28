@@ -41,6 +41,10 @@ export default defineConfig({
           groups: [
             // The start screen uses Vite's preload helper without loading the engine.
             { name: 'preload', test: /preload-helper/, priority: 1 },
+            // The car studio shares these two settings without needing the full city calendar.
+            { name: 'climate', test: /[\\/]src[\\/](season|weather)[\\/]state\.ts$/, priority: 1 },
+            // The mode parser and loading screen run before the first dynamic import.
+            { name: 'launch', test: /[\\/]src[\\/](app[\\/]params|ui[\\/]overlay)\.ts$/ },
             // Batch common engine modules. Keep shaders and less shared code lazy.
             { name: 'babylon', test: /[\\/]@babylonjs[\\/]core[\\/](?!Shaders)/, minShareCount: 5 },
           ],
