@@ -37,15 +37,21 @@ export async function installCityArt(
   scene: Scene,
   quality: Quality,
   timeoutMs = CATALOG_TIMEOUT_MS,
+  graphicsLost?: AbortSignal,
 ): Promise<CityArt | undefined> {
-  if (scene.isDisposed || !scene.getEngine().getRenderingCanvas()) return;
+  if (graphicsLost?.aborted || scene.isDisposed || !scene.getEngine().getRenderingCanvas()) return;
   const pending = installing.get(scene);
   if (pending) return pending;
   const controller = new AbortController();
-  scene.onDisposeObservable.addOnce(() => {
+  const close = () => {
     controller.abort();
     installed.delete(scene);
     installing.delete(scene);
+  };
+  graphicsLost?.addEventListener('abort', close, { once: true });
+  scene.onDisposeObservable.addOnce(() => {
+    graphicsLost?.removeEventListener('abort', close);
+    close();
   });
   const { signal } = controller;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -53,7 +59,7 @@ export async function installCityArt(
     .then(r => r.json())
     .then(data => {
       if (signal.aborted) return;
-      const art = library(scene, quality, parseCatalog(data));
+      const art = library(scene, quality, parseCatalog(data), signal);
       installed.set(scene, art);
       return art;
     })
@@ -129,12 +135,16 @@ interface Subscription {
   pending?: Slot;
 }
 
-function library(scene: Scene, quality: Quality, catalog: ArtCatalog): CityArt {
+function library(
+  scene: Scene,
+  quality: Quality,
+  catalog: ArtCatalog,
+  lifetime: AbortSignal,
+): CityArt {
   const subscriptions = new Set<Subscription>();
   const slots = new Map<string, Slot>();
   const queue = new Set<Slot>();
   let loading = 0;
-  let disposed = false;
 
   function release(sub: Subscription, slot?: Slot) {
     if (!slot || !slot.users.delete(sub) || slot.users.size) return;
@@ -235,8 +245,7 @@ function library(scene: Scene, quality: Quality, catalog: ArtCatalog): CityArt {
     release(sub, sub.current);
     sub.current = sub.pending = undefined;
   }
-  scene.onDisposeObservable.addOnce(() => {
-    disposed = true;
+  lifetime.addEventListener('abort', () => {
     for (const sub of subscriptions) unsubscribe(sub);
   });
   return {
@@ -249,7 +258,7 @@ function library(scene: Scene, quality: Quality, catalog: ArtCatalog): CityArt {
       for (const sub of subscriptions) select(sub);
     },
     watch(key, apply) {
-      if (disposed || !Object.hasOwn(catalog.textures, key)) return () => {};
+      if (lifetime.aborted || !Object.hasOwn(catalog.textures, key)) return () => {};
       const sub = {
         entry: catalog.textures[key]!,
         clamp: key.startsWith('atlas-') || key.startsWith('light/'),

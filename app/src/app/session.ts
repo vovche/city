@@ -143,6 +143,11 @@ export class Session {
   /** Frame times and what the picture gives up for them; null on the classic path. */
   pace: Pace | null = null;
   restart!: Restart;
+  /** Stop this session until a new page owns the WebGL context. */
+  readonly graphicsLost = new AbortController();
+  get contextLost(): boolean {
+    return this.graphicsLost.signal.aborted;
+  }
   /** The place the page left a moment ago, see `restart.ts`. */
   resume: Resume | null = null;
   /** The level for «Авто». */
@@ -156,6 +161,8 @@ export class Session {
   // Player
   /** True on foot or in a car; false for the free camera and the map editor. */
   walk = true;
+  /** While the first car loads the walker is only a placeholder. */
+  startingInCar = false;
   driveActive = false;
   previous: PlayerState | null = null;
   current: PlayerState | null = null;

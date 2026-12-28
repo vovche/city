@@ -56,6 +56,15 @@ body:has(#bell-loading) > :not(#bell-loading, #scene) {
     var(--city-pink);
   transition: width 0.2s ease-out;
 }
+.bell-load__track:not([aria-valuenow]) .bell-load__fill {
+  width: 100%;
+  transition: none;
+  background: repeating-linear-gradient(
+    -60deg,
+    var(--city-mint) 0 14px,
+    var(--city-plum) 14px 28px
+  );
+}
 @media (prefers-reduced-motion: reduce) {
   .bell-load__fill {
     transition: none;

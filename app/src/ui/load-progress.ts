@@ -12,6 +12,7 @@ export interface LoadView {
 export const SLOW_LOAD_MS = 30_000;
 
 export const LOADING_TEXT = 'Будуємо місто…';
+export const RESTORING_TEXT = 'Відновлюємо гру…';
 
 /** Share of the bar each stage owns, [from, to] in percent. */
 const RANGE: Record<LoadStage, [number, number]> = { world: [0, 65], city: [65, 100] };

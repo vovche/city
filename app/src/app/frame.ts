@@ -287,6 +287,8 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     },
     async renderOnce() {
       await compiled();
+      // A readiness callback can arrive after the WebGL loop has already stopped.
+      if (s.contextLost) return;
       draw();
       await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     },

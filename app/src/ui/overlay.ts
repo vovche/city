@@ -3,6 +3,7 @@ import { createArt } from '../start/art';
 import {
   createLoadModel,
   LOADING_TEXT,
+  RESTORING_TEXT,
   RETRY_LOAD_TEXT,
   SLOW_LOAD_MS,
   type LoadModel,
@@ -14,8 +15,8 @@ export interface Overlay {
   /** Real progress of one loading stage (fraction 0..1); see load-progress.ts. */
   setStage(stage: LoadStage, fraction: number): void;
   hideLoading(): void;
-  /** The loading screen again, before the page starts anew. */
-  showLoading(): void;
+  /** The graphics context was lost. Keep the scene covered until the restart. */
+  showRestoring(): void;
   /** Failure text plus a «Повторити» button that calls `onRetry`. */
   showError(text: string, onRetry: () => void, onBack?: () => void): void;
 }
@@ -57,6 +58,7 @@ export function createOverlay(): Overlay {
   loading.append(createArt(), panel);
   document.body.append(loading);
 
+  let restoring = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let choices: HTMLElement | undefined;
   function cancelWait() {
@@ -91,16 +93,24 @@ export function createOverlay(): Overlay {
 
   return {
     setStage(stage, fraction) {
+      if (restoring) return;
       model.set(stage, fraction);
       render(model.view());
     },
     hideLoading() {
+      if (restoring) return;
       cancelWait();
       loading.remove();
     },
-    showLoading() {
-      if (loading.isConnected) return;
-      document.body.append(loading);
+    showRestoring() {
+      if (!track.parentElement) return;
+      restoring = true;
+      headline.textContent = RESTORING_TEXT;
+      percent.textContent = '';
+      track.setAttribute('aria-label', RESTORING_TEXT);
+      track.removeAttribute('aria-valuenow');
+      fill.style.removeProperty('width');
+      if (!loading.isConnected) document.body.append(loading);
       waitForProgress();
     },
     showError(text, onRetry, onBack) {

@@ -42,6 +42,7 @@ import { isBenchmarkPage, parseParams } from './params';
 import { createPlayStats } from './play-stats';
 import { startPace, townRows } from './page-pace';
 import { createRestart, followLostContext, showGraphicsError } from './restart';
+import { startsDriving } from './resume';
 import { Session } from './session';
 import { createZpLook } from './zp-look';
 
@@ -155,7 +156,11 @@ export async function startApp(
   s.audio = getAudioEngine();
   s.restart = createRestart(s, overlay);
   startPace(s, hasCoarsePointer());
-  if (s.pace && !params.benchmark) followLostContext(s, overlay, s.restart);
+  s.startingInCar = startsDriving(s.resume, params.startInCar);
+  // Even the classic town releases decoded textures after upload. Babylon alone cannot
+  // rebuild them after a loss. Never reload an editor with unsaved changes.
+  if (!engine.isWebGPU && !params.benchmark && params.mode !== 'build')
+    followLostContext(s, overlay, s.restart);
 
   // Cameras
   s.walk = params.mode === 'drive' && params.freecam === null && s.resume?.kind !== 'air';
@@ -304,11 +309,19 @@ export async function startApp(
     await loadCity(s, {
       earlyWorld,
       overlay,
-      driving,
+      async seat() {
+        if (!s.startingInCar) return;
+        try {
+          await driving.start();
+        } finally {
+          s.startingInCar = false;
+        }
+      },
       panels,
       initialLayers: layers.initial,
       renderOnce: () => frame.renderOnce(),
       onReady() {
+        if (s.contextLost) return;
         trial?.ready();
         void friends?.start(s, driving);
         if (!params.benchmark) carRadio.begin();
@@ -323,6 +336,7 @@ export async function startApp(
       await runBenchmark(s, frame, params.benchmark);
     }
   } catch (error) {
+    if (s.contextLost) return;
     s.problem(`Не вдалося завантажити місто: ${error instanceof Error ? error.message : error}`);
     s.stats?.error('load');
     // The technical reason stays in the console; the child sees what to do.
@@ -367,7 +381,7 @@ function runLoop(s: Session, frame: Frame): void {
     s.pace?.end();
   };
   const sync = (): void => {
-    if (document.hidden) {
+    if (document.hidden || s.contextLost) {
       s.engine.stopRenderLoop(loop);
       frame.reset();
     } else {

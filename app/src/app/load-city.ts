@@ -14,12 +14,10 @@ import { mergeOutdoorBatches } from '../render/outdoor-batches';
 import { warmupMaterials } from '../render/warmup';
 import { loadWorld } from '../render/world';
 import type { Overlay } from '../ui/overlay';
-import { startsDriving } from './resume';
 import { disposeBakedCar, takeBakedCars } from './baked-cars';
 import { cityWaterBed, startCityDownloads } from './city-downloads';
 import { ensureCityGround } from './city-ground';
 import { loadCrossings, optional, startPedestrians, startTraffic } from './city-life';
-import type { Driving } from './driving';
 import type { Panels } from './panels';
 import { CITY_ROOT, type Session } from './session';
 import { startStreaming } from './streaming';
@@ -31,7 +29,8 @@ const FLY_START = { x: 580, y: 480, z: 1250, yaw: 0, pitch: -0.38 };
 export interface LoadCityOptions {
   earlyWorld?: EarlyWorld;
   overlay: Overlay;
-  driving: Driving;
+  /** Start in the requested car, if any, while the first frame is prepared. */
+  seat(): Promise<void>;
   panels: Panels;
   initialLayers: LayerState;
   renderOnce(): Promise<void>;
@@ -93,10 +92,12 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   startCityDownloads(s.cityRoot, downloads);
   void cityWaterBed(s);
   // City art loads beside the world; quality may change before the catalog answers.
-  const artLoading = installCityArt(scene, s.quality.get()).then(art => {
-    art?.setQuality(s.quality.get());
-    return art;
-  });
+  const artLoading = installCityArt(scene, s.quality.get(), undefined, s.graphicsLost.signal).then(
+    art => {
+      art?.setQuality(s.quality.get());
+      return art;
+    },
+  );
   s.layers = attachLayers(scene, { initial: options.initialLayers });
   s.settings.update();
   // City shadows/AO from the height map; no map in the package leaves the look off.
@@ -153,9 +154,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   s.input.setLook(at.yaw, 0);
   optional('traffic', () => startTraffic(s));
   optional('pedestrians', () => startPedestrians(s));
-  const seated = startsDriving(s.resume, params.startInCar)
-    ? options.driving.start()
-    : Promise.resolve();
+  const seated = options.seat();
   options.panels.open();
   console.info(`world: okhtyrka ${source.hash ?? ''}`);
 
@@ -164,6 +163,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   overlay.setStage('city', 0.95);
   await warmupMaterials(scene, world.staticMeshes);
   await renderFirstFrame(scene, options.renderOnce);
+  if (s.contextLost) return;
   overlay.hideLoading();
   // Never record the temporary walker under the overlay or while the starting car streams in.
   void seated.then(() => s.replays?.begin());

@@ -15,7 +15,7 @@ import {
   type PageStorage,
   type Resume,
 } from '../../src/app/resume';
-import { createRestart, followLostContext } from '../../src/app/restart';
+import { createRestart, followLostContext, placeOf } from '../../src/app/restart';
 
 function memory(): NonNullable<PageStorage> {
   const values = new Map<string, string>();
@@ -37,6 +37,19 @@ const PLACE: Resume = {
 };
 
 describe('resume', () => {
+  test('a loss while the first car loads keeps the original trip', () => {
+    const s = {
+      startingInCar: true,
+      walk: true,
+      walker: { get: () => ({ x: 1, z: 2, yaw: 0 }), aloft: () => false },
+      resume: null,
+    } as unknown as Parameters<typeof placeOf>[0];
+    expect(placeOf(s)).toBeNull();
+    s.resume = PLACE;
+    expect(placeOf(s)).toEqual(PLACE);
+    s.startingInCar = false;
+    expect(placeOf(s)).toMatchObject({ kind: 'foot', x: 1, z: 2 });
+  });
   test('the place counts once', () => {
     const storage = memory();
     expect(keepResume(storage, PLACE)).toBe(true);
@@ -168,37 +181,50 @@ describe('a lost graphics card', () => {
   );
 
   /** One life of the page: starts where the last one ended, loses the card, gets it back. */
-  function live(where: 'hidden' | 'just back' | 'in sight'): string | null {
+  function live(where: 'hidden' | 'just back' | 'in sight', pages = true): string | null {
+    let dispose!: () => void;
     const canvas = new EventTarget();
     const pose = { x: 1, y: 2, z: 3, yaw: 0, pitch: 0 };
     const s = {
       canvas,
+      pace: pages ? {} : null,
+      graphicsLost: new AbortController(),
       engine: { stopRenderLoop: () => undefined },
       free: { get: () => pose },
       resume: takeResume(sessionStorage),
-      onDispose: () => undefined,
+      onDispose: (close: () => void) => (dispose = close),
     } as unknown as Parameters<typeof followLostContext>[0];
-    const overlay = { showLoading: () => undefined, showError: () => undefined };
+    const overlay = { showRestoring: () => undefined, showError: () => undefined };
     const restart = createRestart(s, overlay as never);
     followLostContext(s, overlay as never, restart);
     if (where === 'just back') page.dispatchEvent(new Event('visibilitychange'));
     page.hidden = where === 'hidden';
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    expect(s.graphicsLost.signal.aborted).toBe(true);
     page.hidden = false;
     canvas.dispatchEvent(new Event('webglcontextrestored'));
+    dispose();
     return refusedPages(sessionStorage);
   }
 
   test('twice in a row in front of the player: the classic town', () => {
     const warn = console.warn;
     console.warn = () => undefined;
-    expect(live('hidden')).toBeNull();
-    expect(live('in sight')).toBeNull();
-    expect(live('just back')).toBeNull();
-    expect(starts).toBe(3);
-    sessionStorage.removeItem('bell.restarts');
-    expect(live('in sight')).toBeNull();
-    expect(live('in sight')).toContain('двічі');
-    console.warn = warn;
+    try {
+      expect(live('hidden')).toBeNull();
+      expect(live('in sight')).toBeNull();
+      expect(live('just back')).toBeNull();
+      expect(starts).toBe(3);
+      sessionStorage.removeItem('bell.restarts');
+      // A classic-only session must not disable the page renderer.
+      expect(live('in sight', false)).toBeNull();
+      expect(live('in sight', false)).toBeNull();
+      sessionStorage.removeItem('bell.restarts');
+      sessionStorage.removeItem('bell.resume');
+      expect(live('in sight')).toBeNull();
+      expect(live('in sight')).toContain('двічі');
+    } finally {
+      console.warn = warn;
+    }
   });
 });

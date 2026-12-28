@@ -110,12 +110,12 @@ function setup() {
   globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} }) as ImageBitmap;
   return { scene, requests };
 }
-async function start() {
+async function start(graphicsLost?: AbortSignal) {
   const { scene, requests } = setup();
   expect(await installCityArt(scene, 'low')).toBeUndefined();
   expect(requests).toHaveLength(0);
   engine.getRenderingCanvas = () => ({}) as HTMLCanvasElement;
-  const first = installCityArt(scene, 'low');
+  const first = installCityArt(scene, 'low', undefined, graphicsLost);
   const second = installCityArt(scene, 'low');
   expect(requests.map(r => r.path)).toEqual(['/assets/okh-nb3/catalog.json']);
   requests[0]!.finish(Response.json(catalog));
@@ -125,6 +125,22 @@ async function start() {
   expect(cityArt(scene)).toBe(art);
   return { scene, requests, art };
 }
+test('context loss cancels pending art before the next page can restore WebGL', async () => {
+  const lost = new AbortController();
+  const { scene, requests, art } = await start(lost.signal);
+  const seen: Texture[] = [];
+  art.watch('tile', tex => seen.push(tex));
+  expect(requests[1]!.signal?.aborted).toBe(false);
+  lost.abort();
+  expect(requests[1]!.signal?.aborted).toBe(true);
+  requests[1]!.finish(new Response('late'));
+  art.watch('alias', tex => seen.push(tex));
+  await flush();
+  expect(seen).toHaveLength(0);
+  expect(requests).toHaveLength(2);
+  expect(cityArt(scene)).toBeUndefined();
+  scene.dispose();
+});
 test('revalidate the shared catalog while allowing content-addressed textures to stay cached', async () => {
   const { scene, requests, art } = await start();
   const stop = art.watch('tile', () => {});

@@ -62,6 +62,7 @@ export function placeOf(
       : undefined;
     return { kind: 'car', x, z, yaw, pose: null, car, heat };
   }
+  if (s.startingInCar) return s.resume;
   if (!s.walk) {
     const pose = s.free.get();
     return { kind: 'air', x: pose.x, z: pose.z, yaw: pose.yaw, pose, heat };
@@ -106,6 +107,7 @@ export function createRestart(
       });
     // A choice of the player is no failure and is not counted.
     if (quality || mayRestart(storage)) location.reload();
+    else if (s.contextLost) showGraphicsError(overlay, false);
     else overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
   }
   return {
@@ -146,7 +148,7 @@ export function followLostContext(s: Session, overlay: Overlay, restart: Restart
   const again = (): void => {
     if (document.hidden) document.addEventListener('visibilitychange', again, { once: true });
     else if (!inSight) restart.now(`${LOST} у фоні`);
-    else if (s.resume?.reason === LOST && Date.now() - s.resume.at < TOO_MUCH_MS)
+    else if (s.pace && s.resume?.reason === LOST && Date.now() - s.resume.at < TOO_MUCH_MS)
       restart.classic(`${LOST} двічі`);
     else restart.now(LOST);
   };
@@ -155,8 +157,9 @@ export function followLostContext(s: Session, overlay: Overlay, restart: Restart
     inSight = !document.hidden && Date.now() - backAt > BACK_MS;
     // Before Babylon hears of it: it would build its own half of the town anew for nothing.
     event.stopImmediatePropagation();
+    s.graphicsLost.abort();
     s.engine.stopRenderLoop();
-    overlay.showLoading();
+    overlay.showRestoring();
     timer ??= setTimeout(again, LOST_WAIT_MS);
   };
   const restored = (event: Event): void => {
@@ -168,6 +171,7 @@ export function followLostContext(s: Session, overlay: Overlay, restart: Restart
   canvas.addEventListener('webglcontextrestored', restored, { capture: true });
   s.onDispose(() => {
     document.removeEventListener('visibilitychange', asleep);
+    document.removeEventListener('visibilitychange', again);
     if (timer) clearTimeout(timer);
     canvas.removeEventListener('webglcontextlost', lost, { capture: true });
     canvas.removeEventListener('webglcontextrestored', restored, { capture: true });

@@ -13,6 +13,7 @@ import {
   checkLoadingScreen,
   checkMenuDownload,
 } from './loading-screen';
+import { checkLostContext } from './lost-context';
 import { checkWebGL1 } from './webgl1';
 import { checkPhoneCanvas } from './phone-canvas';
 import type { CityMode } from '../../src/app/params';
@@ -396,6 +397,8 @@ test('WebGL 1 reaches driving without optional shader extensions', () =>
 
 test('start screen: the cover appears before the menu and retries a failed download', () =>
   checkMenuDownload(browser));
+
+test('a WebGL context lost at 98% returns to a working car', () => checkLostContext(browser));
 
 test('the loading screen catches a rejected startup after the module arrives', () =>
   checkEarlyFailure(browser));
