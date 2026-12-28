@@ -89,7 +89,8 @@ const START_PARTS = [
   '.start__version',
   '.start__title',
   '.start__menu [data-mode=drive]',
-  '.start__menu [data-mode=build]',
+  '#start-friends',
+  '.start__keys',
   '#start-settings',
 ];
 
@@ -98,6 +99,10 @@ for (const [name, width, height, touch] of [
   ['full-hd', 1920, 1080, false],
   ['portrait', 390, 844, true],
   ['landscape-phone', 740, 360, true],
+  ['iphone11', 414, 896, true],
+  ['iphone11-browser', 414, 715, true],
+  ['iphone11-landscape', 896, 414, true],
+  ['short-landscape', 808, 326, true],
 ] as const) {
   test(`start screen: ${name}`, async () => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch });
@@ -113,6 +118,19 @@ for (const [name, width, height, touch] of [
     expect(await page.title()).toBe('Місто-герой');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Місто-герой');
     expect(await layoutProblems(page, START_PARTS)).toEqual([]);
+    if (touch) {
+      const tappable = await page.locator('.start__menu .city-button').evaluateAll(buttons =>
+        buttons.map(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return (
+            height >= 44 &&
+            width >= 44 &&
+            button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+          );
+        }),
+      );
+      expect(tappable).toEqual([true, true, true]);
+    }
     const art = requests.filter(url => url.includes('start-bg'));
     expect(art).toHaveLength(1);
     expect(art[0]!.includes('portrait')).toBe(height > width);
@@ -149,6 +167,9 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
     return page;
   };
   const keyboard = await open(false);
+  await keyboard.keyboard.press('ArrowDown');
+  expect(await keyboard.locator('#start-friends.city-button--on').count()).toBe(1);
+  await keyboard.keyboard.press('ArrowUp');
   await keyboard.keyboard.press('Enter');
   await keyboard.waitForURL('**/drive', { waitUntil: 'commit' });
   await keyboard.close();

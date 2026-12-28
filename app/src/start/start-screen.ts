@@ -8,7 +8,6 @@ import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
 import { createSections } from '../ui/dashboard/sections';
 import { launchSettings } from './launch-settings';
 import { STATS_URL } from '../stats/address';
-import { glyph } from '../ui/dashboard/icons';
 import { createArt } from './art';
 
 export const GAME_TITLE = 'Місто-герой';
@@ -67,15 +66,15 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   const screen = element('main', 'start');
   screen.id = 'start-screen';
 
-  const title = element('h1', 'start__title');
-  const [first, second] = GAME_TITLE.split('-') as [string, string];
-  title.append(`${first}-`, element('span', '', second));
+  const title = element('h1', 'start__title', GAME_TITLE);
+  const city = element('p', 'start__city', 'Охтирка');
+  const mark = element('div', 'start__mark');
+  mark.append(title, city);
 
   const menu = element('nav', 'start__menu');
   menu.setAttribute('aria-label', 'Режими гри');
   const links = MODE_TITLES.map(([mode, text]) => {
     const link = element('a', 'city-button', text);
-    link.prepend(glyph('play'));
     link.dataset.mode = mode;
     return link;
   });
@@ -83,8 +82,7 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   gear.type = 'button';
   gear.id = 'start-settings';
   const friends = element('button', 'city-button', 'Грати з друзями');
-  friends.prepend(glyph('friends'));
-  gear.prepend(glyph('more'));
+  friends.id = 'start-friends';
   menu.append(...links, friends, gear);
 
   const dropped = new Set<string>();
@@ -112,9 +110,17 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   gear.addEventListener('click', () => dashboard.open());
 
   const version = element('p', 'start__version', BUILD_LABEL);
-  const city = element('p', 'start__city', 'Охтирка');
+  const keys = element('div', 'start__keys');
+  keys.setAttribute('aria-hidden', 'true');
+  keys.append(
+    element('kbd', '', '↑'),
+    element('kbd', '', '↓'),
+    'Вибір',
+    element('kbd', '', 'Enter'),
+    'Підтвердити',
+  );
 
-  screen.append(createArt(), title, city, menu, version);
+  screen.append(createArt(), mark, menu, keys, version);
   root.append(screen);
 
   const openRoom = async () => {

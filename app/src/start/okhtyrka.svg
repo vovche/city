@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 147" fill="none">
+  <title>Охтирка</title>
+  <defs>
+    <g id="pen" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M77 26C62 19 44 31 30 47C7 74 9 104 31 104C58 104 88 64 92 37C95 13 65 6 46 27C35 39 36 51 46 51C55 51 62 44 66 38"/>
+      <path d="M86 83L102 61Q112 46 116 62L125 89Q128 99 142 84M92 97Q121 69 143 54"/>
+      <path d="M142 91L164 52L147 91Q189 39 183 57L169 90Q210 37 207 55L194 83Q193 96 216 75"/>
+      <path d="M232 49L216 78Q211 98 253 48L238 80Q238 90 255 77L273 58"/>
+      <path d="M279 46L246 116M271 63Q319 22 302 59Q290 85 270 78Q285 90 318 64"/>
+      <path d="M331 43L313 79M322 63L357 41M324 61Q343 61 345 74Q351 84 368 62"/>
+      <path d="M404 44C396 31 366 54 365 71Q364 87 411 39L395 68Q390 87 446 48"/>
+    </g>
+    <path id="line" d="M20 131Q121 91 233 94L228 105Q131 111 20 142ZM269 94Q371 89 458 98L447 104Q348 100 264 104Z"/>
+    <path id="star" d="M458 7Q456 28 475 31Q456 32 450 54Q452 33 434 30Q453 27 458 7Z"/>
+  </defs>
+  <g stroke="#191027" stroke-linejoin="round">
+    <use href="#line" stroke-width="9" fill="#1eeacb"/>
+    <use href="#pen" stroke-width="23" y="4"/>
+    <use href="#pen" stroke-width="21"/>
+    <use href="#star" fill="#fff6c1" stroke-width="6"/>
+  </g>
+  <use href="#pen" stroke="#fff1d2" stroke-width="12"/>
+  <use href="#pen" stroke="#ff4290" stroke-width="8"/>
+</svg>

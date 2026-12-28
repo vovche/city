@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 744 151" fill-rule="evenodd">
+  <title>Місто-герой</title>
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fffef2"/>
+      <stop offset=".64" stop-color="#fff8d9"/>
+      <stop offset="1" stop-color="#ffce91"/>
+    </linearGradient>
+    <g id="type" transform="translate(27 33) skewX(-10)">
+      <path d="M0 95V0H30L41 40 52 0H82V95H59V49L47 82H35L23 49V95Z"/>
+      <path d="M90 95V0H115V95Z"/>
+      <path d="M187 37H162V25Q162 19 155 19T148 25V70Q148 76 155 76T162 70V56H187V75Q187 97 155 97T123 75V20Q123 -2 155 -2T187 20Z"/>
+      <path d="M193 0H252V22H235V95H210V22H193Z"/>
+      <path id="o" d="M257 21Q257 -2 290 -2T323 21V74Q323 97 290 97T257 74ZM282 26V69Q282 76 290 76T298 69V26Q298 19 290 19T282 26Z"/>
+      <path d="M330 37H366V59H330Z"/>
+      <path d="M374 95V0H430V23H399V95Z"/>
+      <path d="M437 0H492V21H462V36H488V56H462V74H493V95H437Z"/>
+      <path d="M500 95V0H537Q560 0 560 23V39Q560 62 537 62H525V95ZM525 20V42H530Q537 42 537 36V26Q537 20 530 20Z"/>
+      <use href="#o" x="309"/>
+      <path d="M640 0H664V47L684 0H707V95H683V48L663 95H640ZM651 -27H667Q667 -21 674 -21T681 -27H697Q697 -8 674 -8T651 -27Z"/>
+    </g>
+  </defs>
+  <g stroke="#191027" stroke-linejoin="round" stroke-width="14">
+    <use href="#type" x="2" y="12"/>
+    <use href="#type" y="6" fill="#33e6d1"/>
+    <use href="#type" fill="url(#paper)" stroke-width="7" paint-order="stroke"/>
+  </g>
+</svg>

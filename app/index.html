@@ -9,11 +9,19 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0b1510" />
+    <meta name="theme-color" content="#1b1129" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Місто-герой</title>
     <meta name="description" content="Охтирка у браузері: їзда, політ і редактор мапи" />
     <style>
+      :root {
+        --city-ink: #1b1129;
+        --city-paper: #fff7da;
+        --city-pink: #ff559b;
+        --city-mint: #53f2da;
+        --city-gold: #ffcb71;
+        --city-plum: #31203f;
+      }
       html,
       body {
         margin: 0;
@@ -24,7 +32,7 @@
         overflow: hidden;
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
-        background: #dfe6e0;
+        background: var(--city-ink);
         font-family: system-ui, sans-serif;
       }
       #scene {
