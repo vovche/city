@@ -15,6 +15,7 @@
     "shots": "bun tools/shots.ts",
     "bench:city": "bun tools/city-bench.ts",
     "bench:scenes": "bun tools/bench-scenes.ts",
+    "bench:start": "bun tools/bench-start.ts",
     "routes:city": "bun tools/city-routes.ts",
     "glb:breakdown": "bun tools/glb-breakdown.ts",
     "inspector": "bunx babylon-inspector",
