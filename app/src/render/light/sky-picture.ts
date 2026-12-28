@@ -14,6 +14,7 @@ const ROUGHEST_LEVEL = 10.3;
 
 export interface SkyPictureOptions {
   context: CityContext;
+  graphicsLost: AbortSignal;
   hour: SkyHour;
   name: 'day' | 'dusk' | 'night';
   /** Half the size; the night has no sharp detail in its picture and always takes it. */
@@ -39,70 +40,90 @@ interface Picture {
   width: number;
   /** When it was complete; 0: still on its way. */
   doneAt: number;
-  dropped: boolean;
+  controller: AbortController;
 }
 
-const nextFrame = (): Promise<unknown> => new Promise(done => requestAnimationFrame(done));
+const nextFrame = (signal: AbortSignal): Promise<void> =>
+  new Promise(done => {
+    if (signal.aborted) return done();
+    const cancel = () => {
+      cancelAnimationFrame(id);
+      done();
+    };
+    const id = requestAnimationFrame(() => {
+      signal.removeEventListener('abort', cancel);
+      done();
+    });
+    signal.addEventListener('abort', cancel, { once: true });
+  });
 
 /** A layer without draws: it only turns the pictures up. */
 export function createSkyPicture(options: SkyPictureOptions): SkyPicture {
-  const { context, phone, show, onProblem } = options;
+  const { context, phone, show, onProblem, graphicsLost } = options;
   const { gl, frame, raw } = context;
-  let disposed = false;
   let strength = 1;
 
   const drop = (picture: Picture | null): void => {
     if (!picture) return;
-    picture.dropped = true;
-    gl.deleteTexture(picture.texture);
+    picture.controller.abort();
+    if (!graphicsLost.aborted) gl.deleteTexture(picture.texture);
   };
 
   async function fill(picture: Picture): Promise<void> {
     const { name, texture } = picture;
+    const { signal } = picture.controller;
     const response = await fetch(
       `${SKY_ROOT}/${name}-${phone || name === 'night' ? '2k' : '4k'}.webp`,
+      { signal },
     );
     if (!response.ok) throw new Error(`${response.status}`);
     const blob = await response.blob();
+    if (signal.aborted) return;
     const whole = await createImageBitmap(blob, {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     });
     const { width, height } = whole;
-    if (disposed || picture.dropped) return;
-    raw(() => {
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texStorage2D(gl.TEXTURE_2D, Math.log2(width) + 1, gl.SRGB8_ALPHA8, width, height);
-      // Round the world without a seam, but not over the zenith.
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    });
-    for (let y = 0; y < height; y += SLICE_ROWS) {
-      const slice = await createImageBitmap(whole, 0, y, width, SLICE_ROWS);
-      await nextFrame();
-      if (disposed || picture.dropped) return;
+    try {
+      if (signal.aborted) return;
       raw(() => {
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texSubImage2D(
-          gl.TEXTURE_2D,
-          0,
-          0,
-          y,
-          width,
-          SLICE_ROWS,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          slice,
-        );
+        gl.texStorage2D(gl.TEXTURE_2D, Math.log2(width) + 1, gl.SRGB8_ALPHA8, width, height);
+        // Round the world without a seam, but not over the zenith.
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       });
-      slice.close();
+      for (let y = 0; y < height; y += SLICE_ROWS) {
+        const slice = await createImageBitmap(whole, 0, y, width, SLICE_ROWS);
+        try {
+          await nextFrame(signal);
+          if (signal.aborted) return;
+          raw(() => {
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texSubImage2D(
+              gl.TEXTURE_2D,
+              0,
+              0,
+              y,
+              width,
+              SLICE_ROWS,
+              gl.RGBA,
+              gl.UNSIGNED_BYTE,
+              slice,
+            );
+          });
+        } finally {
+          slice.close();
+        }
+      }
+    } finally {
+      whole.close();
     }
-    whole.close();
-    await nextFrame();
-    if (disposed || picture.dropped) return;
+    await nextFrame(signal);
+    if (signal.aborted) return;
     raw(() => {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -114,8 +135,10 @@ export function createSkyPicture(options: SkyPictureOptions): SkyPicture {
 
   function start(name: Picture['name'], hour: SkyHour): Picture {
     const texture = raw(() => gl.createTexture());
-    const picture = { name, hour, texture, width: 0, doneAt: 0, dropped: false };
-    fill(picture).catch((error: unknown) => onProblem(`Небо: ${String(error)}`));
+    const picture = { name, hour, texture, width: 0, doneAt: 0, controller: new AbortController() };
+    fill(picture).catch((error: unknown) => {
+      if (!picture.controller.signal.aborted) onProblem(`Небо: ${String(error)}`);
+    });
     return picture;
   }
 
@@ -130,26 +153,35 @@ export function createSkyPicture(options: SkyPictureOptions): SkyPicture {
   }
 
   /** The picture on the sky, and the one that waits for `swap`. */
-  let shown: Picture = start(options.name, options.hour);
+  let shown: Picture | null = graphicsLost.aborted ? null : start(options.name, options.hour);
   let next: Picture | null = null;
   const stale: Picture[] = [];
   /** Some picture has been shown; from then on the layer works every frame. */
   let up = false;
 
+  function dispose(): void {
+    graphicsLost.removeEventListener('abort', dispose);
+    [shown, next, ...stale].forEach(drop);
+    shown = next = null;
+    stale.length = 0;
+    up = false;
+  }
+  if (shown) graphicsLost.addEventListener('abort', dispose, { once: true });
   return {
     ready: () => up,
     prepare() {
-      const share = shown.doneAt
+      const share = shown?.doneAt
         ? Math.min((performance.now() - shown.doneAt) / 1000 / FADE_S, 1)
         : 0;
       frame.values[FRAME.sky + 2] = share * share * (3 - 2 * share) * strength;
     },
     load(name, hour) {
+      if (!shown) return;
       drop(next);
       next = name === shown.name ? null : start(name, hour);
     },
     swap() {
-      if (!next) return;
+      if (!shown || !next) return;
       const old = shown;
       shown = next;
       next = null;
@@ -161,9 +193,6 @@ export function createSkyPicture(options: SkyPictureOptions): SkyPicture {
       put(shown);
     },
     fade: share => void (strength = share),
-    dispose() {
-      disposed = true;
-      [shown, next, ...stale].forEach(drop);
-    },
+    dispose,
   };
 }
