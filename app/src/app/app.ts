@@ -31,6 +31,7 @@ import { installDebugApi } from './debug-api';
 import { createFrame, type Frame } from './frame';
 import { createLayerControls } from './layer-controls';
 import { loadCity } from './load-city';
+import type { EarlyWorld } from './world-source';
 import { isBenchmarkPage, parseParams } from './params';
 import { createPlayStats } from './play-stats';
 import { startPace, townRows } from './page-pace';
@@ -75,7 +76,7 @@ function deferred(): Deferred {
   return { promise, resolve, reject };
 }
 
-export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
+export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorld): Promise<void> {
   const storage = browserStorage();
   const operations = isBenchmarkPage(location.pathname) ? null : await loadOperations(storage);
   const params = parseParams(location.search, location.pathname, {
@@ -284,6 +285,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
 
   try {
     await loadCity(s, {
+      earlyWorld,
       overlay,
       driving,
       panels,

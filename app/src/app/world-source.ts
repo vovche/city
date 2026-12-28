@@ -109,14 +109,20 @@ export async function resolveCitySource(root = '/okhtyrka') {
   };
 }
 
+export type EarlyWorld = Promise<Awaited<ReturnType<typeof resolveCitySource>> | null>;
+
 /** The published map, or in Vite dev with `?pkg=preview` the newest locally baked package. */
-export async function resolveWorldSource() {
+export async function resolveWorldSource(early?: EarlyWorld) {
   if (
     import.meta.env?.DEV &&
     new URLSearchParams(globalThis.location?.search).get('pkg') === 'preview'
   ) {
     const { latestPackage } = await import('../build/bake-api');
     return resolveCitySource(await latestPackage());
+  }
+  if (early) {
+    const ready = await early;
+    if (ready) return ready;
   }
   return resolveCitySource();
 }

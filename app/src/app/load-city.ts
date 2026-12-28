@@ -22,12 +22,13 @@ import type { Driving } from './driving';
 import type { Panels } from './panels';
 import { CITY_ROOT, type Session } from './session';
 import { startStreaming } from './streaming';
-import { resolveWorldSource } from './world-source';
+import { resolveWorldSource, type EarlyWorld } from './world-source';
 
 /** Where the fly page and the editor start: above the centre, looking down at it. */
 const FLY_START = { x: 580, y: 480, z: 1250, yaw: 0, pitch: -0.38 };
 
 export interface LoadCityOptions {
+  earlyWorld?: EarlyWorld;
   overlay: Overlay;
   driving: Driving;
   panels: Panels;
@@ -84,7 +85,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   const downloads = { trees: params.zp };
   // Only a development server can answer with another package than the published one.
   if (!import.meta.env?.DEV) startCityDownloads(CITY_ROOT, downloads);
-  const resolved = await resolveWorldSource();
+  const resolved = await resolveWorldSource(options.earlyWorld);
   const { source } = resolved;
   s.worldSource = source;
   s.cityRoot = source.cityRoot;

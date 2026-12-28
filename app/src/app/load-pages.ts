@@ -81,7 +81,7 @@ export async function loadPages(
   };
   const preview = import.meta.env?.DEV;
   // First in the queue of the browser: every tile waits for the list of tiles.
-  const sourceComing = resolveWorldSource();
+  const sourceComing = resolveWorldSource(options.earlyWorld);
   // Only a development server can answer with another package than the published one.
   if (!preview) startCityDownloads(CITY_ROOT, { trees: false });
   if (preview) s.cityRoot = (await sourceComing).source.cityRoot;

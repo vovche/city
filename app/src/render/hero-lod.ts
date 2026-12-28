@@ -9,24 +9,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { importWorldGlb, type LoadedWorld } from './world';
 
-/** Distances from the building centre (m) at which the full model preloads, shows, hides, unloads. */
-export interface HeroSwitchDistances {
-  /** start (or keep) the lazy full-model load inside this range */
-  preloadM: number;
-  /** show the full model (hide the LOD) strictly inside this range */
-  showFullM: number;
-  /** hysteresis: a shown full model stays until this range is passed */
-  hideFullM: number;
-  /** dispose the full model beyond this range */
-  unloadM: number;
-}
-
-export const HERO_DEFAULT_SWITCH_M: HeroSwitchDistances = {
-  preloadM: 250,
-  showFullM: 120,
-  hideFullM: 140,
-  unloadM: 400,
-};
+import { HERO_DEFAULT_SWITCH_M, type HeroSwitchDistances } from './hero-switch';
+export { HERO_DEFAULT_SWITCH_M, type HeroSwitchDistances } from './hero-switch';
 
 /** One heroes.json entry, with `fullUrl` already versioned by the world source. */
 export interface HeroEntry {

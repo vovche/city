@@ -24,13 +24,19 @@ if (location.pathname === '/fly' && params.has('corridor')) {
 } else {
   const canvas = document.getElementById('scene');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('canvas #scene is missing');
+  // The published tile list can load while the engine arrives. An invitation checks the room
+  // first and a development preview can select a different package. Retry failures in the loader.
+  const earlyWorld =
+    import.meta.env?.DEV || location.hash.startsWith('#play=')
+      ? undefined
+      : import('./app/world-source').then(module => module.resolveCitySource()).catch(() => null);
   await Promise.all([
     import('./ui/ui.css'),
     import('./ui/hud-regions.css'),
     import('./ui/hud-parts.css'),
   ]);
   const { startApp } = await import('./app/app');
-  void startApp(canvas);
+  void startApp(canvas, earlyWorld);
 }
 
 // After the page is on its way; without a server this code is not even loaded.

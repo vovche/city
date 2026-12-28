@@ -1,9 +1,6 @@
 import { MAX_PACKET_BYTES } from '../render/tile-binary';
-import {
-  HERO_DEFAULT_SWITCH_M,
-  type HeroEntry,
-  type HeroSwitchDistances,
-} from '../render/hero-lod';
+import type { HeroEntry } from '../render/hero-lod';
+import { HERO_DEFAULT_SWITCH_M, type HeroSwitchDistances } from '../render/hero-switch';
 
 /** Spatial tile manifest published as `/okhtyrka/chunks.json` next to `world.glb`. */
 /** The optional sibling .bct uses the same basename, version and atlas directory as the GLB. */
