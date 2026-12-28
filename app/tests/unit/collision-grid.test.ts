@@ -59,6 +59,26 @@ test('a wider circle and a longer boarding search can reach beyond the padding',
   expect(city.nearestParkedCar(-90, 20, 174)?.index).toBe(0);
 });
 
+test('boarding includes a distance rounded to the limit just across a cell boundary', () => {
+  const city = createCityCollision({ terrain, buildings: [], cars: [parked(5, 20)] });
+  // The query is in cell -1, but subtracting the car centre rounds the distance to exactly 3 m.
+  const across = -Number.EPSILON;
+  expect(city.nearestParkedCar(across, 20, 3)?.index).toBe(0);
+  expect(city.nearestParkedCar(0, 20, 3)?.index).toBe(0);
+  expect(city.nearestParkedCar(-1e-8, 20, 3)).toBeNull();
+
+  city.moveParked(0, 20, 5, 0);
+  expect(city.nearestParkedCar(across, 20, 3)).toBeNull();
+  expect(city.nearestParkedCar(20, across, 3)?.index).toBe(0);
+  expect(city.nearestParkedCar(20, across, 3 - 1e-8)).toBeNull();
+
+  // Dividing this tiny negative coordinate by 80 rounds to -0, but dividing by 8 does not.
+  // The first lookup must still cache the cell on the negative side of the boundary.
+  city.moveParked(0, -5.05, 20, -Math.PI / 2);
+  expect(city.nearestParkedCar(-16 * Number.MIN_VALUE, 20, 0.3)).toBeNull();
+  expect(city.nearestParkedCar(-0.1, 20, 3)?.index).toBe(0);
+});
+
 test('an exact tie follows the old bucket order, including after a car is shoved', () => {
   const city = createCityCollision({
     terrain,

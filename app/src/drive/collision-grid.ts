@@ -18,6 +18,9 @@ export const bucketKey = (ix: number, iz: number): number => ix * BUCKET_KEY_STR
 export const cellAt = (x: number, z: number) =>
   bucketKey(Math.floor(x / CELL_M), Math.floor(z / CELL_M));
 
+const atCellEdge = (value: number) =>
+  Math.abs(value - Math.round(value / CELL_M) * CELL_M) <= BOUNDS_EPS_M;
+
 export interface IndexedBox extends GroundBox {
   kind: 'box';
   /** Building boxes are always solid, parked cars only where the tile is drawn near. */
@@ -154,6 +157,9 @@ export function createCollisionGrid() {
       },
       mayTouch(x: number, z: number, radius: number) {
         if (radius > PADDING_M) return true;
+        // An inclusive boarding distance can round to the limit just across a cell edge.
+        // Keep the full ordered search there without widening the actual boarding range.
+        if (radius >= PADDING_M - BOUNDS_EPS_M && (atCellEdge(x) || atCellEdge(z))) return true;
         const ix = Math.floor(x / PROBE_M),
           iz = Math.floor(z / PROBE_M);
         const slot = (ix * COLUMN_STRIDE + iz) & (CACHE_SLOTS - 1);
@@ -163,7 +169,7 @@ export function createCollisionGrid() {
           indices.length = 0;
           const cx = (ix + 0.5) * PROBE_M,
             cz = (iz + 0.5) * PROBE_M;
-          for (const index of cells.get(cellAt(x, z)) ?? EMPTY) {
+          for (const index of cells.get(cellAt(cx, cz)) ?? EMPTY) {
             if (overlaps(index, cx, cz, PROBE_M / 2 + PADDING_M)) indices.push(index);
           }
           local = cache[slot] = { x: ix, z: iz, version, indices };
