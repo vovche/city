@@ -53,6 +53,28 @@ describe('ZP feature gating', () => {
 });
 
 describe('ZP look wiring', () => {
+  test('the page renderer never allocates the classic window room atlas', () => {
+    const holder = build();
+    try {
+      const look = createZpLook({
+        scene: holder.scene,
+        lighting: holder.lighting,
+        enabled: true,
+        pages: true,
+        quality: 'high',
+        getWorld: () => holder.world,
+      });
+      look.prepare();
+      look.setQuality('low');
+      look.setQuality('high');
+      expect(look.state().features.windowAtlas).toBe(false);
+      expect(holder.scene.textures.some(t => t.name === 'window-room-atlas')).toBe(false);
+      look.dispose();
+    } finally {
+      holder.dispose();
+    }
+  });
+
   test('?zp=0 does nothing: no tree replacement, no post-process, legacy meshes untouched', async () => {
     const holder = build();
     try {
@@ -138,6 +160,7 @@ describe('ZP look wiring', () => {
       expect(zp.state().mode).toBe('manifest');
       expect(zp.state().trees).toBe(2);
       expect(zp.state().postProcess).toBe(true);
+      expect(holder.scene.textures.filter(t => t.name === 'window-room-atlas')).toHaveLength(1);
       expect(zp.state().features).toMatchObject({
         postProcess: true,
         waterSsr: true,

@@ -349,7 +349,8 @@ export function createZpLook(options: ZpLookOptions): ZpLook {
       if (!enabled || disposed) return;
       supported = true;
       registerZpGroundPlugin();
-      setWindowRoomAtlas(scene, getWindowRoomAtlas(scene));
+      // A quality change can enable classic windows later. Pages never sample this texture.
+      if (!debugOff.has('atlas')) setWindowRoomAtlas(scene, getWindowRoomAtlas(scene));
       setZpGroundState(scene, null, 0);
       applyFeatures();
     },
