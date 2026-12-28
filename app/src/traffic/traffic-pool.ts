@@ -6,6 +6,7 @@ import type { TrafficCar } from './traffic-car';
 import type { TrafficGraph } from './traffic-graph';
 import { nextRandom, sampleRoad, type RoadSample, type Seeded } from './traffic-roads';
 import { BUS_MIN_RANK } from './traffic-pen';
+import { createTrafficSpots, weightedIndex } from './traffic-spots';
 
 /** Where the player looks from; a zero heading means "in every direction". */
 export interface TrafficViewer {
@@ -56,8 +57,6 @@ const JUMP_M = 150;
 const SIGHT_COS = 0.4;
 /** Whatever stands this close is seen in the mirror and heard, m. */
 const ALWAYS_SEEN_M = 40;
-/** Distance between two possible places of a new car, m. */
-const SPOT_STEP_M = 30;
 /** Free street wanted round a new car, m. */
 const SPOT_CLEAR_M = 20;
 /** Keep new bumpers off stop lines and zebras, including the lane offset, m. */
@@ -105,28 +104,8 @@ export function createTrafficPool(
   place: (index: number, edge: number, distance: number, direction: 1 | -1) => void,
   seed = SEED,
 ): TrafficPool {
-  const spotEdge: number[] = [];
-  const spotDistance: number[] = [];
-  const spotX: number[] = [];
-  const spotZ: number[] = [];
-  const spotWeight: number[] = [];
+  const spots = createTrafficSpots(graph, POOL_RADIUS_M);
   const sample: RoadSample = { x: 0, z: 0, fx: 0, fz: 0 };
-  graph.edges.forEach((edge, index) => {
-    const count = Math.max(1, Math.round(edge.length / SPOT_STEP_M));
-    for (let i = 0; i < count; i++) {
-      // The pen also clamps to the lane between the trimmed junctions.
-      const distance = Math.min(
-        edge.length - edge.trimEnd,
-        Math.max(edge.trimStart, ((i + 0.5) / count) * edge.length),
-      );
-      sampleRoad(edge, distance, sample);
-      spotEdge.push(index);
-      spotDistance.push(distance);
-      spotX.push(sample.x);
-      spotZ.push(sample.z);
-      spotWeight.push((edge.carsPerKm * edge.length) / count / 1000);
-    }
-  });
   const near = new Int32Array(MAX_SPOTS_NEAR);
   /** Running sum of the weights of `near`: a random share of it picks a place. */
   const sums = new Float64Array(MAX_SPOTS_NEAR);
@@ -143,29 +122,11 @@ export function createTrafficPool(
   const refresh = (viewer: TrafficViewer): void => {
     centreX = viewer.x;
     centreZ = viewer.z;
-    nearCount = 0;
-    total = 0;
-    for (let i = 0; i < spotX.length && nearCount < MAX_SPOTS_NEAR; i++) {
-      const dx = spotX[i]! - viewer.x;
-      const dz = spotZ[i]! - viewer.z;
-      if (dx * dx + dz * dz > POOL_RADIUS_M * POOL_RADIUS_M) continue;
-      total += spotWeight[i]!;
-      near[nearCount] = i;
-      sums[nearCount++] = total;
-    }
+    nearCount = spots.near(centreX, centreZ, near, sums);
+    total = nearCount ? sums[nearCount - 1]! : 0;
   };
 
-  const pick = (): number => {
-    const share = nextRandom(random) * total;
-    let low = 0;
-    let high = nearCount - 1;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (sums[middle]! <= share) low = middle + 1;
-      else high = middle;
-    }
-    return near[low]!;
-  };
+  const pick = (): number => near[weightedIndex(sums, nextRandom(random) * total, nearCount)]!;
 
   let transit: readonly RoadBody[] | undefined;
   const nearBus = (x: number, z: number): boolean => {
@@ -203,11 +164,11 @@ export function createTrafficPool(
   const relocate = (index: number, viewer: TrafficViewer, rules: RoadRules | null): boolean => {
     for (let attempt = 0; attempt < SPOT_TRIES; attempt++) {
       const spot = pick();
-      const edgeIndex = spotEdge[spot]!;
+      const edgeIndex = spots.edges[spot]!;
       const edge = graph.edges[edgeIndex]!;
       if (cars[index]!.route.bus && edge.rank < BUS_MIN_RANK) continue;
-      const x = spotX[spot]!;
-      const z = spotZ[spot]!;
+      const x = spots.x[spot]!;
+      const z = spots.z[spot]!;
       const distance = Math.hypot(x - viewer.x, z - viewer.z);
       const seen = seesPoint(viewer, x, z);
       const least = settling ? APPEAR_AFTER_JUMP_M : seen ? APPEAR_IN_SIGHT_M : APPEAR_UNSEEN_M;
@@ -215,10 +176,10 @@ export function createTrafficPool(
       nearGate = false;
       rules?.forNear(x, z, GATE_CLEAR_M, markGate);
       if (nearGate) continue;
-      sampleRoad(edge, spotDistance[spot]!, sample);
+      sampleRoad(edge, spots.distance[spot]!, sample);
       const towards = sample.fx * (viewer.x - x) + sample.fz * (viewer.z - z) > 0;
       const forward = nextRandom(random) < TOWARDS_SHARE ? towards : !towards;
-      place(index, edgeIndex, spotDistance[spot]!, forward || edge.oneWay ? 1 : -1);
+      place(index, edgeIndex, spots.distance[spot]!, forward || edge.oneWay ? 1 : -1);
       return true;
     }
     return false;

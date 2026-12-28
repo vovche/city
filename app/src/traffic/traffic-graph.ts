@@ -99,8 +99,16 @@ interface Way {
   access: boolean;
 }
 
-const keyOf = (point: TrafficPoint): string =>
-  `${Math.round(point.x / NODE_GRID_M)},${Math.round(point.z / NODE_GRID_M)}`;
+// Pack two signed grid coordinates exactly in a JS number. Keep the unbounded form for
+// outlying coordinates so a remote road can never alias an intersection in town.
+const NODE_STRIDE = 2 ** 26;
+function keyOf(point: TrafficPoint): number | string {
+  const x = Math.round(point.x / NODE_GRID_M);
+  const z = Math.round(point.z / NODE_GRID_M);
+  return Math.abs(x) < NODE_STRIDE && Math.abs(z) < NODE_STRIDE / 2
+    ? x * NODE_STRIDE + z
+    : `${x},${z}`;
+}
 
 function readWays(roads: unknown, ids: unknown): Way[] {
   const known = Array.isArray(ids) ? ids : [];
@@ -199,7 +207,7 @@ export interface GraphSource {
 export function buildTrafficGraph(source: GraphSource): TrafficGraph {
   const ways = [...readWays(source.roads, source.roadIds), ...readWays(source.regionRoads, null)];
   /** How many edge ends meet at a vertex if every way were cut there. */
-  const meeting = new Map<string, number>();
+  const meeting = new Map<number | string, number>();
   for (const { road } of ways) {
     road.points.forEach((point, i) => {
       const ends = i === 0 || i === road.points.length - 1 ? 1 : 2;
@@ -208,7 +216,7 @@ export function buildTrafficGraph(source: GraphSource): TrafficGraph {
     });
   }
   const nodes: RoadNode[] = [];
-  const nodeOf = new Map<string, number>();
+  const nodeOf = new Map<number | string, number>();
   const edges: RoadEdge[] = [];
   const nodeAt = (point: TrafficPoint): number => {
     const key = keyOf(point);

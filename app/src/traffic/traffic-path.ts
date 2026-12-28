@@ -26,6 +26,7 @@ import {
 import { RIBBON_AHEAD, RIBBON_STEP_M } from './traffic-ribbon';
 import { nextRandom, type Seeded } from './traffic-roads';
 import { createPen } from './traffic-pen';
+import { weightedIndex } from './traffic-spots';
 import type { TrafficTerrain } from './traffic-terrain';
 import {
   pushOthers,
@@ -172,7 +173,7 @@ export function createTrafficPath(
     for (let i = 0; i < cars.length; i++) {
       for (let attempt = 0; attempt < START_TRIES; attempt++) {
         const at = nextRandom(random) * length;
-        const edge = sums.findIndex(sum => sum > at);
+        const edge = weightedIndex(sums, at);
         const road = graph.edges[edge]!;
         const direction = road.oneWay || nextRandom(random) < 0.5 ? 1 : -1;
         place(i, edge, sums[edge]! - at, direction);

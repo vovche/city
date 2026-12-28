@@ -38,6 +38,20 @@ describe('traffic graph', () => {
     expect(edges[2]!.trimStart).toBeGreaterThan(edges[0]!.halfWidthM);
   });
 
+  test('rounded nodes join at zero without aliasing distant roads', () => {
+    const remoteZ = 2 ** 26 * 0.1;
+    const way = (kind: string, ...points: Row[1]): Row => [kind, points];
+    const { nodes, edges } = graphOf([
+      way('primary', [-100, 0], [-0.04, 0], [0.1, 0], [100, 0]),
+      way('residential', [0.04, 0], [0, 100]),
+      way('residential', [0.1, 0], [0.1, -100]),
+      way('tertiary', [0, remoteZ], [100, remoteZ]),
+    ]);
+    expect(edges).toHaveLength(6);
+    expect(nodes.filter(node => node.junction).map(node => node.x)).toEqual([-0.04, 0.1]);
+    expect(nodes[edges.at(-1)!.from]!.z).toBe(remoteZ);
+  });
+
   test('foot paths are no streets, and short lonely ways are left out', () => {
     const lonely: Row = [
       'service',
