@@ -27,16 +27,30 @@ export async function addCover(
   const { renderer } = city;
   const { context } = renderer;
   const { gl, raw, lean } = context;
-  let gone = false;
-  s.onDispose(() => (gone = true));
-  const [plants, hedges] = await Promise.all([
-    loadPlantPictures(gl, lean ? PICTURE_PIXELS.lean : PICTURE_PIXELS.full, raw),
-    loadHedges(s.cityRoot, vegetation),
-  ]);
-  if (gone) return plants.dispose();
+  const lost = s.graphicsLost.signal;
+  if (lost.aborted) return;
+  const closing = new AbortController();
+  const { signal } = closing;
+  const close = () => closing.abort();
+  lost.addEventListener('abort', close, { once: true });
+  s.onDispose(() => {
+    lost.removeEventListener('abort', close);
+    close();
+  });
+  const loaded = await Promise.all([
+    loadPlantPictures(gl, lean ? PICTURE_PIXELS.lean : PICTURE_PIXELS.full, raw, signal),
+    loadHedges(s.cityRoot, vegetation, signal),
+  ]).catch(error => {
+    if (signal.aborted) return null;
+    close();
+    throw error;
+  });
+  if (!loaded || signal.aborted) return;
+  const [plants, hedges] = loaded;
 
   let shadowsDue = false;
   const surveys = createSurveyClient(tiles, SURVEY_REACH_M, bounds => {
+    if (signal.aborted) return;
     window.refresh(bounds);
     shadowsDue = true;
   });
@@ -62,12 +76,15 @@ export async function addCover(
   };
   follow();
   const timer = setInterval(follow, FOLLOW_MS);
-  s.onDispose(() => {
-    clearInterval(timer);
-    s.scene.onBeforeRenderObservable.remove(watching);
-    pressed.dispose();
-    surveys.dispose();
-    window.dispose();
-    plants.dispose();
-  });
+  signal.addEventListener(
+    'abort',
+    () => {
+      clearInterval(timer);
+      s.scene.onBeforeRenderObservable.remove(watching);
+      pressed.dispose();
+      surveys.dispose();
+      window.dispose();
+    },
+    { once: true },
+  );
 }

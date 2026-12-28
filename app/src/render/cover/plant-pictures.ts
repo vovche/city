@@ -28,7 +28,6 @@ const ANISOTROPY = 2;
 export interface PlantPictures {
   readonly texture: WebGLTexture;
   readonly pictures: PlantManifest['pictures'];
-  dispose(): void;
 }
 
 /** Resolves when every picture is on the GPU. `size`: side of a layer in pixels. */
@@ -36,10 +35,12 @@ export async function loadPlantPictures(
   gl: WebGL2RenderingContext,
   size: number,
   raw: RawGl,
+  signal: AbortSignal,
 ): Promise<PlantPictures> {
-  const response = await fetch(`${PLANTS_ROOT}/plants.json`);
+  const response = await fetch(`${PLANTS_ROOT}/plants.json`, { signal });
   if (!response.ok) throw new Error(`${response.status} ${PLANTS_ROOT}/plants.json`);
   const { layers, pictures } = (await response.json()) as PlantManifest;
+  signal.throwIfAborted();
   const texture = raw(() => {
     const made = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, made);
@@ -49,13 +50,19 @@ export async function loadPlantPictures(
     if (sharp) gl.texParameterf(gl.TEXTURE_2D_ARRAY, sharp.TEXTURE_MAX_ANISOTROPY_EXT, ANISOTROPY);
     return made;
   });
+  // The texture belongs to the cover for its whole lifetime, including the wait for hedges.
+  signal.addEventListener('abort', () => gl.deleteTexture(texture), { once: true });
   const worker = new Worker(new URL('./plant-picture-worker.ts', import.meta.url), {
     type: 'module',
   });
+  let rejectLayer: ((reason: unknown) => void) | undefined;
+  const cancel = () => rejectLayer?.(signal.reason);
+  signal.addEventListener('abort', cancel, { once: true });
   try {
     // One layer after the other: at most one waits in memory, and no frame gets two uploads.
     for (let layer = 0; layer < layers; layer++) {
       const levels = await new Promise<Uint8Array[]>((resolve, reject) => {
+        rejectLayer = reject;
         worker.onmessage = ({ data }: MessageEvent<PlantLayerReply>) =>
           'levels' in data ? resolve(data.levels) : reject(new Error(data.error));
         worker.onerror = () => reject(new Error('The worker for plant pictures crashed'));
@@ -69,6 +76,7 @@ export async function loadPlantPictures(
             .map(({ rect }) => rect),
         } satisfies PlantLayerRequest);
       });
+      signal.throwIfAborted();
       raw(() => {
         resetUnpacking(gl);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
@@ -90,11 +98,9 @@ export async function loadPlantPictures(
         });
       });
     }
-  } catch (error) {
-    gl.deleteTexture(texture);
-    throw error;
   } finally {
+    signal.removeEventListener('abort', cancel);
     worker.terminate();
   }
-  return { texture, pictures, dispose: () => gl.deleteTexture(texture) };
+  return { texture, pictures };
 }
