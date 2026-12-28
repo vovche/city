@@ -261,7 +261,8 @@ export function createTreePass(
       smoothEdges(false);
     },
     dispose() {
-      for (const { program } of Object.values(programs)) gl.deleteProgram(program);
+      for (const program of Object.values(programs)) program.dispose();
+      textures.dispose();
       for (const texture of owned) gl.deleteTexture(texture);
     },
   };

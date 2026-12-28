@@ -4,6 +4,7 @@ import type { GlProgram } from '../city/gl-program';
 import type { PageView } from '../city/page-view';
 import { FIRST_LAYER_UNIT } from '../city/texture-units';
 import { createFarChoice, type FarReach } from './far-choice';
+import type { ForestLight } from './far-light';
 import type { FarPictures } from './far-pictures';
 import { RECORD_WORDS, RECORDS_WIDE, type FarRecords } from './far-records';
 import { FAR_FRAGMENT, FAR_VERTEX } from './far-shaders';
@@ -72,7 +73,7 @@ export function createFarPass(
   context: CityContext,
   far: FarRecords,
   plants: WebGLTexture,
-  plantLight: WebGLTexture,
+  plantLight: Pick<ForestLight, 'texture' | 'dispose'>,
   pictures: FarPictures,
   reach: FarReach,
 ): FarPass {
@@ -173,7 +174,7 @@ export function createFarPass(
       stats.triangles = (runs.trees + (list?.pictureCount ?? 0)) * 2;
       for (const [unit, target, texture] of [
         [FAR_UNIT.uPlants, gl.TEXTURE_2D, plants],
-        [FAR_UNIT.uPlantLight, gl.TEXTURE_2D, plantLight],
+        [FAR_UNIT.uPlantLight, gl.TEXTURE_2D, plantLight.texture],
         [FAR_UNIT.uFarColours, gl.TEXTURE_2D, pictures.colours],
         [FAR_UNIT.uFarPictures, gl.TEXTURE_2D_ARRAY, pictures.pictures],
       ] as const) {
@@ -218,12 +219,12 @@ export function createFarPass(
       });
     },
     dispose() {
-      for (const user of [program, listed]) gl.deleteProgram(user.program);
+      for (const user of [program, listed]) user.dispose();
       for (const texture of lists) gl.deleteTexture(texture);
       gl.deleteVertexArray(vertices);
       gl.deleteBuffer(indexBuffer);
       gl.deleteTexture(plants);
-      gl.deleteTexture(plantLight);
+      plantLight.dispose();
       pictures.dispose();
     },
   };

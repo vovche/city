@@ -134,19 +134,38 @@ function releaseProgram(gl: WebGL2RenderingContext, link: ReturnType<typeof star
   release();
 }
 
-/** Draws one triangle over a whole texture, now; for baking while the game loads. */
+interface FullscreenTarget {
+  target: WebGLTexture;
+  width: number;
+  height: number;
+}
+
+/** One-off bake while the game loads. */
 export function runFullscreen(
   gl: WebGL2RenderingContext,
   fragment: string,
-  { target, width, height }: { target: WebGLTexture; width: number; height: number },
+  target: FullscreenTarget,
   setup: (program: WebGLProgram) => void,
 ): void {
   const link = startLink(gl, { name: 'bake', vertex: FULLSCREEN_VERTEX, fragment });
-  const { program } = link;
+  try {
+    link.check();
+    drawFullscreen(gl, link.program, target, setup);
+  } finally {
+    releaseProgram(gl, link);
+  }
+}
+
+/** Draws one triangle over a whole texture with an already linked program. */
+export function drawFullscreen(
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+  { target, width, height }: FullscreenTarget,
+  setup: (program: WebGLProgram) => void,
+): void {
   const frame = gl.createFramebuffer();
   const vertices = gl.createVertexArray();
   try {
-    link.check();
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
     gl.viewport(0, 0, width, height);
@@ -163,6 +182,5 @@ export function runFullscreen(
     gl.useProgram(null);
     gl.deleteVertexArray(vertices);
     gl.deleteFramebuffer(frame);
-    releaseProgram(gl, link);
   }
 }

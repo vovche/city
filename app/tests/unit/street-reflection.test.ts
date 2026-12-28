@@ -130,7 +130,7 @@ test('the short reflection view leaves the full forest in the next main view', (
       slotOf: new Uint32Array(1),
     },
     gl.createTexture(),
-    gl.createTexture(),
+    { texture: gl.createTexture(), dispose() {} },
     {
       pictures: gl.createTexture(),
       colours: gl.createTexture(),

@@ -41,7 +41,7 @@ test('still trees rebind both lists after other passes while falling trees keep 
     context,
     packFar(plants),
     gl.createTexture(),
-    gl.createTexture(),
+    { texture: gl.createTexture(), dispose() {} },
     {
       pictures: gl.createTexture(),
       colours: gl.createTexture(),
