@@ -32,7 +32,7 @@ export async function addPageLayers(
   addPageCars(s, city);
   const groundMap = startGroundMap(s, city);
   const tops = growForest(s, city, manifest);
-  startWater(s, city, tops);
+  startWater(s, city, manifest.vegetation, tops);
   startCover(s, city, source, manifest.vegetation);
   startProps(s, city);
   // Sheds, benches, swings, stops: they join what the street furniture has begun to break.

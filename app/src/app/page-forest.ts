@@ -18,10 +18,8 @@ export function growForest(
   if (isOff()) return;
   const closing = new AbortController();
   s.onDispose(() => closing.abort());
-  // The worker sends the heights before finishing the forest. Packages with binary
-  // vegetation and failed loads leave the water free to read its own file.
+  // Both map formats can share crowns. A failed load leaves water free to read the file.
   return new Promise(resolve => {
-    if (vegetation) resolve(null);
     startForest({
       scene: s.scene,
       onTops: resolve,

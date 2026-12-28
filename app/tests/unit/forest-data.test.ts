@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { terrainHeight } from '../../src/drive/terrain-grid';
+import { topsOfVegetation } from '../../src/render/city/water/tree-tops';
+import { plantsOfVegetation } from '../../src/render/forest/forest-data';
 import { createPageView } from '../../src/render/city/page-view';
 import { crownRadius, drawCrownMap, shadePlants } from '../../src/render/forest/crown-map';
 import { createFarChoice } from '../../src/render/forest/far-choice';
@@ -52,6 +55,42 @@ describe('vegetation.bin', () => {
     expect(second!.z).toBeCloseTo(16.125);
     expect(second!.y).toBeCloseTo(48.25);
     expect(second).toMatchObject({ species: 9, look: 2 | 4 });
+  });
+
+  test('water gets the same binary crowns with or without the forest', () => {
+    const file = vegetationFile(
+      [
+        [0, 0, 50, 5],
+        [128, 64, 25, 9],
+      ],
+      [1, 0, 0, 1],
+    );
+    const terrain = {
+      x0: -64,
+      z0: -64,
+      cell: 128,
+      n: 1,
+      heights: [
+        [1, 7],
+        [2, 4],
+      ],
+    };
+    const map = { terrain, buildings: [], roads: [] };
+    const { rows, tops } = plantsOfVegetation(file, map);
+    expect(rows).toEqual(readVegetation(file, (x, z) => groundOn(terrain, x, z)));
+    expect(tops).toEqual(topsOfVegetation(file, (x, z) => terrainHeight(terrain, x, z)));
+    expect(tops.slice(0, 3)).toEqual(Float32Array.of(-64, -64, 11));
+    expect(tops.byteLength).toBe(2 * 4 * Float32Array.BYTES_PER_ELEMENT);
+  });
+
+  test('water refuses truncated vegetation and mismatched cell counts on its own', () => {
+    const file = vegetationFile([[0, 0, 5, 1]], [1, 0, 0, 0]);
+    const short = file.slice(0, -1);
+    expect(() => topsOfVegetation(short, () => 0)).toThrow();
+    for (const count of [0, 2]) {
+      new DataView(file).setUint16(20, count, true);
+      expect(() => topsOfVegetation(file, () => 0)).toThrow();
+    }
   });
 
   test('refuses a broken file', () => {

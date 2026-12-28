@@ -45,18 +45,21 @@ export function topsOfVegetation(
   groundAt: (x: number, z: number) => number,
 ): TreeTops {
   const view = new DataView(file);
-  if (view.getUint32(0, true) !== VEGETATION_MAGIC) throw new Error('vegetation.bin: wrong head');
+  if (file.byteLength < VEGETATION_HEAD_BYTES || view.getUint32(0, true) !== VEGETATION_MAGIC)
+    throw new Error('vegetation.bin: wrong head');
   const cellM = view.getUint16(4, true);
   const side = view.getUint16(6, true);
   const x0 = view.getInt32(8, true);
   const z0 = view.getInt32(12, true);
   const count = view.getUint32(16, true);
   const body = VEGETATION_HEAD_BYTES + side * side * 2;
+  if (file.byteLength < body + count * 4) throw new Error('vegetation.bin: the file is cut off');
   const bytes = new Uint8Array(file);
   const tops = new Float32Array(count * 4);
   let plant = 0;
   for (let cell = 0; cell < side * side; cell++) {
     const last = plant + view.getUint16(VEGETATION_HEAD_BYTES + cell * 2, true);
+    if (last > count) throw new Error('vegetation.bin: too many plants');
     for (; plant < last; plant++) {
       const x = x0 + ((cell % side) + bytes[body + plant]! / 256) * cellM;
       const z = z0 + (Math.floor(cell / side) + bytes[body + count + plant]! / 256) * cellM;
@@ -64,6 +67,7 @@ export function topsOfVegetation(
       tops.set([x, z, groundAt(x, z) + height, height * CROWN_SHARE], plant * 4);
     }
   }
+  if (plant !== count) throw new Error('vegetation.bin: missing plants');
   return tops;
 }
 

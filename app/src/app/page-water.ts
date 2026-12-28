@@ -28,7 +28,12 @@ function waderOf(s: Session): Wader | null {
   return { x: pose.x, z: pose.z, level, strength: s.driveActive ? CAR_RINGS : 1 };
 }
 
-export function startWater(s: Session, city: PageCity, tops?: Promise<TreeTops | null>): void {
+export function startWater(
+  s: Session,
+  city: PageCity,
+  vegetation: string | undefined,
+  tops?: Promise<TreeTops | null>,
+): void {
   const heights = getHeightfieldState(s.scene);
   if (!heights) return;
   const water = createCityWater({
@@ -36,7 +41,7 @@ export function startWater(s: Session, city: PageCity, tops?: Promise<TreeTops |
     meta: heights.meta,
     tops,
     root: s.cityRoot,
-    plants: `${s.cityRoot}/trees.json`,
+    plants: `${s.cityRoot}/${vegetation ?? 'trees.json'}`,
     terrain: () => s.collision?.terrain ?? null,
     canGrow: (x, z) => !BUILT_GROUND.has(city.kindAt(x, z)),
     wader: () => waderOf(s),

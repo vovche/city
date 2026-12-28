@@ -5,7 +5,7 @@ import {
   forestBuffers,
   markTended,
   rowsOfOldFiles,
-  rowsOfVegetation,
+  plantsOfVegetation,
   type ForestData,
   type OldFiles,
 } from './forest-data';
@@ -34,6 +34,10 @@ async function load(url: string): Promise<Response> {
   return response;
 }
 
+function sendTops(tops: TreeTops): void {
+  postMessage({ tops } satisfies ForestReply, [tops.buffer as ArrayBuffer]);
+}
+
 async function build({
   root,
   world,
@@ -54,16 +58,15 @@ async function build({
       load(`${root}/${vegetation}`).then(r => r.arrayBuffer()),
       drive,
     ]);
-    return finish(rowsOfVegetation(file, map), map);
+    const { rows, tops } = plantsOfVegetation(file, map);
+    sendTops(tops);
+    return finish(rows, map);
   }
   // Water mirrors the file's original crowns. Send them without waiting for the
   // road map, the yard trees or the extra rows around the school.
   const file = load(`${root}/trees.json`).then(async response => {
     const trees = (await response.json()) as OldFiles['trees'];
-    if (trees.species) {
-      const tops = topsOfTreesFile(trees);
-      postMessage({ tops } satisfies ForestReply, [tops.buffer as ArrayBuffer]);
-    }
+    if (trees.species) sendTops(topsOfTreesFile(trees));
     return trees;
   });
   const [trees, map] = await Promise.all([file, drive]);

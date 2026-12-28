@@ -1,4 +1,6 @@
 // From the files of a map package to the plants of the game. Pure; the worker calls it.
+import { terrainHeight } from '../../drive/terrain-grid';
+import { topsOfVegetation } from '../city/water/tree-tops';
 import { planYardTrees } from '../yard-trees';
 import { drawCrownMap, shadePlants, type CrownMapFrame } from './crown-map';
 import { packFar, type FarRecords } from './far-records';
@@ -41,8 +43,12 @@ export function rowsOfOldFiles({ world, trees }: OldFiles, map: DriveMap): Plant
   });
 }
 
-export const rowsOfVegetation = (file: ArrayBuffer, map: DriveMap): PlantRow[] =>
-  readVegetation(file, groundReader(map));
+export function plantsOfVegetation(file: ArrayBuffer, map: DriveMap) {
+  const rows = readVegetation(file, groundReader(map));
+  // The water worker samples the original grid, before forest placement and extra trees.
+  const tops = topsOfVegetation(file, (x, z) => terrainHeight(map.terrain, x, z));
+  return { rows, tops };
+}
 
 /** Marks the trees that get a white foot and are cut; the files do not tell them apart. */
 export function markTended(rows: readonly PlantRow[], map: DriveMap): readonly PlantRow[] {
