@@ -1,4 +1,5 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Scene } from '@babylonjs/core/scene';
@@ -64,6 +65,43 @@ describe('what Babylon still draws on pages', () => {
       });
       expect(plugin.getCustomCode('vertex')).toBeNull();
     }
+  });
+
+  test('clean submeshes reapply light switches without enumerating every define', () => {
+    const scene = new Scene(new NullEngine());
+    const material = new StandardMaterial('bus/solid', scene);
+    const plugin = new PageLightPlugin(material, { lean: false, connect() {} });
+    let scans = 0;
+    const flags = new Proxy(new MaterialDefines(), {
+      ownKeys(target) {
+        scans++;
+        return Reflect.ownKeys(target);
+      },
+    });
+    Object.assign(flags, { LIGHT0: true, BELL_HEIGHTFIELD: false, SHADOWCSMNUM_CASCADES0: 4 });
+    plugin.prepareDefines(flags);
+    flags.markAsProcessed();
+    const first = scans;
+    // Other plugins run before this one and can set a flag again on every frame.
+    flags.BELL_HEIGHTFIELD = true;
+    flags.LIGHT0 = true;
+    plugin.prepareDefines(flags);
+    expect(scans).toBe(first);
+    expect(flags.BELL_HEIGHTFIELD).toBe(false);
+    expect(flags.LIGHT0).toBe(false);
+    expect(flags.SHADOWCSMNUM_CASCADES0).toBe(4);
+    expect(flags.BELL_LIT_ROUGH).toBe(35);
+
+    flags.markAsLightDirty();
+    flags.SHADOWPCF2 = true;
+    material.name = 'bus/signs';
+    plugin.prepareDefines(flags);
+    expect(flags.SHADOWPCF2).toBe(false);
+    expect(flags.BELL_LIT_GLOW).toBe(true);
+    flags.markAsProcessed();
+    flags.SHADOWPCF2 = true;
+    plugin.prepareDefines(flags);
+    expect(flags.SHADOWPCF2).toBe(false);
   });
 
   test('scenes outside of the pages know nothing of it', () => {

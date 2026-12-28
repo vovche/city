@@ -9,7 +9,7 @@ import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { LIGHT_DEFINES, LIGHT_DEFINITIONS, PAGE_LIGHT_DEFINE } from './babylon-light-glsl';
 import { PBR_END, STANDARD_END } from './babylon-light-glsl';
-import { lightClassOf } from './babylon-light-kinds';
+import { lightClassOf, type LightClass } from './babylon-light-kinds';
 
 /** Listed in render/shader-guard.ts, which takes a broken plugin off its material. */
 export const PAGE_LIGHT_PLUGIN = 'BellPageLight';
@@ -22,6 +22,20 @@ const LAST = 900;
 const REPLACED =
   /^(LIGHT\d+|(DIRLIGHT|POINTLIGHT|SPOTLIGHT|HEMILIGHT|SHADOW)\w*|SPECULARTERM|FOG|IMAGEPROCESSING|REFLECTION|BELL_HEIGHTFIELD|BELL_HF_GROUND|BELL_SUN_MAP|BELL_LAMPS|BELL_ZP_GROUND)$/;
 
+// Babylon calls the plugin even on clean submeshes. New light slots are added on dirty
+// passes. Remember the names only: other plugins can switch the values back on every frame.
+const switches = new WeakMap<object, readonly string[]>();
+
+function lightSwitches(defines: Record<string, unknown>): readonly string[] {
+  if (defines.isDirty === false) {
+    const saved = switches.get(defines);
+    if (saved) return saved;
+  }
+  const names = Object.keys(defines).filter(name => REPLACED.test(name));
+  switches.set(defines, names);
+  return names;
+}
+
 export interface ProgramBinder {
   /** Phones: shaders with `LEAN`. */
   readonly lean: boolean;
@@ -30,6 +44,9 @@ export interface ProgramBinder {
 }
 
 export class PageLightPlugin extends MaterialPluginBase {
+  private lightName?: string;
+  private light?: LightClass;
+
   constructor(
     material: Material,
     private readonly binder: ProgramBinder,
@@ -52,9 +69,13 @@ export class PageLightPlugin extends MaterialPluginBase {
   }
 
   override prepareDefines(defines: Record<string, unknown>): void {
-    const { kind, rough, f0 } = lightClassOf(this._material.name ?? '');
-    for (const name of Object.keys(defines))
-      if (defines[name] === true && REPLACED.test(name)) defines[name] = false;
+    const name = this._material.name ?? '';
+    if (!this.light || this.lightName !== name) {
+      this.lightName = name;
+      this.light = lightClassOf(name);
+    }
+    const { kind, rough, f0 } = this.light;
+    for (const key of lightSwitches(defines)) if (defines[key] === true) defines[key] = false;
     defines[PAGE_LIGHT_DEFINE] = true;
     defines[LIGHT_DEFINES.dust] = kind === 'dust';
     defines[LIGHT_DEFINES.glow] = kind === 'glow';
