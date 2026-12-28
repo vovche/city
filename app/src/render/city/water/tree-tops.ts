@@ -22,7 +22,7 @@ export type TreeTops = Float32Array;
 export interface TreesFile {
   species: string[];
   /** x, foot y, z, scale, species, yaw. */
-  trees: number[][];
+  trees: readonly (readonly number[])[];
 }
 
 export function topsOfTreesFile({ species, trees }: TreesFile): TreeTops {

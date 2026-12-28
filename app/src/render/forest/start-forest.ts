@@ -1,5 +1,6 @@
 // Loads the forest behind the running game: plants, models, pictures; it joins when all is there.
 import type { Scene } from '@babylonjs/core/scene';
+import type { TreeTops } from '../city/water/tree-tops';
 import type { CityRenderer } from '../city/city-renderer';
 import { getHeightfieldState } from '../city-heightfield';
 import { FRAME } from '../light/frame-block';
@@ -23,10 +24,11 @@ export interface ForestOptions extends Omit<ForestRequest, 'frame' | 'sun'> {
   renderer: CityRenderer;
   quality: Quality;
   signal: AbortSignal;
+  onTops(tops: TreeTops): void;
 }
 
 export async function startForest(options: ForestOptions): Promise<Forest> {
-  const { scene, renderer, quality, signal, ...request } = options;
+  const { scene, renderer, quality, signal, onTops, ...request } = options;
   const { context } = renderer;
   const { gl, raw, lean } = context;
   const look = structuredClone(FOREST_LOOKS[quality]);
@@ -36,7 +38,7 @@ export async function startForest(options: ForestOptions): Promise<Forest> {
   const sun = sunNow();
   const frame = { x0: meta.x0, z0: meta.z0, width: meta.width };
   const [data, library] = await Promise.all([
-    loadForest({ ...request, frame, sun }, signal),
+    loadForest({ ...request, frame, sun }, signal, onTops),
     loadTrees({ root: LIBRARY_ROOT, lean }, signal).then(found => found ?? makeStandInTrees()),
   ]);
   const geometry = raw(() => createTreeGeometry(gl, library));

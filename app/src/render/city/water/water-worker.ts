@@ -20,6 +20,7 @@ export type WaterRequest =
       /** File of the plants, or null where the water does not mirror them. */
       plants: string | null;
     }
+  | { kind: 'tops'; tops: TreeTops | null }
   | {
       kind: 'tile';
       id: string;
@@ -46,6 +47,8 @@ const STRIP_ROWS = 256;
 
 const drawnGround = createGroundHeights();
 let ready: Promise<{ field: ShoreField; tops: Uint8Array | null }>;
+// One start message, followed by one set of crowns or null to read the file here.
+let supply: ((tops: TreeTops | null) => void) | undefined;
 
 const answer = (reply: WaterReply, buffers: ArrayBuffer[] = []): void =>
   postMessage(reply, buffers);
@@ -99,6 +102,9 @@ async function readTrees(
 }
 
 async function start(root: string, terrain: TerrainGrid, plants: string | null) {
+  const shared = new Promise<TreeTops | null>(resolve => {
+    supply = resolve;
+  });
   const response = await fetch(`${root}/heightfield.json`);
   const raw: unknown = await response.json();
   const meta = parseHeightfieldMeta(raw);
@@ -113,10 +119,12 @@ async function start(root: string, terrain: TerrainGrid, plants: string | null) 
     const heights = await readPixels(`${root}/${meta.image}`, meta.size);
     if (given) bytes = Uint8Array.from({ length: meta.size ** 2 }, (_, i) => heights[i * 4 + 2]!);
     if (plants) {
-      const trees = await readTrees(plants, groundAt).catch((error: unknown) => {
-        answer({ kind: 'problem', message: String(error) });
-        return new Float32Array(0);
-      });
+      const trees =
+        (await shared) ??
+        (await readTrees(plants, groundAt).catch((error: unknown) => {
+          answer({ kind: 'problem', message: String(error) });
+          return new Float32Array(0);
+        }));
       tops = drawTops(meta, heights, trees, TOPS_RANGE_M);
     }
   }
@@ -132,6 +140,11 @@ self.onmessage = async ({ data }: MessageEvent<WaterRequest>) => {
     if (data.kind === 'start') {
       ready = start(data.root, data.terrain, data.plants);
       await ready;
+      return;
+    }
+    if (data.kind === 'tops') {
+      supply?.(data.tops);
+      supply = undefined;
       return;
     }
     const { field, tops } = await ready;

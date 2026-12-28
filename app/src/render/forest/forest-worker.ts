@@ -13,6 +13,7 @@ import type { CrownMapFrame } from './crown-map';
 import { townConifers } from '../../site/town-conifers';
 import { groundReader, type DriveMap } from './old-map';
 import type { PlantRow } from './plants';
+import { topsOfTreesFile, type TreeTops } from '../city/water/tree-tops';
 
 export interface ForestRequest {
   /** Root of the map package. */
@@ -25,7 +26,7 @@ export interface ForestRequest {
   /** Trees the map package does not know: those of a place the game builds itself. */
   planted?: readonly PlantRow[];
 }
-export type ForestReply = { data: ForestData } | { error: string };
+export type ForestReply = { data: ForestData } | { tops: TreeTops } | { error: string };
 
 async function load(url: string): Promise<Response> {
   const response = await fetch(url);
@@ -55,10 +56,17 @@ async function build({
     ]);
     return finish(rowsOfVegetation(file, map), map);
   }
-  const [trees, map] = await Promise.all([
-    load(`${root}/trees.json`).then(r => r.json() as Promise<OldFiles['trees']>),
-    drive,
-  ]);
+  // Water mirrors the file's original crowns. Send them without waiting for the
+  // road map, the yard trees or the extra rows around the school.
+  const file = load(`${root}/trees.json`).then(async response => {
+    const trees = (await response.json()) as OldFiles['trees'];
+    if (trees.species) {
+      const tops = topsOfTreesFile(trees);
+      postMessage({ tops } satisfies ForestReply, [tops.buffer as ArrayBuffer]);
+    }
+    return trees;
+  });
+  const [trees, map] = await Promise.all([file, drive]);
   return finish(rowsOfOldFiles({ world, trees }, map), map);
 }
 

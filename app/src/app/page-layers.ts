@@ -31,8 +31,8 @@ export async function addPageLayers(
   // Before the ground of the town, which asks for the car models.
   addPageCars(s, city);
   const groundMap = startGroundMap(s, city);
-  startWater(s, city);
-  growForest(s, city, manifest);
+  const tops = growForest(s, city, manifest);
+  startWater(s, city, tops);
   startCover(s, city, source, manifest.vegetation);
   startProps(s, city);
   // Sheds, benches, swings, stops: they join what the street furniture has begun to break.

@@ -8,6 +8,7 @@ import { createRings, type Wader } from './rings';
 import { bakeRipples } from './ripples';
 import { createShoreMap } from './shore-map';
 import { createShorePlants } from './shore-plants';
+import type { TreeTops } from './tree-tops';
 import type { WaterReply, WaterRequest } from './water-worker';
 
 export interface WaterOptions {
@@ -17,6 +18,8 @@ export interface WaterOptions {
   root: string;
   /** File of the plants, which the water mirrors. */
   plants: string;
+  /** Heights of the same plants if the forest has already read them. */
+  tops?: Promise<TreeTops | null>;
   /** Bare ground; called once, with the first tile. */
   terrain(): TerrainGrid | null;
   /** False where nothing can grow: roads, bridges, paths. */
@@ -58,6 +61,15 @@ export function createCityWater(options: WaterOptions): CityWater {
   };
   worker.onerror = () => options.onProblem('Не вдалося підготувати воду');
   let started = false;
+  let closed = false;
+  // Forward the buffer once, after start. Even a failed or disabled forest must unblock the shore.
+  function sendTops(tops: TreeTops | null): void {
+    if (closed) return;
+    worker.postMessage(
+      { kind: 'tops', tops } satisfies WaterRequest,
+      tops ? [tops.buffer as ArrayBuffer] : [],
+    );
+  }
 
   return {
     tile(id, tile) {
@@ -67,6 +79,8 @@ export function createCityWater(options: WaterOptions): CityWater {
         if (!terrain) return;
         started = true;
         ask({ kind: 'start', root: options.root, terrain, plants: options.plants });
+        if (options.tops) void options.tops.then(sendTops, () => sendTops(null));
+        else sendTops(null);
       }
       ask({
         kind: 'tile',
@@ -77,6 +91,7 @@ export function createCityWater(options: WaterOptions): CityWater {
       });
     },
     dispose() {
+      closed = true;
       worker.terminate();
       map.dispose();
       gl.deleteTexture(ripples);
