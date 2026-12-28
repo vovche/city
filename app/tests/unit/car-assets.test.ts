@@ -8,7 +8,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { Scene } from '@babylonjs/core/scene';
-import '@babylonjs/loaders/glTF/2.0';
+import '../../src/render/babylon-side-effects';
 import { decodeMeshoptGlb } from '../../src/render/tile-decode';
 import { loadCarLibrary } from '../../src/traffic/car-library';
 import { applyClassicLook } from '../../src/render/classic-look';

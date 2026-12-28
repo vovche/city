@@ -5,7 +5,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
-import '@babylonjs/loaders/glTF/2.0';
+import '../../src/render/babylon-side-effects';
 import { shareAtlasTextures } from '../../src/render/shared-textures';
 import { importChunk } from '../../src/render/world-import';
 

@@ -43,6 +43,26 @@ const appearance = (m: PBRMaterial) => [
   m.backFaceCulling,
   m.twoSidedLighting,
 ];
+test('a custom GLB can require an extension outside the city set and keep its extras', async () => {
+  const engine = new NullEngine();
+  const scene = makeScene(engine);
+  try {
+    const { json, bin } = triangle();
+    json.extensionsUsed = json.extensionsRequired = ['KHR_materials_unlit'];
+    json.materials![0]!.extensions = { KHR_materials_unlit: {} };
+    json.nodes![0]!.extras = { panel: 'sign' };
+    const result = await ImportMeshAsync(new Uint8Array(glbOf(json, bin)), scene, {
+      pluginExtension: '.glb',
+    });
+    const mesh = result.meshes.find(m => m.name === 'wall-a')!;
+    expect((mesh.material as PBRMaterial).unlit).toBe(true);
+    expect(mesh.metadata.gltf.extras).toEqual({ panel: 'sign' });
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
 describe('static city packet', () => {
   test('the GLB and binary versions have the same PBR surface before the classic conversion', async () => {
     const engine = new NullEngine();

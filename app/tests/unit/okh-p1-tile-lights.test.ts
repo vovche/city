@@ -8,7 +8,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Scene } from '@babylonjs/core/scene';
-import '@babylonjs/loaders/glTF/2.0';
+import '../../src/render/babylon-side-effects';
 import {
   mergeOutdoorBatches,
   mergeOutdoorBatchesIncremental,
