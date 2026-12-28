@@ -3,7 +3,7 @@ import { createPageView } from '../../src/render/city/page-view';
 import { crownRadius, drawCrownMap, shadePlants } from '../../src/render/forest/crown-map';
 import { createFarChoice } from '../../src/render/forest/far-choice';
 import { BLOCK_WORDS, packFar, RECORD_WORDS } from '../../src/render/forest/far-records';
-import { groundOn } from '../../src/render/forest/old-map';
+import { groundOn, roadMarks, tendedPlaces, type DriveMap } from '../../src/render/forest/old-map';
 import { plantsOfOldPackage } from '../../src/render/forest/old-package';
 import { forRunsInBox, rowsInBox, sortPlants, type PlantRow } from '../../src/render/forest/plants';
 import { SPECIES_NUMBER } from '../../src/render/forest/species';
@@ -243,4 +243,52 @@ test('ground follows the triangles of the terrain', () => {
   expect(groundOn(grid, 5, 0)).toBe(5);
   expect(groundOn(grid, 5, 5)).toBe(0);
   expect(groundOn(grid, 9, 1)).toBe(8);
+});
+
+describe('forest planting grids', () => {
+  const map: DriveMap = {
+    terrain: {
+      x0: 0,
+      z0: 0,
+      cell: 1,
+      n: 1,
+      heights: [
+        [0, 0],
+        [0, 0],
+      ],
+    },
+    roads: [
+      [
+        'street',
+        [
+          [1, 1],
+          [1, 1],
+        ],
+      ],
+    ],
+    buildings: [[248, 248, 256, 248, 256, 256, 248, 256]],
+  };
+
+  test('road offsets round independently on both sides of a tile corner', () => {
+    const marked = roadMarks(map);
+    // The four samples along each axis are -6, -2, 2 and 6 m, all half-cell ties.
+    for (let x = -2; x <= 3; x++)
+      for (let z = -2; z <= 3; z++)
+        expect(marked(x * 4, z * 4)).toBe(x >= -1 && x <= 2 && z >= -1 && z <= 2);
+    expect(marked(-6, -6)).toBe(true);
+    expect(marked(10, 0)).toBe(false);
+    expect(marked(256, 256)).toBe(false);
+  });
+
+  test('tended ground includes both road and yard marks across a word boundary', () => {
+    const marked = tendedPlaces(map);
+    expect(marked(-16, -16)).toBe(true);
+    expect(marked(16, 16)).toBe(false);
+    expect(marked(224, 224)).toBe(true);
+    expect(marked(248, 256)).toBe(true);
+    expect(marked(256, 248)).toBe(true);
+    expect(marked(288, 288)).toBe(true);
+    expect(marked(224, 288)).toBe(false);
+    expect(marked(256, 296)).toBe(false);
+  });
 });

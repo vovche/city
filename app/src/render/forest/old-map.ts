@@ -37,23 +37,60 @@ export function groundReader({ terrain, regionTerrain }: DriveMap) {
   };
 }
 
-/** Marks squares of a grid that something covers. */
+// Keep the original cell numbers, x * 65536 + z. Each occupied tile stores
+// 32 rows of 32 cells, so a stretch along z can be marked with one word.
+const STRIDE = 65536;
+const SIDE = 32;
+const tileOf = (cell: number) =>
+  Math.floor(cell / (STRIDE * SIDE)) * (STRIDE / SIDE) + Math.floor((cell & (STRIDE - 1)) / SIDE);
+const rowOf = (cell: number) => Math.floor(cell / STRIDE) & (SIDE - 1);
+
 class Marks {
-  private readonly cells = new Set<number>();
+  private readonly tiles = new Map<number, Uint32Array>();
   constructor(private readonly size: number) {}
-  private key(x: number, z: number): number {
-    return Math.round(x / this.size) * 65536 + Math.round(z / this.size);
+
+  private stamp(x: number, reach: number, word: number, mask: number): void {
+    let last = NaN;
+    let tile: Uint32Array | undefined;
+    for (let dx = -reach; dx <= reach; dx += this.size) {
+      const cell = Math.round((x + dx) / this.size) * STRIDE + word * SIDE;
+      const key = tileOf(cell);
+      if (key !== last) {
+        last = key;
+        tile = this.tiles.get(key);
+        if (!tile) this.tiles.set(key, (tile = new Uint32Array(SIDE)));
+      }
+      tile![rowOf(cell)]! |= mask;
+    }
   }
+
   line(ax: number, az: number, bx: number, bz: number, reach: number): void {
     const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / this.size) + 1;
     for (let s = 0; s <= steps; s++) {
-      const [x, z] = [ax + ((bx - ax) * s) / steps, az + ((bz - az) * s) / steps];
-      for (let dx = -reach; dx <= reach; dx += this.size)
-        for (let dz = -reach; dz <= reach; dz += this.size)
-          this.cells.add(this.key(x + dx, z + dz));
+      const x = ax + ((bx - ax) * s) / steps;
+      const z = az + ((bz - az) * s) / steps;
+      // Round each offset independently, including samples exactly halfway between cells.
+      let word = 0;
+      let mask = 0;
+      for (let dz = -reach; dz <= reach; dz += this.size) {
+        const iz = Math.round((z + dz) / this.size);
+        const next = Math.floor(iz / SIDE);
+        if (next !== word) {
+          if (mask) this.stamp(x, reach, word, mask);
+          word = next;
+          mask = 0;
+        }
+        mask |= 1 << (iz & (SIDE - 1));
+      }
+      this.stamp(x, reach, word, mask);
     }
   }
-  has = (x: number, z: number): boolean => this.cells.has(this.key(x, z));
+
+  has = (x: number, z: number): boolean => {
+    const cell = Math.round(x / this.size) * STRIDE + Math.round(z / this.size);
+    const tile = this.tiles.get(tileOf(cell));
+    return !!(tile && tile[rowOf(cell)]! & (1 << (cell & (SIDE - 1))));
+  };
 }
 
 export function roadMarks({ roads }: DriveMap): (x: number, z: number) => boolean {
