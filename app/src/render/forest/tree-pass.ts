@@ -70,7 +70,7 @@ export function createTreePass(
   const multi = (gl as { getExtension(name: string): unknown }).getExtension(
     'WEBGL_multi_draw',
   ) as MultiDraw | null;
-  const smooth = (gl.getParameter(gl.SAMPLES) as number) > 1;
+  const smooth = context.canvasSamples > 1;
   const make = (name: string, fragment: string, defines: readonly string[]): GlProgram =>
     createCityProgram(context, {
       name,

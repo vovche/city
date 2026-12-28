@@ -55,7 +55,7 @@ export function createTuftLayer(
   pressed: PressedGrass,
 ): TuftLayer {
   const { gl, lean } = context;
-  const soft = !lean && (gl.getParameter(gl.SAMPLES) as number) > 1;
+  const soft = !lean && context.canvasSamples > 1;
   const program = createCityProgram(context, {
     name: 'tufts',
     vertex: TUFT_VERTEX,

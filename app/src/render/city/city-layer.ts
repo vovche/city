@@ -16,6 +16,8 @@ export type RawGl = <T>(work: () => T) => T;
 
 export interface CityContext {
   readonly gl: WebGL2RenderingContext;
+  /** Default framebuffer only. Offscreen passes can have their own sample count. */
+  readonly canvasSamples: number;
   readonly engine: Engine;
   /** Light and camera of the frame; `connect` it to every program that declares FRAME_GLSL. */
   readonly frame: FrameBlock;

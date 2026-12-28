@@ -44,8 +44,7 @@ export function createShorePlants(
 ): ShorePlants {
   const { gl, raw, lean } = context;
   const reach = lean ? PLANT_REACH_LEAN : PLANT_REACH;
-  const samples = gl.getParameter(gl.SAMPLES) as number;
-  const smooth = !lean && samples > 0;
+  const smooth = !lean && context.canvasSamples > 0;
   const program = createCityProgram(context, {
     name: 'shore plants',
     vertex: PLANTS_VERTEX,

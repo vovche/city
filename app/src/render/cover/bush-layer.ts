@@ -39,7 +39,7 @@ export function createBushLayer(
   pressed: PressedGrass,
 ): BushLayer {
   const { gl, lean } = context;
-  const soft = !lean && (gl.getParameter(gl.SAMPLES) as number) > 1;
+  const soft = !lean && context.canvasSamples > 1;
   const colour = createCityProgram(context, {
     name: 'bushes',
     vertex: BUSH_VERTEX,

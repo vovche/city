@@ -110,9 +110,14 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   const street = options.lean
     ? null
     : raw(() => createStreetReflection(gl, frame, memory, options.features));
+  let canvasSamples: number | undefined;
   const context: CityContext = {
     street,
     gl,
+    // Plant layers are created with the canvas bound. Query it only at the first such use.
+    get canvasSamples() {
+      return (canvasSamples ??= gl.getParameter(gl.SAMPLES) as number);
+    },
     engine,
     frame,
     raw,
