@@ -8,6 +8,7 @@ import type { Session } from './session';
 export const MACHINES: readonly Spot[] = rows;
 const DRAW_M = 150;
 const REDRAW_S = 0.5;
+const NONE = [] as const;
 /** Reach to the middle of a machine, m. */
 const REACH_M = 1.5;
 
@@ -24,6 +25,7 @@ export interface Vending {
 
 export function createVending(s: Session): Vending {
   let machines: Machines | null = null;
+  const close: (Spot & { y: number })[] = [];
   let next = 0;
   s.onDispose(() => machines?.dispose());
 
@@ -44,10 +46,20 @@ export function createVending(s: Session): Vending {
       const now = performance.now() / 1000;
       if (!eye || !walker || !s.collision || now < next) return;
       next = now + REDRAW_S;
-      const close = MACHINES.filter(m => Math.hypot(m.x - eye.x, m.z - eye.z) < DRAW_M);
-      if (!close.length && !machines) return;
+      // Reuse the placements, but recheck the ground as detailed tiles arrive.
+      let count = 0;
+      for (const spot of MACHINES) {
+        if (Math.hypot(spot.x - eye.x, spot.z - eye.z) < DRAW_M) {
+          const y = walker.groundAt(spot.x, spot.z);
+          const place = close[count++];
+          if (place) Object.assign(place, spot).y = y;
+          else close.push({ ...spot, y });
+        }
+      }
+      if (!count) return machines?.set(NONE);
+      close.length = count;
       machines ??= createMachines(s.scene);
-      machines.set(close.map(m => ({ ...m, y: walker.groundAt(m.x, m.z) })));
+      machines.set(close);
     },
     prompt(hint) {
       const kind = nearby();

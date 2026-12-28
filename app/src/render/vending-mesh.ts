@@ -1,11 +1,9 @@
-// The vending machine: one mesh of coloured boxes, drawn as thin instances in one call. It stands
-// on the ground at its middle and looks to -z.
-import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+// The vending machine stands on the ground at its middle and looks to -z.
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 
 export const MACHINE = { width: 0.95, depth: 0.7, height: 1.95 } as const;
@@ -52,20 +50,15 @@ export interface Machines {
 }
 
 export function createMachines(scene: Scene): Machines {
-  let whole: VertexData | null = null;
-  for (const [[width, height, depth], [x, y, z], colour] of boxes()) {
-    const part = CreateBox('vending/part', { width, height, depth }, scene);
-    const data = VertexData.ExtractFromMesh(part, true, true);
-    part.dispose();
+  const [body, ...parts] = boxes().map(([[width, height, depth], [x, y, z], colour]) => {
+    const faceColors = Array<Color4>(6).fill(new Color4(...colour, 1));
+    const data = CreateBoxVertexData({ width, height, depth, faceColors });
     data.uvs = null;
-    const count = data.positions!.length / 3;
-    data.colors = Array.from({ length: count }, () => [...colour, 1]).flat();
     data.transform(Matrix.Translation(x, y, z));
-    if (whole) whole.merge(data, true);
-    else whole = data;
-  }
+    return data;
+  });
   const mesh = new Mesh('vending', scene);
-  whole!.applyToMesh(mesh);
+  body!.merge(parts, true).applyToMesh(mesh);
   const material = new StandardMaterial('vending', scene);
   material.emissiveColor = new Color3(0.18, 0.18, 0.18);
   material.specularColor = Color3.Black();
@@ -73,23 +66,22 @@ export function createMachines(scene: Scene): Machines {
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.setEnabled(false);
-  const one = Vector3.One();
+  // The town spaces machines farther apart than the drawing diameter. A denser
+  // layout can still share this geometry without a separate instanced shader.
+  const models = [mesh];
   return {
     set(places) {
-      mesh.setEnabled(places.length > 0);
-      if (!places.length) return;
-      const matrices = new Float32Array(places.length * 16);
-      places.forEach(({ x, y, z, yaw }, i) =>
-        Matrix.Compose(
-          one,
-          Quaternion.RotationYawPitchRoll(yaw, 0, 0),
-          new Vector3(x, y, z),
-        ).copyToArray(matrices, i * 16),
-      );
-      mesh.thinInstanceSetBuffer('matrix', matrices, 16);
+      for (let i = 0; i < places.length; i++) {
+        const model = (models[i] ??= mesh.clone(mesh.name));
+        const { x, y, z, yaw } = places[i]!;
+        model.setEnabled(true);
+        if (!model.position.equalsToFloats(x, y, z)) model.position.set(x, y, z);
+        if (model.rotation.y !== yaw) model.rotation.y = yaw;
+      }
+      for (let i = places.length; i < models.length; i++) models[i]!.setEnabled(false);
     },
     dispose() {
-      mesh.dispose();
+      for (const model of models) model.dispose();
       material.dispose();
     },
   };
