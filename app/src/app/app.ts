@@ -35,7 +35,7 @@ import type { EarlyWorld } from './world-source';
 import { isBenchmarkPage, parseParams } from './params';
 import { createPlayStats } from './play-stats';
 import { startPace, townRows } from './page-pace';
-import { createRestart, followLostContext } from './restart';
+import { createRestart, followLostContext, showGraphicsError } from './restart';
 import { Session } from './session';
 import { createZpLook } from './zp-look';
 
@@ -120,7 +120,15 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
     markWebGpuBoot(storage, null);
   }
   if (backend.webgpu) markWebGpuBoot(storage, 'pending');
-  const created = await createEngine(canvas, wantsAntialias(), backend);
+  const created = await createEngine(canvas, wantsAntialias(), backend).catch(error => {
+    console.error('Graphics startup failed', error);
+    showGraphicsError(overlay, backend.webgpu);
+    return null;
+  });
+  if (!created) {
+    s.dispose();
+    return;
+  }
   if (created.note) console.warn(created.note);
   const { engine, scene } = createRenderContext(created.engine);
   if (backend.webgpu) {

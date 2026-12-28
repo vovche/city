@@ -352,6 +352,36 @@ test('orbit camera: the mouse turns the view only, walking follows the view', as
   });
 });
 
+test('a refused WebGL context offers a retry and a way back to the menu', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('allow-webgl')) return;
+      const prototype = HTMLCanvasElement.prototype;
+      prototype.getContext = new Proxy(prototype.getContext, {
+        apply(target, canvas: HTMLCanvasElement, args) {
+          if (canvas.id === 'scene' && /^(experimental-)?webgl2?$/.test(args[0])) return null;
+          return Reflect.apply(target, canvas, args);
+        },
+      });
+    });
+    await page.goto(`${PREVIEW_URL}/fly?webgpu=0&quality=low&radius=60`);
+    const text = await page.locator('#bell-loading [role="alert"]').innerText();
+    expect(text).toContain('WebGL');
+    expect(text).not.toMatch(/Error|not supported|інтернет/i);
+    expect(await page.locator('#bell-load-back').isVisible()).toBe(true);
+    await shot(page, 'webgl-failed');
+    await page.evaluate(() => sessionStorage.setItem('allow-webgl', '1'));
+    await Promise.all([page.waitForEvent('load'), page.locator('#bell-load-retry').click()]);
+    await page.waitForFunction(() => window.__bell !== undefined);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+});
+
 test('a failed load says so in plain words and «Повторити» really retries', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
   page.setDefaultTimeout(180_000);

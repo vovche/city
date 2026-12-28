@@ -2,7 +2,7 @@
 import { findSafeLandingSpot } from '../drive/city-places';
 import type { Quality } from '../render/quality-levels';
 import type { Overlay } from '../ui/overlay';
-import { LOAD_FAILED_TEXT } from '../ui/load-progress';
+import { GRAPHICS_FAILED_TEXT, LOAD_FAILED_TEXT, WEBGPU_RETRY_TEXT } from '../ui/load-progress';
 import { refusePages } from './page-support';
 import { keepResume, mayRestart, type PageStorage, type Resume } from './resume';
 import type { Session } from './session';
@@ -22,6 +22,23 @@ export function tabStorage(): PageStorage {
   } catch {
     return null;
   }
+}
+
+/** A failed context may already own the canvas. Retry on a fresh page with WebGL. */
+export function showGraphicsError(
+  overlay: Pick<Overlay, 'showError'>,
+  triedWebGpu: boolean,
+  page: Pick<Location, 'href' | 'assign' | 'replace' | 'reload'> = location,
+): void {
+  const retry = (): void => {
+    if (!triedWebGpu) return page.reload();
+    const url = new URL(page.href);
+    url.searchParams.set('webgpu', '0');
+    page.replace(url.href);
+  };
+  overlay.showError(triedWebGpu ? WEBGPU_RETRY_TEXT : GRAPHICS_FAILED_TEXT, retry, () =>
+    page.assign('/'),
+  );
 }
 
 /** Where the player is now. */

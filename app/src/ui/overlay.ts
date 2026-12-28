@@ -15,7 +15,7 @@ export interface Overlay {
   /** The loading screen again, before the page starts anew. */
   showLoading(): void;
   /** Failure text plus a «Повторити» button that calls `onRetry`. */
-  showError(text: string, onRetry: () => void): void;
+  showError(text: string, onRetry: () => void, onBack?: () => void): void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -65,7 +65,7 @@ export function createOverlay(): Overlay {
     showLoading() {
       if (!loading.isConnected) document.body.append(loading);
     },
-    showError(text, onRetry) {
+    showError(text, onRetry, onBack) {
       panel.classList.add('bell-load__panel--error');
       const message = el('div', 'bell-load__headline', text);
       message.setAttribute('role', 'alert');
@@ -74,6 +74,13 @@ export function createOverlay(): Overlay {
       retry.type = 'button';
       retry.addEventListener('click', onRetry);
       panel.replaceChildren(message, retry);
+      if (onBack) {
+        const back = el('button', 'bell-button', 'До меню');
+        back.id = 'bell-load-back';
+        back.type = 'button';
+        back.addEventListener('click', onBack);
+        panel.append(back);
+      }
       if (!loading.isConnected) document.body.append(loading);
     },
   };

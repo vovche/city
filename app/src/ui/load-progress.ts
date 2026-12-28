@@ -46,4 +46,8 @@ export function createLoadModel(): LoadModel {
 /** Shown when loading fails: no codes or file names, just what to do. */
 export const LOAD_FAILED_TEXT =
   'Не вдалося завантажити місто. Перевірте інтернет і спробуйте ще раз.';
+export const GRAPHICS_FAILED_TEXT =
+  'Не вдалося запустити WebGL. Увімкніть апаратне прискорення в браузері й перезапустіть його або спробуйте інший браузер.';
+export const WEBGPU_RETRY_TEXT =
+  'Не вдалося запустити графіку. Натисніть «Повторити», щоб спробувати WebGL без WebGPU.';
 export const RETRY_LOAD_TEXT = 'Повторити';
