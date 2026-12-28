@@ -722,8 +722,8 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   };
 
   // --- interaction on canvas ------------------------------------------------
-  let dragging = false;
-  let movedPx = 0;
+  let dragPointer: number | null = null;
+  let canTap = false;
   let dragStartClientX = 0;
   let dragStartClientY = 0;
   let dragStartCenterX = view.x;
@@ -773,13 +773,22 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
 
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
-    dragging = true;
-    movedPx = 0;
+    // Only the first finger pans. An extra finger rules out a tap in either release order.
+    if (dragPointer !== null || (event.pointerType === 'touch' && !event.isPrimary)) {
+      canTap = false;
+      return;
+    }
+    dragPointer = event.pointerId;
+    canTap = true;
     dragStartClientX = event.clientX;
     dragStartClientY = event.clientY;
     dragStartCenterX = view.x;
     dragStartCenterZ = view.z;
-    canvas.setPointerCapture?.(event.pointerId);
+    try {
+      canvas.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Without capture, leaving the canvas cancels the gesture.
+    }
   });
 
   canvas.addEventListener('pointermove', event => {
@@ -787,10 +796,11 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     const sx = event.clientX - rect.left;
     const sy = event.clientY - rect.top;
 
-    if (dragging) {
+    if (dragPointer !== null) {
+      if (event.pointerId !== dragPointer) return;
       const dx = event.clientX - dragStartClientX;
       const dy = event.clientY - dragStartClientY;
-      movedPx = Math.max(movedPx, Math.hypot(dx, dy));
+      if (Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) canTap = false;
       const scale = pxPerMeter();
       view.x = dragStartCenterX - dx / scale;
       view.z = dragStartCenterZ - dy / scale;
@@ -812,19 +822,31 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   });
 
   const endDrag = (event: PointerEvent): void => {
-    if (!dragging) return;
-    dragging = false;
-    canvas.releasePointerCapture?.(event.pointerId);
-    if (movedPx < DRAG_THRESHOLD_PX) {
+    if (event.pointerId !== dragPointer) return;
+    dragPointer = null;
+    // The final movement may arrive only on release.
+    if (
+      Math.hypot(event.clientX - dragStartClientX, event.clientY - dragStartClientY) >=
+      DRAG_THRESHOLD_PX
+    )
+      canTap = false;
+    if (canTap) {
       const rect = canvas.getBoundingClientRect();
       handleCanvasClick(event.clientX - rect.left, event.clientY - rect.top);
     }
   };
+  const cancelDrag = (): void => {
+    dragPointer = null;
+    canTap = false;
+  };
+  const cancelPointer = (event: PointerEvent): void => {
+    if (event.pointerId === dragPointer) cancelDrag();
+  };
   canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', () => {
-    dragging = false;
-  });
-  canvas.addEventListener('pointerleave', () => {
+  canvas.addEventListener('pointercancel', cancelPointer);
+  canvas.addEventListener('lostpointercapture', cancelPointer);
+  canvas.addEventListener('pointerleave', event => {
+    if (!canvas.hasPointerCapture?.(event.pointerId)) cancelPointer(event);
     if (hoveredPlaceId !== null) {
       hoveredPlaceId = null;
       drawCanvas(true);
@@ -832,6 +854,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   });
 
   canvas.addEventListener('dblclick', event => {
+    if (!canTap || dragPointer !== null) return;
     const rect = canvas.getBoundingClientRect();
     const sx = event.clientX - rect.left;
     const sy = event.clientY - rect.top;
@@ -878,6 +901,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
 
   const close = (): void => {
     if (backdrop.hidden) return;
+    cancelDrag();
     releaseEscape?.();
     releaseEscape = null;
     if (document.activeElement === searchInput) searchInput.blur();
