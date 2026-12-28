@@ -1,3 +1,5 @@
+import { createOverlay } from './ui/overlay';
+import { LOAD_FAILED_TEXT } from './ui/load-progress';
 import { isBenchmarkPage, isStartPage, parseModePath } from './app/params';
 import { STATS_URL } from './stats/address';
 
@@ -30,13 +32,20 @@ if (location.pathname === '/fly' && params.has('corridor')) {
     import.meta.env?.DEV || location.hash.startsWith('#play=')
       ? undefined
       : import('./app/world-source').then(module => module.resolveCitySource()).catch(() => null);
-  await Promise.all([
-    import('./ui/ui.css'),
-    import('./ui/hud-regions.css'),
-    import('./ui/hud-parts.css'),
-  ]);
-  const { startApp } = await import('./app/app');
-  void startApp(canvas, earlyWorld);
+  // The illustration can render while the game modules and HUD are still in flight.
+  const overlay = createOverlay();
+  try {
+    await Promise.all([
+      import('./ui/ui.css'),
+      import('./ui/hud-regions.css'),
+      import('./ui/hud-parts.css'),
+    ]);
+    const { startApp } = await import('./app/app');
+    void startApp(canvas, overlay, earlyWorld);
+  } catch (error) {
+    console.error('Game download failed', error);
+    overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
+  }
 }
 
 // After the page is on its way; without a server this code is not even loaded.

@@ -1,7 +1,6 @@
-@import './loading.css';
 @import './waypoint.css';
 @import './city-map.css';
-/* Styles for the DOM overlays in src/ui (loading, HUD, settings, panels).
+/* Styles for the DOM overlays in src/ui (HUD, settings, panels).
    Touch controls style themselves: their geometry is dynamic. */
 #scene {
   position: fixed !important;

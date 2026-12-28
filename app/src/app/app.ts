@@ -27,7 +27,7 @@ import { createDiagnostics } from '../ui/diagnostics';
 import { createLocate } from '../ui/diag-locate';
 import { loadDiagSettings, saveDiagSettings, webGpuRestartUrl } from '../ui/diag-settings';
 import { LOAD_FAILED_TEXT } from '../ui/load-progress';
-import { createOverlay } from '../ui/overlay';
+import type { Overlay } from '../ui/overlay';
 import { loadOperations } from '../operations/client';
 import { loadPreferences } from '../ui/preferences';
 import { nearbyTraffic } from './nearby-traffic';
@@ -80,7 +80,11 @@ function deferred(): Deferred {
   return { promise, resolve, reject };
 }
 
-export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorld): Promise<void> {
+export async function startApp(
+  canvas: HTMLCanvasElement,
+  overlay: Overlay,
+  earlyWorld?: EarlyWorld,
+): Promise<void> {
   const storage = browserStorage();
   const operations = isBenchmarkPage(location.pathname) ? null : await loadOperations(storage);
   const params = parseParams(location.search, location.pathname, {
@@ -112,7 +116,6 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
     if (event.persisted) location.reload();
   });
   let diag = loadDiagSettings(storage, location.search, params.frozen);
-  const overlay = createOverlay();
 
   // Engine. The fog include must be replaced before any scene material compiles.
   installClassicFog();

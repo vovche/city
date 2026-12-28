@@ -1,3 +1,4 @@
+import './loading.css';
 import { createArt } from '../start/art';
 import {
   createLoadModel,

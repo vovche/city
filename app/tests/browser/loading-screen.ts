@@ -1,0 +1,44 @@
+import { expect } from 'bun:test';
+import type { Browser, Page } from 'playwright-core';
+import { PREVIEW_URL } from '../../tools/shots';
+
+/** Hold the game module while the small loading screen becomes usable. Then fail it once. */
+export async function checkLoadingScreen(
+  browser: Browser,
+  shot: (page: Page, name: string) => Promise<Buffer>,
+) {
+  const page = await browser.newPage({ viewport: { width: 414, height: 715 }, hasTouch: true });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => (release = resolve));
+  try {
+    const bundle = /\/assets\/app-[^/]+\.js$/;
+    await page.route(
+      bundle,
+      async route => {
+        await gate;
+        await route.fulfill({ status: 503, body: '' });
+      },
+      { times: 1 },
+    );
+    await Promise.all([
+      page.waitForRequest(bundle),
+      page.goto(`${PREVIEW_URL}/fly?webgpu=0&quality=low&radius=60`, { waitUntil: 'commit' }),
+    ]);
+    await page.getByRole('progressbar').waitFor();
+    await page.waitForFunction(
+      () => document.querySelector<HTMLImageElement>('.city-art')?.naturalWidth,
+    );
+    await shot(page, 'loading-bundle');
+    expect(await page.evaluate(() => window.__bell === undefined)).toBe(true);
+    release();
+    const alert = await page.locator('#bell-loading [role="alert"]').innerText();
+    expect(alert).toContain('Не вдалося завантажити');
+    await page.locator('#bell-load-retry').tap();
+    await page.waitForFunction(() => window.__bell !== undefined);
+    await page.evaluate(() => window.__bell!.ready);
+    expect(await page.locator('#bell-loading').count()).toBe(0);
+  } finally {
+    release();
+    await page.close();
+  }
+}

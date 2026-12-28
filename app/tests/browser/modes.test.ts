@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { checkLandmark } from './landmark';
 import { checkDrivingMirrors } from './driving-mirrors';
+import { checkLoadingScreen } from './loading-screen';
 import { checkWebGL1 } from './webgl1';
 import { checkPhoneCanvas } from './phone-canvas';
 import type { CityMode } from '../../src/app/params';
@@ -387,6 +388,9 @@ test('orbit camera: the mouse turns the view only, walking follows the view', as
 test('WebGL 1 reaches driving with the classic shaders', () => checkWebGL1(browser, true));
 test('WebGL 1 reaches driving without optional shader extensions', () =>
   checkWebGL1(browser, false));
+
+test('the loading screen appears before the game bundle and can retry a failed download', () =>
+  checkLoadingScreen(browser, shot));
 
 test('a refused WebGL context offers a retry and a way back to the menu', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
