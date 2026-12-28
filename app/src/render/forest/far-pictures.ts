@@ -2,7 +2,7 @@
 // above, and one from the top. Red, green = normal as the camera saw it, blue = wood or how open the
 // place inside the crown is, alpha = how much of the place is covered. The colour is one per tree, in a small table.
 import type { CityContext } from '../city/city-layer';
-import { createProgram, FULLSCREEN_VERTEX, type GlProgram } from '../city/gl-program';
+import { createProgram, FULLSCREEN_VERTEX } from '../city/gl-program';
 import { CAMERA_FRAGMENT, CAMERA_VERTEX, COPY, MEAN } from './far-camera';
 import type { TreeGeometry } from './tree-geometry';
 import { SPECIES } from './species';
@@ -44,7 +44,8 @@ export async function takeFarPictures(
   geometry: TreeGeometry,
   textures: TreeTextures,
   tile: readonly [number, number],
-): Promise<FarPictures> {
+  closed: () => boolean,
+): Promise<FarPictures | null> {
   const models: number[] = [];
   const pictureOf = SPECIES.map((_, species) => {
     const model = library.species[species]!.wild[0]!;
@@ -62,8 +63,14 @@ export async function takeFarPictures(
   const camera = make('tree camera', CAMERA_VERTEX, CAMERA_FRAGMENT, { uLeaves: 0, uBarks: 1 });
   const copy = make('tree copy', FULLSCREEN_VERTEX, COPY, { uFrom: 0 });
   const mean = make('tree mean', FULLSCREEN_VERTEX, MEAN, { uFrom: 0 });
-  while (![camera, copy, mean].map(p => raw(() => p.ready())).every(Boolean))
+  const programs = [camera, copy, mean];
+  while (!programs.map(p => raw(() => p.ready())).every(Boolean)) {
     await new Promise(done => setTimeout(done, 5));
+    if (closed()) {
+      raw(() => programs.forEach(program => program.dispose()));
+      return null;
+    }
+  }
 
   const made = raw(() => {
     const array = gl.createTexture();
@@ -207,7 +214,7 @@ export async function takeFarPictures(
 
   for (let m = 0; m < models.length; m++) {
     await new Promise(done => requestAnimationFrame(done));
-    if (gl.isContextLost()) break;
+    if (closed()) break;
     raw(() => takeModel(m));
   }
   raw(() => {
@@ -216,7 +223,7 @@ export async function takeFarPictures(
     gl.deleteFramebuffer(made.target);
     gl.deleteFramebuffer(made.into);
     gl.deleteVertexArray(made.empty);
-    for (const { program } of [camera, copy, mean] as GlProgram[]) gl.deleteProgram(program);
+    for (const program of programs) program.dispose();
   });
   return {
     pictures: made.array,

@@ -15,9 +15,15 @@ export function growForest(
   { renderer }: PageCity,
   { world = '', vegetation }: WorldChunkManifest,
 ): Promise<TreeTops | null> | undefined {
-  if (isOff()) return;
+  const lost = s.graphicsLost.signal;
+  if (isOff() || lost.aborted) return;
   const closing = new AbortController();
-  s.onDispose(() => closing.abort());
+  const close = () => closing.abort();
+  lost.addEventListener('abort', close, { once: true });
+  s.onDispose(() => {
+    lost.removeEventListener('abort', close);
+    close();
+  });
   // Both map formats can share crowns. A failed load leaves water free to read the file.
   return new Promise(resolve => {
     startForest({
@@ -33,6 +39,7 @@ export function growForest(
     }).then(
       forest => {
         resolve(null); // A file without the list of species sent no crowns.
+        if (!forest || closing.signal.aborted) return;
         s.standingTrees = forest.standing;
         s.zp.setForest(forest.treesInBox);
         if (typeof window !== 'undefined') Object.assign(window, { __forest: forest });

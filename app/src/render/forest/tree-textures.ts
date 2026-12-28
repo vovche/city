@@ -12,13 +12,22 @@ export interface TreeTextures {
 
 const sizeOf = (picture: TexImageSource): number => (picture as ImageBitmap).width;
 
+export function closePictures(pictures: readonly TexImageSource[]): void {
+  for (const picture of pictures) if ('close' in picture) picture.close();
+}
+
 /** One layer per call of `raw`, so that no frame carries more than one of them. */
 async function layers(
   gl: WebGL2RenderingContext,
   raw: RawGl,
   pictures: readonly TexImageSource[],
   colour: boolean,
-): Promise<{ texture: WebGLTexture; bytes: number }> {
+  closed: () => boolean,
+): Promise<{ texture: WebGLTexture; bytes: number } | null> {
+  if (closed()) {
+    closePictures(pictures);
+    return null;
+  }
   const size = sizeOf(pictures[0]!);
   const levels = Math.log2(size) + 1;
   const texture = gl.createTexture();
@@ -38,7 +47,11 @@ async function layers(
   });
   for (const [layer, picture] of pictures.entries()) {
     await new Promise(done => setTimeout(done, 0));
-    if (gl.isContextLost()) break;
+    if (closed()) {
+      closePictures(pictures.slice(layer));
+      gl.deleteTexture(texture);
+      return null;
+    }
     work(() => {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -58,19 +71,25 @@ export async function createTreeTextures(
   gl: WebGL2RenderingContext,
   raw: RawGl,
   { leaves, leafNormals, barks }: TreePictures,
-): Promise<TreeTextures> {
-  const leaf = await layers(gl, raw, leaves, true);
-  const relief = leafNormals.length ? await layers(gl, raw, leafNormals, false) : null;
-  const bark = await layers(gl, raw, barks, true);
+  closed: () => boolean,
+): Promise<TreeTextures | null> {
+  const leaf = await layers(gl, raw, leaves, true, closed);
+  const relief = leafNormals.length ? await layers(gl, raw, leafNormals, false, closed) : null;
+  const bark = await layers(gl, raw, barks, true, closed);
+  const dispose = () => {
+    if (leaf) gl.deleteTexture(leaf.texture);
+    if (relief) gl.deleteTexture(relief.texture);
+    if (bark) gl.deleteTexture(bark.texture);
+  };
+  if (!leaf || !bark || (leafNormals.length && !relief)) {
+    dispose();
+    return null;
+  }
   return {
     leaves: leaf.texture,
     leafNormals: relief?.texture ?? null,
     barks: bark.texture,
     bytes: leaf.bytes + (relief?.bytes ?? 0) + bark.bytes,
-    dispose() {
-      gl.deleteTexture(leaf.texture);
-      if (relief) gl.deleteTexture(relief.texture);
-      gl.deleteTexture(bark.texture);
-    },
+    dispose,
   };
 }
