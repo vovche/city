@@ -8,38 +8,19 @@ import {
 } from '../render/forest/species';
 import type { TreesInBox } from '../destruction/tree-trunks';
 import type { CollisionSurface } from './city-collision';
-import FLAT_ROOFS from './flat-roofs.json';
-import ROOF_ROOMS from './roof-rooms.json';
-import { insideQuad, parseBuildingParts, resolveQuad, type ConvexQuad } from './drive-parts';
-import { ladderRoof } from './ladder-roofs';
+import { insideQuad, resolveQuad, type ConvexQuad } from './drive-parts';
+import { createBuildingLookup, type Roof } from './helicopter-buildings';
+
+export { quadOfCorners } from './drive-parts';
+export { roofOf, type Roof } from './helicopter-buildings';
 
 /** A surface this far above the skids is still landed on; anything higher is a wall, m. */
 export const STEP_UP_M = 0.8;
 /** Skids to rotor, m. */
 export const HELI_HEIGHT_M = 3.3;
-/** Blocks this tall have a parapet: the deck is drawn this much under the collider top, m. */
-const PARAPET_FROM_M = 9.5;
-const PARAPET_M = 0.3;
-/**
- * Schools whose collider row is lower than the drawn model (`drive.rowTop` in their asset.json):
- * the row centre and the drawn height above its base, m.
- */
-const RAISED_ROOFS = [
-  { x: 1435.3, z: -349.7, height: 12.2 },
-  { x: 1282.4, z: 954.2, height: 11.55 },
-  { x: -1098.7, z: 472.7, height: 12.2 },
-  { x: -1094.6, z: 477.5, height: 12.2 },
-] as const;
-const RAISED_REACH_M = 1.5;
-/** The nine-storey blocks swapped in as hero models have flat roofs; their height tells them, m. */
-const HERO_BLOCK_M = 27.7;
-/** Their deck is drawn this much above the collider top, m. */
-const HERO_DECK_M = 0.15;
 /** A wall this far above a walker's feet stops them; a person is this tall, m. */
 const WALKER_STEP_M = 0.5;
 const WALKER_HEIGHT_M = 1.8;
-/** Height of a lift or stair room over its deck, at most, m. */
-const ROOM_HEIGHT_M = 2.9;
 /** Trees lower than this bend out of the way. */
 const SMALLEST_TREE_M = 4;
 /** Share of the crown radius and of the height that is solid: the outer twigs give way. */
@@ -51,8 +32,6 @@ const CAR_TOP_M = 1.7;
 /** Half the side of the held square of trees and how far the helicopter may leave its middle, m. */
 const TREE_HOLD_M = 60;
 const TREE_REFRESH_M = 25;
-const CELL_M = 64;
-const KEY_STRIDE = 2 ** 26;
 /** The skid ends, right and forward of the helicopter's middle, m. */
 const SKID_POINTS = [
   [0, 0],
@@ -88,12 +67,6 @@ export interface HelicopterWorld {
   walkPush(x: number, z: number, radius: number, y: number): { x: number; z: number };
 }
 
-export interface Roof {
-  top: number;
-  /** A level deck where a pilot can get out. */
-  flat: boolean;
-}
-
 export interface HelicopterWorldOptions {
   surface: Pick<CollisionSurface, 'buildings' | 'regionBuildings' | 'buildingParts'>;
   groundAt(x: number, z: number): number;
@@ -101,14 +74,6 @@ export interface HelicopterWorldOptions {
   treesInBox?: TreesInBox | undefined;
   /** Parked and left cars around a point, as oriented boxes. */
   carsNear?(x: number, z: number, reach: number): readonly ConvexQuad[];
-}
-
-interface Block {
-  quad: ConvexQuad;
-  base: number;
-  top: number;
-  flat: boolean;
-  walkTop?: ((x: number, z: number) => number) | undefined;
 }
 
 interface Crown {
@@ -119,70 +84,9 @@ interface Crown {
   top: number;
 }
 
-export function quadOfCorners(c: readonly number[]): ConvexQuad | null {
-  const parts = parseBuildingParts([[0, ...c.slice(0, 8)]]);
-  return parts.get(0)?.[0] ?? null;
-}
-
-const FLAT_UNDER_M = new Map(
-  (FLAT_ROOFS as number[][]).map(([x, z, under]) => [`${x},${z}`, under! / 100]),
-);
-
-/** Height of the roof of a collider row above the sea of the map, and whether it is a flat deck. */
-export function roofOf(row: readonly number[]): Roof {
-  const base = row[8]!;
-  const cx = (row[0]! + row[2]! + row[4]! + row[6]!) / 4;
-  const cz = (row[1]! + row[3]! + row[5]! + row[7]!) / 4;
-  const under = FLAT_UNDER_M.get(`${Math.round(cx * 10)},${Math.round(cz * 10)}`);
-  if (under !== undefined) return { top: row[9]! - under, flat: true };
-  const raised = RAISED_ROOFS.find(r => Math.hypot(r.x - cx, r.z - cz) < RAISED_REACH_M);
-  const height = raised ? raised.height : row[9]! - base;
-  if (Math.abs(height - HERO_BLOCK_M) < 0.05) return { top: row[9]! + HERO_DECK_M, flat: true };
-  return { top: base + (height >= PARAPET_FROM_M ? height - PARAPET_M : height), flat: false };
-}
-
 export function createHelicopterWorld(options: HelicopterWorldOptions): HelicopterWorld {
   const { surface, groundAt, deckAt, treesInBox, carsNear } = options;
-  const blocks = new Map<number, Block[]>();
-  const add = (block: Block): void => {
-    const { quad } = block;
-    for (let ix = Math.floor(quad.minX / CELL_M); ix <= Math.floor(quad.maxX / CELL_M); ix++)
-      for (let iz = Math.floor(quad.minZ / CELL_M); iz <= Math.floor(quad.maxZ / CELL_M); iz++) {
-        const key = ix * KEY_STRIDE + iz;
-        const list = blocks.get(key);
-        if (list) list.push(block);
-        else blocks.set(key, [block]);
-      }
-  };
-  const parts = parseBuildingParts(surface.buildingParts);
-  const rows = surface.regionBuildings
-    ? [...surface.buildings, ...surface.regionBuildings]
-    : surface.buildings;
-  rows.forEach((row, index) => {
-    if (row.length < 10) return;
-    const { top, flat } = roofOf(row);
-    const base = row[8]!;
-    const own = parts.get(index);
-    const whole = own?.length ? null : quadOfCorners(row);
-    const quads = own?.length ? own : whole ? [whole] : [];
-    // Skids still use the whole obstacle. Feet follow the slope up from the ladder.
-    const walkTop = flat ? undefined : ladderRoof(row, quads);
-    for (const quad of quads) add({ quad, base, top, flat, walkTop });
-  });
-  // Lift and stair rooms on the decks have no collider in drive.json.
-  for (const room of ROOF_ROOMS as number[][]) {
-    const metres = room.map(v => v / 10);
-    const quad = quadOfCorners(metres);
-    const top = metres[8]!;
-    if (quad) add({ quad, base: top - ROOM_HEIGHT_M, top, flat: false });
-  }
-
-  /** Blocks of the cells that a circle touches; one spanning cells comes up more than once. */
-  const nearBlocks = (x: number, z: number, reach: number, visit: (b: Block) => void): void => {
-    for (let ix = Math.floor((x - reach) / CELL_M); ix <= Math.floor((x + reach) / CELL_M); ix++)
-      for (let iz = Math.floor((z - reach) / CELL_M); iz <= Math.floor((z + reach) / CELL_M); iz++)
-        for (const block of blocks.get(ix * KEY_STRIDE + iz) ?? []) visit(block);
-  };
+  const nearBlocks = createBuildingLookup(surface);
 
   let trees: Crown[] = [];
   let heldX = NaN;

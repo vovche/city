@@ -58,11 +58,23 @@ function isConvex(corners: readonly number[]): boolean {
   return sign !== 0;
 }
 
-function makeQuad(values: readonly number[]): ConvexQuad | null {
-  const corners = [...values];
-  if (Math.abs(signedArea(corners)) < AREA_EPS) return null;
-  if (!isConvex(corners)) return null;
-  if (signedArea(corners) < 0) {
+/** First four corners of a building or car, independent of the source row. */
+export function quadOfCorners(row: readonly number[]): ConvexQuad | null {
+  if (row.length < 8) return null;
+  return makeQuad(row.slice(0, 8));
+}
+
+/** Signed area of the first four corners. Zero also means the shape is invalid. */
+export function validQuadArea(corners: readonly number[]): number {
+  for (let i = 0; i < 8; i++) if (!Number.isFinite(corners[i])) return 0;
+  const area = signedArea(corners);
+  return Math.abs(area) >= AREA_EPS && isConvex(corners) ? area : 0;
+}
+
+function makeQuad(corners: number[]): ConvexQuad | null {
+  const area = validQuadArea(corners);
+  if (!area) return null;
+  if (area < 0) {
     const reversed: number[] = [];
     for (let i = 3; i >= 0; i--) reversed.push(corners[2 * i]!, corners[2 * i + 1]!);
     corners.splice(0, 8, ...reversed);
@@ -90,9 +102,7 @@ export function parseBuildingParts(rows: unknown): Map<number, ConvexQuad[]> {
     if (!Array.isArray(row) || row.length !== 9) continue;
     const index = row[0];
     if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) continue;
-    const values = row.slice(1, 9);
-    if (!values.every(value => typeof value === 'number' && Number.isFinite(value))) continue;
-    const quad = makeQuad(values as number[]);
+    const quad = makeQuad(row.slice(1, 9));
     if (!quad) continue;
     const list = byBuilding.get(index);
     if (list) list.push(quad);
