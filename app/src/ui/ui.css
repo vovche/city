@@ -1,3 +1,4 @@
+@import './loading.css';
 @import './waypoint.css';
 /* Styles for the DOM overlays in src/ui (loading, HUD, settings, panels).
    Touch controls style themselves: their geometry is dynamic. */
@@ -207,49 +208,6 @@
 .bell-appearance__tabs .bell-appearance__choice {
   flex: 1;
   padding: 6px 4px;
-}
-/* Loading screen: the start art, one line and the progress bar at the bottom (overlay.ts). */
-.bell-load {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-}
-/* Nothing but the world and the loading screen until the load is over: the editor HUD mounts early. */
-body:has(#bell-loading) > :not(#bell-loading, #scene) {
-  visibility: hidden !important;
-}
-.bell-load__panel {
-  position: absolute;
-  inset: auto 0 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 12px;
-  padding: 90px calc(24px + env(safe-area-inset-right, 0px))
-    calc(24px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
-  background: linear-gradient(transparent, rgb(12 8 16 / 88%) 60%);
-  color: #fff;
-  font:
-    italic 900 clamp(20px, 3vw, 40px) / 1.1 'Arial Black',
-    system-ui,
-    sans-serif;
-}
-.bell-load__track {
-  grid-column: 1 / -1;
-  height: 16px;
-  border: 3px solid #111;
-  background: #fff;
-  transform: skewX(-8deg);
-}
-.bell-load__fill {
-  height: 100%;
-  width: 0;
-  background: #ffb02e;
-  transition: width 0.2s ease-out;
-}
-.bell-load__panel--error {
-  grid-template-columns: 1fr;
-  justify-items: start;
 }
 /* Okhtyrka city online radio receiver (src/ui/city-radio.ts). */
 .bell-radio__dot {

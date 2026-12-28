@@ -1,0 +1,112 @@
+/* Keep the street scene visible between the menu and the first frame of the game. */
+.bell-load {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  --floor: max(5.5vh, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  --left: max(4.5vw, calc(env(safe-area-inset-left, 0px) + 20px));
+  --right: max(4.5vw, calc(env(safe-area-inset-right, 0px) + 20px));
+}
+.bell-load .city-art {
+  object-position: 50% 32%;
+}
+@media (orientation: portrait) {
+  .bell-load .city-art {
+    object-position: 50% 16%;
+  }
+}
+/* The editor HUD mounts before loading is finished. */
+body:has(#bell-loading) > :not(#bell-loading, #scene) {
+  visibility: hidden !important;
+}
+.bell-load__panel {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.3em 0.4em;
+  padding: clamp(62px, 13vh, 185px) var(--right) var(--floor) var(--left);
+  background: linear-gradient(transparent, rgb(29 8 40 / 70%) 50%, var(--city-ink));
+  color: var(--city-paper);
+  font:
+    1000 clamp(18px, 3.2vw, 56px) / 1.15 'Arial Black',
+    system-ui,
+    sans-serif;
+  text-shadow: 0.055em 0.1em var(--city-ink);
+}
+.bell-load__headline,
+.bell-load__percent {
+  transform: skewX(-9deg);
+  -webkit-text-stroke: 0.15em var(--city-ink);
+  paint-order: stroke fill;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.bell-load__percent {
+  color: var(--city-mint);
+  font-variant-numeric: tabular-nums;
+}
+.bell-load__track {
+  grid-column: 1 / -1;
+  height: clamp(11px, 1.2vw, 20px);
+  border: 3px solid var(--city-ink);
+  outline: 2px solid var(--city-paper);
+  background: var(--city-plum);
+  transform: skewX(-12deg);
+}
+.bell-load__fill {
+  height: 100%;
+  width: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 24px, var(--city-ink) 24px 26px),
+    var(--city-pink);
+  transition: width 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-load__fill {
+    transition: none;
+  }
+}
+.bell-load__panel--error {
+  max-height: 100%;
+  overflow-y: auto;
+  padding-top: max(40px, calc(env(safe-area-inset-top, 0px) + 12px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  background: linear-gradient(transparent, var(--city-ink) 40px);
+}
+.bell-load__panel--error .bell-load__headline {
+  flex: 1 0 100%;
+  max-width: 46em;
+  margin-right: auto;
+  text-transform: none;
+  letter-spacing: normal;
+  transform: none;
+  font:
+    700 clamp(16px, 2vw, 26px) / 1.35 system-ui,
+    sans-serif;
+  -webkit-text-stroke: 0;
+}
+.bell-load__panel .bell-button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 0;
+  background: var(--city-mint);
+  color: var(--city-ink);
+  transform: skewX(-8deg);
+  font:
+    900 clamp(14px, 1.6vw, 22px) / 1 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+}
+.bell-load__panel .bell-button + .bell-button {
+  background: var(--city-paper);
+}
+.bell-load__panel .bell-button:is(:focus-visible, :hover, :active) {
+  background: var(--city-pink);
+  outline: 2px solid var(--city-paper);
+  outline-offset: 3px;
+}
