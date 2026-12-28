@@ -1,5 +1,6 @@
 // From app: bun tools/bench-corridor-navigation.ts. Use the same script on both revisions.
 import { corridorAtlas, corridorSettlement } from '../src/app/corridor-navigation';
+import type { CorridorStreetData } from '../src/app/corridor-streets';
 import { planSigns } from '../src/app/corridor-signs';
 import { surveyPackages } from '../src/app/survey-catalog';
 import { createStreetLocator } from '../src/drive/street-locator';
@@ -26,7 +27,16 @@ const signs = Object.entries(surveyPackages).map(([id, pack]) => ({
 }));
 const labels = measure(() => views.map(([x, z]) => corridorSettlement(x, z)));
 // Include construction in both runs so a lazy index also pays for every visited band.
-const streets = Object.values(corridorAtlas).flatMap(atlas => atlas.streets ?? []);
+const streetFile = Bun.file(new URL('../src/app/corridor-streets.json', import.meta.url));
+const streetData = (await streetFile.exists())
+  ? ((await streetFile.json()) as CorridorStreetData)
+  : null;
+const streets = Object.entries(corridorAtlas).flatMap(([name, atlas]) => {
+  // On earlier revisions the atlas itself contained the street rows.
+  const rows = streetData ? streetData[name] : 'streets' in atlas && atlas.streets;
+  if (!Array.isArray(rows)) throw new Error(`Missing streets for ${name}`);
+  return rows as CorridorStreetData[string];
+});
 const points = streets.flatMap(([, path]) => path);
 const destination = views.at(-1)!;
 const firstStreet = measure(() => createStreetLocator({ streets }).nearest(...destination));

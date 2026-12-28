@@ -26,6 +26,7 @@ import { loadOperations } from '../operations/client';
 import { loadPreferences } from '../ui/preferences';
 import { nearbyTraffic } from './nearby-traffic';
 import { installControls } from './controls';
+import { corridorStreets } from './corridor-streets';
 import { installDebugApi } from './debug-api';
 import { createFrame, type Frame } from './frame';
 import { createLayerControls } from './layer-controls';
@@ -142,6 +143,8 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
 
   // Cameras
   s.walk = params.mode === 'drive' && params.freecam === null && s.resume?.kind !== 'air';
+  const start = s.walk ? (s.resume ?? params.at) : (s.resume?.pose ?? params.freecam);
+  if (start) void corridorStreets.preload(start.x, start.z);
   s.free = createFreeCamera(scene, canvas);
   if (!s.walk) s.free.setSpeeds(FLY_SPEED_MPS, FLY_BOOST_FACTOR, FLY_SLOW_SPEED_MPS);
   s.free.setFloor((x, z, fromY) => {

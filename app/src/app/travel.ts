@@ -1,6 +1,7 @@
 // Where the player is, whatever moves them, and jumps to another place in the city.
 import type { CameraPose } from '../camera/pose';
 import { corridorLanding, inOkhtyrkaMap } from './corridor-navigation';
+import { corridorStreets } from './corridor-streets';
 import { findSafeLandingSpot, type CityPlace } from '../drive/city-places';
 import { ensureCityGround } from './city-ground';
 import { syncDrivenVisual } from './driving';
@@ -58,6 +59,7 @@ export async function travelTo(s: Session, target: CityTarget): Promise<void> {
     s.refreshStreaming();
     return;
   }
+  void corridorStreets.preload(target.x, target.z);
   if (!inOkhtyrkaMap(target.x, target.z)) {
     const landing = target.place ? corridorLanding(target.place) : null;
     const point = landing ?? target;

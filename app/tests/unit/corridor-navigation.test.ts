@@ -5,11 +5,11 @@ import {
   corridorPlaces,
   corridorRoutes,
   corridorSettlement,
-  corridorStreet,
   insideCorridorPlace,
   mapRoadSpot,
 } from '../../src/app/corridor-navigation';
 import { planSigns } from '../../src/app/corridor-signs';
+import { createCorridorStreets } from '../../src/app/corridor-streets';
 
 describe('intercity navigation', () => {
   test('landings to the Рублівка settlements reach their roads inside the settlement', () => {
@@ -23,7 +23,8 @@ describe('intercity navigation', () => {
     }
   });
 
-  test('street names resolve in surveyed cities and towns', () => {
+  test('street names resolve in surveyed cities and towns', async () => {
+    const streets = createCorridorStreets();
     for (const [name, street] of [
       ['Полтава', 'вулиця Соборності'],
       ['Суми', 'Покровська площа'],
@@ -31,7 +32,8 @@ describe('intercity navigation', () => {
     ] as const) {
       const place = corridorPlaces.find(place => place.name === name)!;
       const landing = corridorLanding(place)!;
-      expect(corridorStreet(landing.x, landing.z)).toBe(street);
+      await streets.preload(landing.x, landing.z);
+      expect(streets.nearest(landing.x, landing.z)).toBe(street);
     }
   });
 

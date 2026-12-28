@@ -2,7 +2,6 @@ import raw from './corridor-atlas.json';
 import { indexSettlements } from './corridor-places';
 import type { DriveSurface } from '../drive/drive';
 import { nearestRoadSpot, type RoadLine } from '../drive/tow';
-import { createStreetLocator, type StreetSource } from '../drive/street-locator';
 import { DEFAULT_CITY_MAP_BOUNDS, type CityMapBounds, type CityPlace } from '../drive/city-places';
 
 export { insideCorridorPlace } from './corridor-places';
@@ -15,13 +14,12 @@ type Atlas = {
   places: [number, string, number, number, number][];
   boundaries?: Record<string, Point[][][]>;
   roads: [number, number[]][];
-  streets?: StreetSource['streets'];
   railways?: Point[][];
 };
 export const corridorAtlas = raw as unknown as Record<CorridorName, Atlas>;
-export const inOkhtyrkaMap = (x: number, z: number) => {
+export const inOkhtyrkaMap = (x: number, z: number, insetM = 0) => {
   const { x0, z0, size } = DEFAULT_CITY_MAP_BOUNDS;
-  return x >= x0 && x <= x0 + size && z >= z0 && z <= z0 + size;
+  return x >= x0 + insetM && x <= x0 + size - insetM && z >= z0 + insetM && z <= z0 + size - insetM;
 };
 
 function atlasBounds(): CityMapBounds {
@@ -159,15 +157,6 @@ export const corridorPlaces = [...index.values()].sort((a, b) => a.distanceM - b
 
 export const { namesAt: settlementNamesAt, nearest: corridorSettlement } =
   indexSettlements(corridorPlaces);
-
-let surveyStreets: ReturnType<typeof createStreetLocator> | undefined;
-
-export function corridorStreet(x: number, z: number): string | null {
-  surveyStreets ??= createStreetLocator({
-    streets: Object.values(corridorAtlas).flatMap(atlas => atlas.streets ?? []),
-  });
-  return surveyStreets.nearest(x, z);
-}
 
 export function corridorLanding(place: CityPlace) {
   const target = corridorPlaces.find(p => p.id === place.id);

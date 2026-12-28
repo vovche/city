@@ -64,4 +64,6 @@ automatic download. The same streamer handles the new route in the game.
 With both rebuilt packages installed in `app/public`, `bun run map:publish poltava sumy`
 publishes only the survey packages and updates `map.lock.json`. New publications require
 artwork generated from the exact geometry being published.
-Keep the World output locks, City pins and the atlas together when adopting a new build.
+Keep the World output locks, City pins and both atlas files together when adopting a new build.
+The map uses `app/src/app/corridor-atlas.json` immediately. Street labels load from the adjacent
+`corridor-streets.json` as the player approaches the edge of Okhtyrka.

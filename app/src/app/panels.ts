@@ -13,10 +13,10 @@ import {
   CORRIDOR_BOUNDS,
   corridorPlaces,
   corridorSettlement,
-  corridorStreet,
   inOkhtyrkaMap,
   mapRoadSpot,
 } from './corridor-navigation';
+import { corridorStreets } from './corridor-streets';
 import { cityPose, travelTo } from './travel';
 
 const CITY_NAME = 'Охтирка';
@@ -49,11 +49,12 @@ function createPlaceName(s: Session): () => void {
     if (!s.surface || !pose) return;
     s.streetLocator ??= createStreetLocator(s.surface);
     const { x, z } = pose;
+    void corridorStreets.preload(x, z);
     const cityStreet = s.streetLocator.nearest(x, z);
     let name = cityStreet ?? CITY_NAME;
     if (!inOkhtyrkaMap(x, z)) {
       const settlement = corridorSettlement(x, z);
-      const street = cityStreet ?? corridorStreet(x, z);
+      const street = cityStreet ?? corridorStreets.nearest(x, z);
       name = [settlement, street].filter(Boolean).join(' · ') || 'Поза населеним пунктом';
     }
     if (road.textContent !== name) {

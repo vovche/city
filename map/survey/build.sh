@@ -50,6 +50,7 @@ if (( ${#atlas_args[@]} )); then
   uv run -q --no-project --python 3.12 --with-requirements "$BUILDER/map/poltava/requirements.txt" \
     python -B "$BUILDER/map/survey/navigation.py" --world "$WORLD_ROOT" \
     --previous "$ROOT/app/src/app/corridor-atlas.json" --out "$stage/corridor-atlas.json" "${atlas_args[@]}"
+  python3 -B "$ROOT/map/survey/split-atlas.py" "$stage/corridor-atlas.json" "$ROOT/app/src/app/corridor-streets.json"
 fi
 (cd "$WORLD_ROOT" && sha256sum map/survey/outputs/*.json) > "$stage/packages.sha256"
 
@@ -62,6 +63,7 @@ for target in "${targets[@]}"; do
   fi
 done
 if [[ -f "$stage/corridor-atlas.json" ]]; then
+  mv -- "$stage/corridor-streets.json" "$ROOT/app/src/app/corridor-streets.json"
   mv -- "$stage/corridor-atlas.json" "$ROOT/app/src/app/corridor-atlas.json"
 fi
 mv -- "$stage/packages.sha256" "$ROOT/map/survey/packages.sha256"
