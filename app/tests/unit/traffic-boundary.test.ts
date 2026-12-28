@@ -1,6 +1,8 @@
 import { createRoadRules } from '../../src/traffic/road-rules';
 import { expect, test } from 'bun:test';
 import { createTrafficPath, VISIBLE_RADIUS_M } from '../../src/traffic/traffic-path';
+import { BodyTable, LOOK_AHEAD_M } from '../../src/traffic/traffic-bodies';
+import { Ribbon, RIBBON_STEP_M } from '../../src/traffic/traffic-ribbon';
 
 function convoy() {
   const path = createTrafficPath(
@@ -107,4 +109,26 @@ test('the traffic pool recycles distant cars before they can back up a lane', ()
   path.populate(1 / 24, { x: 0, z: 0 });
   expect(lead.absent).toBe(true);
   expect(following.absent).toBe(false);
+});
+
+test('look-ahead includes the other car’s half length and excludes the exact radius', () => {
+  for (const sign of [-1, 1]) {
+    const table = new BodyTable(3);
+    const car = { x: 0, z: 0, yaw: (-sign * Math.PI) / 2, length: 4.5, width: 1.9 };
+    const ribbon = new Ribbon();
+    for (let k = 0; k < 40; k++) ribbon.push(sign * k * RIBBON_STEP_M, 0, sign, 0, 10, 0);
+    table.count = 3;
+    table.set(0, car);
+    table.empty(1);
+    const out = { slot: -1, gap: Infinity, speed: 0, shift: 0 };
+    const slotAt = (distance: number, z = 0) => {
+      table.set(2, { ...car, x: sign * distance, z });
+      table.ahead(0, ribbon, car.length / 2, 0, out);
+      return out.slot;
+    };
+    const radius = LOOK_AHEAD_M + car.length / 2;
+    expect(slotAt(radius - 0.001)).toBe(2);
+    expect(slotAt(radius)).toBe(-1);
+    expect(slotAt(radius - 0.001, 1)).toBe(-1);
+  }
 });

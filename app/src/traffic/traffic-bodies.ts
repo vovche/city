@@ -184,14 +184,18 @@ export class BodyTable {
     out.gap = Number.POSITIVE_INFINITY;
     out.speed = 0;
     out.shift = 0;
-    const ownX = this.x[self]!;
-    const ownZ = this.z[self]!;
-    for (let slot = 0; slot < this.count; slot++) {
+    const { x: xs, z: zs, halfLength, count } = this;
+    const ownX = xs[self]!;
+    const ownZ = zs[self]!;
+    for (let slot = 0; slot < count; slot++) {
       if (slot === self) continue;
-      const dx = this.x[slot]! - ownX;
-      const dz = this.z[slot]! - ownZ;
-      const near = LOOK_AHEAD_M + this.halfLength[slot]!;
-      if (!(dx * dx + dz * dz < near * near)) continue;
+      const dx = xs[slot]! - ownX;
+      const near = LOOK_AHEAD_M + halfLength[slot]!;
+      // Most bodies are out of range on the first axis alone, including empty slots.
+      if (Math.abs(dx) >= near) continue;
+      const dz = zs[slot]! - ownZ;
+      const distanceSq = dx * dx + dz * dz;
+      if (!(distanceSq < near * near)) continue;
       const turn = this.scheduled[slot]?.reservedBy;
       if (turn) {
         if (this.overlap(self, slot)) continue;
@@ -212,18 +216,18 @@ export class BodyTable {
       // Check their turning envelope against a waiting car, in both directions.
       const bus =
         this.scheduled[slot] ??
-        (this.halfLength[self]! > LONG_HALF_M || this.halfLength[slot]! > LONG_HALF_M
+        (halfLength[self]! > LONG_HALF_M || halfLength[slot]! > LONG_HALF_M
           ? this.traffic[slot]
           : undefined);
-      if (bus && dx * dx + dz * dz < CORNER_REACH_M ** 2) {
+      if (bus && distanceSq < CORNER_REACH_M ** 2) {
         const room = cornerGap(
           ribbon,
           nose,
           shift,
           2 * this.halfWidth[self]!,
-          2 * this.halfLength[self]!,
+          2 * halfLength[self]!,
           bus,
-          dx * dx + dz * dz,
+          distanceSq,
         );
         if (room < gap) {
           gap = room;
