@@ -17,7 +17,7 @@ import { applyCityTime } from '../render/okh-art/city-time';
 import type { Quality } from '../render/quality-levels';
 import type { WorldChunk, WorldSource } from '../render/world';
 import { startsDriving } from './resume';
-import { startCityDownloads } from './city-downloads';
+import { cityWaterBed, startCityDownloads } from './city-downloads';
 import { ensureCityGround } from './city-ground';
 import { loadCrossings, optional, startPedestrians, startTraffic } from './city-life';
 import type { LoadCityOptions } from './load-city';
@@ -122,6 +122,7 @@ export async function loadPages(
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
   markStart('source');
+  void cityWaterBed(s);
   const spawn = s.resume ?? params.at ?? cityStart(source.json.spawn, params.startInCar);
   const start = { ...STILL, x: spawn.x, z: spawn.z };
   const chunks = source.chunks ?? [];

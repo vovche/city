@@ -36,3 +36,21 @@ describe('water bed', () => {
     expect(water.under!(100, 100, 9)).toBe(9);
   });
 });
+
+test('depth differences wrap and the running depth resets on every row', () => {
+  const side = 3;
+  const bytes = new ArrayBuffer(14 + 4 + side * side);
+  const view = new DataView(bytes);
+  view.setUint32(0, 0x31444542, true);
+  view.setFloat32(4, 1, true);
+  view.setUint16(8, side, true);
+  view.setUint32(10, 1, true);
+  view.setInt16(14, -1, true);
+  const cells = new Uint8Array(bytes, 18);
+  cells.set([255, 2, 255, 1, 254, 2, 0, 255, 255]);
+  const depths = parseWaterBed(bytes);
+  expect([...cells]).toEqual([255, 1, 0, 1, 255, 1, 0, 255, 254]);
+  expect(depths.depthAt(-1.5, 0.5)).toBeCloseTo(0.05);
+  expect(depths.depthAt(-2.5, 1.5)).toBeCloseTo(0.05);
+  expect(depths.depthAt(-0.5, 2.5)).toBeCloseTo(12.7);
+});

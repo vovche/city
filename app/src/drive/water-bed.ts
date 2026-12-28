@@ -23,7 +23,14 @@ export function parseWaterBed(bytes: ArrayBuffer): WaterBed {
   for (let n = 0; n < count; n++) {
     const tile = new Uint8Array(bytes, at + 4, side * side);
     // Each byte is the step from the cell before it in its row.
-    for (let i = 0; i < tile.length; i++) if (i % side) tile[i] = tile[i]! + tile[i - 1]!;
+    // Keep the sum in a number. The byte store wraps it back to the depth at this cell.
+    for (let row = 0; row < tile.length; row += side) {
+      let depth = tile[row]!;
+      for (let i = row + 1; i < row + side; i++) {
+        depth += tile[i]!;
+        tile[i] = depth;
+      }
+    }
     tiles.set(key(view.getInt16(at, true), view.getInt16(at + 2, true)), tile);
     at += 4 + tile.length;
   }

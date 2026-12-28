@@ -1,7 +1,19 @@
-// Starts the big city files beside each other, before the step that needs each of them. Only the
-// downloads move: every file is still applied by the same step, in the same order.
+// Starts the big city files beside each other. Every file is still applied by the same step.
 import { loadDriveData } from '../drive/drive-data';
+import { loadWaterBed, type WaterBed } from '../drive/water-bed';
 import { preloadCityHeightfield } from '../render/city-heightfield';
+
+type MapSession = { cityRoot: string };
+const beds = new WeakMap<MapSession, Promise<WaterBed | null>>();
+
+/** Start reading the depths once the session knows its map, alongside the first tiles. */
+export function cityWaterBed(session: MapSession): Promise<WaterBed | null> {
+  const started = beds.get(session);
+  if (started) return started;
+  const bed = loadWaterBed(session.cityRoot + '/water-bed.bin');
+  beds.set(session, bed);
+  return bed;
+}
 
 /** Files on their way, one use each: the bytes are not kept after their reader took them. */
 const early = new Map<string, Promise<Blob | null>>();

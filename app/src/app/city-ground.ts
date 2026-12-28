@@ -21,7 +21,6 @@ import { loadDriveData } from '../drive/drive-data';
 import { createCityWalker, type CityWalker } from '../drive/onfoot';
 import { createParkedCars } from '../drive/parked-cars';
 import { createParkedMask, hideBakedParkedCars } from '../drive/parked-mask';
-import { loadWaterBed, type WaterBed } from '../drive/water-bed';
 import { createWaterField, waterTrianglesFromMeshes } from '../drive/water-field';
 import { createGroundProbe } from '../render/pedestrian-ground';
 import { createBridgeRailings } from '../render/bridge-railings';
@@ -36,6 +35,7 @@ import { createLyceumSite } from '../site/lyceum/site';
 import { createStationSite } from '../site/police/site';
 import { createSchoolSite } from '../site/school-site';
 import { effectLight } from './crashes';
+import { cityWaterBed } from './city-downloads';
 import { pageCars } from './page-cars';
 import type { Session } from './session';
 import { isTileRegistered, rememberTile } from './tile-registry';
@@ -57,8 +57,6 @@ function tileIdFor(s: Session, x: number, z: number): string {
 const railed = new WeakSet<Session>();
 
 /** Collision, water, the walker and the parked cars; safe to call again, it only fills gaps. */
-const beds = new WeakMap<Session, Promise<WaterBed | null>>();
-
 export async function ensureCityGround(
   s: Session,
 ): Promise<{ surface: DriveSurface; walker: CityWalker }> {
@@ -68,9 +66,11 @@ export async function ensureCityGround(
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe));
   const water = (s.water ??= createWaterField());
   setIceWater((x, z) => water.surfaceAt(x, z));
-  let bedComing = beds.get(s);
-  if (!bedComing) beds.set(s, (bedComing = loadWaterBed(s.cityRoot + '/water-bed.bin')));
-  water.setBed?.(await bedComing);
+  const bed = cityWaterBed(s);
+  // A preloaded bed may already be ready. Let the browser paint the loading screen
+  // between collision setup and creating the fleet and sites, as a late bed would.
+  if (!s.walker) await new Promise(done => setTimeout(done));
+  water.setBed?.(await bed);
   s.surfaceIndex.setUnder?.((x, z, ground) => water.under?.(x, z, ground) ?? ground);
   s.fleet ??= createCarFleet(s.scene, { library: () => s.carLibrary });
   s.parkedMask ??= createParkedMask({

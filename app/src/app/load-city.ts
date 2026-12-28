@@ -15,7 +15,7 @@ import { loadWorld } from '../render/world';
 import type { Overlay } from '../ui/overlay';
 import { startsDriving } from './resume';
 import { disposeBakedCar, takeBakedCars } from './baked-cars';
-import { startCityDownloads } from './city-downloads';
+import { cityWaterBed, startCityDownloads } from './city-downloads';
 import { ensureCityGround } from './city-ground';
 import { loadCrossings, optional, startPedestrians, startTraffic } from './city-life';
 import type { Driving } from './driving';
@@ -89,6 +89,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
   startCityDownloads(s.cityRoot, downloads);
+  void cityWaterBed(s);
   // City art loads beside the world; quality may change before the catalog answers.
   const artLoading = installCityArt(scene, s.quality.get()).then(art => {
     art?.setQuality(s.quality.get());

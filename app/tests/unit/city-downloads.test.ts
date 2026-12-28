@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { startCityDownloads, takeEarlyJson } from '../../src/app/city-downloads';
+import { cityWaterBed, startCityDownloads, takeEarlyJson } from '../../src/app/city-downloads';
 import { createZpTreeManager } from '../../src/app/zp-trees';
 import { createCityCollision, terrainHeight } from '../../src/drive/city-collision';
 import { parseDriveSurface } from '../../src/drive/drive';
@@ -122,6 +122,31 @@ describe('drive.json', () => {
 });
 
 describe('early downloads', () => {
+  test('water depths load once per session, including a missing file', async () => {
+    const session = { cityRoot: '/preview/town' };
+    const asked = serve({});
+    const started = cityWaterBed(session);
+    expect(asked).toEqual(['/preview/town/water-bed.bin']);
+    expect(cityWaterBed(session)).toBe(started);
+    expect(await started).toBeNull();
+    expect(await cityWaterBed(session)).toBeNull();
+    expect(asked).toHaveLength(1);
+    // A new session can see a newly installed bed at the same address.
+    const bytes = new Uint8Array(19);
+    const header = new DataView(bytes.buffer);
+    header.setUint32(0, 0x31444542, true);
+    header.setFloat32(4, 1, true);
+    header.setUint16(8, 1, true);
+    header.setUint32(10, 1, true);
+    bytes[18] = 10;
+    const retried = serve({ 'water-bed.bin': () => new Response(Bun.gzipSync(bytes)) });
+    const next = { ...session };
+    const bed = await cityWaterBed(next);
+    expect(bed?.depthAt(0.5, 0.5)).toBeCloseTo(0.5);
+    expect(await cityWaterBed(next)).toBe(bed);
+    expect(retried).toEqual(['/preview/town/water-bed.bin']);
+  });
+
   test('every file is requested once, side by side, however often the boot asks', async () => {
     const asked = serve({ 'drive.json': drive(), 'trees.json': trees });
     startCityDownloads('/boot', { trees: true });
