@@ -3,6 +3,7 @@ import { cityStart } from '../drive/city-places';
 import type { BuildMode } from '../build/editor-types';
 import { applyClassicLook, isCityGraded, setCityGradeAllowed } from '../render/classic-look';
 import { setupCityHeightfield } from '../render/heightfield-plugin';
+import { renderFirstFrame } from '../render/first-frame';
 import { createHorizon, readHorizon } from '../render/horizon';
 import { attachLayers, type LayerState } from '../render/layers';
 import { applyCityTime } from '../render/okh-art/city-time';
@@ -162,7 +163,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   // the first interactive seconds are already smooth instead of compiling on first draw.
   overlay.setStage('city', 0.95);
   await warmupMaterials(scene, world.staticMeshes);
-  await options.renderOnce();
+  await renderFirstFrame(scene, options.renderOnce);
   overlay.hideLoading();
   // Never record the temporary walker under the overlay or while the starting car streams in.
   void seated.then(() => s.replays?.begin());

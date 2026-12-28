@@ -6,6 +6,7 @@ import { CITY_TOUCH_FLY_BOOST_FACTOR, CITY_TOUCH_FLY_SPEED_MPS } from '../camera
 import { createPlayerCamera } from '../camera/player-camera';
 import { getAudioEngine } from '../audio/engine';
 import { captureErrors, collectStats } from '../debug/bell-debug';
+import { ShaderStartupError } from '../render/first-frame';
 import { installClassicFog } from '../render/classic-fog';
 import {
   createEngine,
@@ -322,8 +323,12 @@ export async function startApp(canvas: HTMLCanvasElement, earlyWorld?: EarlyWorl
     s.problem(`Не вдалося завантажити місто: ${error instanceof Error ? error.message : error}`);
     s.stats?.error('load');
     // The technical reason stays in the console; the child sees what to do.
-    overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
     ready.reject(error);
+    if (error instanceof ShaderStartupError) {
+      showGraphicsError(overlay, backend.webgpu);
+      s.dispose();
+      engine.dispose();
+    } else overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
   }
 }
 
@@ -368,5 +373,9 @@ function runLoop(s: Session, frame: Frame): void {
     }
   };
   document.addEventListener('visibilitychange', sync);
+  s.onDispose(() => {
+    document.removeEventListener('visibilitychange', sync);
+    s.engine.stopRenderLoop(loop);
+  });
   sync();
 }
