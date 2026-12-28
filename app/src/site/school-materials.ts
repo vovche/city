@@ -10,6 +10,7 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Scene } from '@babylonjs/core/scene';
 import { SCHOOL_BUILDINGS, SCHOOL_ROOF_Y } from './school-layout';
@@ -20,6 +21,9 @@ export type SchoolTime = 'day' | 'dusk' | 'night';
 
 /** bell-classic's sun direction (010-setup.js), school frame. */
 export const SCHOOL_SUN = new Vector3(10, 20, 8).normalize();
+
+/** WebGL 1 has no primitive restart, so 16-bit indices cover vertices 0 through 65535. */
+const SHORT_VERTEX_COUNT = 65_536;
 
 const hex = (value: string): Color3 => Color3.FromHexString(value);
 /** Outdoor light per time of day; indoors the lamps keep the day values. */
@@ -138,7 +142,16 @@ export function createSchoolMaterials(
   return {
     apply(meshes) {
       const replaced = new Set<Material>();
+      const shortOnly = !scene.getEngine().getCaps().uintIndices;
       for (const mesh of meshes) {
+        // Two walls exceed that range. Babylon still has their original indices on the CPU.
+        if (
+          shortOnly &&
+          mesh instanceof Mesh &&
+          !mesh.isUnIndexed &&
+          mesh.getTotalVertices() > SHORT_VERTEX_COUNT
+        )
+          mesh.convertToUnIndexedMesh();
         const source = mesh.material as PBRMaterial | null;
         if (!source) continue;
         const vertexColour = mesh.isVerticesDataPresent(VertexBuffer.ColorKind);
