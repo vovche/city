@@ -5,6 +5,8 @@ export interface GlProgram {
   /** True once it is linked and its samplers are wired; throws when the driver refused it. */
   ready(): boolean;
   uniform(name: string): WebGLUniformLocation | null;
+  /** Also safe before the link has completed. */
+  dispose(): void;
 }
 
 export interface ProgramSource {
@@ -27,21 +29,31 @@ function startLink(
 ) {
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const program = gl.createProgram();
-  const shaders = (
-    [
+  const shaders: WebGLShader[] = [];
+  function releaseShaders() {
+    for (const shader of shaders) gl.deleteShader(shader);
+    shaders.length = 0;
+  }
+  try {
+    for (const [type, source] of [
       [gl.VERTEX_SHADER, vertex],
       [gl.FRAGMENT_SHADER, fragment],
-    ] as const
-  ).map(([type, source]) => {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, withDefines(source, defines));
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    return shader;
-  });
-  gl.linkProgram(program);
+    ] as const) {
+      const shader = gl.createShader(type)!;
+      shaders.push(shader);
+      gl.shaderSource(shader, withDefines(source, defines));
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+  } catch (error) {
+    releaseShaders();
+    gl.deleteProgram(program);
+    throw error;
+  }
   return {
     program,
+    releaseShaders,
     complete: (): boolean =>
       !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
     check(): void {
@@ -50,7 +62,7 @@ function startLink(
         const log = shaders.map(s => gl.getShaderInfoLog(s) ?? '').join('\n');
         throw new Error(`Shader «${name}»: ${log}${gl.getProgramInfoLog(program) ?? ''}`);
       } finally {
-        for (const shader of shaders) gl.deleteShader(shader);
+        releaseShaders();
       }
     },
   };
@@ -61,7 +73,8 @@ export function createProgram(
   source: ProgramSource,
   onLinked: (program: WebGLProgram) => void = () => {},
 ): GlProgram {
-  const { program, check, complete } = startLink(gl, source);
+  const link = startLink(gl, source);
+  const { program, check, complete } = link;
   const { units = {} } = source;
   const places = new Map<string, WebGLUniformLocation | null>();
   let linked = false;
@@ -84,6 +97,13 @@ export function createProgram(
         places.set(uniform, (place = gl.getUniformLocation(program, uniform)));
       return place;
     },
+    dispose() {
+      if (linked) gl.deleteProgram(program);
+      else {
+        link.releaseShaders();
+        releaseProgram(gl, link);
+      }
+    },
   };
 }
 
@@ -104,7 +124,7 @@ const RELEASE_LIMIT_MS = 2_000;
 
 // Synchronous LINK_STATUS can return before Chrome finishes its queued KHR query. Deleting
 // the program in between leaves that query reading a dead handle. Only cleanup has to wait.
-function releaseBake(gl: WebGL2RenderingContext, link: ReturnType<typeof startLink>): void {
+function releaseProgram(gl: WebGL2RenderingContext, link: ReturnType<typeof startLink>): void {
   const until = performance.now() + RELEASE_LIMIT_MS;
   const release = (): void => {
     if (gl.isContextLost()) return;
@@ -143,6 +163,6 @@ export function runFullscreen(
     gl.useProgram(null);
     gl.deleteVertexArray(vertices);
     gl.deleteFramebuffer(frame);
-    releaseBake(gl, link);
+    releaseProgram(gl, link);
   }
 }

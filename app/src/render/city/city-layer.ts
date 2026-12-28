@@ -63,6 +63,7 @@ export function createLateProgram(context: CityContext, source: ProgramSource): 
     },
     ready: () => made().ready(),
     uniform: name => made().uniform(name),
+    dispose: () => own?.dispose(),
   };
 }
 

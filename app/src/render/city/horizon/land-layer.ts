@@ -1,10 +1,11 @@
 // The land beyond the loaded tiles as one draw: triangles and pictures come from a worker, tiles
 // that are shown push it down so that it never shows through them.
-import { createCityProgram, type CityContext, type CityLayer } from '../city-layer';
+import type { CityContext, CityLayer } from '../city-layer';
 import { resetUnpacking } from '../gl-program';
 import { UNIT } from '../texture-units';
 import { coverCorners, type Fineness, type HeightGrid, type LandGrid } from './land-grid';
-import { ATTRIBUTE, LAND_CUTOUT_LIMIT, LAND_FRAGMENT, LAND_VERTEX } from './land-shaders';
+import { createLandPrograms } from './land-programs';
+import { ATTRIBUTE } from './land-shaders';
 import type { LandReply, LandRequest } from './land-worker';
 
 const CORNER_BYTES = 16;
@@ -43,23 +44,11 @@ export interface LandLayer extends CityLayer {
 const nextFrame = (): Promise<unknown> => new Promise(done => requestAnimationFrame(done));
 
 export function createLandLayer(options: LandLayerOptions): LandLayer {
-  const { context, region, city, woodsFrom, pink, cutouts, show, onReady, onProblem } = options;
+  const { context, region, city, woodsFrom, show, onReady, onProblem } = options;
   const { gl, raw, lean } = context;
   const fineness: Fineness = lean ? 'coarse' : 'fine';
   const size = lean ? 1024 : 2048;
-  const program = raw(() =>
-    createCityProgram(context, {
-      name: 'far land',
-      vertex: LAND_VERTEX,
-      fragment: LAND_FRAGMENT,
-      // The haze that hides the end of the loaded tiles must not hide what lies behind them.
-      defines: [
-        'BEYOND_EDGE',
-        ...(pink ? ['SHOW_LAND'] : []),
-        ...(cutouts ? ['SURVEY_CUTOUTS'] : []),
-      ],
-    }),
-  );
+  const programs = createLandPrograms(options);
   const early: { bounds: readonly [number, number, number, number]; change: 1 | -1 }[] = [];
   let grid: Pick<LandGrid, 'lines'> | null = null;
   let covered: Uint8Array | null = null;
@@ -181,19 +170,11 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
   worker.postMessage({ region, city, fineness, size } satisfies LandRequest);
 
   return {
-    ready: () => program.ready() && vertices !== null,
+    ready: () => programs.ready() && vertices !== null,
     // After everything solid: most of it lies behind tiles and costs only its depth test.
     drawLate() {
-      gl.useProgram(program.program);
+      const program = programs.bind(pictures === fresh);
       gl.bindVertexArray(vertices);
-      if (cutouts) {
-        const bounds = cutouts();
-        const count = bounds.length / 4;
-        if (count > LAND_CUTOUT_LIMIT)
-          throw new Error('Survey cutouts exceed the far-land capacity');
-        gl.uniform1i(program.uniform('uLandCutoutCount'), count);
-        if (count) gl.uniform4fv(program.uniform('uLandCutouts[0]'), bounds);
-      }
       if (isStale) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[2]!);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, covered!);
@@ -215,13 +196,14 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
       return bytes;
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
       worker.terminate();
       if (vertices) gl.deleteVertexArray(vertices);
       for (const made of buffers) gl.deleteBuffer(made);
       gl.deleteTexture(pictures);
-      gl.deleteTexture(fresh);
-      gl.deleteProgram(program.program);
+      if (pictures !== fresh) gl.deleteTexture(fresh);
+      programs.dispose();
     },
   };
 }
