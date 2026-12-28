@@ -371,6 +371,116 @@ describe('createCityRadio', () => {
   });
 });
 
+describe('muted radio autoplay', () => {
+  const stations = ['one', 'two'].map(id => ({
+    id,
+    name: id,
+    frequency: '',
+    genre: '',
+    url: 'https://example.invalid/' + id,
+    fallbackUrl: 'https://example.invalid/backup',
+  }));
+
+  function muted(play?: (el: FakeAudio) => Promise<void> | void) {
+    const master = createAudioEngine({
+      search: '?audio=0',
+      storage: null,
+      audioContext: null,
+      gestureTarget: null,
+    });
+    const audio = fakeAudioFactory(play);
+    const radio = createCityRadio({
+      storage: null,
+      stations,
+      masterAudio: master,
+      createAudio: audio.createAudio,
+    });
+    return { master, radio, audio };
+  }
+
+  test('entering and switching cars starts only the current choice on unmute', () => {
+    const { master, radio, audio } = muted();
+    radio.tuneIn(null);
+    radio.autoStart();
+    radio.suspend();
+    radio.tuneIn({ on: true, stationId: 'two' });
+    expect(audio.created).toHaveLength(0);
+    expect(radio.getState()).toMatchObject({
+      on: true,
+      power: true,
+      status: 'muted',
+      stationId: 'two',
+    });
+    master.setMuted(false);
+    master.setVolume(0.5);
+    radio.autoStart();
+    expect(audio.created[0]!.playCalls).toEqual([stations[1]!.url]);
+    radio.dispose();
+  });
+
+  test('leaving, switching off or disposing cancels a waiting start', () => {
+    for (const cancel of ['suspend', 'togglePower', 'dispose'] as const) {
+      const { master, radio, audio } = muted();
+      radio.tuneIn(null);
+      radio[cancel]();
+      master.setMuted(false);
+      expect(audio.created).toHaveLength(0);
+      if (cancel === 'togglePower') expect(radio.getState().on).toBe(false);
+      radio.dispose();
+    }
+  });
+
+  test('waits for the world and both volume controls, then accepts a browser gesture retry', async () => {
+    let blocked = true;
+    const { master, radio, audio } = muted(() =>
+      blocked ? Promise.reject({ name: 'NotAllowedError' }) : undefined,
+    );
+    master.setWorldMuted(true);
+    master.setVolume(0);
+    radio.setVolume(0);
+    radio.tuneIn(null);
+    master.setMuted(false);
+    master.setWorldMuted(false);
+    master.setVolume(1);
+    expect(audio.created).toHaveLength(0);
+    radio.setVolume(0.6);
+    await Promise.resolve();
+    expect(radio.getState()).toMatchObject({ on: true, power: false, status: 'off', error: null });
+    blocked = false;
+    radio.autoStart();
+    expect(audio.created[0]!.playCalls).toEqual([stations[0]!.url, stations[0]!.url]);
+    radio.dispose();
+  });
+
+  test('a manual station choice acts immediately and supersedes a waiting start', () => {
+    const { master, radio, audio } = muted();
+    radio.tuneIn(null);
+    radio.nextStation();
+    const el = audio.created[0]!;
+    expect(el.muted).toBe(true);
+    expect(el.playCalls).toEqual([stations[1]!.url]);
+    master.setMuted(false);
+    expect(el.muted).toBe(false);
+    expect(el.playCalls).toHaveLength(1);
+    radio.dispose();
+  });
+
+  test('a connection failure during mute delays the automatic fallback', () => {
+    const { master, radio, audio } = muted();
+    master.setMuted(false);
+    radio.tuneIn(null);
+    const el = audio.created[0]!;
+    master.setMuted(true);
+    el.emit('error');
+    el.emit('waiting');
+    el.emit('playing');
+    expect(el.playCalls).toHaveLength(1);
+    master.setMuted(false);
+    expect(el.playCalls).toEqual([stations[0]!.url, stations[0]!.fallbackUrl]);
+    radio.dispose();
+  });
+});
+
 describe('car radio memory', () => {
   test('every car keeps its own choice between visits', () => {
     const storage = memoryStorage();

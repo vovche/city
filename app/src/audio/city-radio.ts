@@ -18,7 +18,7 @@ export const RADIO_CONNECT_TIMEOUT_MS = 9000;
 /** The city starts on Radio ROKS, switched on, unless the player turned the radio off. */
 export const DEFAULT_STATION_ID = 'radio-roks';
 
-export type RadioStatus = 'off' | 'loading' | 'playing' | 'error';
+export type RadioStatus = 'off' | 'muted' | 'loading' | 'playing' | 'error';
 
 export interface RadioState {
   /** The player's on/off choice; `power` is false while it waits (on foot, blocked autoplay). */
@@ -178,6 +178,10 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     }
   };
 
+  const audible = (): boolean =>
+    !master?.muted && !master?.worldMuted && master?.volume !== 0 && volume !== 0;
+  const connected = (): boolean => !disposed && power && status !== 'muted';
+
   const syncElementVolume = (): void => {
     if (!audio) return;
     const muted = master?.muted === true || master?.worldMuted === true;
@@ -222,7 +226,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
   };
 
   const handleFailure = (gen: number, blockedByAutoplay = false): void => {
-    if (disposed || gen !== generation || !power) return;
+    if (gen !== generation || !connected()) return;
     if (blockedByAutoplay && autoAttempt) {
       // Autoplay without a user gesture: stay quiet, autoStart() retries on the next one.
       power = false;
@@ -254,12 +258,13 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
 
   // Local programmes follow the dial even when the car is parked or another station is playing.
   const onMetadata = (): void => {
-    if (!power || !audio?.loop || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    if (!connected() || !audio?.loop || !Number.isFinite(audio.duration) || audio.duration <= 0)
+      return;
     audio.currentTime = (Date.now() / 1000) % audio.duration;
   };
 
   const onPlaying = (): void => {
-    if (disposed || !power) return;
+    if (!connected()) return;
     clearStallTimer();
     status = 'playing';
     error = null;
@@ -267,7 +272,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
   };
 
   const onWaiting = (): void => {
-    if (disposed || !power || status === 'error') return;
+    if (!connected()) return;
     if (status !== 'loading') {
       status = 'loading';
       notify();
@@ -314,8 +319,15 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     tryingFallback = useFallback;
     activeUrl = url;
     power = true;
-    status = 'loading';
     error = null;
+    // Keep the car's power switch on without opening a stream or starting its timeout.
+    if (autoAttempt && !audible()) {
+      status = 'muted';
+      if (useFallback) stopStream();
+      notify();
+      return;
+    }
+    status = 'loading';
     if (playClick) playStaticClick();
     notify();
 
@@ -343,10 +355,12 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     }
   };
 
-  const unsubscribeMaster = master?.onChange(() => {
+  const volumeChanged = (): void => {
+    if (status === 'muted' && audible()) return tune(tryingFallback, false);
     syncElementVolume();
     notify();
-  });
+  };
+  const unsubscribeMaster = master?.onChange(volumeChanged);
 
   return {
     getState: buildState,
@@ -367,8 +381,7 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
       tune(false, true);
     },
     autoStart() {
-      if (disposed || !wantsPower) return;
-      if (power && (status === 'playing' || status === 'loading')) return;
+      if (disposed || !wantsPower || power) return;
       autoAttempt = true;
       tune(false, false);
     },
@@ -451,9 +464,8 @@ export function createCityRadio(deps: CityRadioDeps = {}): CityRadio {
     setVolume(nextVolume) {
       if (disposed) return;
       volume = clampRadioVolume(nextVolume);
-      syncElementVolume();
       persist();
-      notify();
+      volumeChanged();
     },
     dispose() {
       if (disposed) return;

@@ -223,6 +223,8 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
       state.power && options.isMasterMuted?.() ? ' · Звук вимкнено у налаштуваннях' : '';
     if (state.error) {
       statusEl.textContent = state.error;
+    } else if (state.status === 'muted') {
+      statusEl.textContent = 'Звук вимкнено';
     } else if (state.status === 'playing') {
       statusEl.textContent = `● В ефірі${mutedNotice}`;
     } else if (state.status === 'loading') {
