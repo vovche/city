@@ -101,6 +101,8 @@ export function createFarPass(
   });
   const entries = new Float32Array(MOST_PICTURES * 2);
   let flight = 0;
+  let uploaded: TreeList | undefined;
+  let revision = 0;
   const vertices = gl.createVertexArray();
   const indexBuffer = gl.createBuffer();
   const indices = new Uint32Array(far.count * INDICES);
@@ -140,14 +142,19 @@ export function createFarPass(
   }
 
   /** Uploads the pictures of the list, with the places of the plants among the records. */
-  function uploadList({ pictures: from, pictureCount }: TreeList): void {
+  function uploadList(list: TreeList): void {
+    const changed = uploaded !== list || revision !== list.revision;
+    if (changed) flight = (flight + 1) % FLIGHTS;
+    gl.activeTexture(gl.TEXTURE0 + FAR_UNIT.uList);
+    gl.bindTexture(gl.TEXTURE_2D, lists[flight]!);
+    if (!changed) return;
+    uploaded = list;
+    revision = list.revision;
+    const { pictures: from, pictureCount } = list;
     for (let k = 0; k < pictureCount; k++) {
       entries[k * 2] = far.slotOf[from[k * 2]!]!;
       entries[k * 2 + 1] = from[k * 2 + 1]!;
     }
-    flight = (flight + 1) % FLIGHTS;
-    gl.activeTexture(gl.TEXTURE0 + FAR_UNIT.uList);
-    gl.bindTexture(gl.TEXTURE_2D, lists[flight]!);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);

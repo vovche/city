@@ -1,5 +1,5 @@
-// Chooses every frame which trees around the eye are drawn, and with which of their models. Runs
-// every frame, so it allocates nothing after its creation. Pure.
+// Chooses which trees around the eye are drawn, and with which of their models. Pure.
+import { sameCoordinates } from '../city/page-cull';
 import { forRunsInBox, SHADE_STEP_M, turnOf, WIDTHS, LOOK_DRY, LOOK_WIDTH } from './plants';
 import type { Plants } from './plants';
 import { modelOf, type TreeLibrary } from './tree-library';
@@ -44,6 +44,8 @@ export interface TreeReach {
 
 /** What a list of trees looks like to the GPU. */
 export interface TreeList {
+  /** Bumped on every rewrite, including shadow and falling-tree lists. */
+  revision: number;
   /** Instances sorted by group. */
   readonly instances: Float32Array;
   count: number;
@@ -89,6 +91,7 @@ export function createTreeChoice(
 ): TreeChoice {
   const groups = library.models.length * LEVELS;
   const list: TreeList = {
+    revision: 0,
     instances: new Float32Array(MOST_INSTANCES * INSTANCE_FLOATS),
     count: 0,
     groups: new Int32Array(groups * 3),
@@ -113,6 +116,10 @@ export function createTreeChoice(
   let madeAtX = Infinity;
   let madeAtZ = Infinity;
   let madeReach = 0;
+  let oldEye = new Float64Array(3);
+  let oldPlanes = new Float64Array(16);
+  const oldReach = { ...reach };
+  let settled = false;
 
   function collect(x: number, z: number, radius: number): void {
     let count = 0;
@@ -153,7 +160,9 @@ export function createTreeChoice(
     const z = plants.z[i]!;
     const r = Math.max(half, wide) * 1.25;
     for (let p = 0; p < 16; p += 4) {
-      const [a, b, c] = [planes[p]!, planes[p + 1]!, planes[p + 2]!];
+      const a = planes[p]!,
+        b = planes[p + 1]!,
+        c = planes[p + 2]!;
       const away = a * x + b * y + c * z + planes[p + 3]!;
       if (away < 0 && away * away > r * r * (a * a + b * b + c * c)) return false;
     }
@@ -175,6 +184,7 @@ export function createTreeChoice(
 
   /** Sorts the chosen trees by group, nearest first inside each, and writes their numbers. */
   function write(eye: ArrayLike<number>): void {
+    list.revision++;
     starts.fill(0);
     for (let c = 0; c < list.count; c++) starts[chosenGroup[c]! + 1]!++;
     list.groupCount = 0;
@@ -221,7 +231,22 @@ export function createTreeChoice(
     list,
     ends,
     choose({ eye, planes }, seconds) {
-      const [ex, ey, ez] = [eye[0]!, eye[1]!, eye[2]!];
+      if (
+        settled &&
+        sameCoordinates(oldEye, eye) &&
+        sameCoordinates(oldPlanes, planes) &&
+        oldReach.near === reach.near &&
+        oldReach.middle === reach.middle &&
+        oldReach.low === reach.low &&
+        oldReach.mostNear === reach.mostNear &&
+        oldReach.mostMiddle === reach.mostMiddle &&
+        oldReach.mostLow === reach.mostLow
+      )
+        return;
+      settled = true;
+      const ex = eye[0]!,
+        ey = eye[1]!,
+        ez = eye[2]!;
       const radius = (reach.low * PICTURES_TO) / heightFactor(HEIGHT_RANGE_M[1]);
       const moved = Math.hypot(ex - madeAtX, ez - madeAtZ);
       if (moved > STALE_M || madeReach !== radius) {
@@ -251,10 +276,14 @@ export function createTreeChoice(
         const known = levelOf[i]!;
         const level = levelAt(away, known);
         if (known === UNKNOWN) progress[i] = DONE;
-        else if (progress[i]! < DONE) progress[i] = Math.min(progress[i]! + step, DONE);
-        else if (level !== known) {
+        else if (progress[i]! < DONE) {
+          progress[i] = Math.min(progress[i]! + step, DONE);
+          // A second change can be pending even on the last frame of a fade.
+          if (progress[i] !== DONE || level !== known) settled = false;
+        } else if (level !== known) {
           before[i] = known;
           progress[i] = 0;
+          settled = false;
         }
         // A change that runs is finished before the next one begins.
         if (known === UNKNOWN || (level !== known && progress[i] === 0)) levelOf[i] = level;
@@ -267,8 +296,16 @@ export function createTreeChoice(
         if (share < 1) add(i, model, before[i]!, -share);
       }
       write(eye);
+      if (settled) {
+        if (oldEye.length !== eye.length) oldEye = new Float64Array(eye.length);
+        if (oldPlanes.length !== planes.length) oldPlanes = new Float64Array(planes.length);
+        oldEye.set(eye);
+        oldPlanes.set(planes);
+        Object.assign(oldReach, reach);
+      }
     },
     chooseAll({ eye, planes }, x, z, radius, limit) {
+      settled = false;
       collect(x, z, radius);
       list.count = list.pictureCount = 0;
       let triangles = 0;
@@ -285,6 +322,7 @@ export function createTreeChoice(
       madeAtX = Infinity;
     },
     chooseOne(eye, plant, sunk) {
+      settled = false;
       const model = modelOf(
         library,
         plants.species[plant]!,
@@ -297,6 +335,7 @@ export function createTreeChoice(
       list.instances[1]! -= sunk * plants.height[plant]! * 0.35;
     },
     setHidden(plant, on) {
+      settled = false;
       if (on) hidden.add(plant);
       else hidden.delete(plant);
       madeAtX = Infinity;

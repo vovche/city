@@ -103,6 +103,76 @@ describe('choice of the models', () => {
     expect(choice.list.count).toBeGreaterThanOrEqual(200);
   });
 
+  test('a second level change starts after a fade even when the eye stops moving', () => {
+    const choice = createTreeChoice(sortPlants([row(0, 0)]), library, REACH);
+    choice.choose(view(27), 0);
+    choice.choose(view(33), 0.1);
+    choice.choose(view(27), 0.4);
+    expect(inUse(choice.list)).toEqual([{ level: 1, fade: 1 }]);
+    choice.choose(view(27), 0.1);
+    expect(inUse(choice.list).map(item => item.level)).toEqual([0, 1]);
+    choice.choose(view(27), 0.4);
+    expect(inUse(choice.list)).toEqual([{ level: 0, fade: 1 }]);
+    const revision = choice.list.revision;
+    choice.choose(view(27), 0.1);
+    expect(choice.list.revision).toBe(revision);
+  });
+
+  test('a fade continues behind the camera until its model is ready', () => {
+    const choice = createTreeChoice(sortPlants([row(0, 0)]), library, REACH);
+    const camera = view(27);
+    camera.planes[3] = -1;
+    choice.choose(camera, 0);
+    camera.eye[0] = 33;
+    choice.choose(camera, 0.1);
+    choice.choose(camera, 0.4);
+    expect(choice.list.count).toBe(0);
+    camera.planes[3] = 0;
+    choice.choose(camera, 0);
+    expect(inUse(choice.list)).toEqual([{ level: 1, fade: 1 }]);
+  });
+
+  test('the camera, reach limits and other selections can change in place', () => {
+    const reach = { ...REACH };
+    const choice = createTreeChoice(sortPlants([row(0, 0)]), library, reach);
+    const camera = view(10);
+    const select = () => {
+      choice.choose(camera, 0.1);
+      return choice.list.revision;
+    };
+    const first = select();
+    expect(select()).toBe(first);
+    camera.eye[1]! += 0.25;
+    expect(select()).toBe(first + 1);
+    expect(choice.list.instances[1]).toBe(-6.25);
+    camera.planes[15] = -1;
+    expect(select()).toBe(first + 2);
+    expect(choice.list.count).toBe(0);
+    camera.planes[15] = 0;
+    expect(select()).toBe(first + 3);
+    expect(choice.list.count).toBe(1);
+    for (const limit of Object.keys(reach) as (keyof typeof reach)[]) {
+      const before = select();
+      reach[limit]++;
+      expect(select()).toBe(before + 1);
+      expect(select()).toBe(before + 1);
+    }
+    choice.chooseAll(camera, 500, 500, 10, 10);
+    expect(choice.list.count).toBe(0);
+    select();
+    expect(choice.list.count).toBe(1);
+    choice.chooseOne(camera.eye, 0, 0.5);
+    expect(choice.list.instances[1]).toBeLessThan(-6.25);
+    select();
+    expect(choice.list.instances[1]).toBe(-6.25);
+    choice.setHidden(0, true);
+    select();
+    expect(choice.list.count).toBe(0);
+    choice.setHidden(0, false);
+    select();
+    expect(choice.list.count).toBe(1);
+  });
+
   test('hidden trees leave the list; the shade does not depend on the view', () => {
     const choice = createTreeChoice(sortPlants([row(0, 0), row(5, 0)]), library, REACH);
     choice.setHidden(0, true);

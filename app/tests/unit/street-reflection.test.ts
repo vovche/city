@@ -143,6 +143,7 @@ test('the short reflection view leaves the full forest in the next main view', (
     { thin: 1000, end: 1600 },
   );
   const list = {
+    revision: 0,
     instances: new Float32Array(),
     count: 0,
     groups: new Int32Array(),

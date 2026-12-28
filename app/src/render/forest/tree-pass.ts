@@ -111,6 +111,8 @@ export function createTreePass(
     private readonly table: Int32Array;
     private readonly flights: WebGLTexture[];
     private flight = 0;
+    private uploaded?: TreeList;
+    private revision = 0;
 
     constructor() {
       this.planes = new Float32Array(MOST_INSTANCES * 4 * INSTANCE_ROWS);
@@ -132,6 +134,9 @@ export function createTreePass(
     }
 
     upload(list: TreeList): void {
+      if (this.uploaded === list && this.revision === list.revision) return;
+      this.uploaded = list;
+      this.revision = list.revision;
       this.instances = list.count;
       this.groups = list.groupCount;
       described = null;
