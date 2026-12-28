@@ -13,7 +13,7 @@ import { nearest, projectBounds, type Screen } from '../ui/compass-math';
 import { focusDirections, STOP_SEARCH_M } from '../ui/compass-focus';
 import { hungerLevel } from '../ui/hunger-text';
 import { drivenSize } from './driving';
-import { corridorPlaces, corridorSettlement, insideCorridorPlace } from './corridor-navigation';
+import { corridorPlaces, settlementNamesAt } from './corridor-navigation';
 import type { Session } from './session';
 
 /** The list of places is made anew this often, s; the markers move every frame. */
@@ -76,7 +76,6 @@ export function createCompassFeed(s: Session): void {
       }
       add('station', '🚔', stationDoor());
     }
-    const current = corridorSettlement(at.x, at.z);
     const outskirts = Math.hypot(at.x, at.z) > OKHTYRKA_CITY_RADIUS_M;
     if (outskirts) {
       if (!localSettlements && s.worldSource) {
@@ -90,13 +89,9 @@ export function createCompassFeed(s: Session): void {
             ),
         );
       }
-      const here = new Set(
-        corridorPlaces
-          .filter(place => insideCorridorPlace(place, at.x, at.z))
-          .map(place => place.name),
-      );
+      const here = settlementNamesAt(at.x, at.z);
       const nearby = [...corridorPlaces, ...(localSettlements ?? [])]
-        .filter(place => place.name !== current && !here.has(place.name))
+        .filter(place => !here.has(place.name))
         .map(place => ({ ...place, far: Math.hypot(place.x - at.x, place.z - at.z) }))
         .filter(place => place.far > 100)
         .sort((a, b) => a.far - b.far);

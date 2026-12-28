@@ -1,8 +1,11 @@
 import raw from './corridor-atlas.json';
+import { indexSettlements } from './corridor-places';
 import type { DriveSurface } from '../drive/drive';
 import { nearestRoadSpot, type RoadLine } from '../drive/tow';
 import { createStreetLocator, type StreetSource } from '../drive/street-locator';
 import { DEFAULT_CITY_MAP_BOUNDS, type CityMapBounds, type CityPlace } from '../drive/city-places';
+
+export { insideCorridorPlace } from './corridor-places';
 
 type Point = readonly [number, number];
 export type CorridorName = string;
@@ -78,7 +81,16 @@ export class CorridorRoute {
 
   at(metres: number): RoutePoint {
     const m = Math.max(0, Math.min(this.length, metres));
-    const seg = this.segments.find(s => s.start + s.length >= m)!;
+    // A point exactly at a bend takes the heading of the incoming segment.
+    let low = 0;
+    let high = this.segments.length - 1;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      const segment = this.segments[mid]!;
+      if (segment.start + segment.length < m) low = mid + 1;
+      else high = mid;
+    }
+    const seg = this.segments[low]!;
     const t = (m - seg.start) / seg.length;
     return {
       x: seg.x + seg.dx * t,
@@ -90,8 +102,9 @@ export class CorridorRoute {
   }
 
   nearest(x: number, z: number): RoutePoint {
-    let best = this.at(0);
-    best.distance = Infinity;
+    let nearest = this.segments[0]!;
+    let share = 0;
+    let best = Infinity;
     for (const seg of this.segments) {
       const t = Math.max(
         0,
@@ -100,16 +113,20 @@ export class CorridorRoute {
       const px = seg.x + seg.dx * t,
         pz = seg.z + seg.dz * t;
       const distance = Math.hypot(px - x, pz - z);
-      if (distance < best.distance)
-        best = {
-          x: px,
-          z: pz,
-          yaw: Math.atan2(-seg.dx, -seg.dz),
-          metres: seg.start + seg.length * t,
-          distance,
-        };
+      if (distance < best) {
+        nearest = seg;
+        share = t;
+        best = distance;
+        if (best === 0) break;
+      }
     }
-    return best;
+    return {
+      x: nearest.x + nearest.dx * share,
+      z: nearest.z + nearest.dz * share,
+      yaw: Math.atan2(-nearest.dx, -nearest.dz),
+      metres: nearest.start + nearest.length * share,
+      distance: best,
+    };
   }
 }
 
@@ -118,24 +135,6 @@ export const corridorRoutes = Object.fromEntries(
 );
 
 type Settlement = CityPlace & { radius: number; corridor: CorridorName; boundary?: Point[][][] };
-
-function insideRing(ring: readonly Point[], x: number, z: number): boolean {
-  let inside = false;
-  for (let i = 1; i < ring.length; i++) {
-    const [ax, az] = ring[i - 1]!;
-    const [bx, bz] = ring[i]!;
-    if (az > z !== bz > z && x < ax + ((z - az) * (bx - ax)) / (bz - az)) inside = !inside;
-  }
-  return inside;
-}
-
-export function insideCorridorPlace(place: Settlement, x: number, z: number): boolean {
-  if (!place.boundary?.length) return Math.hypot(place.x - x, place.z - z) <= place.radius;
-  return place.boundary.some(
-    ([outer, ...holes]) =>
-      outer && insideRing(outer, x, z) && !holes.some(h => insideRing(h, x, z)),
-  );
-}
 
 const index = new Map<number, Settlement>();
 for (const [corridor, atlas] of Object.entries(corridorAtlas)) {
@@ -158,6 +157,9 @@ for (const [corridor, atlas] of Object.entries(corridorAtlas)) {
 }
 export const corridorPlaces = [...index.values()].sort((a, b) => a.distanceM - b.distanceM);
 
+export const { namesAt: settlementNamesAt, nearest: corridorSettlement } =
+  indexSettlements(corridorPlaces);
+
 let surveyStreets: ReturnType<typeof createStreetLocator> | undefined;
 
 export function corridorStreet(x: number, z: number): string | null {
@@ -165,15 +167,6 @@ export function corridorStreet(x: number, z: number): string | null {
     streets: Object.values(corridorAtlas).flatMap(atlas => atlas.streets ?? []),
   });
   return surveyStreets.nearest(x, z);
-}
-
-export function corridorSettlement(x: number, z: number): string | null {
-  return (
-    corridorPlaces
-      .map(p => ({ p, distance: Math.hypot(p.x - x, p.z - z) }))
-      .filter(({ p }) => insideCorridorPlace(p, x, z))
-      .sort((a, b) => a.distance - b.distance)[0]?.p.name ?? null
-  );
 }
 
 export function corridorLanding(place: CityPlace) {
