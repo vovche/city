@@ -13,7 +13,7 @@ export interface CullView {
   reachPerMetre: number;
 }
 
-/** Runs for one draw call: offsets in bytes, counts in indices. */
+/** Runs for one draw call: rangeIds in bytes, counts in indices. */
 export interface DrawRuns {
   readonly first: Int32Array;
   readonly count: Int32Array;
@@ -21,7 +21,8 @@ export interface DrawRuns {
   indices: number;
 }
 
-export const createDrawRuns = (capacity = 2048): DrawRuns => ({
+export const MAX_DRAW_RUNS = 2048;
+export const createDrawRuns = (capacity = MAX_DRAW_RUNS): DrawRuns => ({
   first: new Int32Array(capacity),
   count: new Int32Array(capacity),
   length: 0,
@@ -58,18 +59,33 @@ function push(out: DrawRuns, from: number, to: number, bytes: number): void {
   out.length++;
 }
 
-/** Fills `out` with the visible runs of the requested passes (bits by `BUCKET` and `GROUND_PASS`). */
-export function selectRuns(page: StoredPage, passes: number, view: CullView, out: DrawRuns): void {
+/** The range numbers for a program never change while its page is loaded. */
+export function pageRanges(page: StoredPage, passes: number): Uint32Array {
+  const rangeIds: number[] = [];
+  for (let r = 0; r < page.ranges.length; r += RANGE_WORDS) {
+    if (page.ranges[r + RANGE.draws]! & passes) rangeIds.push(r / RANGE_WORDS);
+  }
+  return Uint32Array.from(rangeIds);
+}
+
+/** Fills `out` with visible runs of the given ranges on a page already inside the frustum. */
+export function selectRuns(
+  page: StoredPage,
+  rangeIds: Uint32Array,
+  view: CullView,
+  out: DrawRuns,
+): void {
   out.length = 0;
   out.indices = 0;
   const { ranges, boxes, holes, indexBytes } = page;
-  if (!isBoxSeen(page.box, 0, view.planes)) return;
   const eyeX = view.eye[0]!;
   const eyeZ = view.eye[2]!;
   let hole = 0;
-  for (let r = 0, box = 0; r < ranges.length; r += RANGE_WORDS, box += BOX_WORDS) {
+  for (let i = 0; i < rangeIds.length; i++) {
+    const range = rangeIds[i]!;
+    const r = range * RANGE_WORDS;
+    const box = range * BOX_WORDS;
     const draws = ranges[r + RANGE.draws]!;
-    if (!(draws & passes)) continue;
     const dx = Math.max(boxes[box]! - eyeX, 0, eyeX - boxes[box + 3]!);
     const dz = Math.max(boxes[box + 2]! - eyeZ, 0, eyeZ - boxes[box + 5]!);
     const distance = Math.sqrt(dx * dx + dz * dz);

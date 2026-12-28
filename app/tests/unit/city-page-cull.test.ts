@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { createDrawRuns, selectRuns, type CullView } from '../../src/render/city/page-cull';
+import {
+  createDrawRuns,
+  pageRanges,
+  selectRuns,
+  type CullView,
+} from '../../src/render/city/page-cull';
 import { BUCKET, BUCKETS, GROUND_PASS, type CityPage } from '../../src/render/city/page-format';
 import { packPage } from '../../src/render/city/page-pack';
 import { boxAround, mergeRuns, type StoredPage } from '../../src/render/city/page-store';
@@ -27,7 +32,8 @@ const view = (over: Partial<CullView> = {}): CullView => ({
 /** Triangles per material that would be drawn. */
 function drawn(over: Partial<CullView> = {}, holes?: Uint32Array, buckets = EVERYTHING) {
   const runs = createDrawRuns();
-  selectRuns(stored(holes), buckets, view(over), runs);
+  const target = stored(holes);
+  selectRuns(target, pageRanges(target, buckets), view(over), runs);
   const out: Record<string, number> = {};
   let total = 0;
   for (let r = 0; r < runs.length; r++)
@@ -76,11 +82,11 @@ test('same-level mixed ranges still reach both programs without changing their b
     holes: new Uint32Array(),
   } as unknown as StoredPage;
   const runs = createDrawRuns();
-  selectRuns(target, GROUND_PASS.sealed, view(), runs);
+  selectRuns(target, pageRanges(target, GROUND_PASS.sealed), view(), runs);
   expect(runs.indices).toBe(12);
-  selectRuns(target, GROUND_PASS.soil, view(), runs);
+  selectRuns(target, pageRanges(target, GROUND_PASS.soil), view(), runs);
   expect(runs.indices).toBe(18);
-  selectRuns(target, 1 << BUCKET.ground, view(), runs);
+  selectRuns(target, pageRanges(target, 1 << BUCKET.ground), view(), runs);
   expect(runs.indices).toBe(18);
 });
 

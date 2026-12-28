@@ -8,15 +8,18 @@ import { createCityProgram, type CityContext, type CityLayer, type SunView } fro
 import type { GlProgram } from './gl-program';
 import type { CoverView } from './ground/edge-map';
 import { COVER_FRAGMENT, GROUND_UNITS, type GroundMaps } from './ground/ground-maps';
-import { createDrawRuns, selectRuns, type CullView } from './page-cull';
+import type { CullView } from './page-cull';
+import { createPageDraws } from './page-draws';
 import { BUCKET, GROUND_PASS, type Bucket } from './page-format';
-import type { PageStore, StoredPage } from './page-store';
+import type { PageStore } from './page-store';
 import type { PageView } from './page-view';
 import { bindStreet, STREET_UNITS } from './street-sampling';
 import { STREET_REACH_M } from './street-reflection';
 import { ARRAY_MAPS, UNIT, type SharedMap } from './texture-units';
 
 export type PassTextures = Record<SharedMap, WebGLTexture>;
+
+type ViewKind = 'screen' | 'reflection' | 'map';
 
 export interface PassStats {
   draws: number;
@@ -38,11 +41,6 @@ export interface CityPass {
   /** Whatever else belongs to the town; drawn in the order of the list. */
   readonly layers: CityLayer[];
   readonly stats: PassStats;
-}
-
-interface NearPage {
-  page: StoredPage | null;
-  distance: number;
 }
 
 /**
@@ -120,11 +118,9 @@ export function createCityPass(
   });
   const programs = [wall, ...grounds, water, cut, depth, cover, sky];
   const empty = gl.createVertexArray();
-  const runs = createDrawRuns();
+  const screen = createPageDraws(store);
+  const secondary = createPageDraws(store);
   const stats: PassStats = { draws: 0, runs: 0, triangles: 0, pages: 0 };
-  // Filled anew every frame; the entries are used again.
-  const pages: NearPage[] = [];
-  let pageCount = 0;
   const layers: CityLayer[] = [];
   /** Whether the screen has several samples per pixel; asked once, asking stalls. */
   let softEdges: boolean | undefined;
@@ -142,26 +138,6 @@ export function createCityPass(
     gl.POLYGON_OFFSET_FILL,
   ] as const;
   let linked = false;
-
-  /** Nearest first, so that near walls hide far ones before those are shaded. */
-  function sortPages(eye: Float64Array, reach = Infinity): void {
-    pageCount = 0;
-    for (const page of store.shown.values()) {
-      const { bounds } = page;
-      const dx = Math.max(bounds[0] - eye[0]!, 0, eye[0]! - bounds[2]);
-      const dz = Math.max(bounds[1] - eye[2]!, 0, eye[2]! - bounds[3]);
-      const distance = dx * dx + dz * dz;
-      if (distance > reach * reach) continue;
-      if (pageCount === pages.length) pages.push({ page: null, distance: 0 });
-      const entry = pages[pageCount]!;
-      // Insertion: the order hardly changes from frame to frame, and `sort` would make garbage.
-      let at = pageCount++;
-      for (; at > 0 && pages[at - 1]!.distance > distance; at--) pages[at] = pages[at - 1]!;
-      entry.page = page;
-      entry.distance = distance;
-      pages[at] = entry;
-    }
-  }
 
   /** The layers that take part in this frame. One that breaks is taken out, the town goes on. */
   function gatherLayers(): void {
@@ -194,16 +170,21 @@ export function createCityPass(
     }
   }
 
-  function drawPages(program: GlProgram, buckets: number, view: CullView, capturing = false): void {
+  function drawPages(
+    program: GlProgram,
+    passes: number,
+    view: CullView,
+    kind: ViewKind = 'screen',
+  ): void {
+    const capturing = kind === 'reflection';
+    const select = kind === 'screen' ? screen : secondary;
+    const reach = capturing ? STREET_REACH_M : Infinity;
     gl.useProgram(program.program);
     if (program === wall && context.street) bindStreet(gl, wall, context.street, capturing);
     const place = program.uniform('uPage');
     const cells = program.uniform('uCells');
     const frames = program.uniform('uFrames');
-    for (let p = 0; p < pageCount; p++) {
-      const page = pages[p]!.page!;
-      selectRuns(page, buckets, view, runs);
-      if (!runs.length) continue;
+    for (const { page, runs } of select(view, passes, reach)) {
       gl.bindVertexArray(page.vertices);
       gl.uniform4f(
         place,
@@ -252,14 +233,14 @@ export function createCityPass(
     frame.bind();
     gatherLayers();
   }
-  function drawGround(view: PageView) {
+  function drawGround(view: PageView, kind: ViewKind = 'screen') {
     for (const ground of grounds) {
       gl.useProgram(ground.program);
       groundMaps.bind(ground);
       if (context.street && ground === grounds[0]) bindStreet(gl, ground, context.street);
-      drawPages(ground, ground === grounds[0] ? GROUND_PASS.sealed : GROUND_PASS.soil, view);
+      drawPages(ground, ground === grounds[0] ? GROUND_PASS.sealed : GROUND_PASS.soil, view, kind);
     }
-    drawPages(water, WATER, view);
+    drawPages(water, WATER, view, kind);
   }
 
   function drawSky(view: PageView) {
@@ -276,20 +257,18 @@ export function createCityPass(
   return {
     stats,
     drawRear(view, textures) {
-      sortPages(view.eye, STREET_REACH_M);
       bind(textures);
-      drawPages(wall, STANDING, view, true);
+      drawPages(wall, STANDING, view, 'reflection');
       runLayers('drawReflection', view);
-      drawGround(view);
+      drawGround(view, 'reflection');
       runLayers('drawRear', view);
       drawSky(view);
     },
     drawReflection(view, textures) {
-      sortPages(view.eye, STREET_REACH_M);
       bind(textures);
       // The cubemap looks down each face with a flipped vertical axis.
       gl.frontFace(gl.CW);
-      drawPages(wall, STANDING, view, true);
+      drawPages(wall, STANDING, view, 'reflection');
       runLayers('drawReflection', view);
       gl.frontFace(gl.CCW);
       gl.bindVertexArray(null);
@@ -304,7 +283,6 @@ export function createCityPass(
     draw(view, textures) {
       stats.draws = stats.runs = stats.triangles = 0;
       stats.pages = store.shown.size;
-      sortPages(view.eye);
       bind(textures);
       runLayers('prepare', view);
       drawPages(wall, STANDING, view);
@@ -326,14 +304,12 @@ export function createCityPass(
       frame.bind();
       gl.activeTexture(gl.TEXTURE0 + UNIT.uLooks);
       gl.bindTexture(gl.TEXTURE_2D, looks);
-      sortPages(view.eye);
-      drawPages(cover, GROUND, view);
+      drawPages(cover, GROUND, view, 'map');
       gl.bindVertexArray(null);
     },
     drawDepth(view) {
       frame.bind();
-      sortPages(view.eye);
-      drawPages(depth, STANDING | HOLED, view);
+      drawPages(depth, STANDING | HOLED, view, 'map');
       gatherLayers();
       for (const layer of present) layer.drawDepth?.(view);
       gl.bindVertexArray(null);
