@@ -52,45 +52,71 @@ export interface Side {
   area: number;
 }
 
+/** First vertex with the same rounded position and normal. The hash only chooses
+ * where to start looking. Even values outside 32 bits must compare in full. */
+function wallCorners(positions: Float32Array, normals: Float32Array): Int32Array {
+  const count = positions.length / 3;
+  const parent = new Int32Array(count);
+  let size = 4;
+  while (size < count * 2) size *= 2;
+  const slots = new Int32Array(size).fill(-1);
+
+  // Normalise signed zero so a corner on a grid line welds from either side.
+  const point = (i: number) => Math.round(positions[i]! * WELD_STEPS) + 0;
+  const direction = (i: number) => Math.round(normals[i]! * TURN_STEPS) + 0;
+  const same = (v: number, other: number) => {
+    for (let k = 0; k < 3; k++) {
+      const a = v * 3 + k,
+        b = other * 3 + k;
+      if (!Object.is(point(a), point(b)) || !Object.is(direction(a), direction(b))) return false;
+    }
+    return true;
+  };
+
+  for (let v = 0; v < count; v++) {
+    let hash = 0;
+    for (let k = 0; k < 3; k++) {
+      const i = v * 3 + k;
+      hash = Math.imul(hash ^ point(i), 0x27d4eb2d) ^ Math.imul(direction(i), 0x165667b1);
+    }
+    let slot = (hash ^ (hash >>> 16)) & (size - 1);
+    while (slots[slot]! >= 0 && !same(v, slots[slot]!)) slot = (slot + 1) & (size - 1);
+    if (slots[slot]! < 0) slots[slot] = v;
+    parent[v] = slots[slot]!;
+  }
+  return parent;
+}
+
 /** The flat side every vertex belongs to; -1 for what lies. */
 export function flatSides({ positions, normals, indices }: SourcePart): {
   of: Int32Array;
   sides: Side[];
 } {
   const count = positions.length / 3;
-  const parent = Int32Array.from({ length: count }, (_, i) => i);
+  const parent = wallCorners(positions, normals);
   const root = (start: number): number => {
     let i = start;
     while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
     return i;
   };
-  const corners = new Map<string, number>();
-  for (let v = 0; v < count; v++) {
-    let key = '';
-    for (let k = 0; k < 3; k++)
-      key += `${Math.round(positions[v * 3 + k]! * WELD_STEPS)},${Math.round(normals[v * 3 + k]! * TURN_STEPS)},`;
-    const first = corners.get(key);
-    if (first === undefined) corners.set(key, v);
-    else parent[v] = first;
-  }
   for (let i = 0; i < indices.length; i += 3) {
     const a = root(indices[i]!);
     parent[root(indices[i + 1]!)] = a;
     parent[root(indices[i + 2]!)] = a;
   }
   const of = new Int32Array(count).fill(-1);
-  const numbers = new Map<number, number>();
   const sides: Side[] = [];
   for (let v = 0; v < count; v++) {
     const r = root(v);
-    const nx = normals[r * 3]!;
-    const nz = normals[r * 3 + 2]!;
-    const flat = Math.hypot(nx, nz);
-    if (flat < 0.7) continue;
-    let number = numbers.get(r);
-    if (number === undefined) {
-      number = sides.length;
-      numbers.set(r, number);
+    // Every vertex in a group has the same root. Its slot can also record
+    // the side number when an earlier vertex in that group is visited first.
+    let number = of[r]!;
+    if (number < 0) {
+      const nx = normals[r * 3]!;
+      const nz = normals[r * 3 + 2]!;
+      const flat = Math.hypot(nx, nz);
+      if (flat < 0.7) continue;
+      number = of[r] = sides.length;
       sides.push({
         start: v,
         tx: nz / flat,

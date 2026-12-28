@@ -5,7 +5,7 @@ import { lookRule } from '../../src/render/city/look-rules';
 import { readTile, type SourcePart } from '../../src/render/city/page-source';
 import { pitchVillageRoofs } from '../../src/render/city/village-roofs';
 import { buildGroundTile, surfaceHeightAt } from '../../src/drive/surface-arrays';
-import { addWallCoordinates } from '../../src/render/city/wall-coordinates';
+import { addWallCoordinates, flatSides } from '../../src/render/city/wall-coordinates';
 import { box } from './city-page-fixture';
 import { FACADE_BLOCKS, facadeGlb } from './city-facade-fixture';
 
@@ -43,6 +43,33 @@ function boxPart(material: string, wide: number, deep: number, high: number): So
     indices: Uint16Array.from(indices),
   };
 }
+
+test('wall corners weld only when rounded positions and directions agree', () => {
+  // At this distance the x step has the same low 32 bits as zero.
+  const far = 2 ** 31;
+  const { of, sides } = flatSides({
+    ...boxPart('window_glass', 2, 1, 1),
+    positions: Float32Array.of(-0.001, 0, 0, 0.009, 0, 0, 0.011, 0, 0, far, 0, 0, 0, 0, 0, 0, 0, 0),
+    normals: Float32Array.of(-0.001, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 1, 0),
+    indices: new Uint16Array(),
+  });
+  expect([...of]).toEqual([0, 0, 1, 2, 3, -1]);
+  expect(sides.map(s => s.start)).toEqual([0, 2, 3, 4]);
+});
+
+test('wall sides keep first-vertex order even when their triangles start later', () => {
+  const { of, sides } = flatSides({
+    ...boxPart('window_glass', 2, 1, 1),
+    positions: Float32Array.of(0, 0, 0, 2, 0, 0, 0, 1, 0, 6, 0, 0, 7, 0, 0, 6, 2, 0),
+    normals: Float32Array.from({ length: 18 }, (_, i) => Number(i % 3 === 2)),
+    indices: Uint16Array.of(4, 3, 5, 2, 0, 1),
+  });
+  expect([...of]).toEqual([0, 0, 0, 1, 1, 1]);
+  expect(sides.map(({ start, area }) => [start, area])).toEqual([
+    [0, 1],
+    [3, 1],
+  ]);
+});
 
 test('names say what a wall is made of', () => {
   expect(named('kit_atlas', 'a.webp').kind).toBe(LOOK_KIND.kit);
