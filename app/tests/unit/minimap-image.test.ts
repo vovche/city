@@ -136,6 +136,38 @@ describe('minimap picture', () => {
     expect(minimap.picture()).toBe(images[0] as unknown as HTMLImageElement);
   });
 
+  for (const [state, expected] of [
+    ['pending', 1],
+    ['failed', 2],
+  ] as const)
+    test(`reappearing with a ${state} request draws once and retries only a failure`, async () => {
+      let requests = 0;
+      globals.createImageBitmap = async () => {};
+      globals.fetch = async () => {
+        requests++;
+        return new Response(null, { status: 503 });
+      };
+      let redraws = 0;
+      const minimap = createMinimapImage('/map.jpg', () => {
+        if (++redraws === 2) minimap.visible(true);
+      });
+      minimap.visible(true);
+      if (state === 'failed') {
+        await Promise.resolve();
+        images[0]!.fail();
+      }
+      for (let frame = 0; frame < 10; frame++) minimap.visible(true);
+      expect(requests).toBe(1);
+      minimap.visible(false);
+      minimap.visible(true);
+      await Promise.resolve();
+      expect(requests).toBe(expected);
+      expect(images).toHaveLength(expected);
+      images.at(-1)!.arrive();
+      expect(minimap.picture()).toBe(images.at(-1) as unknown as HTMLImageElement);
+      expect(redraws).toBe(3);
+    });
+
   test('teardown during a bitmap retry releases it once and skips removed watchers', async () => {
     let requests = 0;
     let closed = 0;

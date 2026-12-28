@@ -31,15 +31,21 @@ export function createMinimapImage(url: string, onChange: () => void): MinimapIm
     visible(active) {
       const { classList } = document.body;
       const now = active && !MINIMAP_HIDING_CLASSES.some(name => classList.contains(name));
-      if (now && !shown) {
-        release ??= watchMapImage(url, picture => {
+      const appearing = now && !shown;
+      shown = now;
+      if (!appearing) return now;
+      if (!image) {
+        // A new watcher retries a failed image. Subscribe first to keep a pending request alive.
+        const previous = release;
+        release = undefined;
+        release = watchMapImage(url, picture => {
           image = picture;
           // A cached picture arrives synchronously. Redraw it below once we can release it.
           if (release) onChange();
         });
-        onChange();
+        previous?.();
       }
-      shown = now;
+      onChange();
       return now;
     },
     picture: () => image,
