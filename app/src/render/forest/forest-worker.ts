@@ -17,6 +17,9 @@ import type { PlantRow } from './plants';
 export interface ForestRequest {
   /** Root of the map package. */
   root: string;
+  /** From the tile manifest already read by the loader. */
+  world: string;
+  vegetation?: string;
   frame: CrownMapFrame;
   sun: readonly [number, number, number];
   /** Trees the map package does not know: those of a place the game builds itself. */
@@ -30,16 +33,15 @@ async function load(url: string): Promise<Response> {
   return response;
 }
 
-/** The part of `chunks.json` that tells what plants the package has. */
-interface Manifest {
-  world: string;
-  vegetation?: string;
-}
-
-async function build({ root, frame, sun, planted = [] }: ForestRequest): Promise<ForestData> {
-  const manifest = load(`${root}/chunks.json`).then(r => r.json() as Promise<Manifest>);
+async function build({
+  root,
+  world,
+  vegetation,
+  frame,
+  sun,
+  planted = [],
+}: ForestRequest): Promise<ForestData> {
   const drive = load(`${root}/drive.json`).then(r => r.json() as Promise<DriveMap>);
-  const { world, vegetation } = await manifest;
   const finish = (rows: PlantRow[], map: DriveMap) =>
     buildForest(
       [...markTended(rows, map), ...townConifers(groundReader(map)), ...planted],

@@ -17,12 +17,14 @@ import { startThings } from './page-things';
 import { startWater } from './page-water';
 import { startGroundMap } from './page-yards';
 import type { Session } from './session';
+import type { WorldChunkManifest } from './world-chunks';
 
 /** Before the first tile. What takes long loads behind the game and joins when it is ready. */
 export async function addPageLayers(
   s: Session,
   city: PageCity,
   source: WorldSource,
+  manifest: WorldChunkManifest,
 ): Promise<void> {
   const sky = startSkyPicture(s, city);
   startStars(s, city);
@@ -30,8 +32,8 @@ export async function addPageLayers(
   addPageCars(s, city);
   const groundMap = startGroundMap(s, city);
   startWater(s, city);
-  growForest(s, city);
-  startCover(s, city, source);
+  growForest(s, city, manifest);
+  startCover(s, city, source, manifest.vegetation);
   startProps(s, city);
   // Sheds, benches, swings, stops: they join what the street furniture has begun to break.
   startThings(s, city, groundMap);

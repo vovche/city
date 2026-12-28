@@ -27,6 +27,13 @@ describe('parseWorldChunks', () => {
     expect(rest).toEqual([expect.objectContaining({ id: '0_0', centre: [-5, 0], bytes: 995 })]);
   });
 
+  test('keeps the optional file for vegetation together with the package identifier', () => {
+    const vegetation = 'vegetation.bin?v=2026-07';
+    expect(parseWorldChunks(manifest({ vegetation }))).toMatchObject({ world: 'w', vegetation });
+    for (const value of [undefined, '', false, 1, {}])
+      expect(parseWorldChunks(manifest({ vegetation: value }))!.vegetation).toBeUndefined();
+  });
+
   test('unknown spawn falls back to the first chunk', () => {
     const parsed = parseWorldChunks(manifest({ spawn: 'nope' }))!;
     expect(splitWorldChunks(parsed).first.id).toBe('0_0');

@@ -187,15 +187,17 @@ export async function decodeTrees(
 }
 
 /** Loads the library from its folder (with a slash at the end). */
-export async function loadTrees(folder: string, withNear: boolean): Promise<TreeLibrary> {
-  const get = async (file: string): Promise<Response> => {
+export async function loadTrees(
+  folder: string,
+  withNear: boolean,
+  manifest: Response,
+): Promise<TreeLibrary> {
+  const bytes = async (file: string): Promise<Uint8Array> => {
     const answer = await fetch(folder + file);
     if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
-    return answer;
+    return new Uint8Array(await answer.arrayBuffer());
   };
-  const bytes = async (file: string): Promise<Uint8Array> =>
-    new Uint8Array(await (await get(file)).arrayBuffer());
-  const json = (await (await get('trees.json')).json()) as TreesJson;
+  const json = (await manifest.json()) as TreesJson;
   const [base, near] = await Promise.all([
     bytes(json.base.file),
     withNear ? bytes(json.near.file) : undefined,

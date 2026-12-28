@@ -22,6 +22,7 @@ export async function addCover(
   s: Session,
   city: PageCity,
   tiles: readonly WorldChunk[],
+  vegetation?: string,
 ): Promise<void> {
   const { renderer } = city;
   const { context } = renderer;
@@ -30,7 +31,7 @@ export async function addCover(
   s.onDispose(() => (gone = true));
   const [plants, hedges] = await Promise.all([
     loadPlantPictures(gl, lean ? PICTURE_PIXELS.lean : PICTURE_PIXELS.full, raw),
-    loadHedges(s.cityRoot),
+    loadHedges(s.cityRoot, vegetation),
   ]);
   if (gone) return plants.dispose();
 

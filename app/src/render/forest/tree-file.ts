@@ -32,7 +32,7 @@ export async function loadTreeLibrary(root: string, lean: boolean): Promise<Tree
   if (!answer.ok || !answer.headers.get('content-type')?.includes('json')) return null;
   const none = Promise.resolve([] as ImageBitmap[]);
   const [shapes, ...sets] = await Promise.all([
-    loadTrees(`${root}/`, !lean),
+    loadTrees(`${root}/`, !lean, answer),
     pictures(n => `${root}/leaves-${n}.webp`, TREE_LEAF_LAYERS, lean ? LEAN_LEAVES : undefined),
     lean ? none : pictures(n => `${root}/leaves-${n}-n.webp`, TREE_LEAF_LAYERS, RELIEF),
     pictures(n => `${root}/bark-${n}.webp`, TREE_BARK_LAYERS, lean ? LEAN_BARK : undefined),

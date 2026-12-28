@@ -9,8 +9,8 @@ import { createFarPass, uploadPlants } from './far-pass';
 import { takeFarPictures } from './far-pictures';
 import { loadForest, loadTrees } from './forest-client';
 import { createForest, type Forest } from './forest-layer';
+import type { ForestRequest } from './forest-worker';
 import { FOREST_LOOKS } from './forest-reach';
-import type { PlantRow } from './plants';
 import { makeStandInTrees } from './stand-in-trees';
 import { createTreeGeometry } from './tree-geometry';
 import { createTreePass } from './tree-pass';
@@ -18,19 +18,15 @@ import { createTreeTextures } from './tree-textures';
 
 const LIBRARY_ROOT = '/assets/trees';
 
-export interface ForestOptions {
+export interface ForestOptions extends Omit<ForestRequest, 'frame' | 'sun'> {
   scene: Scene;
   renderer: CityRenderer;
-  /** Root of the map package. */
-  root: string;
   quality: Quality;
   signal: AbortSignal;
-  /** See `ForestRequest.planted`. */
-  planted?: readonly PlantRow[];
 }
 
 export async function startForest(options: ForestOptions): Promise<Forest> {
-  const { scene, renderer, root, quality, signal, planted = [] } = options;
+  const { scene, renderer, quality, signal, ...request } = options;
   const { context } = renderer;
   const { gl, raw, lean } = context;
   const look = structuredClone(FOREST_LOOKS[quality]);
@@ -40,7 +36,7 @@ export async function startForest(options: ForestOptions): Promise<Forest> {
   const sun = sunNow();
   const frame = { x0: meta.x0, z0: meta.z0, width: meta.width };
   const [data, library] = await Promise.all([
-    loadForest({ root, frame, sun, planted }, signal),
+    loadForest({ ...request, frame, sun }, signal),
     loadTrees({ root: LIBRARY_ROOT, lean }, signal).then(found => found ?? makeStandInTrees()),
   ]);
   const geometry = raw(() => createTreeGeometry(gl, library));

@@ -118,7 +118,7 @@ export async function loadPages(
   });
   // Both are awaited below; a failure in one must not go unheard while the other is awaited.
   rendererComing.catch(() => undefined);
-  const { source } = await sourceComing;
+  const { source, cityPackage } = await sourceComing;
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
   markStart('source');
@@ -153,7 +153,7 @@ export async function loadPages(
   });
   markStart('renderer');
   overlay.setStage('world', 0.6);
-  await addPageLayers(s, city, source);
+  await addPageLayers(s, city, source, cityPackage.manifest);
   markStart('layers');
 
   s.playerCamera.setHeight(source.json.player.height);

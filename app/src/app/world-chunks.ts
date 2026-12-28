@@ -36,6 +36,8 @@ export interface WorldChunkEntry {
 export interface WorldChunkManifest {
   /** Package identifier from chunks.json. Older manifests omit it. */
   world?: string;
+  /** Binary plants and their optional version. Older packages have trees.json instead. */
+  vegetation?: string;
   spawn: string;
   chunks: WorldChunkEntry[];
   /** edge of one tile, m; lets the parser derive `bounds` for manifests that do not publish them */
@@ -130,6 +132,7 @@ export function parseWorldChunks(raw: unknown): WorldChunkManifest | null {
     spawn,
     chunks,
     ...(typeof m.world === 'string' && m.world ? { world: m.world } : {}),
+    ...(typeof m.vegetation === 'string' && m.vegetation ? { vegetation: m.vegetation } : {}),
     ...(tileSize === undefined ? {} : { tileSize }),
   };
 }
