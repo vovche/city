@@ -1,8 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Connect, type Plugin } from 'vite';
+import { defineConfig, normalizePath, type Connect, type Plugin } from 'vite';
 import { MODE_ROUTE_PATHS } from './src/app/params';
 import { bakePreviewDevPlugin } from './tools/bake-preview-plugin';
 import { buildLabel } from './tools/build-label';
+import { cityChunks } from './tools/city-chunks';
 import { playgroundRoutes } from './tools/playground-routes';
 import { modelVersions, publicHashes } from './tools/public-hashes';
 
@@ -45,6 +46,12 @@ export default defineConfig({
             { name: 'climate', test: /[\\/]src[\\/](season|weather)[\\/]state\.ts$/, priority: 1 },
             // The mode parser and loading screen run before the first dynamic import.
             { name: 'launch', test: /[\\/]src[\\/](app[\\/]params|ui[\\/]overlay)\.ts$/ },
+            {
+              name: cityChunks(normalizePath(fileURLToPath(new URL('./src', import.meta.url)))),
+              test: /[\\/]app[\\/]src[\\/].*\.ts$/,
+              minShareCount: 2,
+              includeDependenciesRecursively: false,
+            },
             // Batch common engine modules. Keep shaders and less shared code lazy.
             { name: 'babylon', test: /[\\/]@babylonjs[\\/]core[\\/](?!Shaders)/, minShareCount: 5 },
           ],
