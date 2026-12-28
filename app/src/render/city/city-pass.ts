@@ -12,6 +12,7 @@ import type { CullView } from './page-cull';
 import { createPageDraws } from './page-draws';
 import { BUCKET, GROUND_PASS, type Bucket } from './page-format';
 import type { PageStore } from './page-store';
+import { pageAtEye } from './page-uniforms';
 import type { PageView } from './page-view';
 import { bindStreet, STREET_UNITS } from './street-sampling';
 import { STREET_REACH_M } from './street-reflection';
@@ -181,20 +182,10 @@ export function createCityPass(
     const reach = capturing ? STREET_REACH_M : Infinity;
     gl.useProgram(program.program);
     if (program === wall && context.street) bindStreet(gl, wall, context.street, capturing);
-    const place = program.uniform('uPage');
-    const cells = program.uniform('uCells');
-    const frames = program.uniform('uFrames');
+    const location = program.uniform('uPageData');
     for (const { page, runs } of select(view, passes, reach)) {
       gl.bindVertexArray(page.vertices);
-      gl.uniform4f(
-        place,
-        page.middleX - view.eye[0]!,
-        -view.eye[1]!,
-        page.middleZ - view.eye[2]!,
-        page.firstLook,
-      );
-      gl.uniform4f(cells, page.cellSize, page.fineStep, page.middleX, page.middleZ);
-      gl.uniform4fv(frames, page.frames);
+      gl.uniform4fv(location, pageAtEye(page, view.eye));
       if (multi)
         multi.multiDrawElementsWEBGL(
           gl.TRIANGLES,

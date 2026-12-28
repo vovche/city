@@ -5,6 +5,7 @@ import { WALL_FRAGMENT } from '../shaders/wall-fragment';
 import { createLateProgram, type CityContext } from '../city-layer';
 import type { GlProgram } from '../gl-program';
 import type { StoredPage } from '../page-store';
+import { pageAtEye } from '../page-uniforms';
 import { bindStreet, STREET_UNITS } from '../street-sampling';
 
 /** `uFade`: share of the pixels that show it, from the front of the pattern; below 0 from its back. */
@@ -48,21 +49,7 @@ export function createHeroFade(context: CityContext): HeroFade {
     const thing = page.things.get(id);
     if (!thing) return;
     gl.bindVertexArray(page.vertices);
-    gl.uniform4f(
-      program.uniform('uPage'),
-      page.middleX - eye[0]!,
-      -eye[1]!,
-      page.middleZ - eye[2]!,
-      page.firstLook,
-    );
-    gl.uniform4f(
-      program.uniform('uCells'),
-      page.cellSize,
-      page.fineStep,
-      page.middleX,
-      page.middleZ,
-    );
-    gl.uniform4fv(program.uniform('uFrames'), page.frames);
+    gl.uniform4fv(program.uniform('uPageData'), pageAtEye(page, eye));
     for (let i = 0; i < thing.runs.length; i++) {
       const [first, count] = thing.runs[i]!;
       gl.drawElements(gl.TRIANGLES, count, page.indexType, first * page.indexBytes);

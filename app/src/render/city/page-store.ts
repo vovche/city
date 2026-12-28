@@ -7,8 +7,6 @@ import type { LookTable } from './look-table';
 import type { UploadQueue } from './upload-queue';
 import {
   BOX_WORDS,
-  CELLS_PER_SIDE,
-  FRAME_WORDS,
   POSITION_BYTES,
   SURFACE_BYTES,
   pageBytes,
@@ -16,17 +14,12 @@ import {
   type PageThing,
 } from './page-format';
 import { propNumber, propRuns, type PageProps } from './page-props';
+import { placePage, type PagePlacement } from './page-uniforms';
 
-export interface StoredPage {
+export interface StoredPage extends PagePlacement {
   readonly id: string;
   readonly variant: CityPage['variant'];
   readonly bounds: CityPage['bounds'];
-  readonly middleX: number;
-  readonly middleZ: number;
-  readonly cellSize: number;
-  readonly fineStep: number;
-  /** Middles from the middle of the tile; only the used ones. */
-  readonly frames: Float32Array;
   readonly ranges: Uint32Array;
   readonly boxes: Float32Array;
   /** Box around all ranges. */
@@ -34,7 +27,6 @@ export interface StoredPage {
   readonly vertices: WebGLVertexArrayObject;
   readonly indexType: number;
   readonly indexBytes: 2 | 4;
-  readonly firstLook: number;
   readonly things: ReadonlyMap<string, PageThing>;
   readonly props: PageProps;
   readonly trim?: Float32Array | undefined;
@@ -137,17 +129,6 @@ export function createPageStore(
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-    const [x0, z0, x1, z1] = page.bounds;
-    const middleX = (x0 + x1) / 2;
-    const middleZ = (z0 + z1) / 2;
-    let used = 0;
-    const frames = page.frames.slice();
-    for (let o = 0; o < frames.length; o += FRAME_WORDS) {
-      if (!frames[o + 2]) continue;
-      used = o + FRAME_WORDS;
-      frames[o] = page.frames[o]! - middleX;
-      frames[o + 1] = page.frames[o + 1]! - middleZ;
-    }
     return {
       buffers: [data, indices],
       looks: page.looks.length,
@@ -155,18 +136,13 @@ export function createPageStore(
         id: page.id,
         variant: page.variant,
         bounds: page.bounds,
-        middleX,
-        middleZ,
-        cellSize: (x1 - x0) / CELLS_PER_SIDE,
-        fineStep: 1 / page.fineSteps,
-        frames: frames.slice(0, used),
+        ...placePage(page, looks.add(page.looks)),
         ranges: page.ranges,
         boxes: page.boxes,
         box: boxAround(page.boxes),
         vertices,
         indexType: page.indexBytes === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
         indexBytes: page.indexBytes,
-        firstLook: looks.add(page.looks),
         things: new Map(page.things.map(thing => [thing.id, thing])),
         props: page.props,
         trim: page.trim,

@@ -7,6 +7,7 @@ import { FRAME_GLSL } from '../../light/frame-block';
 import { SKY_GLSL } from '../../light/light-glsl';
 import { LOOK_GLSL } from '../look-table';
 import { LOOSE_STEPS } from '../loose-format';
+import { PAGE_HEADER_VECTORS } from '../page-uniforms';
 import {
   CELLS_PER_SIDE,
   FINE_CELLS,
@@ -48,9 +49,12 @@ layout(location = ${ATTRIBUTE.normal}) in vec2 aNormal;
 layout(location = ${ATTRIBUTE.foot}) in vec2 aFoot;
 layout(location = ${ATTRIBUTE.uv}) in vec2 aUv;
 layout(location = ${ATTRIBUTE.more}) in vec4 aMore;
-uniform vec4 uPage;   // middle of the tile from the eye, first row of its looks
-uniform vec4 uCells;  // size of a fine cell, metres per step in it, middle of the tile x, z
-uniform vec4 uFrames[${MAX_FRAMES - FINE_CELLS}]; // middle from the middle of the tile x, z, metres per step
+#ifdef LOOSE
+uniform vec4 uPage;
+#else
+// The tile, fine cells and larger frames share a single upload (page-uniforms.ts).
+uniform vec4 uPageData[${PAGE_HEADER_VECTORS + MAX_FRAMES - FINE_CELLS}];
+#endif
 ${FRAME_GLSL}
 #ifdef LOOSE
 // Per body the turn from its axes to the world, row by row, and its middle.
@@ -69,10 +73,12 @@ void main() {
   vec3 local = turned * (aPlace.xyz / ${LOOSE_STEPS}.0)
     + vec3(uPose[body].w, uPose[body + 1].w, uPose[body + 2].w);
 #else
+  vec4 uPage = uPageData[0]; // middle of the tile from the eye, first row of looks
+  vec4 uCells = uPageData[1]; // size of a fine cell, step in it, middle x and z
   int frame = key & ${(1 << KEY_FRAME_BITS) - 1};
   vec4 f = frame < ${FINE_CELLS}
     ? vec4((vec2(frame % ${CELLS_PER_SIDE}, frame / ${CELLS_PER_SIDE}) - ${((CELLS_PER_SIDE - 1) / 2).toFixed(1)}) * uCells.x, uCells.y, 0.0)
-    : uFrames[frame - ${FINE_CELLS}];
+    : uPageData[${PAGE_HEADER_VECTORS} + frame - ${FINE_CELLS}];
   vec3 local = vec3(aPlace.x * f.z + f.x, aPlace.y / ${HEIGHT_STEPS}.0, aPlace.z * f.z + f.y);
 #endif
   vec3 p = local + uPage.xyz;

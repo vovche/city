@@ -8,8 +8,8 @@ test('nearest page first', () => {
   const { made, view } = fakePass(
     fakeGl({
       getUniformLocation: (_: unknown, name: string) => name,
-      uniform4f: (place: string, ...xyzw: number[]) => {
-        if (place === 'uPage') order.push(Math.abs(xyzw[0]!));
+      uniform4fv: (place: string, xyzw: Float32Array) => {
+        if (place === 'uPageData') order.push(Math.abs(xyzw[0]!));
       },
     }),
   );
