@@ -6,7 +6,25 @@ import type { PreparedSurface, SurfaceBounds } from './surface-arrays';
 export const CELL_RANGE = 2 ** 25;
 export const MAX_CELLS = 131072;
 export const MAX_REFS = 2097152;
-export const cellKey = (x: number, z: number) => x * (2 * CELL_RANGE) + z;
+const cellKey = (x: number, z: number) => x * (2 * CELL_RANGE) + z;
+
+/** A probe outside the packed range can only hit overflow. */
+export function surfaceKey(x: number, z: number): number {
+  return Math.min(x, z) < -CELL_RANGE || Math.max(x, z) >= CELL_RANGE ? Infinity : cellKey(x, z);
+}
+
+/** Returns the index of a cell's row, or -1 if only overflow can contribute. */
+export function surfaceRow(keys: Float64Array, k: number): number {
+  if (!keys.length || k < keys[0]! || k > keys[keys.length - 1]!) return -1;
+  let lo = 0,
+    hi = keys.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (keys[mid]! < k) lo = mid + 1;
+    else hi = mid;
+  }
+  return keys[lo] === k ? lo : -1;
+}
 
 interface Grid {
   /** Number of occupied cells so far, for the overflow budget. */

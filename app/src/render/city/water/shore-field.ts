@@ -2,6 +2,7 @@
 // height map: the soft edge of the water, the mud of its banks and the reeds all read it. Built from
 // the water triangles of the tiles as they arrive. Pure.
 import { surfaceHeightAt, type PreparedSurface } from '../../../drive/surface-arrays';
+import { createWaterCells } from '../../../drive/water-cells';
 import { outlineOf } from './shore-outline';
 
 /** Metres between byte 0 (far on land) and byte 255 (far out on the water). */
@@ -90,16 +91,23 @@ export function createShoreField(
   const bytes = given ?? new Uint8Array(grid.size * grid.size);
   const { x0, z0, size, texelM } = grid;
   const tiles = new Map<string, Tile>();
+  const cells = createWaterCells(tiles, tile => tile.water);
 
   function levelAt(x: number, z: number): number | null {
     let best: number | null = null;
-    for (const { water } of tiles.values()) {
+    for (const { water } of cells.at(x, z)) {
       const { bounds: b } = water;
       if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
       const y = surfaceHeightAt(water, x, z);
       if (y !== null && (best === null || y > best)) best = y;
     }
     return best;
+  }
+
+  function stillAt(x: number, z: number, level: number): boolean {
+    for (const { water, flat } of cells.at(x, z))
+      if (flat && surfaceHeightAt(water, x, z) === level) return true;
+    return false;
   }
 
   function cutPieces({ water: { triangles }, flat }: Pick<Tile, 'water' | 'flat'>): Pieces {
@@ -166,14 +174,13 @@ export function createShoreField(
   function draw(rect: ShoreRect): void {
     if (given) return;
     const best = measure(rect);
-    const flats = [...tiles.values()].filter(tile => tile.flat).map(({ water }) => water);
     for (let iz = 0; iz < rect.height; iz++)
       for (let ix = 0; ix < rect.width; ix++) {
         const x = x0 + (rect.x + ix + 0.5) * texelM;
         const z = z0 + (rect.z + iz + 0.5) * texelM;
         const level = levelAt(x, z);
         let inside = Math.sqrt(best[iz * rect.width + ix]!) * (level === null ? -1 : 1);
-        if (level !== null && flats.some(water => surfaceHeightAt(water, x, z) === level))
+        if (level !== null && stillAt(x, z, level))
           inside = Math.min(inside, toGround(x, z, level));
         bytes[(rect.z + iz) * size + rect.x + ix] = shoreByte(inside);
       }
@@ -220,15 +227,14 @@ export function createShoreField(
       }
       const level = levelAt(wetX, wetZ);
       if (level === null) return null;
-      for (const { water, flat } of tiles.values())
-        if (flat && surfaceHeightAt(water, wetX, wetZ) === level) return { level, still: true };
-      return { level, still: false };
+      return { level, still: stillAt(wetX, wetZ, level) };
     },
     addTile(id, water) {
       const old = tiles.get(id)?.water;
       // Water does not move: a tile that left is still known, and its next version is the same.
       if (!water || (old && sameWater(water, old))) return null;
       tiles.set(id, { water, flat: isFlat(water), pieces: new Float32Array(0) });
+      cells.clear();
       for (const tile of tiles.values())
         if (touches(tile.water.bounds, water.bounds, 1)) tile.pieces = cutPieces(tile);
       const rect = around(water);

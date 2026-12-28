@@ -14,6 +14,7 @@ import {
   type SurfaceGeometry,
 } from './surface-arrays';
 import type { WaterBed } from './water-bed';
+import { createWaterCells } from './water-cells';
 
 /** Ground this little over the water still lies under it: the drawn sheets sit a touch apart. */
 const SUBMERGED_M = 0.02;
@@ -42,17 +43,21 @@ export interface WaterField {
 
 export function createWaterField(): WaterField {
   const tiles = new Map<string, PreparedSurface>();
+  const cells = createWaterCells(tiles, water => water);
   let total = 0;
   let bed: WaterBed | null = null;
   const surfaceAt = (x: number, z: number): number | null => {
+    const here = cells.at(x, z);
+    if (!here.length) return null;
     let best: number | null = null;
-    for (const tile of tiles.values()) {
+    for (const tile of here) {
       const y = surfaceHeightAt(tile, x, z);
       if (y !== null && (best === null || y > best)) best = y;
     }
     return best;
   };
   function install(id: string, tile: PreparedSurface | null) {
+    cells.clear();
     total -= (tiles.get(id)?.triangles.length ?? 0) / 9;
     if (tile) {
       tiles.set(id, tile);
@@ -82,6 +87,7 @@ export function createWaterField(): WaterField {
       return water === null || ground > water + SUBMERGED_M ? ground : water - depth;
     },
     clear() {
+      cells.clear();
       tiles.clear();
       total = 0;
     },

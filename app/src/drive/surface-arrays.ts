@@ -1,9 +1,16 @@
 import { groundFamily } from '../render/ground-family';
-import { MAX_CELLS, MAX_REFS, CELL_RANGE, cellKey, surfaceGrid } from './surface-grid';
+import {
+  MAX_CELLS,
+  MAX_REFS,
+  CELL_RANGE,
+  surfaceKey,
+  surfaceRow,
+  surfaceGrid,
+} from './surface-grid';
 import { SURFACE_KINDS, surfaceKindOf, type SurfaceKind } from './surface-kind';
 
 export const SURFACE_CELL_M = 8;
-const WATER_CELL_M = 32;
+export const WATER_CELL_M = 32;
 const MIN_PROJECTED_AREA_M2 = 1e-7;
 const EXTRA_SURFACE =
   /(?:^|\/)(region_road_(?:major|minor|service)|road_concrete|path_river_(?:dirt|gravel)|house_path)(?:\/|$)/;
@@ -267,19 +274,9 @@ export function surfaceHeightAt(
   const ground = tile.kind === 'ground';
   if (ground && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return null;
   const size = ground ? SURFACE_CELL_M : WATER_CELL_M;
-  const ix = Math.floor(x / size),
-    iz = Math.floor(z / size);
-  const k =
-    Math.min(ix, iz) < -CELL_RANGE || Math.max(ix, iz) >= CELL_RANGE ? Infinity : cellKey(ix, iz);
-  let lo = 0,
-    hi = keys.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (keys[mid]! < k) lo = mid + 1;
-    else hi = mid;
-  }
-  const start = offsets[lo]!,
-    end = keys[lo] === k ? offsets[lo + 1]! : start;
+  const row = surfaceRow(keys, surfaceKey(Math.floor(x / size), Math.floor(z / size)));
+  const start = row < 0 ? 0 : offsets[row]!;
+  const end = row < 0 ? 0 : offsets[row + 1]!;
   let best: number | null = null;
   for (let i = start; i < end + overflow.length; i++) {
     const o = (i < end ? refs[i]! : overflow[i - end]!) * 9;
