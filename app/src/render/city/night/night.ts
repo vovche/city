@@ -67,8 +67,11 @@ export function createNight(options: NightOptions): Night {
         mirrorAt: options.mirrorAt,
       });
   const side = context.lean ? LAMP_MAP_PIXELS.lean : LAMP_MAP_PIXELS.full;
-  const map = raw(() => createLampMap(gl, side, options.heights, options.meta));
-  renderer.setMap('uLampMap', map.texture);
+  const map = raw(() =>
+    createLampMap(gl, side, options.heights, options.meta, texture =>
+      renderer.setMap('uLampMap', texture),
+    ),
+  );
   let sites: LightSite[] = [];
   let seen = -1;
   let haze = 0;

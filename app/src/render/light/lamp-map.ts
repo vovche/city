@@ -116,7 +116,6 @@ void main() {
 }`;
 
 export interface LampMap {
-  readonly texture: WebGLTexture;
   /** World x, z of the corner of the near window, 1 / side: the first three of `uLamps`. */
   readonly place: readonly [number, number, number];
   /** False until the programs are linked. */
@@ -155,11 +154,11 @@ function createBatch(gl: WebGL2RenderingContext, floats: number): Batch {
 
 /** Half floats where the device can draw them, else eight bits: the numbers mean the same. */
 function createTarget(gl: WebGL2RenderingContext, side: number) {
-  gl.getExtension('EXT_color_buffer_float');
-  gl.getExtension('EXT_color_buffer_half_float');
   const target = gl.createFramebuffer();
+  if (!target) return null;
   for (const format of [gl.RGBA16F, gl.RGBA8]) {
     const texture = gl.createTexture();
+    if (!texture) continue;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texStorage2D(gl.TEXTURE_2D, 1, format, side, side * 1.5);
@@ -173,7 +172,8 @@ function createTarget(gl: WebGL2RenderingContext, side: number) {
     if (whole) return { texture, target };
     gl.deleteTexture(texture);
   }
-  throw new Error('No format for the lamp map');
+  gl.deleteFramebuffer(target);
+  return null;
 }
 
 /** Call everything between two frames, inside `context.raw`. */
@@ -182,8 +182,11 @@ export function createLampMap(
   side: number,
   heights: WebGLTexture,
   meta: HeightfieldMeta,
+  show: (texture: WebGLTexture) => void,
 ): LampMap {
-  const { texture, target } = createTarget(gl, side);
+  gl.getExtension('EXT_color_buffer_float');
+  gl.getExtension('EXT_color_buffer_half_float');
+  let atlas: ReturnType<typeof createTarget> | undefined;
   const disc = createProgram(gl, {
     name: 'lamp disc',
     vertex: DISC_VERTEX,
@@ -220,14 +223,23 @@ export function createLampMap(
     gl.uniform3f(window, middleX, middleZ, (NEAR_WINDOW_M * scale) / 2);
   }
 
-  function begin(): void {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  function begin(): boolean {
+    // Keep the renderer's black pixel through daylight. The first lit frame
+    // fills the atlas before any street or car can sample it.
+    if (atlas === undefined) {
+      atlas = createTarget(gl, side);
+      if (atlas) show(atlas.texture);
+      else console.warn('No renderable format for the lamp map');
+    }
+    if (!atlas) return false;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.target);
     for (const state of [gl.DEPTH_TEST, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(state);
     gl.enable(gl.SCISSOR_TEST);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.colorMask(true, true, true, true);
+    return true;
   }
 
   function end(): void {
@@ -238,7 +250,6 @@ export function createLampMap(
   }
 
   return {
-    texture,
     place,
     ready: () => [disc.ready(), beam.ready()].every(Boolean),
     setLights(numbers) {
@@ -250,12 +261,12 @@ export function createLampMap(
     },
     update(x, z) {
       if (!stale && Math.hypot(x - middleX, z - middleZ) < STALE_M) return false;
+      if (!begin()) return false;
       stale = false;
       middleX = Math.round(x / SNAP_M) * SNAP_M;
       middleZ = Math.round(z / SNAP_M) * SNAP_M;
       place[0] = middleX - NEAR_WINDOW_M / 2;
       place[1] = middleZ - NEAR_WINDOW_M / 2;
-      begin();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, heights);
       gl.bindVertexArray(discs.vertices);
@@ -268,8 +279,8 @@ export function createLampMap(
     },
     drawBeams(cars, count) {
       if (!count && !beamsShown) return;
+      if (!begin()) return;
       beamsShown = count > 0;
-      begin();
       open(beam.program, beam.uniform('uWindow'), CAR_WINDOW);
       if (count) {
         gl.bindBuffer(gl.ARRAY_BUFFER, beams.buffer);
@@ -286,8 +297,10 @@ export function createLampMap(
         gl.deleteBuffer(buffer);
       }
       for (const { program } of [disc, beam]) gl.deleteProgram(program);
-      gl.deleteFramebuffer(target);
-      gl.deleteTexture(texture);
+      if (atlas) {
+        gl.deleteFramebuffer(atlas.target);
+        gl.deleteTexture(atlas.texture);
+      }
     },
   };
 }
