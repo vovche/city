@@ -130,11 +130,17 @@ export function showStartScreen(root: HTMLElement = document.body): void {
   friends.onclick = openRoom;
   if (location.hash.startsWith('#room=')) void openRoom();
   const buttons: HTMLElement[] = [...links, friends, gear];
-  // Focus, hover and the arrow keys highlight the same choice.
+  // Mobile WebKit can ignore focus() before a user gesture. Paint the initial choice directly.
+  let selected: HTMLElement = links[0]!;
+  selected.classList.add('city-button--on');
   for (const button of buttons) {
-    button.addEventListener('focus', () => {
-      for (const other of buttons) other.classList.toggle('city-button--on', other === button);
-    });
+    const select = () => {
+      selected.classList.remove('city-button--on');
+      selected = button;
+      selected.classList.add('city-button--on');
+    };
+    button.addEventListener('focus', select);
+    button.addEventListener('click', select);
     button.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse') button.focus({ preventScroll: true });
     });
@@ -151,7 +157,7 @@ export function showStartScreen(root: HTMLElement = document.body): void {
     const step = NEXT_KEYS.has(event.code) ? 1 : PREVIOUS_KEYS.has(event.code) ? -1 : null;
     if (step === null) return;
     event.preventDefault();
-    const active = buttons.indexOf(document.activeElement as HTMLElement);
+    const active = buttons.indexOf(selected);
     buttons[nextIndex(active, step, buttons.length)]!.focus();
   });
   links[0]!.focus({ preventScroll: true });

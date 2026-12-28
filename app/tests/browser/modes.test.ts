@@ -161,6 +161,12 @@ for (const [name, width, height, touch] of [
 test('start screen: keyboard, mouse and touch all open a mode', async () => {
   const open = async (touch: boolean): Promise<Page> => {
     const page = await browser.newPage({ hasTouch: touch });
+    if (touch) {
+      // WebKit can decline to focus the Play link when the document first loads.
+      await page.addInitScript(() => {
+        HTMLAnchorElement.prototype.focus = () => {};
+      });
+    }
     // The destination itself is covered below: here only the address matters.
     await page.route('**/okhtyrka/**', route => route.abort());
     await page.goto(`${PREVIEW_URL}/`);
@@ -179,6 +185,10 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   await mouse.waitForURL('**/drive', { waitUntil: 'commit' });
   await mouse.close();
   const touch = await open(true);
+  expect(await touch.locator('.start__menu [data-mode=drive].city-button--on').count()).toBe(1);
+  await touch.keyboard.press('ArrowDown');
+  expect(await touch.locator('#start-friends.city-button--on').count()).toBe(1);
+  expect(await touch.locator('.start__menu .city-button--on').count()).toBe(1);
   await touch.locator('.start__menu [data-mode=drive]').tap({ noWaitAfter: true });
   await touch.waitForURL('**/drive', { waitUntil: 'commit' });
   await touch.close();
