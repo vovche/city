@@ -78,3 +78,28 @@ test('a slanted triangle covers exactly the cells whose middle it covers', () =>
     expect(wrong).toBe(0);
   }
 });
+
+test('short and long rows cover both endpoints and stay inside their tile', () => {
+  // Put the lower edge through cell centres, so a single triangle fills the whole span.
+  const [x0, z0] = BOUNDS;
+  const spans = [
+    [3, 1],
+    [7, 23],
+    [9, 24],
+    [13, 25],
+    [-3, 24],
+    [KIND_CELLS - 25, 30],
+  ] as const;
+  const stripes = spans.map(([left, width], i) => {
+    const z = z0 + 2 * i + 0.5;
+    return quad('road_major', x0 + left, z, x0 + left + width, z + 0.9);
+  });
+  const { data } = drawGroundKinds(stripes, BOUNDS);
+  spans.forEach(([left, width], i) => {
+    const row = 2 * i * KIND_CELLS;
+    const expected = new Uint8Array(KIND_CELLS);
+    expected.fill(GROUND_KIND.asphalt, Math.max(0, left), Math.min(KIND_CELLS, left + width));
+    expect(data.slice(row, row + KIND_CELLS)).toEqual(expected);
+    expect(data[row + KIND_CELLS]).toBe(GROUND_KIND.none);
+  });
+});

@@ -43,6 +43,9 @@ export const groundKindOf = (material: string): GroundKind =>
 /** Cells per side of a tile: 1 m in the town, 2 m in the region around it. */
 export const KIND_CELLS = 920;
 
+/** For short spans a direct write avoids a typed-array fill per triangle row. */
+const SHORT_SPAN_CELLS = 24;
+
 export interface GroundKinds {
   x0: number;
   z0: number;
@@ -82,13 +85,16 @@ export function drawGroundKinds(
       if (Math.abs(det) < 1e-9) continue;
       const minZ = Math.max(0, Math.ceil(az + Math.min(0, bz, cz)));
       const maxZ = Math.min(KIND_CELLS - 1, Math.floor(az + Math.max(0, bz, cz)));
+      const minX = Math.max(0, Math.ceil(ax + Math.min(0, bx, cx)));
+      const maxX = Math.min(KIND_CELLS - 1, Math.floor(ax + Math.max(0, bx, cx)));
+      if (minX > maxX || minZ > maxZ) continue;
+      // u, v and 1 - u - v grow along x by these steps; each must stay at or above zero.
+      const steps = [cz / det, -bz / det, (bz - cz) / det];
       for (let iz = minZ; iz <= maxZ; iz++) {
         // The stretch of this row inside the triangle, from its three edges.
-        let from = Math.max(0, Math.ceil(ax + Math.min(0, bx, cx)));
-        let to = Math.min(KIND_CELLS - 1, Math.floor(ax + Math.max(0, bx, cx)));
+        let from = minX;
+        let to = maxX;
         const z = iz - az;
-        // u, v and 1 - u - v grow along x by these steps; each must stay at or above zero.
-        const steps = [cz / det, -bz / det, (bz - cz) / det];
         const starts = [(-z * cx) / det, (z * bx) / det, 1 - (z * (bx - cx)) / det];
         for (let k = 0; k < 3; k++) {
           const step = steps[k]!;
@@ -98,7 +104,12 @@ export function drawGroundKinds(
           } else if (step > 0) from = Math.max(from, Math.ceil(ax - start / step));
           else to = Math.min(to, Math.floor(ax - start / step));
         }
-        if (to >= from) data.fill(kind, iz * KIND_CELLS + from, iz * KIND_CELLS + to + 1);
+        if (to >= from) {
+          const row = iz * KIND_CELLS;
+          if (to - from + 1 <= SHORT_SPAN_CELLS) {
+            for (let x = from; x <= to; x++) data[row + x] = kind;
+          } else data.fill(kind, row + from, row + to + 1);
+        }
       }
     }
   }
