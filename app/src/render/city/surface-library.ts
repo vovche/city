@@ -126,8 +126,9 @@ export async function loadSurfaces(
   }
 
   /** The big arrays begin as the previews blown up, so nobody sees them take over. */
-  async function blowUp(): Promise<[LayerArray, LayerArray]> {
+  async function blowUp(): Promise<[LayerArray, LayerArray] | undefined> {
     const { queue, createArray } = await opening;
+    if (disposed || queue.closed) return;
     const colours = createArray('colour', surfaces.length);
     const reliefs = createArray('pair', surfaces.length);
     await Promise.all(
@@ -136,20 +137,21 @@ export async function loadSurfaces(
         queue.add(reliefs, layer, { data: preview.reliefs, side: previewSide }),
       ]),
     );
-    if (!disposed) {
-      raw(dropTextures);
-      library.colours = colours.texture;
-      library.reliefs = reliefs.texture;
-    }
+    if (disposed || queue.closed) return;
+    raw(dropTextures);
+    library.colours = colours.texture;
+    library.reliefs = reliefs.texture;
     return [colours, reliefs];
   }
   const blownUp = blowUp();
 
   async function sharpenSome(left: number[]): Promise<void> {
     const { sides: made, queue } = await opening;
-    const [colours, reliefs] = await blownUp;
+    const layers = await blownUp;
+    if (!layers) return;
+    const [colours, reliefs] = layers;
     const small = made.colour <= smallSide ? '-small' : '';
-    for (let layer; !disposed && (layer = takeNext(left, asked)) !== undefined;) {
+    for (let layer; !disposed && !queue.closed && (layer = takeNext(left, asked)) !== undefined;) {
       const { name } = surfaces[layer]!;
       try {
         const [sharp] = await decoder.decode({

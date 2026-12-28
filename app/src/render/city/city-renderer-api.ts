@@ -31,6 +31,8 @@ export interface CityRendererOptions {
   features: FeatureList;
   /** Bytes sent to the GPU per frame while the game runs. */
   uploadBytes: number;
+  /** The old context's handles stay invalid even after the browser restores the GPU. */
+  graphicsLost?: AbortSignal;
   /** Scanned surfaces and pictures without compression, to compare. */
   plainLayers?: boolean | undefined;
   /** Wetness of the ground for a test, 0..1; else the weather decides. */

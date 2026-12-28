@@ -37,6 +37,7 @@ export async function openLayerWorkshop(
   wanted: LayerSides,
   /** Leaves the compression out, to compare. */
   plain = false,
+  graphicsLost?: AbortSignal,
 ): Promise<LayerWorkshop> {
   const opened = performance.now();
   let press = createLayerPress(gl, plain ? 'plain' : chooseFamily(gl));
@@ -47,23 +48,27 @@ export async function openLayerWorkshop(
       let result = raw(() => test.next());
       while (!result.done) {
         await pause();
+        // Even the probe's cleanup would use handles from the previous context.
+        if (graphicsLost?.aborted) break;
         result = raw(() => test.next());
       }
-      works = result.value;
+      works = result.value === true;
     } catch (error) {
       // The driver refuses a program of the press.
       console.warn('Поверхні без стискання:', error);
     }
-    raw(press.rest);
-    if (!works) {
-      raw(press.dispose);
-      press = createLayerPress(gl, 'plain');
+    if (!graphicsLost?.aborted) {
+      raw(press.rest);
+      if (!works) {
+        raw(press.dispose);
+        press = createLayerPress(gl, 'plain');
+      }
     }
   }
   const { family } = press;
   const share = family === 'plain' ? PLAIN_SHARE : 1;
   const sides = { colour: wanted.colour * share, pair: wanted.pair * share };
-  const queue = createLayerQueue(raw, press);
+  const queue = createLayerQueue(raw, press, undefined, graphicsLost);
   let bytes = 0;
   return {
     family,
@@ -81,7 +86,7 @@ export async function openLayerWorkshop(
     },
     dispose() {
       queue.dispose();
-      press.dispose();
+      if (!graphicsLost?.aborted) press.dispose();
     },
   };
 }

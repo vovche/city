@@ -72,7 +72,7 @@ export async function loadPages(
   /** The page is on its way out: nobody must go on, and nobody needs an error screen. */
   const goClassic = (error: unknown): Promise<never> => {
     // `followLostContext` starts the page again when the graphics card comes back.
-    if (!isGpuLost(s.engine)) s.restart.classic(String(error));
+    if (!s.contextLost && !isGpuLost(s.engine)) s.restart.classic(String(error));
     return new Promise(() => undefined);
   };
   const preview = import.meta.env?.DEV;
@@ -94,6 +94,7 @@ export async function loadPages(
   const show = SHOW_MODES.find(mode => params.debug.has(mode));
   const rendererComing = createCityRenderer({
     scene,
+    graphicsLost: s.graphicsLost.signal,
     root: s.cityRoot,
     hour: SKY_HOURS[params.time],
     surfacePixels: s.pace!.tier.surfacePixels,
@@ -115,6 +116,7 @@ export async function loadPages(
   // Both are awaited below; a failure in one must not go unheard while the other is awaited.
   rendererComing.catch(() => undefined);
   const { source, cityPackage } = await sourceComing;
+  if (s.contextLost) return;
   s.worldSource = source;
   s.cityRoot = source.cityRoot;
   markStart('source');
@@ -138,6 +140,7 @@ export async function loadPages(
   const looked = s.zp.onWorldLoaded(world, source);
 
   const renderer = await rendererComing.catch(goClassic);
+  if (s.contextLost) return;
   light.join(renderer);
   renderer.context.memory.add('maps', 'контактні тіні й колір', () =>
     s.zp.state().postProcess
@@ -181,6 +184,7 @@ export async function loadPages(
   options.panels.open();
   const complete = options.renderOnce();
   await Promise.race([complete, new Promise(done => setTimeout(done, LIFE_LIMIT_MS))]);
+  if (s.contextLost) return;
   markStart('first picture');
   renderer.startPlay();
   setTimeout(() => endTrial(tabStorage()), TRIAL_MS);

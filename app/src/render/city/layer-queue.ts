@@ -20,6 +20,8 @@ export interface QueueReport {
 export interface LayerQueue {
   /** Many steps per frame, while the loading screen is up. */
   hurry: boolean;
+  /** Closing settles pending work without uploading it. Keep the existing textures. */
+  readonly closed: boolean;
   add(array: LayerArray, layer: number, picture: LayerPicture): Promise<void>;
   readonly report: QueueReport;
   dispose(): void;
@@ -27,6 +29,7 @@ export interface LayerQueue {
 
 interface Task {
   begin(): Generator<PressStep, void, void>;
+  picture: LayerPicture;
   done(): void;
 }
 interface Running {
@@ -43,6 +46,7 @@ export function createLayerQueue(
   raw: RawGl,
   press: LayerPress,
   schedule: (work: () => void) => void = nextTick,
+  graphicsLost?: AbortSignal,
 ): LayerQueue {
   const tasks: Task[] = [];
   const waiting: Running[] = [];
@@ -115,18 +119,38 @@ export function createLayerQueue(
     schedule(run);
   }
 
+  function cancel(task: Task): void {
+    const { data } = task.picture;
+    if (!(data instanceof Uint8Array)) data.close();
+    task.done();
+  }
+
   const queue: LayerQueue = {
     hurry: true,
     report,
+    get closed() {
+      return disposed;
+    },
     add: (array, layer, picture) =>
       new Promise(done => {
-        tasks.push({ begin: () => press.press(array, layer, picture), done });
+        const task = { begin: () => press.press(array, layer, picture), picture, done };
+        if (disposed) return cancel(task);
+        tasks.push(task);
         wake();
       }),
     dispose() {
+      if (disposed) return;
       disposed = true;
+      graphicsLost?.removeEventListener('abort', queue.dispose);
+      if (active) cancel(active.task);
+      active = null;
+      for (const task of tasks) cancel(task);
+      // The press has already closed these pictures. Never poll their fences again.
+      for (const { task } of waiting) task.done();
       tasks.length = waiting.length = 0;
     },
   };
+  if (graphicsLost?.aborted) queue.dispose();
+  else graphicsLost?.addEventListener('abort', queue.dispose, { once: true });
   return queue;
 }

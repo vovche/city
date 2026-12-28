@@ -66,6 +66,10 @@ const glOf = (scene: Scene): WebGL2RenderingContext =>
   (scene.getEngine() as unknown as { _gl: WebGL2RenderingContext })._gl;
 
 export async function createCityRenderer(options: CityRendererOptions): Promise<CityRenderer> {
+  const checkContext = () => {
+    if (options.graphicsLost?.aborted) throw options.graphicsLost.reason;
+  };
+  checkContext();
   const { scene, hour } = options;
   let sun = hour.towards;
   const engine = scene.getEngine() as Engine;
@@ -77,8 +81,9 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   };
   const decoder = createLayerDecoder();
   const sides = { colour: options.surfacePixels, pair: options.reliefPixels };
-  const opening = openLayerWorkshop(gl, raw, sides, options.plainLayers);
+  const opening = openLayerWorkshop(gl, raw, sides, options.plainLayers, options.graphicsLost);
   const surfaces = await loadSurfaces(gl, raw, decoder, opening, sides, options.onProblem);
+  checkContext();
   const pictures = createPictureLayers(gl, raw, options.root, decoder, opening, options.onProblem);
   const looks = createLookTable(gl, {
     surface: surfaces.surface,
@@ -140,6 +145,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   const roadSpots = show ? undefined : createRoadSpots(context, pass.stats);
   if (roadSpots) pass.layers.push(roadSpots);
   await options.heightsReady;
+  checkContext();
   if (!options.lean && !show) pass.layers.push(createTrimLayer(context, store, pass.stats));
   const field = getHeightfieldState(scene);
   if (!field) throw new Error('The map has no height map');
@@ -343,8 +349,11 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     async ready() {
       const until = performance.now() + LINK_LIMIT_MS;
       const linked = (): boolean => pass.ready() && context.programs.every(isLinked);
-      while (!raw(linked) && performance.now() < until)
+      checkContext();
+      while (!raw(linked) && performance.now() < until) {
         await new Promise(done => setTimeout(done, LINK_POLL_MS));
+        checkContext();
+      }
       if (!raw(pass.ready)) throw new Error('Шейдери міста не зібралися вчасно');
       if (workshop) workshop.queue.hurry = false;
       started = true;

@@ -44,18 +44,18 @@ export function createPictureLayers(
   let disposed = false;
 
   /** The compressed array, grey all over: a layer without a picture must not be black. */
-  async function open(): Promise<LayerArray> {
+  async function open(): Promise<LayerArray | undefined> {
     const { queue, createArray } = await opening;
+    if (disposed || queue.closed) return;
     const array = createArray('colour', LAYERS);
     await Promise.all(
       Array.from({ length: LAYERS }, (_, layer) =>
         queue.add(array, layer, { data: WAITING, side: 1 }),
       ),
     );
-    if (!disposed) {
-      raw(() => gl.deleteTexture(texture));
-      texture = array.texture;
-    }
+    if (disposed || queue.closed) return;
+    raw(() => gl.deleteTexture(texture));
+    texture = array.texture;
     return array;
   }
   const opened = open();
@@ -63,6 +63,7 @@ export function createPictureLayers(
   async function load(url: string, layer: number): Promise<void> {
     const { queue, sides } = await opening;
     const array = await opened;
+    if (!array || disposed || queue.closed) return;
     const side = sides.colour;
     const [picture] = await decoder.decode(
       url === SHOP_SHEET
