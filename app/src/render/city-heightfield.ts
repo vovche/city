@@ -166,6 +166,9 @@ async function readHeightfield(jsonUrl: string): Promise<CityHeightfield | null>
     if (!response.ok) return null;
     const meta = parseHeightfieldMeta(await response.json());
     if (!meta) return null;
+    // Classic can draw without this optional map. Skip its PNG if we cannot read the pixels.
+    if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function')
+      return null;
     const imageUrl = new URL(
       meta.image,
       new URL(jsonUrl, globalThis.location?.href ?? 'http://x/'),

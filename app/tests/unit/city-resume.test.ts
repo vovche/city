@@ -88,8 +88,26 @@ describe('choice of the renderer', () => {
       ),
       ...over,
     }) as unknown as Parameters<typeof pageProblem>[0];
+  test('the pages need both WebGL and the image APIs, even on a capable GPU', () => {
+    const names = ['Worker', 'createImageBitmap', 'OffscreenCanvas'] as const;
+    const saved = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+    try {
+      for (const name of names)
+        Object.defineProperty(globalThis, name, { configurable: true, value: () => {} });
+      expect(pageProblem(engine())).toBeNull();
+      for (const name of names) {
+        Reflect.deleteProperty(globalThis, name);
+        expect(pageProblem(engine())).toContain(name);
+        Object.defineProperty(globalThis, name, { configurable: true, value: () => {} });
+      }
+    } finally {
+      names.forEach((name, i) => {
+        if (saved[i]) Object.defineProperty(globalThis, name, saved[i]);
+        else Reflect.deleteProperty(globalThis, name);
+      });
+    }
+  });
   test('what stops the pages', () => {
-    expect(pageProblem(engine())).toBeNull();
     expect(pageProblem(engine({ isWebGPU: true }))).toContain('WebGPU');
     expect(pageProblem(engine({ webGLVersion: 1 }))).toContain('WebGL 2');
     expect(pageProblem(engine({}, 8))).not.toBeNull();

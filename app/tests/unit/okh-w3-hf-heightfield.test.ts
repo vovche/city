@@ -117,6 +117,35 @@ describe('city heightfield look (OKH-W3-HF)', () => {
     scene.dispose();
   });
 
+  test('classic materials work without downloading an unusable height image', async () => {
+    UnregisterAllMaterialPlugins();
+    const scene = new Scene(new NullEngine());
+    const original = globalThis.fetch;
+    const canvas = Object.getOwnPropertyDescriptor(globalThis, 'OffscreenCanvas');
+    const bitmap = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
+    const files: string[] = [];
+    globalThis.fetch = (async (url: string) => {
+      files.push(url);
+      return Response.json(META);
+    }) as unknown as typeof fetch;
+    try {
+      Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
+      Object.defineProperty(globalThis, 'createImageBitmap', {
+        configurable: true,
+        value: () => {},
+      });
+      expect(await setupCityHeightfield(scene, sun, '/okhtyrka/heightfield.json')).toBe(false);
+      expect(files).toEqual(['/okhtyrka/heightfield.json']);
+      expect(defineOf(new StandardMaterial('road_minor', scene))).toBeUndefined();
+    } finally {
+      globalThis.fetch = original;
+      if (canvas) Object.defineProperty(globalThis, 'OffscreenCanvas', canvas);
+      if (bitmap) Object.defineProperty(globalThis, 'createImageBitmap', bitmap);
+      else Reflect.deleteProperty(globalThis, 'createImageBitmap');
+      scene.dispose();
+    }
+  });
+
   test('the classic conversion of the city materials picks the look up, no extra materials', () => {
     UnregisterAllMaterialPlugins();
     const scene = new Scene(new NullEngine());

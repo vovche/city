@@ -29,6 +29,10 @@ export function pageProblem(engine: Engine): string | null {
   if (!least(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS, LEAST.vertexTextures))
     return 'немає текстур у вершинах';
   if (!least(gl.MAX_TEXTURE_IMAGE_UNITS, LEAST.samplers)) return 'замало текстур на шейдер';
+  // The surface worker needs all three to unpack even the first previews. WebGL 2 can
+  // be available without them, so use classic directly instead of starting pages and reloading.
+  for (const name of ['Worker', 'createImageBitmap', 'OffscreenCanvas'] as const)
+    if (typeof globalThis[name] !== 'function') return `немає ${name}`;
   return null;
 }
 
