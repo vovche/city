@@ -1,14 +1,30 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { createMinimapImage, MINIMAP_HIDING_CLASSES } from '../../src/drive/minimap-image';
+import {
+  createMinimapImage as makeImage,
+  MINIMAP_HIDING_CLASSES,
+} from '../../src/drive/minimap-image';
+import { watchMapImage } from '../../src/ui/map-image';
 
 const globals = globalThis as Record<string, unknown>;
-const saved = { document: globals.document, Image: globals.Image };
+const saved = {
+  document: globals.document,
+  Image: globals.Image,
+  fetch: globals.fetch,
+  createImageBitmap: globals.createImageBitmap,
+};
+const cleanup: (() => void)[] = [];
+function createMinimapImage(url: string, redraw: () => void) {
+  const image = makeImage(url, redraw);
+  cleanup.push(image.dispose);
+  return image;
+}
 let classes: Set<string>;
 let images: FakeImage[];
 
 class FakeImage {
   decoding = '';
+  decode?: () => Promise<void>;
   src = '';
   complete = false;
   naturalWidth = 0;
@@ -31,8 +47,10 @@ beforeEach(() => {
   images = [];
   globals.document = { body: { classList: { contains: (name: string) => classes.has(name) } } };
   globals.Image = FakeImage;
+  globals.createImageBitmap = undefined;
 });
 afterEach(() => {
+  for (const dispose of cleanup.splice(0)) dispose();
   for (const [name, value] of Object.entries(saved))
     if (value === undefined) delete globals[name];
     else globals[name] = value;
@@ -65,6 +83,82 @@ describe('minimap picture', () => {
     expect(minimap.picture()).toBe(images[0] as unknown as HTMLImageElement);
     minimap.visible(true);
     expect(redraws).toBe(2);
+  });
+
+  test('the first canvas draw waits for decoding even after the download completes', async () => {
+    let redraws = 0;
+    const minimap = createMinimapImage('/map.jpg', () => redraws++);
+    minimap.visible(true);
+    const image = images[0]!;
+    let finish!: () => void;
+    image.decode = () => new Promise(resolve => (finish = resolve));
+    image.arrive();
+    expect(minimap.picture()).toBeNull();
+    expect(redraws).toBe(1);
+    minimap.visible(false);
+    minimap.visible(true);
+    expect(images).toHaveLength(1);
+    expect(minimap.picture()).toBeNull();
+    finish();
+    await Promise.resolve();
+    expect(minimap.picture()).toBe(image as unknown as HTMLImageElement);
+    expect(redraws).toBe(3);
+  });
+
+  test('a loaded picture stays usable if the browser rejects decode', async () => {
+    const minimap = createMinimapImage('/map.jpg', () => {});
+    minimap.visible(true);
+    const image = images[0]!;
+    image.decode = () => Promise.reject(new Error('decode unavailable'));
+    image.arrive();
+    await Promise.resolve();
+    expect(minimap.picture()).toBe(image as unknown as HTMLImageElement);
+  });
+
+  test('the two maps share a single bitmap and the last release closes it', async () => {
+    let fetched = 0;
+    let closed = 0;
+    const bitmap = { width: 8192, height: 8192, close: () => closed++ } as unknown as ImageBitmap;
+    globals.fetch = async () => {
+      fetched++;
+      return new Response(new Blob());
+    };
+    globals.createImageBitmap = async () => bitmap;
+    const minimap = createMinimapImage('/map.jpg', () => {});
+    minimap.visible(true);
+    const first = await new Promise(resolve => cleanup.push(watchMapImage('/map.jpg', resolve)));
+    expect(first).toBe(bitmap);
+    expect(minimap.picture()).toBe(bitmap);
+    expect(fetched).toBe(1);
+    expect(images).toHaveLength(0);
+    minimap.dispose();
+    expect(closed).toBe(0);
+    cleanup.pop()!();
+    expect(closed).toBe(1);
+    expect(minimap.picture()).toBeNull();
+  });
+
+  test('disposing while decoding closes the late bitmap without a redraw', async () => {
+    let finish!: (bitmap: ImageBitmap) => void;
+    let started!: () => void;
+    let closed = 0;
+    let redraws = 0;
+    const decoding = new Promise<void>(resolve => (started = resolve));
+    globals.fetch = async () => new Response(new Blob());
+    globals.createImageBitmap = () =>
+      new Promise<ImageBitmap>(resolve => {
+        finish = resolve;
+        started();
+      });
+    const minimap = createMinimapImage('/map.jpg', () => redraws++);
+    minimap.visible(true);
+    await decoding;
+    minimap.dispose();
+    finish({ close: () => closed++ } as unknown as ImageBitmap);
+    await Promise.resolve();
+    expect(closed).toBe(1);
+    expect(redraws).toBe(1);
+    expect(minimap.picture()).toBeNull();
   });
 
   for (const name of MINIMAP_HIDING_CLASSES)

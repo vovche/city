@@ -1,5 +1,6 @@
 // The minimap picture: 8192 × 8192 px, 268 MB once decoded. Phones hide the minimap, so the file is
 // requested only when the minimap can be seen for the first time.
+import { watchMapImage, type MapImage } from '../ui/map-image';
 
 /** Body classes under which hud-parts.css and hud-regions.css do not show the minimap. */
 export const MINIMAP_HIDING_CLASSES = [
@@ -16,33 +17,34 @@ export interface MinimapImage {
    */
   visible(active: boolean): boolean;
   /** The decoded picture, null until it has arrived. */
-  picture(): HTMLImageElement | null;
+  picture(): MapImage | null;
+  dispose(): void;
 }
 
 /** `onChange` asks for a redraw: the minimap has appeared or its picture has arrived. */
 export function createMinimapImage(url: string, onChange: () => void): MinimapImage {
-  let image: HTMLImageElement | null = null;
+  let image: MapImage | null = null;
+  let release: (() => void) | undefined;
   let shown = false;
-
-  const load = (): HTMLImageElement => {
-    const next = new Image();
-    next.decoding = 'async';
-    next.src = url;
-    next.addEventListener('load', onChange);
-    return next;
-  };
 
   return {
     visible(active) {
       const { classList } = document.body;
       const now = active && !MINIMAP_HIDING_CLASSES.some(name => classList.contains(name));
       if (now && !shown) {
-        image ??= load();
+        release ??= watchMapImage(url, picture => {
+          image = picture;
+          onChange();
+        });
         onChange();
       }
       shown = now;
       return now;
     },
-    picture: () => (image?.complete && image.naturalWidth > 0 ? image : null),
+    picture: () => image,
+    dispose() {
+      release?.();
+      image = null;
+    },
   };
 }

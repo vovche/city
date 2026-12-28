@@ -13,6 +13,7 @@ import {
   type CityPlaceFilter,
 } from '../drive/city-places';
 import { createMapSelection } from './map-selection';
+import { MAP_IMAGE_URL, watchMapImage, type MapImage } from './map-image';
 import { drawWaypoint, type Waypoint } from './waypoint';
 import { releasePointer } from '../input/pointer-lock';
 import { pushEscapeLayer } from './escape';
@@ -62,7 +63,6 @@ export function playerMarkerAngleRad(yaw: number): number {
   return -yaw;
 }
 
-const DEFAULT_MAP_URL = '/okhtyrka/minimap.jpg?v=23';
 const MIN_ZOOM = 0.95;
 const MAX_ZOOM = 28;
 const CITY_VIEW = { x: 450, z: 450, zoom: 5.5 };
@@ -130,7 +130,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const bounds = options.corridor?.bounds ?? imageBounds;
   const remotePlaces = options.corridor?.places ?? [];
   const minZoom = options.corridor ? (0.85 * imageBounds.size) / bounds.size : MIN_ZOOM;
-  const mapUrl = options.mapUrl ?? DEFAULT_MAP_URL;
+  const mapUrl = options.mapUrl ?? MAP_IMAGE_URL;
   const allPlaces = [...options.places];
   const landmarkCount = allPlaces.filter(p => p.category === 'landmark').length;
   const settlementCount = allPlaces.filter(p => p.category === 'settlement').length;
@@ -310,9 +310,8 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   let viewW = 640;
   let viewH = 480;
   let lastDrawMs = 0;
-  let mapImage: HTMLImageElement | null = null;
-  let imageReady = false;
-  let disposed = false;
+  let mapImage: MapImage | null = null;
+  let releaseImage: (() => void) | undefined;
 
   const itemButtons = new Map<string, HTMLElement>();
   const ctx = canvas.getContext('2d');
@@ -349,16 +348,11 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   };
 
   const ensureImageLoaded = (): void => {
-    if (mapImage || typeof Image !== 'function') return;
-    const img = new Image();
-    img.decoding = 'async';
-    img.addEventListener('load', () => {
-      if (disposed) return;
-      imageReady = img.naturalWidth > 0;
+    if (releaseImage || typeof Image !== 'function') return;
+    releaseImage = watchMapImage(mapUrl, picture => {
+      mapImage = picture;
       if (!backdrop.hidden) drawCanvas(true);
     });
-    img.src = mapUrl;
-    mapImage = img;
   };
 
   const updateScaleBar = (): void => {
@@ -531,7 +525,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     const scale = pxPerMeter();
     const mapPx = imageBounds.size * scale;
 
-    if (imageReady && mapImage) {
+    if (mapImage) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(mapImage, topLeft.sx, topLeft.sy, mapPx, mapPx);
       ctx.fillStyle = 'rgba(7, 14, 10, 0.14)';
@@ -992,7 +986,8 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
       if (!backdrop.hidden) drawCanvas(false);
     },
     dispose() {
-      disposed = true;
+      releaseImage?.();
+      mapImage = null;
       observer?.disconnect();
       releaseEscape?.();
       setInputFocused(false);

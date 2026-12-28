@@ -8,6 +8,7 @@ import {
 import type { DriveSurface } from './drive';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import { createMinimapImage } from './minimap-image';
+import { MAP_IMAGE_URL } from '../ui/map-image';
 import { drawWaypoint, minimapOffset, type Waypoint } from '../ui/waypoint';
 import { paintPursuit, type Pursuit } from '../ui/pursuit-map';
 import { drawFoodPin, GARAGE_ICON } from '../ui/food-pin';
@@ -27,7 +28,6 @@ export interface DriveHudOptions {
   pursuit?(): Pursuit | null;
 }
 
-const MAP_URL = '/okhtyrka/minimap.jpg';
 /** Visible ground width of the round minimap, metres. */
 const SPAN_M = 900;
 const PURSUIT_SPAN_M = 251;
@@ -64,9 +64,10 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
   root.append(canvas);
   mountHud(root, 'right');
 
-  const context = canvas.getContext('2d');
+  // Prefer a CPU-backed canvas for this 400 px crop. Uploading the whole map can stall WebGL.
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   // The map file keeps its name across builds; the query makes a stale local cache impossible.
-  const minimap = createMinimapImage(`${MAP_URL}?v=23`, () => {
+  const minimap = createMinimapImage(MAP_IMAGE_URL, () => {
     dirty = true;
   });
 
@@ -100,8 +101,8 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
 
     const image = minimap.picture();
     if (image && inOkhtyrkaMap(x, z)) {
-      const srcW = image.naturalWidth;
-      const srcH = image.naturalHeight;
+      const srcW = image.width;
+      const srcH = image.height;
       const px = ((x - mapX0) / worldSize) * srcW;
       const pz = ((z - mapZ0) / worldSize) * srcH;
       const imageScale = zoom / (srcW / worldSize);
@@ -245,6 +246,7 @@ export function createDriveHud(surface: DriveSurface, options?: DriveHudOptions)
       minimap.visible(next);
     },
     dispose() {
+      minimap.dispose();
       unmountHud(root);
     },
   };
