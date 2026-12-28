@@ -44,7 +44,15 @@ export function createCityWater(options: WaterOptions): CityWater {
   renderer.setMap('uRipples', ripples);
   renderer.setMap('uShoreMap', map.texture);
 
-  const plants = createShorePlants(context, [meta.x0, meta.z0], options.canGrow, options.onProblem);
+  const closing = new AbortController();
+  const { signal } = closing;
+  const plants = createShorePlants(
+    context,
+    [meta.x0, meta.z0],
+    options.canGrow,
+    options.onProblem,
+    signal,
+  );
   const floaters = createFloaters(context);
   renderer.add(floaters);
   renderer.add(plants);
@@ -53,18 +61,21 @@ export function createCityWater(options: WaterOptions): CityWater {
   const worker = new Worker(new URL('./water-worker.ts', import.meta.url), { type: 'module' });
   const ask = (request: WaterRequest): void => worker.postMessage(request);
   worker.onmessage = ({ data }: MessageEvent<WaterReply>) => {
+    // A reply already queued when the context died can arrive after it was restored.
+    if (signal.aborted) return;
     if (data.kind === 'problem') options.onProblem(data.message);
     else if (data.kind === 'plants') {
       plants.set(data.patches);
       floaters.set(data.patches);
     } else map.put(data);
   };
-  worker.onerror = () => options.onProblem('Не вдалося підготувати воду');
+  worker.onerror = () => {
+    if (!signal.aborted) options.onProblem('Не вдалося підготувати воду');
+  };
   let started = false;
-  let closed = false;
   // Forward the buffer once, after start. Even a failed or disabled forest must unblock the shore.
   function sendTops(tops: TreeTops | null): void {
-    if (closed) return;
+    if (signal.aborted) return;
     worker.postMessage(
       { kind: 'tops', tops } satisfies WaterRequest,
       tops ? [tops.buffer as ArrayBuffer] : [],
@@ -73,7 +84,7 @@ export function createCityWater(options: WaterOptions): CityWater {
 
   return {
     tile(id, tile) {
-      if (!tile || !(tile.water || tile.heights)) return;
+      if (signal.aborted || !tile || !(tile.water || tile.heights)) return;
       if (!started) {
         const terrain = options.terrain();
         if (!terrain) return;
@@ -91,7 +102,8 @@ export function createCityWater(options: WaterOptions): CityWater {
       });
     },
     dispose() {
-      closed = true;
+      if (signal.aborted) return;
+      closing.abort();
       worker.terminate();
       map.dispose();
       gl.deleteTexture(ripples);

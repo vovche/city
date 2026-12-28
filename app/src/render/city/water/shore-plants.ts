@@ -41,6 +41,7 @@ export function createShorePlants(
   origin: readonly [x0: number, z0: number],
   allowed: (x: number, z: number) => boolean,
   onProblem: (message: string) => void,
+  signal: AbortSignal,
 ): ShorePlants {
   const { gl, raw, lean } = context;
   const reach = lean ? PLANT_REACH_LEAN : PLANT_REACH;
@@ -87,13 +88,16 @@ export function createShorePlants(
   });
 
   async function loadPicture(): Promise<void> {
-    const response = await fetch(PICTURE);
+    const response = await fetch(PICTURE, { signal });
     if (!response.ok) throw new Error(`${response.status} ${PICTURE}`);
     const bitmap = await createImageBitmap(await response.blob(), {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     });
-    if (disposed) return;
+    if (disposed || signal.aborted) {
+      bitmap.close();
+      return;
+    }
     const { width, height } = bitmap;
     raw(() => {
       texture = gl.createTexture();
@@ -108,7 +112,9 @@ export function createShorePlants(
     });
     bitmap.close();
   }
-  loadPicture().catch((error: unknown) => onProblem(String(error)));
+  loadPicture().catch((error: unknown) => {
+    if (!disposed && !signal.aborted) onProblem(String(error));
+  });
 
   /** Same thinning as in the shader, a step ahead of the player. */
   const shareAt = (distance: number): number => {

@@ -34,8 +34,9 @@ export function startWater(
   vegetation: string | undefined,
   tops?: Promise<TreeTops | null>,
 ): void {
+  const lost = s.graphicsLost.signal;
   const heights = getHeightfieldState(s.scene);
-  if (!heights) return;
+  if (!heights || lost.aborted) return;
   const water = createCityWater({
     renderer: city.renderer,
     meta: heights.meta,
@@ -48,5 +49,9 @@ export function startWater(
     onProblem: message => console.warn(message),
   });
   city.onTile(water.tile, 'after-ground');
-  s.onDispose(water.dispose);
+  lost.addEventListener('abort', water.dispose, { once: true });
+  s.onDispose(() => {
+    lost.removeEventListener('abort', water.dispose);
+    water.dispose();
+  });
 }
