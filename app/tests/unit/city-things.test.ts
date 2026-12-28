@@ -8,6 +8,7 @@ import { GROUND_KIND, type GroundKind } from '../../src/render/city/ground-kinds
 import type { Plot } from '../../src/render/city/ground-map/plan-types';
 import type { CullView } from '../../src/render/city/page-cull';
 import type { LibraryJson, ThingModel } from '../../src/render/city/things/library-types';
+import { sendList } from '../../src/render/city/things/thing-buffers';
 import {
   createThingPlaces,
   meet,
@@ -68,6 +69,95 @@ test('what is behind the camera is not drawn', () => {
   );
   expect(runs.things).toBe(1);
   expect(store.place[runs.list[0]! * 3]).toBe(20);
+});
+
+test('street and shadow lists survive repeated views and track moving, hidden and reused slots', () => {
+  const store = createThingStore(MODELS, 8);
+  const select = createThingSelector(MODELS, store, 8);
+  const seen = createThingRuns(MODELS, 8);
+  const sun = createThingRuns(MODELS, 8);
+  const view = { ...EVERYTHING, eye: EVERYTHING.eye.slice(), planes: EVERYTHING.planes.slice() };
+  const limits = { near: 10, reach: 30, farthest: 80 };
+  const first = store.add(at(5, 0));
+  const second = store.add(at(10, 0));
+  expect(select(view, limits, seen)).toBe(true);
+  expect(select(view, limits, sun)).toBe(true);
+  expect(select(view, limits, seen)).toBe(false);
+  const list = () => [...seen.list.subarray(0, seen.things)];
+  expect(list()).toEqual([first, second]);
+  // A small change of camera need not change either texture.
+  view.eye[0] = 0.1;
+  expect(select(view, limits, seen)).toBe(false);
+  view.planes[0] = 2;
+  view.planes[3] = -16;
+  expect(select(view, limits, seen)).toBe(true);
+  expect(list()).toEqual([second]);
+  store.setHidden(second, true);
+  select(view, limits, seen);
+  expect(list()).toEqual([]);
+  store.resetPose(second);
+  expect(select(view, limits, seen)).toBe(true);
+  store.setPose(first, 9, 0, 0, [0, 0, 0, 1]);
+  expect(select(view, limits, seen)).toBe(true);
+  expect(list()).toEqual([first, second]);
+  store.remove(first);
+  expect(select(view, limits, seen)).toBe(true);
+  expect(store.add(at(50, 0))).toBe(first);
+  expect(select(view, limits, seen)).toBe(true);
+  expect(list()).toEqual([second, first]);
+  limits.near = 50;
+  expect(select(view, limits, seen)).toBe(true);
+  expect(seen.runs).toBe(1);
+  limits.reach = 8;
+  expect(select(view, limits, seen)).toBe(true);
+  expect(list()).toEqual([second]);
+  limits.farthest = 8;
+  select(view, limits, seen);
+  expect(list()).toEqual([]);
+  view.eye[0] = 10;
+  expect(select(view, limits, seen)).toBe(true);
+  expect(list()).toEqual([second]);
+});
+
+test('a different run boundary needs an upload even when the slots stay in order', () => {
+  const store = createThingStore(MODELS, 8);
+  const select = createThingSelector(MODELS, store, 8);
+  const runs = createThingRuns(MODELS, 8);
+  for (const x of [3, 10, 30]) store.add(at(x, 0));
+  const limits = { near: 2, reach: 30, farthest: 80 };
+  select(EVERYTHING, limits, runs);
+  expect([...runs.firsts.slice(0, 2)]).toEqual([0, 1]);
+  const list = runs.list.slice();
+  limits.near = 6;
+  expect(select(EVERYTHING, limits, runs)).toBe(true);
+  expect([...runs.firsts.slice(0, 2)]).toEqual([0, 2]);
+  expect(runs.list).toEqual(list);
+});
+
+test('an unchanged thing list binds its own textures without rewriting them', () => {
+  let uploads = 0;
+  const bound: WebGLTexture[] = [];
+  const gl = {
+    TEXTURE0: 0,
+    activeTexture() {},
+    bindTexture(_target: number, texture: WebGLTexture) {
+      bound.push(texture);
+    },
+    texSubImage2D() {
+      uploads++;
+    },
+  } as unknown as WebGL2RenderingContext;
+  const textures = { list: {} as WebGLTexture, firsts: {} as WebGLTexture };
+  const units = { list: 4, firsts: 5 };
+  const runs = createThingRuns(MODELS, 256);
+  runs.things = runs.runs = 1;
+  sendList(gl, textures, runs, units, true);
+  expect(uploads).toBe(2);
+  sendList(gl, textures, runs, units, false);
+  expect(uploads).toBe(2);
+  expect(bound).toHaveLength(4);
+  expect(bound[2]).toBe(textures.list);
+  expect(bound[3]).toBe(textures.firsts);
 });
 
 test('the store keeps places in their cell and gives slots again', () => {

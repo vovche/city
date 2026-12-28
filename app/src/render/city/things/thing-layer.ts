@@ -14,7 +14,12 @@ import {
   sendRecords,
   type ListTextures,
 } from './thing-buffers';
-import { createThingRuns, createThingSelector, type SelectLimits } from './thing-select';
+import {
+  createThingRuns,
+  createThingSelector,
+  type SelectLimits,
+  type ThingRuns,
+} from './thing-select';
 import { THING_FRAGMENT, THING_UNITS, THING_VERTEX } from './thing-shaders';
 import { CELL_M, createThingStore, type ThingStore } from './thing-store';
 
@@ -92,6 +97,7 @@ export function createThingLayer(
   const store = createThingStore(models, CAPACITY);
   const select = createThingSelector(models, store, MOST_SEEN);
   const runs = createThingRuns(models, MOST_SEEN);
+  const shadows = createThingRuns(models, MOST_SEEN);
   const kind = lean ? 'lean' : 'full';
   const limits: SelectLimits = { near: 0, reach: 0, farthest };
   const stats: ThingStats = {
@@ -102,11 +108,18 @@ export function createThingLayer(
     bytes: buffers.bytes + recordLines(CAPACITY) * 256 * 48,
   };
 
-  function drawRuns(program: GlProgram, view: CullView, lists: ListTextures): void {
+  function drawRuns(
+    program: GlProgram,
+    view: CullView,
+    lists: ListTextures,
+    runs: ThingRuns,
+    selection: SelectLimits,
+  ): void {
+    const update = select(view, selection, runs);
     if (!runs.runs) return;
     gl.useProgram(program.program);
-    resetUnpacking(gl);
-    sendList(gl, lists, runs, { list: THING_UNITS.uList, firsts: THING_UNITS.uFirsts });
+    if (update || store.dirty.size) resetUnpacking(gl);
+    sendList(gl, lists, runs, { list: THING_UNITS.uList, firsts: THING_UNITS.uFirsts }, update);
     gl.activeTexture(gl.TEXTURE0 + THING_UNITS.uRecords);
     gl.bindTexture(gl.TEXTURE_2D, records);
     sendRecords(gl, store);
@@ -153,16 +166,14 @@ export function createThingLayer(
       const pixelsPerMetre = view.reachPerMetre * PIXELS_PER_REACH;
       limits.near = pixelsPerMetre / NEAR_PIXELS[kind];
       limits.reach = pixelsPerMetre / FEWEST_PIXELS[kind];
-      select(view, limits, runs);
-      drawRuns(lit, view, seen);
+      drawRuns(lit, view, seen, runs, limits);
       stats.things = runs.things;
       stats.draws = multi ? Math.min(runs.runs, 1) : runs.runs;
       stats.triangles = runs.triangles;
       stats.known = store.count;
     },
     drawDepth(view: SunView) {
-      select(view, SUN_LIMITS, runs);
-      drawRuns(depth, view, sunlit);
+      drawRuns(depth, view, sunlit, shadows, SUN_LIMITS);
     },
     dispose() {
       buffers.dispose();

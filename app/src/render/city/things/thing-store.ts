@@ -39,6 +39,8 @@ export interface ThingStore {
   /** Numbers of the lines of `LINE_THINGS` records that the GPU does not have yet. */
   readonly dirty: Set<number>;
   readonly count: number;
+  /** Changes to positions or visibility, independent of GPU record uploads. */
+  readonly revision: number;
   /** Returns the slot, or -1 when the store is full. */
   add(thing: PlacedThing): number;
   remove(slot: number): void;
@@ -71,6 +73,7 @@ export function createThingStore(models: readonly ThingModel[], capacity: number
   const things = new Array<PlacedThing | undefined>(capacity);
   const free: number[] = [];
   let next = 0;
+  let revision = 0;
   const dirty = new Set<number>();
   const store: ThingStore = {
     cells,
@@ -80,6 +83,9 @@ export function createThingStore(models: readonly ThingModel[], capacity: number
     dirty,
     get count() {
       return next - free.length;
+    },
+    get revision() {
+      return revision;
     },
     add(thing: PlacedThing): number {
       const about = models[thing.model]!;
@@ -123,9 +129,15 @@ export function createThingStore(models: readonly ThingModel[], capacity: number
       things[slot] = undefined;
       model[slot] = NOTHING;
       free.push(slot);
+      revision++;
     },
     setHidden(slot: number, hidden: boolean): void {
-      if (things[slot]) model[slot] = hidden ? NOTHING : things[slot].model;
+      const thing = things[slot];
+      if (!thing) return;
+      const value = hidden ? NOTHING : thing.model;
+      if (model[slot] === value) return;
+      model[slot] = value;
+      revision++;
     },
     setPose(slot: number, x: number, y: number, z: number, turn: readonly number[]): void {
       const o = slot * RECORD_FLOATS;
@@ -141,6 +153,7 @@ export function createThingStore(models: readonly ThingModel[], capacity: number
       records[o + 8] = cx;
       records[o + 9] = cz;
       dirty.add(Math.floor(slot / LINE_THINGS));
+      revision++; // add and resetPose also come through here
     },
     resetPose(slot: number): void {
       const thing = things[slot];

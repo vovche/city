@@ -31,6 +31,13 @@ export const createDrawRuns = (capacity = MAX_DRAW_RUNS): DrawRuns => ({
 
 const SMALL = (1 << BUCKET.detail) | (1 << BUCKET.masked);
 
+/** A camera mutates its arrays in place, so compare with a snapshot of the values. */
+export function sameCoordinates(a: Float64Array, b: Float64Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export function isBoxSeen(boxes: Float32Array, at: number, planes: Float64Array): boolean {
   for (let p = 0; p < planes.length; p += 4) {
     const a = planes[p]!;

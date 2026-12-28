@@ -1,6 +1,6 @@
 // Chooses which things a view shows and how close a model of each it needs. Runs every frame: no
 // allocations. Pure.
-import { isBoxSeen, type CullView } from '../page-cull';
+import { isBoxSeen, sameCoordinates, type CullView } from '../page-cull';
 import { LEVEL_COUNT, type ThingModel } from './library-types';
 import { halfSize, type ThingStore } from './thing-store';
 
@@ -43,7 +43,14 @@ export function createThingRuns(models: readonly ThingModel[], capacity: number)
   };
 }
 
-export type ThingSelector = (view: CullView, limits: SelectLimits, out: ThingRuns) => void;
+interface Selection extends SelectLimits {
+  revision: number;
+  eye: Float64Array;
+  planes: Float64Array;
+}
+
+/** Returns whether the slot list or run starts need uploading. Use one output per texture pair. */
+export type ThingSelector = (view: CullView, limits: SelectLimits, out: ThingRuns) => boolean;
 
 export function createThingSelector(
   models: readonly ThingModel[],
@@ -55,9 +62,45 @@ export function createThingSelector(
   const kinds = new Uint16Array(capacity);
   const amounts = new Int32Array(models.length * LEVEL_COUNT);
   const starts = new Int32Array(models.length * LEVEL_COUNT);
+  const lengths = new Float64Array(4);
+  const previous = new WeakMap<ThingRuns, Selection>();
 
   return (view, { near, reach, farthest }, out) => {
     const { eye, planes } = view;
+    const saved = previous.get(out);
+    if (
+      saved &&
+      saved.revision === store.revision &&
+      saved.near === near &&
+      saved.reach === reach &&
+      saved.farthest === farthest &&
+      sameCoordinates(saved.eye, eye) &&
+      sameCoordinates(saved.planes, planes)
+    )
+      return false;
+    if (!saved || saved.planes.length !== planes.length || saved.eye.length !== eye.length) {
+      previous.set(out, {
+        revision: store.revision,
+        near,
+        reach,
+        farthest,
+        eye: eye.slice(),
+        planes: planes.slice(),
+      });
+    } else {
+      saved.revision = store.revision;
+      saved.near = near;
+      saved.reach = reach;
+      saved.farthest = farthest;
+      saved.eye.set(eye);
+      saved.planes.set(planes);
+    }
+    for (let p = 0; p < 16; p += 4) {
+      const a = planes[p]!,
+        b = planes[p + 1]!,
+        c = planes[p + 2]!;
+      lengths[p / 4] = Math.sqrt(a * a + b * b + c * c);
+    }
     const x = eye[0]!;
     const y = eye[1]!;
     const z = eye[2]!;
@@ -84,7 +127,7 @@ export function createThingSelector(
           const b = planes[p + 1]!;
           const c = planes[p + 2]!;
           const away = a * px + b * (py + size / 4) + c * pz + planes[p + 3]!;
-          outside = away < -size * Math.sqrt(a * a + b * b + c * c);
+          outside = away < -size * lengths[p / 4]!;
         }
         if (outside) continue;
         const kind = model * LEVEL_COUNT + (squared > (size * near) ** 2 ? 1 : 0);
@@ -93,6 +136,10 @@ export function createThingSelector(
         amounts[kind] = amounts[kind]! + 1;
       }
     }
+    // The camera can move without changing either texture. Counts and offsets still go
+    // to the draw call, even when the list and the starts are unchanged.
+    let update = !saved || found !== out.things;
+    const lastRuns = out.runs;
     out.runs = 0;
     out.things = found;
     out.triangles = 0;
@@ -106,14 +153,18 @@ export function createThingSelector(
       out.counts[out.runs] = model.count[level]!;
       out.offsets[out.runs] = model.first[level]! * INDEX_BYTES;
       out.instances[out.runs] = amount;
+      if (out.firsts[out.runs] !== first) update = true;
       out.firsts[out.runs++] = first;
       out.triangles += (amount * model.count[level]!) / 3;
       first += amount;
     }
     for (let i = 0; i < found; i++) {
       const kind = kinds[i]!;
-      out.list[starts[kind]!] = slots[i]!;
-      starts[kind] = starts[kind]! + 1;
+      const at = starts[kind]!;
+      if (out.list[at] !== slots[i]) update = true;
+      out.list[at] = slots[i]!;
+      starts[kind] = at + 1;
     }
+    return update || lastRuns !== out.runs;
   };
 }

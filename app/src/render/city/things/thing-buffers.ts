@@ -100,30 +100,34 @@ export const createListTextures = (gl: WebGL2RenderingContext, capacity: number)
 
 const firstsRow = new Uint32Array(FIRSTS_WIDTH);
 
-/** Binds both to the given units and fills them. */
+/** Bind both textures for every draw, and fill them when the selected list changed. */
 export function sendList(
   gl: WebGL2RenderingContext,
   { list, firsts }: ListTextures,
   runs: ThingRuns,
   units: { list: number; firsts: number },
+  update: boolean,
 ): void {
   gl.activeTexture(gl.TEXTURE0 + units.list);
   gl.bindTexture(gl.TEXTURE_2D, list);
-  const lines = Math.ceil(runs.things / LIST_WIDTH);
-  gl.texSubImage2D(
-    gl.TEXTURE_2D,
-    0,
-    0,
-    0,
-    LIST_WIDTH,
-    lines,
-    gl.RED_INTEGER,
-    gl.UNSIGNED_INT,
-    runs.list,
-  );
-  for (let i = 0; i < runs.runs; i++) firstsRow[i] = runs.firsts[i]!;
+  if (update) {
+    const lines = Math.ceil(runs.things / LIST_WIDTH);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      0,
+      0,
+      LIST_WIDTH,
+      lines,
+      gl.RED_INTEGER,
+      gl.UNSIGNED_INT,
+      runs.list,
+    );
+    for (let i = 0; i < runs.runs; i++) firstsRow[i] = runs.firsts[i]!;
+  }
   gl.activeTexture(gl.TEXTURE0 + units.firsts);
   gl.bindTexture(gl.TEXTURE_2D, firsts);
+  if (!update) return;
   gl.texSubImage2D(
     gl.TEXTURE_2D,
     0,

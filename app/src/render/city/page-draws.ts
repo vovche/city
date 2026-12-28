@@ -5,6 +5,7 @@ import {
   createDrawRuns,
   isBoxSeen,
   pageRanges,
+  sameCoordinates,
   selectRuns,
   type CullView,
   type DrawRuns,
@@ -21,12 +22,6 @@ interface Candidate {
   page: StoredPage;
   distance: number;
   draws: Map<number, Draw | null>;
-}
-
-function equal(a: Float64Array, b: Float64Array): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
 }
 
 /** One camera at a time. Auxiliary passes have their own selector so a mirror cannot evict the main view. */
@@ -48,8 +43,8 @@ export function createPageDraws(store: Pick<PageStore, 'shown' | 'revision'>) {
       limit === reach &&
       smallReach === view.smallReach &&
       reachPerMetre === view.reachPerMetre &&
-      equal(eye, view.eye) &&
-      equal(planes, view.planes)
+      sameCoordinates(eye, view.eye) &&
+      sameCoordinates(planes, view.planes)
     )
       return;
     revision = store.revision;
