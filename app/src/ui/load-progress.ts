@@ -8,6 +8,9 @@ export interface LoadView {
   percent: number;
 }
 
+/** Offer a way out after a long pause, but let a slow connection finish. */
+export const SLOW_LOAD_MS = 30_000;
+
 export const LOADING_TEXT = 'Будуємо місто…';
 
 /** Share of the bar each stage owns, [from, to] in percent. */

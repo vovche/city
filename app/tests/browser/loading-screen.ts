@@ -1,5 +1,6 @@
 import { expect } from 'bun:test';
 import type { Browser, Page } from 'playwright-core';
+import { SLOW_LOAD_MS } from '../../src/ui/load-progress';
 import { PREVIEW_URL } from '../../tools/shots';
 
 /** Hold the game module while the small loading screen becomes usable. Then fail it once. */
@@ -11,6 +12,7 @@ export async function checkLoadingScreen(
   let release!: () => void;
   const gate = new Promise<void>(resolve => (release = resolve));
   try {
+    await page.clock.install();
     const bundle = /\/assets\/app-[^/]+\.js$/;
     await page.route(
       bundle,
@@ -30,8 +32,17 @@ export async function checkLoadingScreen(
     );
     await shot(page, 'loading-bundle');
     expect(await page.evaluate(() => window.__bell === undefined)).toBe(true);
+    const restart = page.locator('#bell-load-restart');
+    expect(await restart.count()).toBe(0);
+    await page.clock.fastForward(SLOW_LOAD_MS);
+    await restart.waitFor();
+    await shot(page, 'loading-wait');
+    expect(await page.locator('#bell-load-back').isVisible()).toBe(true);
+    expect(await page.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
     release();
     const alert = await page.locator('#bell-loading [role="alert"]').innerText();
+    expect(await restart.count()).toBe(0);
+    expect(await page.locator('#bell-load-back').count()).toBe(0);
     expect(alert).toContain('Не вдалося завантажити');
     await page.locator('#bell-load-retry').tap();
     await page.waitForFunction(() => window.__bell !== undefined);

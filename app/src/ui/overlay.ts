@@ -4,6 +4,7 @@ import {
   createLoadModel,
   LOADING_TEXT,
   RETRY_LOAD_TEXT,
+  SLOW_LOAD_MS,
   type LoadModel,
   type LoadStage,
   type LoadView,
@@ -30,6 +31,14 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+function action(id: string, text: string, click: () => void): HTMLButtonElement {
+  const button = el('button', 'bell-button', text);
+  button.type = 'button';
+  button.id = id;
+  button.addEventListener('click', click);
+  return button;
+}
+
 export function createOverlay(): Overlay {
   const model: LoadModel = createLoadModel();
   const loading = el('div', 'bell-load');
@@ -48,10 +57,35 @@ export function createOverlay(): Overlay {
   loading.append(createArt(), panel);
   document.body.append(loading);
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let choices: HTMLElement | undefined;
+  function cancelWait() {
+    clearTimeout(timer);
+    choices?.remove();
+    choices = undefined;
+  }
+  function waitForProgress() {
+    cancelWait();
+    if (!track.isConnected) return;
+    timer = setTimeout(() => {
+      choices = el('div', 'bell-load__choices');
+      const hint = el('div', 'bell-load__hint', 'Можна зачекати або почати знову.');
+      hint.setAttribute('role', 'status');
+      choices.append(
+        hint,
+        action('bell-load-restart', 'Перезапустити', () => location.reload()),
+        action('bell-load-back', 'До меню', () => location.assign('/')),
+      );
+      panel.append(choices);
+    }, SLOW_LOAD_MS);
+  }
+
   const render = (view: LoadView): void => {
+    if (track.getAttribute('aria-valuenow') === String(view.percent)) return;
     percent.textContent = `${view.percent}%`;
     fill.style.width = `${view.percent}%`;
     track.setAttribute('aria-valuenow', String(view.percent));
+    waitForProgress();
   };
   render(model.view());
 
@@ -61,27 +95,21 @@ export function createOverlay(): Overlay {
       render(model.view());
     },
     hideLoading() {
+      cancelWait();
       loading.remove();
     },
     showLoading() {
-      if (!loading.isConnected) document.body.append(loading);
+      if (loading.isConnected) return;
+      document.body.append(loading);
+      waitForProgress();
     },
     showError(text, onRetry, onBack) {
+      cancelWait();
       panel.classList.add('bell-load__panel--error');
       const message = el('div', 'bell-load__headline', text);
       message.setAttribute('role', 'alert');
-      const retry = el('button', 'bell-button', RETRY_LOAD_TEXT);
-      retry.id = 'bell-load-retry';
-      retry.type = 'button';
-      retry.addEventListener('click', onRetry);
-      panel.replaceChildren(message, retry);
-      if (onBack) {
-        const back = el('button', 'bell-button', 'До меню');
-        back.id = 'bell-load-back';
-        back.type = 'button';
-        back.addEventListener('click', onBack);
-        panel.append(back);
-      }
+      panel.replaceChildren(message, action('bell-load-retry', RETRY_LOAD_TEXT, onRetry));
+      if (onBack) panel.append(action('bell-load-back', 'До меню', onBack));
       if (!loading.isConnected) document.body.append(loading);
     },
   };

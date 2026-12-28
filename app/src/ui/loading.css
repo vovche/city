@@ -69,6 +69,19 @@ body:has(#bell-loading) > :not(#bell-loading, #scene) {
     transition: none;
   }
 }
+.bell-load__choices {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.bell-load__hint {
+  flex: 1 0 100%;
+  font:
+    700 clamp(16px, 1.8vw, 23px) / 1.2 system-ui,
+    sans-serif;
+}
 .bell-load__panel--error {
   max-height: 100%;
   overflow-y: auto;
