@@ -22,6 +22,7 @@ import { arch, cpus, homedir, loadavg, platform, release, totalmem } from 'node:
 import { dirname, extname, isAbsolute, resolve, sep } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import type { BellStats } from '../src/debug/bell-debug';
+import { CHROME_PATH, headlessGraphics } from './city-chrome';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DEFAULT_PORT = 41064;
@@ -48,7 +49,6 @@ const GRAPH_CONNECT_M = 12;
 const MAX_SNAP_M = 60;
 /** Douglas–Peucker tolerance before the 15 m target spacing is applied. */
 const SIMPLIFY_M = 2;
-const CHROME_PATH = process.env.BELL_CHROME_PATH ?? '/usr/bin/google-chrome';
 const DEFAULT_PACKAGE = resolve(ROOT, 'public/okhtyrka');
 const FALLBACK_PACKAGE = resolve(homedir(), '.cache/okhtyrka/citykit-package');
 const DEFAULT_REPORT = resolve(homedir(), '.cache/okhtyrka/routes/report.json');
@@ -695,7 +695,7 @@ function serveCity(
   };
 }
 
-/** Headless keeps the real GPU by default (`--enable-gpu --use-angle=gl`), like city-bench. */
+/** Headless uses the same hardware backend as city-bench with --headless-gpu. */
 async function launchRoutesChrome(headed: boolean): Promise<Browser> {
   if (!existsSync(CHROME_PATH)) throw new Error(`Chrome не знайдено: ${CHROME_PATH}`);
   const args = [
@@ -708,7 +708,7 @@ async function launchRoutesChrome(headed: boolean): Promise<Browser> {
     '--disable-features=CalculateNativeWinOcclusion',
     '--window-size=1280,800',
   ];
-  if (!headed) args.push('--enable-gpu', '--use-angle=gl');
+  if (!headed) args.push(...headlessGraphics(true));
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: !headed,

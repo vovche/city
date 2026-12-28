@@ -14,8 +14,9 @@ bun run bench:city -- --headless-gpu --settle 3 --seconds 3
 ```
 
 - `--headed` — видиме вікно (на цьому ПК працює, але rAF може тротлитися, якщо вікно
-  перекрите, тоді p95 стає ~1000 мс). `--headless-gpu` стабільніший. Chrome бере Intel GPU
-  через `--enable-gpu --use-angle=gl`, без SwiftShader.
+  перекрите, тоді p95 стає ~1000 мс). З `--headless-gpu` Chrome використовує Metal на macOS
+  та OpenGL на Linux. Перед порівнянням перевірте `chrome.renderer` у звіті. Якщо там SwiftShader,
+  кадри малює процесор. Шлях до власного Chrome можна задати через `BELL_CHROME_PATH`.
 - `--radius near,far,unloadNear,unloadFar[,ahead]` — інший радіус стрімінгу (не для рекордів, бо
   попереднє завантаження 2.6 км дає довгі імпорти).
 - `--settle N` — додаткова пауза 0–60 с (типово 1 с). На п’яти маршрутах тест спочатку чекає

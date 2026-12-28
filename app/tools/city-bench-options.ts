@@ -9,7 +9,7 @@ export const WORLD_COMPLETE_TIMEOUT_MS = 120_000;
 export const DRIVE_READY_TIMEOUT_MS = 60_000;
 export const RUN_TIMEOUT_MS = 30_000;
 export const SAMPLE_EVERY_MS = 250;
-export const CHROME_PATH = process.env.BELL_CHROME_PATH ?? '/usr/bin/google-chrome';
+export { CHROME_PATH } from './city-chrome';
 const DEFAULT_PACKAGE = resolve(ROOT, 'public/okhtyrka');
 const FALLBACK_PACKAGE = resolve(homedir(), '.cache/okhtyrka/citykit-package');
 const DEFAULT_REPORT = resolve(homedir(), '.cache/okhtyrka/bench/report.json');
@@ -26,7 +26,7 @@ export interface Settings {
   /** quiet time after a teleport before measuring, s (the brief's default is 1) */
   settleSeconds: number;
   headed: boolean;
-  /** headless with the real GPU (`--enable-gpu --use-angle=gl`) instead of SwiftShader */
+  /** Headless with the hardware GPU through the platform's ANGLE backend. */
   headlessGpu: boolean;
   /** optional `?radius=near,far,unloadNear,unloadFar` override for steady-state runs */
   radius: string | null;

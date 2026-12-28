@@ -4,7 +4,8 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { cityTracePlugin } from './city-frame-trace';
-import { CHROME_PATH, ROOT, type Settings } from './city-bench-options';
+import { ROOT, type Settings } from './city-bench-options';
+import { CHROME_PATH, headlessGraphics } from './city-chrome';
 
 const CHROME_LAUNCH_TIMEOUT_MS = 30_000;
 const MIME: Record<string, string> = {
@@ -121,8 +122,7 @@ export async function launchBenchChrome(headed: boolean, headlessGpu: boolean): 
     '--disable-features=CalculateNativeWinOcclusion',
     '--window-size=1280,800',
   ];
-  if (!headed && headlessGpu) args.push('--enable-gpu', '--use-angle=gl');
-  else if (!headed) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  if (!headed) args.push(...headlessGraphics(headlessGpu));
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: !headed,

@@ -15,8 +15,8 @@ Use one only when its answer helps with the current question.
 The Inspector and Spector load only in dev or on request; the production bundle has neither.
 `Alt+I` toggles the Inspector.
 
-Headless screenshots: SwiftShader by default, `--gpu` for the real card
-(`--enable-gpu --use-angle=gl --ignore-gpu-blocklist`). Never add `--use-vulkan`: Chrome then presents
+Headless screenshots use SwiftShader by default. Pass `--gpu` for Metal on macOS or OpenGL on Linux.
+Benchmarks and route runs share these settings in `tools/city-chrome.ts`. Never add `--use-vulkan` as Chrome then presents
 a stale canvas and the picture shows only the sky colour. `tests/unit/headless-gpu-flags.test.ts`
 guards this. If a shot is blank, compare it with `gl.readPixels` inside a frame before debugging the scene.
 

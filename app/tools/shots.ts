@@ -7,12 +7,12 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type CityMode, MODE_ROUTE_PATHS, parseCam } from '../src/app/params';
+import { CHROME_PATH, headlessGraphics } from './city-chrome';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PREVIEW_PORT = 41061;
 export const PREVIEW_URL = `http://localhost:${PREVIEW_PORT}`;
 export const OUTPUT_DIR = resolve(ROOT, 'tests/output');
-const CHROME_PATH = process.env.BELL_CHROME_PATH ?? '/usr/bin/google-chrome';
 /** The city compiles its shaders on the CPU in software rendering. */
 const READY_TIMEOUT_MS = 180_000;
 
@@ -59,14 +59,7 @@ export async function launchChrome(gpu = process.env.BELL_GPU === '1'): Promise<
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: true,
-    args: [
-      '--no-sandbox',
-      ...(gpu
-        ? ['--enable-gpu', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=gl']
-        : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
-      '--ignore-gpu-blocklist',
-      '--hide-scrollbars',
-    ],
+    args: ['--no-sandbox', ...headlessGraphics(gpu), '--ignore-gpu-blocklist', '--hide-scrollbars'],
   });
 }
 
