@@ -93,6 +93,39 @@ describe('upload queue', () => {
     const queue = createUploadQueue(gl, createBufferPool(gl, 0), raw, 1e6);
     expect(await queue.buffer('indices', new ArrayBuffer(100))).not.toBeNull();
   });
+  test('graphics loss stops idle tile uploads and settles partial and late buffers', async () => {
+    const { gl, log } = counting();
+    const lost = new AbortController();
+    const pool = createBufferPool(gl, 10 * KB);
+    const queue = createUploadQueue(gl, pool, raw, 4, lost.signal);
+    const first = queue.buffer('vertices', new ArrayBuffer(17));
+    const second = queue.buffer('indices', new ArrayBuffer(9));
+    queue.step();
+    expect(log.sent).toBe(4);
+    lost.abort();
+    queue.step();
+    expect(queue.waiting()).toBe(0);
+    expect(await Promise.all([first, second])).toEqual([null, null]);
+    expect(await queue.buffer('vertices', new ArrayBuffer(4))).toBeNull();
+    expect(log.sent).toBe(4);
+    expect(log.made).toBe(2);
+    expect(pool.spareBytes()).toBe(0);
+    queue.dispose();
+  });
+  test('a completed slice cannot hand back a buffer from a lost context', async () => {
+    const { gl, log } = counting();
+    const lost = new AbortController();
+    const pool = createBufferPool(gl, 0);
+    const queue = createUploadQueue(gl, pool, raw, 100, lost.signal);
+    const sent = queue.buffer('vertices', new ArrayBuffer(27));
+    queue.step();
+    lost.abort();
+    expect(log.sent).toBe(27);
+    expect(await sent).toBeNull();
+    const tooLate = createUploadQueue(gl, pool, raw, 100, lost.signal);
+    expect(await tooLate.buffer('vertices', new ArrayBuffer(27))).toBeNull();
+    expect(log.made).toBe(1);
+  });
   test('closing answers everybody', async () => {
     const { gl } = counting();
     const queue = createUploadQueue(gl, createBufferPool(gl, 0), raw, 1);

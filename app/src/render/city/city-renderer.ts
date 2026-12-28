@@ -91,7 +91,7 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
     ...(!options.lean && { shopRooms: () => pictures.layerOf(SHOP_ROOMS) }),
   });
   const pool = createBufferPool(gl, options.uploadBytes * SPARE_FRAMES);
-  const uploads = createUploadQueue(gl, pool, raw, LOADING_BYTES);
+  const uploads = createUploadQueue(gl, pool, raw, LOADING_BYTES, options.graphicsLost);
   const memory = createMemoryLedger();
   const view = createPageView();
   /** Changes around the player: the maps around them are drawn anew for nothing else. */

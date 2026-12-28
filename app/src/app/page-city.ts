@@ -123,6 +123,7 @@ export function createPageCity(
       try {
         built = await tiles.fetch(id, variant);
       } catch (error) {
+        if (s.contextLost) return 'superseded';
         console.warn(`tile ${id}: ${error instanceof Error ? error.message : String(error)}`);
         return false;
       }

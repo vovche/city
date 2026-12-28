@@ -76,6 +76,7 @@ export function createUploadQueue(
   pool: BufferPool,
   raw: RawGl,
   bytesPerFrame: number,
+  graphicsLost?: AbortSignal,
 ): UploadQueue {
   const waiting: Waiting[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -131,17 +132,22 @@ export function createUploadQueue(
           return taken;
         }),
       );
-      if (await queue.run(bufferTask(gl, item, data), wanted)) return item;
+      if (await queue.run(bufferTask(gl, item, data), wanted)) return disposed ? null : item;
       if (!disposed) pool.give(item);
       return null;
     },
     step,
     waiting: () => waiting.length,
     dispose() {
+      if (disposed) return;
       disposed = true;
+      graphicsLost?.removeEventListener('abort', queue.dispose);
       if (timer) clearTimeout(timer);
       for (const { finish } of waiting.splice(0)) finish(false);
     },
   };
+  // A hidden page still has an idle timer. Never send another slice to a recycled context.
+  if (graphicsLost?.aborted) queue.dispose();
+  else graphicsLost?.addEventListener('abort', queue.dispose, { once: true });
   return queue;
 }

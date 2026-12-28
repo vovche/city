@@ -130,6 +130,9 @@ export async function loadPages(
     level !== 'low' && !show,
     s.pace!.tier,
   );
+  const lost = s.graphicsLost.signal;
+  lost.addEventListener('abort', tiles.dispose, { once: true });
+  s.onDispose(() => lost.removeEventListener('abort', tiles.dispose));
   // The flying camera and a multiplayer spawn can start elsewhere.
   tiles.ahead(
     firstPages(townTiles(chunks), start, PAGE_REACH[level], tiles.workers, s.walk && !s.friends),
@@ -155,6 +158,7 @@ export async function loadPages(
   markStart('renderer');
   overlay.setStage('world', 0.6);
   await addPageLayers(s, city, source, cityPackage.manifest);
+  if (s.contextLost) return;
   markStart('layers');
 
   s.playerCamera.setHeight(source.json.player.height);
@@ -167,10 +171,12 @@ export async function loadPages(
   s.snapToWalker();
   s.input.setLook(at.yaw, 0);
   await looked;
+  if (s.contextLost) return;
   applyHour(s);
   await streamer.around(0, FIRST_TILE_LIMIT_MS);
   markStart('tile under the player');
   await streamer.around(START_VIEW_M, START_LIMIT_MS);
+  if (s.contextLost) return;
   if (!world.chunkVariants.size) throw new Error('Перша плитка міста');
   markStart('town around');
   overlay.setStage('world', 1);
@@ -224,7 +230,12 @@ function followPlayer(
     onComplete,
   });
   s.streamer = streamer;
-  s.onDispose(streamer.stop);
+  const lost = s.graphicsLost.signal;
+  lost.addEventListener('abort', streamer.stop, { once: true });
+  s.onDispose(() => {
+    lost.removeEventListener('abort', streamer.stop);
+    streamer.stop();
+  });
   s.nearProbe = createNearProbe(chunks, chunkVariants);
   s.collision?.setNearProbe(s.nearProbe);
   s.drive?.setNearProbe(s.nearProbe);
