@@ -11,7 +11,24 @@ import {
   withTimeout,
 } from './city-bench-host';
 
-const ROUTE = '/drive?quality=high&date=06-15&weather=clear&time=day&touch=0&webgpu=0';
+const PHONE_VIEWPORT = { width: 414, height: 715 };
+const PHONE_DPR = 2;
+
+/** Chrome touch layout with browser bars taking some height. The GPU is still the host's. */
+export function startProfile(phone: boolean, latencyMs: number) {
+  if (!Number.isFinite(latencyMs) || latencyMs < 0)
+    throw new Error('Pass a nonnegative --latency-ms');
+  const quality = phone ? 'low' : 'high';
+  return {
+    route: `/drive?quality=${quality}&date=06-15&weather=clear&time=day&touch=${phone ? 1 : 0}&webgpu=0`,
+    viewport: phone ? PHONE_VIEWPORT : VIEWPORT,
+    deviceScaleFactor: phone ? PHONE_DPR : 1,
+    isMobile: phone,
+    hasTouch: phone,
+    latencyMs,
+  };
+}
+
 const MAX_ROUNDS = 50;
 type Build = 'baseline' | 'current';
 
@@ -82,19 +99,35 @@ function watchStart() {
   });
 }
 
-async function sample(build: Build, dist: string, packageDir: string) {
+async function sample(
+  build: Build,
+  dist: string,
+  packageDir: string,
+  profile: ReturnType<typeof startProfile>,
+) {
   const host = serveCity(packageDir, dist, 0, true);
   let browser: Browser | undefined;
   try {
     browser = await launchBenchChrome(false, true);
-    const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+    const { route, latencyMs, ...layout } = profile;
+    const page = await browser.newPage(layout);
+    if (latencyMs) {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Network.enable');
+      await session.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: latencyMs,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+    }
     const diagnostics = await preparePage(page, true);
     await page.addInitScript(watchStart);
     let navigations = 0;
     page.on('framenavigated', frame => {
       if (frame === page.mainFrame()) navigations++;
     });
-    await page.goto(host.url + ROUTE, { waitUntil: 'commit', timeout: READY_TIMEOUT_MS });
+    await page.goto(host.url + route, { waitUntil: 'commit', timeout: READY_TIMEOUT_MS });
     const times = await withTimeout(
       page.evaluate(() => (window as Probe).startTimes!),
       READY_TIMEOUT_MS,
@@ -150,16 +183,19 @@ async function run() {
     options: {
       dist: { type: 'string', default: 'dist' },
       baseline: { type: 'string' },
+      phone: { type: 'boolean', default: false },
+      'latency-ms': { type: 'string', default: '0' },
       package: { type: 'string', default: 'public/okhtyrka' },
       rounds: { type: 'string', default: '3' },
       json: { type: 'string' },
     },
   });
+  const profile = startProfile(values.phone, Number(values['latency-ms']));
   const order = starts(Number(values.rounds), !!values.baseline);
   const data: Awaited<ReturnType<typeof sample>>[] = [];
   for (const build of order) {
     const dir = build === 'baseline' ? values.baseline! : values.dist;
-    const row = await sample(build, resolve(ROOT, dir), resolve(ROOT, values.package));
+    const row = await sample(build, resolve(ROOT, dir), resolve(ROOT, values.package), profile);
     data.push(row);
     console.error(
       `${build} ${row.version.game} ready ${Math.round(row.readyMs)} ms, driving ${Math.round(row.drivingMs)} ms`,
@@ -176,7 +212,7 @@ async function run() {
       worstFrameMs: median(runs.map(row => row.worstFrameMs)),
     };
   });
-  const json = JSON.stringify({ route: ROUTE, viewport: VIEWPORT, medians, data }, null, 2) + '\n';
+  const json = JSON.stringify({ ...profile, medians, data }, null, 2) + '\n';
   if (values.json) await Bun.write(resolve(ROOT, values.json), json);
   else process.stdout.write(json);
 }
