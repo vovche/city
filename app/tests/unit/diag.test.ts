@@ -92,6 +92,81 @@ describe('HUD hotkeys', () => {
 });
 
 describe('street locator', () => {
+  test('a bend can cross several rows and return to the original row', () => {
+    const locator = createStreetLocator({
+      streets: [
+        [
+          'Мирна',
+          [
+            [-240, 450],
+            [-240, -450],
+            [240, -450],
+            [240, 450],
+          ],
+        ],
+      ],
+    });
+    expect(locator.nearest(-240, 240)).toBe('Мирна');
+    expect(locator.nearest(0, -450)).toBe('Мирна');
+    expect(locator.nearest(0, 0)).toBeNull();
+    expect(locator.nearest(240, 240)).toBe('Мирна');
+    expect(locator.nearest(240, 495)).toBe('Мирна');
+    expect(locator.nearest(-240, 496)).toBeNull();
+  });
+
+  test('town streets precede regional ties, then the approach wins even across rows', () => {
+    const locator = createStreetLocator({
+      streets: [
+        [
+          'Мирна',
+          [
+            [0, 0],
+            [100, 0],
+          ],
+        ],
+      ],
+      regionStreets: [
+        [
+          'Паркова',
+          [
+            [0, 0],
+            [0, -500],
+          ],
+        ],
+      ],
+    });
+    expect(locator.nearest(0, 0)).toBe('Мирна');
+    expect(locator.nearest(0, -340)).toBe('Паркова');
+    expect(locator.nearest(0, 700)).toBeNull();
+    expect(locator.nearest(0, 0)).toBe('Паркова');
+    expect(locator.nearest(30, 0)).toBe('Мирна');
+  });
+
+  test('empty streets and edges below half a metre do not acquire a label', () => {
+    const locator = createStreetLocator({
+      streets: [
+        ['Мирна', []],
+        [
+          'Мирна',
+          [
+            [0, 0],
+            [0, 0],
+            [0, 0.49],
+          ],
+        ],
+        [
+          'Паркова',
+          [
+            [120, 0],
+            [120, 0.5],
+          ],
+        ],
+      ],
+    });
+    expect(locator.nearest(0, 0)).toBeNull();
+    expect(locator.nearest(120, 0)).toBe('Паркова');
+  });
+
   test('the keep radius crosses cell boundaries in both directions', () => {
     const locator = createStreetLocator({
       streets: [

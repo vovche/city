@@ -2,6 +2,7 @@
 import { corridorAtlas, corridorSettlement } from '../src/app/corridor-navigation';
 import { planSigns } from '../src/app/corridor-signs';
 import { surveyPackages } from '../src/app/survey-catalog';
+import { createStreetLocator } from '../src/drive/street-locator';
 
 const WARMUP = 3;
 const BATCHES = 9;
@@ -24,4 +25,22 @@ const signs = Object.entries(surveyPackages).map(([id, pack]) => ({
   ...measure(() => planSigns(id, pack.name)),
 }));
 const labels = measure(() => views.map(([x, z]) => corridorSettlement(x, z)));
-console.log(JSON.stringify({ views: views.length, labels, signs }));
+// Include construction in both runs so a lazy index also pays for every visited band.
+const streets = Object.values(corridorAtlas).flatMap(atlas => atlas.streets ?? []);
+const points = streets.flatMap(([, path]) => path);
+const destination = views.at(-1)!;
+const firstStreet = measure(() => createStreetLocator({ streets }).nearest(...destination));
+const allStreets = measure(() => {
+  const locator = createStreetLocator({ streets });
+  return points.map(([x, z]) => locator.nearest(x!, z!));
+});
+console.log(
+  JSON.stringify({
+    views: views.length,
+    labels,
+    signs,
+    points: points.length,
+    firstStreet,
+    allStreets,
+  }),
+);
