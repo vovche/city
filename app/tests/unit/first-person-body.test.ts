@@ -43,6 +43,8 @@ beforeEach(() => {
   nowMs = 1000;
   clock = spyOn(performance, 'now').mockImplementation(() => nowMs);
   engine = new NullEngine();
+  // This fixture inspects WebGL 2 texture uploads.
+  Object.defineProperty(engine, 'webGLVersion', { value: 2 });
   scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   // No graphics card takes the rows of bones.

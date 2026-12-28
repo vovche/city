@@ -34,7 +34,9 @@ void main() {
 }`;
 
 export const FRAGMENT = /* glsl */ `
+#ifdef BUMP
 #extension GL_OES_standard_derivatives : enable
+#endif
 precision highp float;
 varying vec3 vLocal;
 varying vec3 vNormal;

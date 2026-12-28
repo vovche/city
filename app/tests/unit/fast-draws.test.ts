@@ -141,6 +141,7 @@ test('per-mesh uniforms are written for every follower until the plugin is taken
     readsMesh: subMesh => subMesh.getMesh().name !== 'box2',
     bindMesh: (_ubo, _scene, subMesh) => bound.push(subMesh.getMesh().name),
   });
+  forgetPerMeshPlugin(material, {}); // a separate plugin was removed
   await frame();
   expect(new Set(bound)).toEqual(new Set(['box3']));
   forgetPerMeshPlugin(material);

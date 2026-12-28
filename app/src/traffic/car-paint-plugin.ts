@@ -1,5 +1,6 @@
 // The look shared by every car: a StandardMaterial plus the shader of car-paint-shader.ts. The sky
 // colours come from the city sky each time the material is bound, so day and night just change.
+import { reflectionLod } from '../render/webgl1-fragment';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
@@ -108,6 +109,7 @@ export class CarPaintPlugin extends MaterialPluginBase {
       };
     if (shaderType !== 'fragment') return null;
     return {
+      ...reflectionLod(this._material),
       CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D ${SAMPLER};\n${CAR_FRAGMENT_DEFINITIONS}`,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: CAR_FRAGMENT_DIFFUSE,
       // On pages the light plugin ends the shader, with its own reflections.

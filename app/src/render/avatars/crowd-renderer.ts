@@ -20,6 +20,7 @@ import {
   SECOND_HAND_BIT,
   VERTEX_BITS,
 } from './crowd-material';
+import { createWebGL1Crowd } from './crowd-webgl1';
 import { createAttributelessMesh } from './crowd-mesh';
 import { createCrowdShadows, type CrowdShadows } from './crowd-shadow';
 
@@ -65,6 +66,31 @@ export function createCrowdRenderer(
 ): CrowdRenderer {
   // Both real engines have `updateTextureData`; only their common type lacks it.
   const engine = scene.getEngine() as ThinEngine;
+  const rows = new Float32Array(ROW_FLOATS * rowCount);
+  const people: Pick<CrowdRenderer, 'rows' | 'setLook' | 'setGround'> = {
+    rows,
+    setLook(row, { palette, pattern, patternColor }, { heightM, chestM }) {
+      const at = row * ROW_FLOATS;
+      for (let i = 0; i < palette.length; i++) rows[at + PALETTE_TEXEL * 4 + i] = palette[i]!;
+      rows[at + PRINT_TEXEL * 4] = pattern;
+      rows[at + PRINT_TEXEL * 4 + 1] = patternColor;
+      rows[at + PRINT_TEXEL * 4 + 2] = 1 / heightM;
+      rows[at + PRINT_TEXEL * 4 + 3] = chestM;
+    },
+    setGround(row, x, y, z, radiusM) {
+      const at = row * ROW_FLOATS + GROUND_TEXEL * 4;
+      rows[at] = x;
+      rows[at + 1] = y;
+      rows[at + 2] = z;
+      rows[at + 3] = radiusM;
+    },
+  };
+  const material = new StandardMaterial(name, scene);
+  material.specularColor = Color3.Black();
+  material.backFaceCulling = false;
+  if (engine.webGLVersion === 1)
+    return { ...people, ...createWebGL1Crowd(scene, data, material, rows, rowCount) };
+
   const height = Math.ceil(data.vertices.length / VERTEX_WORDS / GEOMETRY_TEXTURE_WIDTH);
   const texels = new Uint32Array(GEOMETRY_TEXTURE_WIDTH * height * 4);
   texels.set(data.vertices);
@@ -82,7 +108,6 @@ export function createCrowdRenderer(
     nearest,
     Constants.TEXTURETYPE_UNSIGNED_INTEGER,
   );
-  const rows = new Float32Array(ROW_FLOATS * rowCount);
   const rowTexture = new RawTexture(
     rows,
     ROW_TEXELS,
@@ -95,9 +120,6 @@ export function createCrowdRenderer(
     Constants.TEXTURETYPE_FLOAT,
   );
 
-  const material = new StandardMaterial(name, scene);
-  material.specularColor = Color3.Black();
-  material.backFaceCulling = false;
   const plugin = new CrowdPlugin(material, { geometry, rows: rowTexture });
 
   let list = new Uint32Array(FIRST_INDEX_CAPACITY);
@@ -108,25 +130,10 @@ export function createCrowdRenderer(
   const shadows = createCrowdShadows(scene, rowTexture, rowCount);
 
   return {
+    ...people,
     mesh,
-    rows,
     shadows,
-    setLook(row, { palette, pattern, patternColor }, { heightM, chestM }) {
-      const at = row * ROW_FLOATS;
-      for (let i = 0; i < palette.length; i++) rows[at + PALETTE_TEXEL * 4 + i] = palette[i]!;
-      rows[at + PRINT_TEXEL * 4] = pattern;
-      rows[at + PRINT_TEXEL * 4 + 1] = patternColor;
-      rows[at + PRINT_TEXEL * 4 + 2] = 1 / heightM;
-      rows[at + PRINT_TEXEL * 4 + 3] = chestM;
-    },
     setArt: texture => plugin.setArt(texture),
-    setGround(row, x, y, z, radiusM) {
-      const at = row * ROW_FLOATS + GROUND_TEXEL * 4;
-      rows[at] = x;
-      rows[at + 1] = y;
-      rows[at + 2] = z;
-      rows[at + 3] = radiusM;
-    },
     uploadRows(from, to) {
       const texture = rowTexture.getInternalTexture();
       if (!texture || to <= from) return;

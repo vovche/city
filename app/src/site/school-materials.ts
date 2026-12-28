@@ -70,7 +70,8 @@ export function createSchoolMaterials(
     if (material) return material;
     const defines: string[] = [];
     if (look.texture) defines.push('#define DIFFUSE');
-    if (look.bump) defines.push('#define BUMP');
+    const bump = scene.getEngine().getCaps().standardDerivatives && look.bump;
+    if (bump) defines.push('#define BUMP');
     if (look.vertexColour) defines.push('#define VCOLOR');
     material = new ShaderMaterial(
       `school-site/${made.size}`,
@@ -80,7 +81,7 @@ export function createSchoolMaterials(
         attributes: [
           'position',
           'normal',
-          ...(look.texture || look.bump ? ['uv'] : []),
+          ...(look.texture || bump ? ['uv'] : []),
           ...(look.vertexColour ? ['color'] : []),
         ],
         uniforms: [
@@ -123,7 +124,7 @@ export function createSchoolMaterials(
     );
     material.setFloat('roofY', SCHOOL_ROOF_Y);
     if (look.texture) material.setTexture('diffuseMap', look.texture);
-    if (look.bump) material.setTexture('bumpMap', look.bump);
+    if (bump) material.setTexture('bumpMap', bump);
     shadow.bind(material);
     if (look.alpha < 1) {
       material.transparencyMode = Material.MATERIAL_ALPHABLEND;

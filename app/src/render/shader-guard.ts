@@ -108,13 +108,13 @@ export function disableBellPlugins(material: Material): boolean {
         plugin._pluginDefineNames[key] = false;
       }
     }
+    forgetPerMeshPlugin(material, plugin);
     removeFrom(manager._plugins, plugin);
     removeFrom(manager._activePlugins, plugin);
     removeFrom(manager._activePluginsForExtraEvents, plugin);
     disabled = true;
   }
   if (!disabled) return false;
-  forgetPerMeshPlugin(material);
   if ((manager._plugins?.length ?? 0) === 0) material.pluginManager = undefined;
   // Rebuild the UBO layout without the removed plugins' uniforms on the next compile.
   (material as MaterialInternals)._createUniformBuffer?.();

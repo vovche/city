@@ -322,10 +322,14 @@ export function getGroundPbrTextures(scene: Scene): GroundPbrTextures {
   const size = GROUND_PBR_SIZE;
   const layerBytes = size * size * 4;
   const layers = {} as Record<GroundPbrLayer, RawTexture>;
-  const packed = new Uint8Array(layerBytes * GROUND_PBR_LAYERS.length);
+  const engine = scene.getEngine();
+  const packed =
+    (engine as { webGLVersion?: number }).webGLVersion === 1
+      ? null
+      : new Uint8Array(layerBytes * GROUND_PBR_LAYERS.length);
   GROUND_PBR_LAYERS.forEach((layer, index) => {
     const data = buildGroundLayerPixels(layer, size);
-    packed.set(data, index * layerBytes);
+    packed?.set(data, index * layerBytes);
     const texture = new RawTexture(
       data,
       size,
@@ -346,32 +350,34 @@ export function getGroundPbrTextures(scene: Scene): GroundPbrTextures {
   });
 
   let array: RawTexture2DArray | null = null;
-  try {
-    const tex = new RawTexture2DArray(
-      packed,
-      size,
-      size,
-      GROUND_PBR_LAYERS.length,
-      Constants.TEXTUREFORMAT_RGBA,
-      scene,
-      true,
-      false,
-      Constants.TEXTURE_TRILINEAR_SAMPLINGMODE,
-      Constants.TEXTURETYPE_UNSIGNED_BYTE,
-    );
-    if ((tex as unknown as { _texture?: unknown })._texture) {
-      tex.name = 'city-ground-pbr-array';
-      tex.wrapU = Constants.TEXTURE_WRAP_ADDRESSMODE;
-      tex.wrapV = Constants.TEXTURE_WRAP_ADDRESSMODE;
-      tex.gammaSpace = false;
-      tex.anisotropicFilteringLevel = 4;
-      array = tex;
-    } else {
-      tex.dispose();
+  if (packed) {
+    try {
+      const tex = new RawTexture2DArray(
+        packed,
+        size,
+        size,
+        GROUND_PBR_LAYERS.length,
+        Constants.TEXTUREFORMAT_RGBA,
+        scene,
+        true,
+        false,
+        Constants.TEXTURE_TRILINEAR_SAMPLINGMODE,
+        Constants.TEXTURETYPE_UNSIGNED_BYTE,
+      );
+      if ((tex as unknown as { _texture?: unknown })._texture) {
+        tex.name = 'city-ground-pbr-array';
+        tex.wrapU = Constants.TEXTURE_WRAP_ADDRESSMODE;
+        tex.wrapV = Constants.TEXTURE_WRAP_ADDRESSMODE;
+        tex.gammaSpace = false;
+        tex.anisotropicFilteringLevel = 4;
+        array = tex;
+      } else {
+        tex.dispose();
+      }
+    } catch {
+      // A failed array allocation can still use the separate layer tiles.
+      array = null;
     }
-  } catch {
-    // Engines without 2D array textures (NullEngine, old WebGL1) use the layer tiles.
-    array = null;
   }
 
   const detailDiffuse: Partial<Record<GroundPbrLayer, BaseTexture>> = {};

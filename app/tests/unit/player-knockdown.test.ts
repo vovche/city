@@ -72,6 +72,8 @@ function rig(mode: PlayerCameraMode) {
   let nowMs = 1000;
   const clock = spyOn(performance, 'now').mockImplementation(() => nowMs);
   const engine = new NullEngine();
+  // This fixture inspects WebGL 2 texture uploads.
+  Object.defineProperty(engine, 'webGLVersion', { value: 2 });
   const scene = new Scene(engine);
   // The row of bones that would go to the graphics card.
   let rows: Float32Array | null = null;

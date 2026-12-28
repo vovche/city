@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { checkLandmark } from './landmark';
 import { checkDrivingMirrors } from './driving-mirrors';
+import { checkWebGL1 } from './webgl1';
 import { checkPhoneCanvas } from './phone-canvas';
 import type { CityMode } from '../../src/app/params';
 import {
@@ -372,6 +373,10 @@ test('orbit camera: the mouse turns the view only, walking follows the view', as
     expect(Math.cos(moved.player.yaw - looked.camera.yaw)).toBeGreaterThan(0.99);
   });
 });
+
+test('WebGL 1 reaches driving with the classic shaders', () => checkWebGL1(browser, true));
+test('WebGL 1 reaches driving without optional shader extensions', () =>
+  checkWebGL1(browser, false));
 
 test('a refused WebGL context offers a retry and a way back to the menu', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 } });

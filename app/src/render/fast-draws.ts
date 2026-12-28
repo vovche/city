@@ -34,8 +34,9 @@ export function registerPerMeshPlugin(material: Material, plugin: PerMeshPlugin)
 }
 
 /** After a shader failure the plugins are taken off the material, its uniforms with them. */
-export function forgetPerMeshPlugin(material: Material): void {
-  perMeshPlugins.delete(material);
+export function forgetPerMeshPlugin(material: Material, removed?: object): void {
+  // A retry can remove a wall plugin from a crowd material without removing its pose binding.
+  if (!removed || perMeshPlugins.get(material) === removed) perMeshPlugins.delete(material);
 }
 
 /** Whether the shader of this submesh was compiled with `define`. */

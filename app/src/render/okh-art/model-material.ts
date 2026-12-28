@@ -1,6 +1,7 @@
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
+import { webGL1Derivatives } from '../webgl1-fragment';
 import type { ArtLod } from './catalog';
 import { GRADE_DECLARATIONS, GRADE_FRAGMENT, sceneGrade } from './model-grade';
 import { HOUSE_GLSL, HOUSE_STYLE, type HouseSurface } from './house-style';
@@ -140,7 +141,7 @@ export function buildingMaterial(
   const mat = new ShaderMaterial(
     'hero/nb3/' + name,
     scene,
-    { vertexSource, fragmentSource },
+    { vertexSource, fragmentSource: webGL1Derivatives(scene.getEngine()) + fragmentSource },
     {
       attributes: ['position', 'normal', 'uv', 'uv2', ...(surface ? [HOUSE_STYLE] : [])],
       uniforms: [

@@ -47,6 +47,8 @@ beforeEach(() => {
     return Bun.file(resolve(import.meta.dir, '../../public/people', path)).bytes();
   });
   const engine = new NullEngine();
+  // This fixture inspects WebGL 2 texture uploads.
+  Object.defineProperty(engine, 'webGLVersion', { value: 2 });
   // What the null engine lacks, and the call that sends an index list.
   Object.assign(engine, {
     updateTextureData: (

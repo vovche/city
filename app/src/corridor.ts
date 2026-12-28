@@ -4,6 +4,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { addSurveyArt, fetchSurveyTile, readSurveyArt, type SurveyArtIndex } from './survey-art';
+import { registerWebGL1Footprint } from './render/webgl1-fragment';
 import { createSurveyPalette } from './survey-materials';
 import { createLighting } from './render/lighting';
 import { mountHud } from './ui/hud-regions';
@@ -85,6 +86,7 @@ export async function corridor(canvas: HTMLCanvasElement) {
     pending = new Map<string, AbortController>();
   const engine = new Engine(canvas, true),
     scene = new Scene(engine);
+  registerWebGL1Footprint(engine);
   scene.useRightHandedSystem = true;
   scene.clearColor = new Color4(0.73, 0.84, 0.9, 1);
   const camera = new FreeCamera('corridor', Vector3.Zero(), scene);

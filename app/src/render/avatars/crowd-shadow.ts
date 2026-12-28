@@ -3,10 +3,10 @@
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { groundShades } from '../light/page-light-state';
-import { GROUND_TEXEL } from './crowd-material';
+import { GROUND_TEXEL, ROW_TEXELS } from './crowd-material';
 import { createAttributelessMesh } from './crowd-mesh';
 
 const CORNERS = 4;
@@ -19,18 +19,23 @@ const FADE_TO_M = 70;
 const STRETCH = 1.5;
 const OPACITY_DAY = 0.5;
 
-const VERTEX = /* glsl */ `
+const vertex = (attributes: boolean) => /* glsl */ `
 precision highp float;
 uniform mat4 viewProjection;
 uniform vec3 eye;
 uniform vec3 away;
-uniform highp sampler2D rows;
+${attributes ? 'attribute vec3 position; attribute vec4 bellGround;' : 'uniform highp sampler2D rows;'}
 varying vec3 vBlob;
 void main(void) {
-  int row = gl_VertexID / ${CORNERS};
+  ${
+    attributes
+      ? `vec4 ground = bellGround;
+  vec2 uv = position.xy;`
+      : `int row = gl_VertexID / ${CORNERS};
   int corner = gl_VertexID % ${CORNERS};
   vec4 ground = texelFetch(rows, ivec2(${GROUND_TEXEL}, row), 0);
-  vec2 uv = vec2(corner == 1 || corner == 2 ? 1.0 : -1.0, corner >= 2 ? 1.0 : -1.0);
+  vec2 uv = vec2(corner == 1 || corner == 2 ? 1.0 : -1.0, corner >= 2 ? 1.0 : -1.0);`
+  }
   vec2 along = away.xz;
   vec2 across = vec2(-along.y, along.x);
   float stretch = 1.0 + away.y;
@@ -60,13 +65,57 @@ export interface CrowdShadows {
   setSun(direction: Vector3, strength: number): void;
   setEye(eye: Vector3): void;
   setRows(count: number): void;
+  /** WebGL 1 keeps the ground under each person on the quad itself. */
+  uploadRows?(from: number, to: number): void;
   dispose(): void;
 }
 
-export function createCrowdShadows(scene: Scene, rows: RawTexture, rowCount: number): CrowdShadows {
+function shadowQuads(scene: Scene, rows: Float32Array, indices: Uint32Array, rowCount: number) {
+  const mesh = new Mesh('ped-shadows', scene);
+  mesh.isPickable = false;
+  mesh.alwaysSelectAsActiveMesh = true;
+  mesh.doNotSyncBoundingInfo = true;
+  const corners = new Float32Array(rowCount * CORNERS * 3);
+  const grounds = new Float32Array(rowCount * CORNERS * 4);
+  for (let row = 0; row < rowCount; row++)
+    corners.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], row * CORNERS * 3);
+  mesh.setVerticesData('position', corners);
+  mesh.setVerticesData('bellGround', grounds, true, 4);
+  mesh.setIndices(new Uint16Array(indices));
+  // Once indexCount is shortened Babylon sorts transparent submeshes by their own bounds.
+  mesh.subMeshes[0]!.setBoundingInfo(mesh.getBoundingInfo());
+  mesh.isVisible = false;
+  mesh.freezeWorldMatrix();
+  return {
+    mesh,
+    setCount(count: number) {
+      mesh.subMeshes[0]!.indexCount = count;
+      mesh.isVisible = count > 0;
+    },
+    uploadRows(from: number, to: number) {
+      if (from >= to) return;
+      for (let row = from; row < to; row++) {
+        const at = (row * ROW_TEXELS + GROUND_TEXEL) * 4;
+        for (let corner = 0; corner < CORNERS; corner++) {
+          const index = (row * CORNERS + corner) * 4;
+          for (let i = 0; i < 4; i++) grounds[index + i] = rows[at + i]!;
+        }
+      }
+      mesh.updateVerticesData('bellGround', grounds);
+    },
+    dispose: () => mesh.dispose(),
+  };
+}
+
+export function createCrowdShadows(
+  scene: Scene,
+  rows: RawTexture | Float32Array,
+  rowCount: number,
+): CrowdShadows {
+  const attributes = rows instanceof Float32Array;
   const shades = groundShades(scene);
   // On pages the sun and the eye come from the frame block.
-  if (shades)
+  if (shades && !attributes)
     return {
       mesh: null,
       setSun() {},
@@ -77,15 +126,15 @@ export function createCrowdShadows(scene: Scene, rows: RawTexture, rowCount: num
   const material = new ShaderMaterial(
     'ped-shadow',
     scene,
-    { vertexSource: VERTEX, fragmentSource: FRAGMENT },
+    { vertexSource: vertex(attributes), fragmentSource: FRAGMENT },
     {
-      attributes: [],
+      attributes: attributes ? ['position', 'bellGround'] : [],
       uniforms: ['viewProjection', 'eye', 'away', 'opacity'],
-      samplers: ['rows'],
+      samplers: attributes ? [] : ['rows'],
       needAlphaBlending: true,
     },
   );
-  material.setTexture('rows', rows);
+  if (!attributes) material.setTexture('rows', rows);
   material.backFaceCulling = false;
   material.disableDepthWrite = true;
   material.zOffset = DEPTH_OFFSET;
@@ -95,10 +144,14 @@ export function createCrowdShadows(scene: Scene, rows: RawTexture, rowCount: num
       [0, 1, 2, 0, 2, 3].map(corner => row * CORNERS + corner),
       row * 6,
     );
-  const { mesh, setCount, dispose } = createAttributelessMesh('ped-shadows', scene, indices, false);
+  const quads = attributes
+    ? shadowQuads(scene, rows, indices, rowCount)
+    : createAttributelessMesh('ped-shadows', scene, indices, false);
+  const { mesh, setCount, dispose } = quads;
   mesh.material = material;
   return {
     mesh,
+    uploadRows: 'uploadRows' in quads ? quads.uploadRows : undefined,
     setSun(direction, strength) {
       const flat = Math.hypot(direction.x, direction.z) || 1;
       const stretch = Math.min(1, flat / Math.max(0.1, -direction.y)) * STRETCH * strength;

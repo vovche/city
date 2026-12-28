@@ -164,6 +164,25 @@ describe('verified open-license ground/wall assets', () => {
 });
 
 describe('getGroundPbrTextures', () => {
+  test('WebGL 1 never binds an unsupported array texture target', () => {
+    const engine = new NullEngine();
+    Object.defineProperty(engine, 'webGLVersion', { value: 1 });
+    let calls = 0;
+    engine.createRawTexture2DArray = () => {
+      calls++;
+      throw new Error('No array textures');
+    };
+    try {
+      const tiles = getGroundPbrTextures(new Scene(engine));
+      expect(calls).toBe(0);
+      expect(tiles.array).toBeNull();
+      expect(tiles.layers.asphalt).toBeInstanceOf(RawTexture);
+      tiles.dispose();
+    } finally {
+      engine.dispose();
+    }
+  });
+
   test('caches per scene, exposes wrapped linear layer tiles and disposes cleanly', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

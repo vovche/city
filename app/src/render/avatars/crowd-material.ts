@@ -1,4 +1,4 @@
-// The one material of all pedestrians. The mesh has no vertex attributes: the index names a person
+// On WebGL 2 the mesh has no vertex attributes: the index names a person
 // (row of the bone texture) and a vertex of the shared geometry texture, and the vertex shader reads
 // both, so any mix of bodies, hair, hats and bags is a single draw.
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -63,10 +63,20 @@ const sharedColors = Object.entries(SHARED_COLORS)
   .map(([region, hex]) => `region == ${region} ? ${rgb(hex)} :`)
   .join('\n    ');
 
-const VERTEX_DEFINITIONS = /* glsl */ `
+function vertexCode(attributes: boolean) {
+  const read = (index: string | number) =>
+    attributes ? `bellPose[${index}]` : `texelFetch(bellCrowdRows, ivec2(${index}, row), 0)`;
+  const definitions = /* glsl */ `
 #ifdef ${CROWD_DEFINE}
-uniform highp usampler2D bellCrowdGeometry;
-uniform highp sampler2D bellCrowdRows;
+${
+  attributes
+    ? `attribute vec4 bellBones;
+attribute vec4 bellMix;
+attribute vec3 bellSurface;
+uniform highp vec4 bellPose[${ROW_TEXELS}];`
+    : `uniform highp usampler2D bellCrowdGeometry;
+uniform highp sampler2D bellCrowdRows;`
+}
 varying vec3 vBellCrowdNormal;
 varying vec4 vBellCrowdColor;
 varying vec4 vBellCrowdRest;
@@ -75,31 +85,49 @@ vec3 bellTurn(vec4 q, vec3 v) {
   vec3 t = 2.0 * cross(q.xyz, v);
   return v + q.w * t + cross(q.xyz, t);
 }
-vec3 bellUnpackColor(float packed) {
-  int c = int(packed);
-  return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.0;
+vec3 bellUnpackColor(float hex) {
+  ${
+    attributes
+      ? 'return mod(floor(hex / vec3(65536.0, 256.0, 1.0)), 256.0) / 255.0;'
+      : `int c = int(hex);
+  return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.0;`
+  }
 }
 vec3 bellRegionColor(int row, int region) {
   if ((region >= ${REGION.eyeWhite} && region <= ${REGION.straw}) || region == ${REGION.policeVest} || region >= ${WARDROBE_PALETTE_SLOTS})
     return ${sharedColors} vec3(1.0);
-  vec4 four = texelFetch(bellCrowdRows, ivec2(${PALETTE_TEXEL} + region / 4, row), 0);
-  return bellUnpackColor(four[region % 4]);
+  vec4 four = ${read(`${PALETTE_TEXEL} + region / 4`)};
+  ${
+    attributes
+      ? `int slot = region - (region / 4) * 4;
+  return bellUnpackColor(slot == 0 ? four.x : slot == 1 ? four.y : slot == 2 ? four.z : four.w);`
+      : 'return bellUnpackColor(four[region % 4]);'
+  }
 }
 void bellBone(int row, int bone, float weight, vec3 p, vec3 n, inout vec3 outP, inout vec3 outN) {
   if (weight <= 0.0) return;
-  vec4 turn = texelFetch(bellCrowdRows, ivec2(bone * ${BONE_TEXELS}, row), 0);
-  vec4 place = texelFetch(bellCrowdRows, ivec2(bone * ${BONE_TEXELS} + 1, row), 0);
+  vec4 turn = ${read(`bone * ${BONE_TEXELS}`)};
+  vec4 place = ${read(`bone * ${BONE_TEXELS} + 1`)};
   outP += weight * (place.xyz + bellTurn(turn, p * place.w));
   outN += weight * bellTurn(turn, n);
 }
 #endif
 `;
 
-const VERTEX_BEGIN = /* glsl */ `
+  const begin = /* glsl */ `
 #ifdef ${CROWD_DEFINE}
 vec3 bellCrowdP = vec3(0.0);
 {
-  int id = gl_VertexID;
+  ${
+    attributes
+      ? `int row = 0;
+  vec3 rest = position;
+  vec2 oct = bellSurface.xy;
+  ivec3 bones = ivec3(bellBones.xyz);
+  int region = int(bellBones.w);
+  float w0 = bellMix.x;
+  float w1 = bellMix.y;`
+      : `int id = gl_VertexID;
   int row = (id >> ${VERTEX_BITS}) & ${CROWD_ROWS - 1};
   int hand = id >> ${VERTEX_BITS + ROW_BITS};
   int vertex = id & ${(1 << VERTEX_BITS) - 1};
@@ -108,26 +136,27 @@ vec3 bellCrowdP = vec3(0.0);
   vec3 rest = ${vec3(BOX_MIN)} + vec3(float(w.x & 65535u), float(w.x >> 16u), float(w.y & 65535u))
     * ${f(BOX_SIZE)} / ${f(POSITION_STEPS)};
   vec2 oct = vec2(float((w.y >> 16u) & 255u), float(w.y >> 24u)) / 127.5 - 1.0;
-  vec3 n = vec3(oct, 1.0 - abs(oct.x) - abs(oct.y));
-  float under = max(-n.z, 0.0);
-  n.xy -= vec2(n.x < 0.0 ? -under : under, n.y < 0.0 ? -under : under);
-  n = normalize(n);
   ivec3 bones = ivec3(int(w.z & 31u), int((w.z >> 5u) & 31u), int((w.z >> 10u) & 31u));
   if (bones.x >= ${ANCHOR_BASE}) bones.x += hand;
   int region = int(((w.z >> 15u) & 31u) | (((w.w >> 19u) & 1u) << 5u));
   float w0 = float((w.z >> 20u) & 63u) / ${f(WEIGHT_STEPS)};
-  float w1 = float((w.z >> 26u) & 63u) / ${f(WEIGHT_STEPS)};
+  float w1 = float((w.z >> 26u) & 63u) / ${f(WEIGHT_STEPS)};`
+  }
+  vec3 n = vec3(oct, 1.0 - abs(oct.x) - abs(oct.y));
+  float under = max(-n.z, 0.0);
+  n.xy -= vec2(n.x < 0.0 ? -under : under, n.y < 0.0 ? -under : under);
+  n = normalize(n);
   vec3 turned = vec3(0.0);
   bellBone(row, bones.x, w0, rest, n, bellCrowdP, turned);
   bellBone(row, bones.y, w1, rest, n, bellCrowdP, turned);
   bellBone(row, bones.z, 1.0 - w0 - w1 < 0.008 ? 0.0 : 1.0 - w0 - w1, rest, n, bellCrowdP, turned);
   vBellCrowdNormal = turned;
   vec3 color = bellRegionColor(row, region);
-  float share = float((w.w >> 13u) & 63u) / ${f(MIX_STEPS)};
-  if (share > 0.0) color = mix(color, bellRegionColor(row, int(((w.w >> 8u) & 31u) | (((w.w >> 20u) & 1u) << 5u))), share);
+  float share = ${attributes ? 'bellMix.w' : `float((w.w >> 13u) & 63u) / ${f(MIX_STEPS)}`};
+  if (share > 0.0) color = mix(color, bellRegionColor(row, ${attributes ? 'int(bellMix.z)' : 'int(((w.w >> 8u) & 31u) | (((w.w >> 20u) & 1u) << 5u))'}), share);
   vBellCrowdColor = vec4(color, region == ${REGION.glassesLens}
-    ? bellRegionColor(row, ${REGION.glassesOpacity}).r : float(w.w & 255u) / 255.0);
-  vec4 print = texelFetch(bellCrowdRows, ivec2(${PRINT_TEXEL}, row), 0);
+    ? bellRegionColor(row, ${REGION.glassesOpacity}).r : ${attributes ? 'bellSurface.z' : 'float(w.w & 255u) / 255.0'});
+  vec4 print = ${read(PRINT_TEXEL)};
   vBellCrowdRest = vec4(vec3(rest.x, rest.y - print.w, rest.z) * print.z + vec3(0.0, 0.735, 0.0), float(region));
   bool field = int(print.x) == ${PATTERN.field} &&
     (region == ${REGION.pants} || region == ${REGION.policeVest});
@@ -135,6 +164,12 @@ vec3 bellCrowdP = vec3(0.0);
 }
 #endif
 `;
+
+  return { CUSTOM_VERTEX_DEFINITIONS: definitions, CUSTOM_VERTEX_MAIN_BEGIN: begin };
+}
+
+const VERTEX = vertexCode(false);
+const WEBGL1_VERTEX = vertexCode(true);
 
 const FRAGMENT_DEFINITIONS = /* glsl */ `
 #ifdef ${CROWD_DEFINE}
@@ -218,12 +253,13 @@ export interface CrowdTextures {
 }
 
 export class CrowdPlugin extends MaterialPluginBase {
-  private readonly _textures: CrowdTextures;
+  private readonly _textures: CrowdTextures | null;
   private art: BaseTexture | null = null;
 
-  constructor(material: Material, textures: CrowdTextures) {
+  constructor(material: Material, textures: CrowdTextures | null) {
     super(material, CROWD_PLUGIN, PRIORITY, { [CROWD_DEFINE]: false, [ART_DEFINE]: false });
     this._textures = textures;
+    this.registerForExtraEvents = !textures;
     this._enable(true);
   }
 
@@ -237,7 +273,7 @@ export class CrowdPlugin extends MaterialPluginBase {
   }
 
   override isReadyForSubMesh(): boolean {
-    return this._textures.geometry.isReady() && this._textures.rows.isReady();
+    return !this._textures || (this._textures.geometry.isReady() && this._textures.rows.isReady());
   }
 
   setArt(texture: BaseTexture | null): void {
@@ -247,20 +283,22 @@ export class CrowdPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push('bellCrowdGeometry', 'bellCrowdRows', 'bellWardrobeArt');
+    if (this._textures) samplers.push('bellCrowdGeometry', 'bellCrowdRows');
+    samplers.push('bellWardrobeArt');
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    ubo.setTexture('bellCrowdGeometry', this._textures.geometry);
-    ubo.setTexture('bellCrowdRows', this._textures.rows);
+    if (this._textures) {
+      ubo.setTexture('bellCrowdGeometry', this._textures.geometry);
+      ubo.setTexture('bellCrowdRows', this._textures.rows);
+    }
     if (this.art) ubo.setTexture('bellWardrobeArt', this.art);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
     if (shaderType === 'vertex')
       return {
-        CUSTOM_VERTEX_DEFINITIONS: VERTEX_DEFINITIONS,
-        CUSTOM_VERTEX_MAIN_BEGIN: VERTEX_BEGIN,
+        ...(this._textures ? VERTEX : WEBGL1_VERTEX),
         CUSTOM_VERTEX_UPDATE_POSITION: `
 #ifdef ${CROWD_DEFINE}
 positionUpdated = bellCrowdP;
