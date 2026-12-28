@@ -4,15 +4,46 @@ import type { BuiltPage } from '../render/city/page-build';
 import { createPageClient } from '../render/city/page-client';
 import type { MachineTier } from '../render/pace/machine-tier';
 import type { TileVariant, WorldChunk } from '../render/world';
-import { tileBounds } from './page-policy';
+import {
+  boxDistance,
+  planPages,
+  tileBounds,
+  type PageFocus,
+  type PageReach,
+  type PageTile,
+} from './page-policy';
 
 const TWO_WORKER_THREADS = 6;
 const THREE_WORKER_THREADS = 10;
+const DESKTOP_WORKERS = 3;
+
+/** The loading screen waits for every tile within this distance of the player. */
+export const START_VIEW_M = 700;
+const FIRST_TILES = 6;
+/** At most a 3 × 3 neighbourhood, even on packages with smaller tiles. */
+const MAX_FIRST_TILES = 9;
 
 /** Leave room for rendering and simulation while the workers pack tiles. */
 export function pageWorkerCount(tier: MachineTier, threads = 0): number {
-  if (tier.name === 'desktop' && threads >= THREE_WORKER_THREADS) return 3;
+  if (tier.name === 'desktop' && threads >= THREE_WORKER_THREADS) return DESKTOP_WORKERS;
   return threads >= TWO_WORKER_THREADS ? 2 : 1;
+}
+
+/** A stationary start ranks tiles by distance. On a three-worker desktop, start all the
+ * nearby downloads before the camera can move a visible distant tile ahead of them. */
+export function firstPages(
+  tiles: readonly PageTile[],
+  start: PageFocus,
+  reach: PageReach,
+  workers: number,
+  knownSpawn: boolean,
+) {
+  const { load } = planPages(tiles, new Map(), start, reach);
+  if (!knownSpawn || workers < DESKTOP_WORKERS) return load.slice(0, FIRST_TILES);
+  const nearby = tiles.filter(
+    ({ bounds }) => boxDistance(bounds, start.x, start.z) <= START_VIEW_M,
+  );
+  return load.slice(0, Math.min(MAX_FIRST_TILES, Math.max(FIRST_TILES, nearby.length)));
 }
 
 export interface PageTiles {

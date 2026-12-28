@@ -11,7 +11,7 @@ import {
   type PageTile,
 } from '../../src/app/page-policy';
 import { createPageStreamer, type PageStreamer } from '../../src/app/page-streamer';
-import { pageWorkerCount } from '../../src/app/page-tiles';
+import { firstPages, pageWorkerCount, START_VIEW_M } from '../../src/app/page-tiles';
 import { tierFor, TIERS } from '../../src/render/pace/machine-tier';
 import type { TileVariant } from '../../src/render/world';
 
@@ -53,6 +53,32 @@ describe('policy', () => {
     expect(pageWorkerCount(tierFor(TIERS.desktop, 'low'), 32)).toBe(3);
     for (const tier of [TIERS.weakPhone, TIERS.phone, TIERS.laptop])
       expect(pageWorkerCount(tierFor(tier, 'high'), 16)).toBe(2);
+  });
+
+  test('the whole loading radius starts together at the central parking spot', () => {
+    // The parking spot relative to the centre of its 920 m tile.
+    const start = focusAt(577.15 - SIZE / 2, 360.1 - SIZE / 2);
+    const wanted = tiles.filter(
+      ({ bounds }) => boxDistance(bounds, start.x, start.z) <= START_VIEW_M,
+    );
+    expect(wanted).toHaveLength(8);
+    const plan = planPages(tiles, NOTHING, start, PAGE_REACH.high).load;
+    const early = firstPages(tiles, start, PAGE_REACH.high, 3, true);
+    expect(early).toEqual(plan.slice(0, 8));
+    expect(early.map(tile => tile.id).sort()).toEqual(wanted.map(tile => tile.id).sort());
+    for (const workers of [1, 2])
+      expect(firstPages(tiles, start, PAGE_REACH.high, workers, true)).toEqual(plan.slice(0, 6));
+    expect(firstPages(tiles, start, PAGE_REACH.high, 3, false)).toEqual(plan.slice(0, 6));
+  });
+
+  test('keep the usual head start near a corner and bound it on denser maps', () => {
+    const corner = focusAt(SIZE / 2, SIZE / 2);
+    expect(firstPages(tiles, corner, MEDIUM, 3, true)).toHaveLength(6);
+    const dense = tiles.map(({ id, bounds: [x0, z0, x1, z1] }) => ({
+      id,
+      bounds: [x0 / 2, z0 / 2, x1 / 2, z1 / 2] as const,
+    }));
+    expect(firstPages(dense, corner, MEDIUM, 3, true)).toHaveLength(9);
   });
 
   test('distances count to the rectangle', () => {

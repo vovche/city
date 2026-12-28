@@ -24,10 +24,10 @@ import type { LoadCityOptions } from './load-city';
 import { createPageCity, createPageWorld, type PageCity } from './page-city';
 import { createPageFocus } from './page-focus';
 import { addPageLayers } from './page-layers';
-import { PAGE_REACH, planPages, tileBounds, type PageFocus } from './page-policy';
+import { PAGE_REACH, tileBounds, type PageFocus } from './page-policy';
 import { createPageStreamer, type PageStreamer } from './page-streamer';
 import { endTrial, isGpuLost } from './page-support';
-import { createPageTiles } from './page-tiles';
+import { createPageTiles, firstPages, START_VIEW_M } from './page-tiles';
 import { tabStorage } from './restart';
 import { CITY_ROOT, type Session } from './session';
 import { resolveWorldSource } from './world-source';
@@ -44,11 +44,8 @@ const LOOK: Record<Quality, LevelLook> = {
 };
 /** Without the tile under the player there is no game: a slow line may take its time, ms. */
 const FIRST_TILE_LIMIT_MS = 120_000;
-/** The loading screen stays until the town stands within this distance, m, but not longer, ms. */
-const START_VIEW_M = 700;
+/** Time to wait for the rest of the starting view after the tile under the player, ms. */
 const START_LIMIT_MS = 6000;
-/** Tiles that are packed while the renderer is still being made. */
-const FIRST_TILES = 6;
 const STILL = { height: 0, vx: 0, vz: 0, lookX: 0, lookZ: 0 };
 /** Cars and people that need longer join a town that is already on screen, ms. */
 const LIFE_LIMIT_MS = 1500;
@@ -132,8 +129,9 @@ export async function loadPages(
     level !== 'low' && !show,
     s.pace!.tier,
   );
+  // The flying camera and a multiplayer spawn can start elsewhere.
   tiles.ahead(
-    planPages(townTiles(chunks), new Map(), start, PAGE_REACH[level]).load.slice(0, FIRST_TILES),
+    firstPages(townTiles(chunks), start, PAGE_REACH[level], tiles.workers, s.walk && !s.friends),
   );
   overlay.setStage('world', 0.3);
   const world = createPageWorld(source);
