@@ -34,7 +34,8 @@ export function createMinimapImage(url: string, onChange: () => void): MinimapIm
       if (now && !shown) {
         release ??= watchMapImage(url, picture => {
           image = picture;
-          onChange();
+          // A cached picture arrives synchronously. Redraw it below once we can release it.
+          if (release) onChange();
         });
         onChange();
       }

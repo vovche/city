@@ -28,17 +28,22 @@ class FakeImage {
   src = '';
   complete = false;
   naturalWidth = 0;
-  private listener = (): void => {};
+  private load = (): void => {};
+  private error = (): void => {};
   constructor() {
     images.push(this);
   }
-  addEventListener(_: string, listener: () => void): void {
-    this.listener = listener;
+  addEventListener(name: 'load' | 'error', listener: () => void): void {
+    this[name] = listener;
   }
   arrive(): void {
     this.complete = true;
     this.naturalWidth = 8192;
-    this.listener();
+    this.load();
+  }
+  fail(): void {
+    this.complete = true;
+    this.error();
   }
 }
 
@@ -113,6 +118,101 @@ describe('minimap picture', () => {
     image.arrive();
     await Promise.resolve();
     expect(minimap.picture()).toBe(image as unknown as HTMLImageElement);
+  });
+
+  test('an HTTP error uses one shared image fallback', async () => {
+    let bitmaps = 0;
+    globals.fetch = async () => new Response(null, { status: 503 });
+    globals.createImageBitmap = async () => bitmaps++;
+    const minimap = createMinimapImage('/map.jpg', () => {});
+    minimap.visible(true);
+    await Promise.resolve();
+    const fullMap: unknown[] = [];
+    cleanup.push(watchMapImage('/map.jpg', picture => fullMap.push(picture)));
+    expect(bitmaps).toBe(0);
+    expect(images.map(image => image.src)).toEqual(['/map.jpg']);
+    images[0]!.arrive();
+    expect(fullMap).toEqual([images[0]]);
+    expect(minimap.picture()).toBe(images[0] as unknown as HTMLImageElement);
+  });
+
+  test('teardown during a bitmap retry releases it once and skips removed watchers', async () => {
+    let requests = 0;
+    let closed = 0;
+    let late = 0;
+    globals.fetch = async () => new Response(null, { status: ++requests === 1 ? 503 : 200 });
+    globals.createImageBitmap = async () => ({ close: () => closed++ });
+    let finish!: () => void;
+    const delivered = new Promise<void>(resolve => (finish = resolve));
+    const first = watchMapImage('/map.jpg', () => {
+      first();
+      second();
+      finish();
+    });
+    await Promise.resolve();
+    images[0]!.fail();
+    expect(requests).toBe(1);
+    const second = watchMapImage('/map.jpg', () => late++);
+    cleanup.push(first, second);
+    expect(requests).toBe(2);
+    await delivered;
+    expect(closed).toBe(1);
+    expect(late).toBe(0);
+  });
+
+  test('after a failed image a later watcher retries once for all waiting maps', () => {
+    const minimap = createMinimapImage('/map.jpg', () => {});
+    minimap.visible(true);
+    images[0]!.fail();
+    expect(images).toHaveLength(1);
+    const fullMap: unknown[] = [];
+    cleanup.push(watchMapImage('/map.jpg', picture => fullMap.push(picture)));
+    const other = createMinimapImage('/map.jpg', () => {});
+    other.visible(true);
+    expect(images).toHaveLength(2);
+    images[1]!.arrive();
+    expect(fullMap).toEqual([images[1]]);
+    expect(minimap.picture()).toBe(images[1] as unknown as HTMLImageElement);
+    expect(other.picture()).toBe(minimap.picture());
+  });
+
+  test('a redraw can replace another watcher without delivering twice', () => {
+    const calls: string[] = [];
+    const first = watchMapImage('/map.jpg', () => {
+      calls.push('first');
+      second();
+      cleanup.push(watchMapImage('/map.jpg', () => calls.push('replacement')));
+      first();
+    });
+    const second = watchMapImage('/map.jpg', () => calls.push('removed'));
+    cleanup.push(first, second);
+    images[0]!.arrive();
+    expect(calls).toEqual(['first', 'replacement']);
+  });
+
+  test('the first redraw can dispose a minimap that received a cached bitmap', async () => {
+    let closed = 0;
+    globals.fetch = async () => new Response(null);
+    globals.createImageBitmap = async () => ({ close: () => closed++ });
+    await new Promise(resolve => cleanup.push(watchMapImage('/map.jpg', resolve)));
+    const releaseMap = cleanup.pop()!;
+    let redraws = 0;
+    const minimap = createMinimapImage('/map.jpg', () => {
+      if (++redraws === 1) minimap.dispose();
+    });
+    minimap.visible(true);
+    releaseMap();
+    expect(closed).toBe(1);
+    expect(redraws).toBe(1);
+  });
+
+  test('an HTTP response after the last release cannot start a fallback', async () => {
+    globals.fetch = async () => new Response(null, { status: 503 });
+    globals.createImageBitmap = async () => {};
+    const release = watchMapImage('/map.jpg', () => {});
+    release();
+    await Promise.resolve();
+    expect(images).toHaveLength(0);
   });
 
   test('the two maps share a single bitmap and the last release closes it', async () => {

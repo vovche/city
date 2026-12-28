@@ -348,11 +348,14 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   };
 
   const ensureImageLoaded = (): void => {
-    if (releaseImage || typeof Image !== 'function') return;
+    if (mapImage || typeof Image !== 'function') return;
+    // Reopening retries a failed load. Subscribe first so a pending download stays alive.
+    const previous = releaseImage;
     releaseImage = watchMapImage(mapUrl, picture => {
       mapImage = picture;
       if (!backdrop.hidden) drawCanvas(true);
     });
+    previous?.();
   };
 
   const updateScaleBar = (): void => {
