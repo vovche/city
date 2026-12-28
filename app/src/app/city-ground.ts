@@ -64,6 +64,7 @@ export async function ensureCityGround(
     await loadDriveData(s.cityRoot + '/drive.json'),
   ));
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe));
+  s.city?.groundReady();
   const water = (s.water ??= createWaterField());
   setIceWater((x, z) => water.surfaceAt(x, z));
   const bed = cityWaterBed(s);

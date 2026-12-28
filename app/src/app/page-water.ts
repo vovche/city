@@ -42,6 +42,6 @@ export function startWater(s: Session, city: PageCity, tops?: Promise<TreeTops |
     wader: () => waderOf(s),
     onProblem: message => console.warn(message),
   });
-  city.onTile(water.tile);
+  city.onTile(water.tile, 'after-ground');
   s.onDispose(water.dispose);
 }

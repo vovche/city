@@ -25,7 +25,9 @@ export interface PageCity {
   /** Tiles that are worth asking for at the same time: one waits for each free worker. */
   readonly parallel: number;
   /** Calls `listener` for the tiles that are there already, then for every change. */
-  onTile(listener: TileListener): void;
+  onTile(listener: TileListener, when?: 'after-ground'): void;
+  /** The terrain from drive.json is available to layers that need it. */
+  groundReady(): void;
   /** What covers the ground at a place; `none` where no detailed tile is shown. */
   kindAt(x: number, z: number): GroundKind;
   load: CityStreamerOptions['load'];
@@ -61,6 +63,16 @@ export function createPageCity(
   const pending = new Set(world.pendingChunks);
   const shown = new Map<string, BuiltPage>();
   const listeners: TileListener[] = [];
+  const waitingForGround: TileListener[] = [];
+
+  function onTile(listener: TileListener, when?: 'after-ground'): void {
+    if (when === 'after-ground' && !s.collision) {
+      waitingForGround.push(listener);
+      return;
+    }
+    listeners.push(listener);
+    for (const [id, tile] of shown) listener(id, tile);
+  }
 
   function remember(id: string, variant: TileVariant | null): void {
     if (variant) {
@@ -95,9 +107,9 @@ export function createPageCity(
     renderer,
     parallel: tiles.workers + 1,
     quality: s.quality.get(),
-    onTile(listener) {
-      listeners.push(listener);
-      for (const [id, tile] of shown) listener(id, tile);
+    onTile,
+    groundReady() {
+      for (const listener of waitingForGround.splice(0)) onTile(listener);
     },
     kindAt(x, z) {
       for (const { kinds } of shown.values()) {
@@ -129,6 +141,8 @@ export function createPageCity(
       tell(id, null);
     },
     dispose() {
+      waitingForGround.length = 0;
+      listeners.length = 0;
       tiles.dispose();
       renderer.dispose();
     },
