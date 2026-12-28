@@ -119,6 +119,7 @@ for (const [name, width, height, touch] of [
     await shot(page, `start-${name}`);
     // The menu itself downloads neither the map nor the engine.
     expect(requests.filter(url => url.includes('/okhtyrka/'))).toEqual([]);
+    expect(requests.filter(url => url.includes('/assets/babylon-'))).toEqual([]);
     await page.locator('#start-settings').click();
     await page.locator('#bell-dashboard').waitFor();
     await shot(page, `start-${name}-settings`);

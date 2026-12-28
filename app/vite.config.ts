@@ -36,6 +36,16 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     rollupOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // The start screen uses Vite's preload helper without loading the engine.
+            { name: 'preload', test: /preload-helper/, priority: 1 },
+            // Batch common engine modules. Keep shaders and less shared code lazy.
+            { name: 'babylon', test: /[\\/]@babylonjs[\\/]core[\\/](?!Shaders)/, minShareCount: 5 },
+          ],
+        },
+      },
       input: {
         city: fileURLToPath(new URL('./index.html', import.meta.url)),
         cars: fileURLToPath(new URL('./cars/index.html', import.meta.url)),
