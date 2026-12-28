@@ -17,6 +17,8 @@ const HALF_WIDTH_M: Readonly<Record<string, number>> = {
 };
 /** A road further away than this is not the road of a house, m. */
 export const ROAD_REACH_M = 60;
+/** Leave a millimetre around the current best for rounding in the squared distance test. */
+const ROAD_MARGIN_M = 0.001;
 const ROAD_CELL_M = 60;
 const HOUSE_CELL_M = 40;
 
@@ -143,9 +145,12 @@ export function createTownIndex(rows: readonly HouseRow[], roads: readonly RoadR
           Math.max((x - stretch.ax) * stretch.dx + (z - stretch.az) * stretch.dz, 0),
           stretch.length,
         );
-        const d =
-          Math.hypot(stretch.ax + stretch.dx * t - x, stretch.az + stretch.dz * t - z) -
-          stretch.half;
+        const dx = stretch.ax + stretch.dx * t - x;
+        const dz = stretch.az + stretch.dz * t - z;
+        // A wider road can win with a more distant axis. Keep the exact test for close calls.
+        const radius = distance + stretch.half + ROAD_MARGIN_M;
+        if (dx * dx + dz * dz > radius * radius) continue;
+        const d = Math.hypot(dx, dz) - stretch.half;
         if (d < distance) {
           distance = d;
           best = stretch;

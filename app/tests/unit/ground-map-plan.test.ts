@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { CHANNEL, EARTH } from '../../src/render/city/ground-map/cover-kinds';
 import { readGrounds, readPlots } from '../../src/render/city/ground-map/plan-files';
 import type { HouseRow, RoadRow } from '../../src/render/city/ground-map/plan-types';
+import { createTownIndex, ROAD_REACH_M } from '../../src/render/city/ground-map/town-index';
 import {
   PLAN_CELL_M,
   createYardPlanner,
@@ -53,6 +54,39 @@ test('neighbours do not plough each other', () => {
   const span = (p: typeof a) =>
     [p!.x + p!.left * p!.ux, p!.x + p!.right * p!.ux].sort((m, n) => m - n);
   expect(span(a)[1]!).toBeLessThanOrEqual(span(b)[0]! + 0.01);
+});
+
+test('road distance uses the asphalt edge, including ties and the ends of roads', () => {
+  const road = (kind: string, z: number): RoadRow => [
+    kind,
+    [
+      [-10, z],
+      [10, z],
+    ],
+  ];
+  const town = createTownIndex([], [road('service', 0), road('motorway', 22)]);
+  expect(town.roadAt(0, 8)).toMatchObject({ road: 1, distance: 3 });
+  expect(town.roadAt(0, 7)).toMatchObject({ road: 0, distance: 4 });
+  expect(town.roadAt(13, 4)).toMatchObject({ road: 0, x: 10, z: 0, distance: 2 });
+  expect(town.roadAt(0, -3 - ROAD_REACH_M)).toBeNull();
+  const overlap = createTownIndex([], [road('service', 0), road('motorway', 3)]);
+  expect(overlap.roadAt(0, 0)).toMatchObject({ road: 1, distance: -8 });
+});
+
+test('a short road behind either corner stops the fence on the first blocked metre', () => {
+  for (const sign of [-1, 1]) {
+    const side: RoadRow = [
+      'minor',
+      [
+        [100 + sign * 16.7, 130],
+        [100 + sign * 24, 130],
+      ],
+    ];
+    const town = createYardPlanner(input({ buildings: [house(100, 118)], roads: [STREET, side] }));
+    const [plot] = town.cell(0, 0).plots;
+    expect(plot!.left).toBe(sign < 0 ? -13 : -17);
+    expect(plot!.right).toBe(sign > 0 ? 13 : 17);
+  }
 });
 
 test('the plan is the same whatever was asked before', () => {

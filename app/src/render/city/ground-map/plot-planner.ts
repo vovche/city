@@ -3,7 +3,7 @@
 // same yard, whatever is asked first. Pure, runs in the worker.
 import { chance } from './plan-math';
 import type { Plot } from './plan-types';
-import type { House, NearRoad, TownIndex } from './town-index';
+import { ROAD_REACH_M, type House, type NearRoad, type TownIndex } from './town-index';
 
 /** A house with a yard of its own: smaller is a shed, larger or higher something public. */
 const SMALLEST_M2 = 36;
@@ -19,6 +19,9 @@ const FENCE_M = 1.5;
 const DEPTH_M = [46, 78] as const;
 /** Most room beside the house, m. */
 const SIDE_M = 12;
+/** Along the street, probe each metre until any corner is too near another road. */
+const SIDE_STEP_M = 1;
+const SIDE_CLEARANCE_M = 1.2;
 /** Neighbours further along the street do not matter, m. */
 const NEIGHBOUR_M = 60;
 /** Houses the map generator placed stand behind a fence of their own, see 28_plots.py. */
@@ -107,11 +110,21 @@ export function createPlotPlanner(town: TownIndex, fenced: (id: number) => boole
 
     const roadAt = (s: number, b: number) => town.roadAt(x + ux * s + vx * b, z + uz * s + vz * b);
     // A corner plot stops before the side street.
-    const clear = (s: number, b: number) => (roadAt(s, b)?.distance ?? 99) > 1.2;
+    const gap = (s: number, b: number) => roadAt(s, b)?.distance ?? ROAD_REACH_M;
     for (const sign of [-1, 1]) {
       const end = sign < 0 ? -left : right;
       let s = halfS + 0.5;
-      while (s < end && [0, -halfB, halfB + 8].every(b => clear(sign * s, b))) s += 1;
+      let clearM = 0;
+      for (; s < end; s += SIDE_STEP_M) {
+        // Moving one metre can close the gap by at most one metre, even if the nearest
+        // road changes. Keep a full step in hand before skipping a probe.
+        if (clearM < SIDE_STEP_M) {
+          const at = sign * s;
+          clearM = Math.min(gap(at, 0), gap(at, -halfB), gap(at, halfB + 8)) - SIDE_CLEARANCE_M;
+          if (clearM <= 0) break;
+        }
+        clearM -= SIDE_STEP_M;
+      }
       if (s >= end) continue;
       if (sign < 0) [left, sharedLeft] = [0.5 - s, false];
       else [right, sharedRight] = [s - 0.5, false];
