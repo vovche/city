@@ -29,6 +29,7 @@ import { isFullscreenSupported } from '../../src/ui/fullscreen';
 const ROOT = resolve(import.meta.dirname, '../..');
 const css = (name: string): string => readFileSync(resolve(ROOT, `src/ui/${name}.css`), 'utf8');
 const uiCss = css('ui');
+const radioCss = css('city-radio');
 const regionsCss = css('hud-regions');
 const partsCss = css('hud-parts');
 const indexHtml = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
@@ -206,8 +207,9 @@ describe('CSS contract: safe areas, targets, viewport units', () => {
   test('mounted HUD elements never position themselves', () => {
     for (const selector of ['.bell-speed', '.bell-place', '.bell-drive-map', '.bell-touch-pad'])
       expect(block(partsCss, selector)).not.toContain('position:');
-    for (const selector of ['.bell-coords__panel', '.bell-radio__panel', '.bell-diag'])
+    for (const selector of ['.bell-coords__panel', '.bell-diag'])
       expect(block(uiCss, selector)).not.toContain('position:');
+    expect(block(radioCss, '.bell-radio__panel')).not.toContain('position:');
   });
 
   test('touch targets are at least 44 px', () => {
@@ -215,7 +217,9 @@ describe('CSS contract: safe areas, targets, viewport units', () => {
     expect(button).toContain('width: 44px');
     expect(button).toContain('height: 44px');
     expect(block(uiCss, '.bell-coords__close')).toContain('width: 44px');
-    expect(block(uiCss, '.bell-radio__close')).toContain('width: 44px');
+    const radioTarget = block(radioCss, '.bell-radio__panel :is(button, input)');
+    expect(radioTarget).toContain('min-width: 44px');
+    expect(radioTarget).toContain('min-height: 44px');
     expect(block(css('city-button'), '.city-button')).toContain('min-height: 44px');
   });
 

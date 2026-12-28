@@ -7,6 +7,8 @@ import { mountHud, unmountHud } from './hud-regions';
 
 const PLAY_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>';
 const STOP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z"/></svg>';
+const NEXT_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l9 6-9 6zM12 2h2v12h-2z"/></svg>';
 
 export interface CityRadioUiOptions {
   /** Called when the custom-URL text input gains or loses focus so game hotkeys pause while typing. */
@@ -47,18 +49,20 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
   const panel = document.createElement('section');
   panel.className = 'bell-hud-panel bell-radio bell-radio__panel';
   panel.hidden = true;
+  panel.id = 'bell-radio__panel';
+  toggle.setAttribute('aria-controls', panel.id);
+  toggle.setAttribute('aria-expanded', 'false');
   panel.setAttribute('aria-label', 'Авторадіо');
 
   const top = document.createElement('div');
   top.className = 'bell-radio__top';
   const heading = document.createElement('h2');
-  heading.textContent = 'Авторадіо';
+  heading.append(symbol('radio'), 'Авторадіо');
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'bell-radio__close';
   close.textContent = '×';
   close.setAttribute('aria-label', 'Закрити');
-  top.append(heading, close);
 
   const display = document.createElement('div');
   display.className = 'bell-radio__display';
@@ -73,7 +77,7 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
     const bar = document.createElement('span');
     eq.append(bar);
   }
-  displayTop.append(freqEl, eq);
+  displayTop.append(heading, freqEl, eq);
 
   const nameEl = document.createElement('div');
   nameEl.className = 'bell-radio__name';
@@ -83,13 +87,16 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
   statusEl.className = 'bell-radio__status';
   statusEl.setAttribute('role', 'status');
   display.append(displayTop, nameEl, metaEl, statusEl);
+  top.append(display, close);
 
+  const controls = document.createElement('div');
+  controls.className = 'bell-radio__controls';
   const transport = document.createElement('div');
   transport.className = 'bell-radio__transport';
   const prevBtn = document.createElement('button');
   prevBtn.type = 'button';
   prevBtn.className = 'bell-radio__btn bell-radio__btn--step';
-  prevBtn.textContent = '⏮';
+  prevBtn.innerHTML = NEXT_ICON;
   prevBtn.title = 'Попередня станція ([)';
   prevBtn.setAttribute('aria-label', 'Попередня станція');
 
@@ -101,16 +108,14 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
   const nextBtn = document.createElement('button');
   nextBtn.type = 'button';
   nextBtn.className = 'bell-radio__btn bell-radio__btn--step';
-  nextBtn.textContent = '⏭';
+  nextBtn.innerHTML = NEXT_ICON;
   nextBtn.title = 'Наступна станція (])';
   nextBtn.setAttribute('aria-label', 'Наступна станція');
   transport.append(prevBtn, powerBtn, nextBtn);
 
   const volRow = document.createElement('label');
   volRow.className = 'bell-radio__volume';
-  const volIcon = document.createElement('span');
-  volIcon.textContent = '🔊';
-  volIcon.setAttribute('aria-hidden', 'true');
+  const volIcon = symbol('signal');
   const volInput = document.createElement('input');
   volInput.type = 'range';
   volInput.min = '0';
@@ -131,6 +136,7 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
     item.type = 'button';
     item.className = 'bell-radio__station';
     item.dataset.station = station.id;
+    item.setAttribute('role', 'option');
     const f = document.createElement('span');
     f.className = 'bell-radio__station-freq';
     f.textContent = station.frequency;
@@ -152,7 +158,9 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
   customInput.type = 'url';
   customInput.id = 'bell-radio-custom-input';
   customInput.className = 'bell-radio__custom-input';
-  customInput.placeholder = 'Власний HTTPS-потік (.mp3 / .aac)';
+  customInput.placeholder = 'HTTPS-потік';
+  customInput.title = 'Власний HTTPS-потік (.mp3 / .aac)';
+  customInput.setAttribute('aria-label', customInput.title);
   customInput.autocomplete = 'off';
   customInput.spellcheck = false;
   const customSubmit = document.createElement('button');
@@ -165,15 +173,14 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
   hint.className = 'bell-radio__hint';
   hint.textContent = 'R — увімк./вимк. · [ / ] — перемкнути станцію';
 
-  panel.append(top, display, transport, volRow, stationsList);
+  controls.append(transport, volRow);
+  panel.append(top, controls, stationsList);
   if (STREAMS_ENABLED) panel.append(customForm);
   panel.append(hint);
   options.toggleParent.append(toggle, play);
-  mountHud(panel, 'left', { order: 1 });
+  mountHud(panel, 'left', { order: 1, touch: 'right' });
 
-  const setInputFocused = (focused: boolean): void => {
-    options.onInputFocusChange?.(focused);
-  };
+  const setInputFocused = (focused: boolean) => options.onInputFocusChange?.(focused);
 
   customInput.addEventListener('focus', () => setInputFocused(true));
   customInput.addEventListener('blur', () => setInputFocused(false));
@@ -193,14 +200,16 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
     releaseEscape = null;
     if (document.activeElement === customInput) customInput.blur();
     panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
     setInputFocused(false);
   };
 
   const openPanel = (): void => {
     options.onOpen?.();
     panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
     releaseEscape = pushEscapeLayer(closePanel);
-    render(radio.getState());
+    render(radio.getState(), true);
   };
 
   const togglePanel = (): void => {
@@ -208,7 +217,7 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
     else closePanel();
   };
 
-  const render = (state: RadioState): void => {
+  const render = (state: RadioState, opening = false): void => {
     toggle.dataset.status = state.status;
     display.dataset.status = state.status;
     const active = state.power || state.status === 'playing' || state.status === 'loading';
@@ -238,7 +247,7 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
     play.title = powered ? 'Вимкнути радіо (R)' : 'Увімкнути радіо (R)';
     play.setAttribute('aria-label', powered ? 'Вимкнути радіо' : 'Увімкнути радіо');
     play.dataset.playing = String(powered);
-    powerBtn.textContent = powered ? '⏹ Вимкнути' : '▶ Увімкнути';
+    powerBtn.innerHTML = powered ? STOP_ICON + 'Вимкнути' : PLAY_ICON + 'Увімкнути';
     powerBtn.classList.toggle('bell-radio__btn--active', powered);
 
     const pct = Math.round(state.volume * 100);
@@ -251,6 +260,10 @@ export function createCityRadioUi(radio: CityRadio, options: CityRadioUiOptions)
 
     for (const [id, button] of stationButtons) {
       const selected = id === state.stationId;
+      // Keep the receiver still. Only the list follows a new preset or a restored choice.
+      if (selected && !panel.hidden && (opening || !button.classList.contains('is-active'))) {
+        stationsList.scrollTop = button.offsetTop;
+      }
       button.classList.toggle('is-active', selected);
       button.setAttribute('aria-selected', selected ? 'true' : 'false');
     }

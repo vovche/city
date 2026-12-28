@@ -14,6 +14,7 @@ import {
   type OpenOptions,
 } from '../../tools/shots';
 import { readHudLayout } from './layout';
+import { checkTouchRadio } from './touch-radio';
 import { checkPedals, checkWalkAndRun } from './touch-drive';
 
 const SCREENS = [
@@ -300,6 +301,12 @@ test('Escape: the editor first, then the dashboard; a lost mouse lock opens it a
   await game.keyboard.press('Escape');
   await game.locator('#bell-dashboard').waitFor({ state: 'hidden' });
   await game.context().close();
+});
+
+test('the car radio fits above the pedals or beside them after rotation', async () => {
+  const page = await open(SCREENS[1], { query: 'quality=low&radius=60&audio=0&minimal=0' });
+  await checkTouchRadio(page);
+  await page.context().close();
 });
 
 test('car orbit, portrait: a right-thumb swipe circles the stationary car', async () => {
