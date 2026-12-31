@@ -12,6 +12,9 @@ MAP_WORK=/path/to/work tools/world-builder/map/kamianets/build.sh
 Готовий пакет лежить у `$MAP_WORK/city`; гра читає його як `app/public/kamianets`. Вхідні дані в
 `map/inputs`; їх роблять із завантажень `kamianets/prepare.py` і `kamianets/fetch_land.py`.
 
+`bun run map:publish kamianets` вивантажує пакет і фіксує його в `map.lock.json` (лише за словом
+власника). Доти `map:status` пише `not published yet`, а випуск виходить без цього міста.
+
 ## Що виміряно
 
 - Вулиці, будинки, вода, лінії скель, мости: OpenStreetMap, дата знімка в `map/site.json`.
