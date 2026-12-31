@@ -1,0 +1,37 @@
+/* What the tourist says (tourist-panel.ts); the window itself is in exam.css. */
+.bell-tourist__say {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px 12px 12px 2px;
+  background: rgb(255 255 255 / 92%);
+  color: #1c2a22;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.bell-tourist__help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bell-tourist__help .bell-exam-sheet__text {
+  flex-basis: 100%;
+  margin: 2px 0;
+}
+.bell-exam-sheet .bell-tourist__hint {
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  color: var(--hud-gold);
+}
+/* The window is taller than the middle row; the room below it is free while it is open. */
+@media (min-height: 701px) {
+  body:not(.bell--touch) #bell-tourist-sheet {
+    max-height: max(100%, 64dvh);
+  }
+}
+/* The car stands while the tourist talks: the pedals would only cover the words. */
+body.bell--touch:has(#bell-tourist-sheet:not([hidden]))
+  :is(.bell-touch-root, .bell-touch-pad, .bell-stick-guide) {
+  display: none;
+}

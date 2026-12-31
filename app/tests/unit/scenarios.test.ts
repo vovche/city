@@ -39,6 +39,7 @@ test('a new player gets the game as it was before the list', () => {
     fairChase: true,
     communityWork: true,
     taxi: true,
+    tourist: true,
     courier: true,
     drivingSchool: true,
     stadiumKicks: true,
@@ -73,11 +74,11 @@ test('switching off ends only what was running, once', () => {
     orders: { cancel: (kind: string) => ended.push(kind) },
   } as unknown as Session;
   applyScenarios(s, { ...s.scenarios, taxi: false });
-  expect(ended).toEqual(['taxi']);
+  expect(ended).toEqual(['taxi', 'tourist']);
   applyScenarios(s, { ...s.scenarios });
-  expect(ended).toEqual(['taxi']);
+  expect(ended).toEqual(['taxi', 'tourist']);
   applyScenarios(s, { ...s.scenarios, police: false });
-  expect(ended).toEqual(['taxi', 'tck']);
+  expect(ended).toEqual(['taxi', 'tourist', 'tck']);
   applyScenarios(s, { ...s.scenarios, police: true, taxi: true });
-  expect(ended).toEqual(['taxi', 'tck']);
+  expect(ended).toEqual(['taxi', 'tourist', 'tck']);
 });

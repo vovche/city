@@ -1,120 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test';
+import { expect, mock, spyOn, test } from 'bun:test';
 import type { Session } from '../../src/app/session';
 import { START } from '../../src/game/driving-exam';
 import { setCarRenderer } from '../../src/traffic/car-renderer';
+import { page, PageElement, useScenarioPage } from './scenario-page';
 
+useScenarioPage();
 mock.module('../../src/ui/exam.css', () => ({}));
 const { createDrivingExam } = await import('../../src/app/driving-exam');
-
-/** As much of the page as the button and the windows of the exam touch. */
-class PageElement extends EventTarget {
-  hidden = false;
-  disabled = false;
-  id = '';
-  className = '';
-  text = '';
-  scrollTop = 0;
-  scrollHeight = 0;
-  style = {};
-  isContentEditable = false;
-  children: PageElement[] = [];
-  parentElement: PageElement | null = null;
-  onclick: (() => void) | null = null;
-  readonly attributes = new Set<string>();
-  constructor(readonly tagName = 'DIV') {
-    super();
-  }
-  get textContent(): string {
-    return this.text + this.children.map(child => child.textContent).join(' ');
-  }
-  set textContent(text: string) {
-    this.text = text;
-    this.children = [];
-  }
-  append(...nodes: (PageElement | string)[]): void {
-    for (const node of nodes) {
-      const child = typeof node === 'string' ? new PageElement('#text') : node;
-      if (typeof node === 'string') child.text = node;
-      child.parentElement = this;
-      this.children.push(child);
-    }
-  }
-  replaceChildren(...nodes: PageElement[]): void {
-    this.children = [];
-    this.append(...nodes);
-  }
-  remove(): void {
-    const { parentElement } = this;
-    if (parentElement)
-      parentElement.children = parentElement.children.filter(child => child !== this);
-  }
-  setAttribute(name: string): void {
-    this.attributes.add(name);
-  }
-  hasAttribute(name: string): boolean {
-    return this.attributes.has(name);
-  }
-  toggleAttribute(name: string, on: boolean): void {
-    if (on) this.attributes.add(name);
-    else this.attributes.delete(name);
-  }
-  blur(): void {}
-  click(): void {
-    if (!this.disabled) this.onclick?.();
-  }
-  find(match: (element: PageElement) => boolean): PageElement | undefined {
-    if (match(this)) return this;
-    for (const child of this.children) {
-      const found = child.find(match);
-      if (found) return found;
-    }
-    return undefined;
-  }
-}
-
-const NAMES = [
-  'document',
-  'window',
-  'HTMLElement',
-  'addEventListener',
-  'removeEventListener',
-] as const;
-const globals = globalThis as unknown as Record<string, unknown>;
-let real: [string, PropertyDescriptor | undefined][] = [];
-let made: PageElement[] = [];
-let keys = new EventTarget();
-let leave: (() => void)[] = [];
-
-beforeEach(() => {
-  real = NAMES.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
-  made = [];
-  keys = new EventTarget();
-  const createElement = (tag: string) => {
-    const element = new PageElement(tag.toUpperCase());
-    made.push(element);
-    return element;
-  };
-  const page: Record<(typeof NAMES)[number], unknown> = {
-    document: { createElement, body: new PageElement('BODY') },
-    window: globalThis,
-    HTMLElement: PageElement,
-    addEventListener: keys.addEventListener.bind(keys),
-    removeEventListener: keys.removeEventListener.bind(keys),
-  };
-  for (const name of NAMES)
-    Object.defineProperty(globalThis, name, {
-      configurable: true,
-      writable: true,
-      value: page[name],
-    });
-});
-afterEach(() => {
-  leave.forEach(run => run());
-  leave = [];
-  for (const [name, own] of real)
-    if (own) Object.defineProperty(globalThis, name, own);
-    else delete globals[name];
-});
 
 /** A town with one driven car far from the start. */
 function town() {
@@ -149,13 +41,13 @@ function town() {
     keyboardOwned: () => owner !== null,
     setKeyboardOwner: (name: string, on: boolean) => void (owner = on ? name : null),
     refreshStreaming: () => undefined,
-    onDispose: (run: () => void) => void leave.push(run),
+    onDispose: (run: () => void) => void page.leave.push(run),
   };
   const at = { x: START.x, z: START.z };
   const exam = createDrivingExam(session as unknown as Session, null);
-  const root = made.find(({ id }) => id === 'bell-exam')!;
-  const sheet = made.find(({ id }) => id === 'bell-exam-sheet')!;
-  const line = made.find(({ className }) => className === 'bell-exam__line')!;
+  const root = page.made.find(({ id }) => id === 'bell-exam')!;
+  const sheet = page.made.find(({ id }) => id === 'bell-exam-sheet')!;
+  const line = page.made.find(({ className }) => className === 'bell-exam__line')!;
   const button = (words: string) =>
     sheet.find(({ tagName, textContent }) => tagName === 'BUTTON' && textContent.includes(words));
   return {
@@ -173,7 +65,7 @@ function town() {
     wanted: (n: number) => void (stars = n),
     hit: (kind: string | null) => void (blow = kind),
     press: (code: string, more: object = {}) =>
-      void keys.dispatchEvent(Object.assign(new Event('keydown'), { code, ...more })),
+      void page.keys.dispatchEvent(Object.assign(new Event('keydown'), { code, ...more })),
     async start() {
       this.press('KeyL');
       button('Почати іспит')!.click();
@@ -228,7 +120,7 @@ test('L stays quiet with modifiers, in a text field, on foot, for another window
   game.session.scenarios.drivingSchool = true;
   const typed = Object.assign(new Event('keydown'), { code: 'KeyL' });
   Object.defineProperty(typed, 'target', { value: new PageElement('INPUT') });
-  keys.dispatchEvent(typed);
+  page.keys.dispatchEvent(typed);
   expect(game.sheet.hidden).toBe(true);
 });
 

@@ -1,9 +1,7 @@
 // The windows of the driving exam: the invitation, a question at a stop and the marked sheet.
-import './exam.css';
 import { EXAMINER, FAULTS, PASS_MARK, verdict, type Mistake } from '../game/driving-exam';
 import type { Question } from '../game/exam-questions';
-import { pushEscapeLayer } from './escape';
-import { mountHud, unmountHud } from './hud-regions';
+import { button, createSheet, el } from './sheet';
 
 export interface ExamPanel {
   readonly isOpen: boolean;
@@ -22,81 +20,19 @@ export interface ExamPanelOptions {
   onClose(): void;
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  cls: string,
-  text = '',
-): HTMLElementTagNameMap[K] => {
-  const node = document.createElement(tag);
-  node.className = cls;
-  node.textContent = text;
-  return node;
-};
-const button = (cls: string, text: string, click: () => void): HTMLButtonElement => {
-  const node = el('button', cls, text);
-  node.type = 'button';
-  node.onclick = click;
-  return node;
-};
-
 export function createExamPanel(options: ExamPanelOptions): ExamPanel {
-  const panel = el('div', 'bell-exam-sheet');
-  panel.id = 'bell-exam-sheet';
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Автошкола');
-  panel.hidden = true;
-  const title = el('span', '');
-  const head = el('div', 'bell-exam-sheet__head');
-  const body = el('div', 'bell-exam-sheet__body');
-  let leaveEscape: (() => void) | null = null;
-  /** What closing the window means now. */
-  let leave: (() => void) | null = null;
-
-  const close = (): void => {
-    if (panel.hidden) return;
-    panel.hidden = true;
-    leaveEscape?.();
-    leaveEscape = null;
-    removeEventListener('keydown', onKeyDown);
-    options.onClose();
-    const then = leave;
-    leave = null;
-    then?.();
-  };
-  /** 1, 2, 3 press the buttons of the window. */
-  const onKeyDown = (event: KeyboardEvent): void => {
-    const n = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
-    if (!n || event.repeat) return;
-    body.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')[Number(n[1]) - 1]?.click();
-  };
-  const shut = button('bell-exam-sheet__close', '✕', close);
-  shut.setAttribute('aria-label', 'Закрити');
-  head.append(title, shut);
-  panel.append(head, body);
-  mountHud(panel, 'center');
-
-  const show = (heading: string, ...content: HTMLElement[]): void => {
-    title.textContent = heading;
-    body.replaceChildren(...content);
-    const opened = panel.hidden;
-    panel.hidden = false;
-    body.scrollTop = 0;
-    if (!opened) return;
-    leaveEscape = pushEscapeLayer(close);
-    addEventListener('keydown', onKeyDown);
-    options.onOpen();
-  };
+  const sheet = createSheet('bell-exam-sheet', 'Автошкола', options);
+  const { body, show, close } = sheet;
   const text = (words: string): HTMLElement => el('p', 'bell-exam-sheet__text', words);
   const go = (words: string, click: () => void): HTMLButtonElement =>
     button('bell-exam-sheet__go', words, () => {
-      leave = null;
-      close();
+      sheet.dismiss();
       click();
     });
 
   return {
     get isOpen() {
-      return !panel.hidden;
+      return sheet.isOpen;
     },
     menu({ running, best, obstacle }) {
       if (running)
@@ -141,7 +77,7 @@ export function createExamPanel(options: ExamPanelOptions): ExamPanel {
         }),
       );
       show(`${EXAMINER} питає`, text(ask), ...choices);
-      leave = () => done(right);
+      sheet.onLeave(() => done(right));
     },
     result(mark, mistakes, best) {
       const passed = mark >= PASS_MARK;
@@ -167,15 +103,8 @@ export function createExamPanel(options: ExamPanelOptions): ExamPanel {
         go('Їхати вільно', () => undefined),
       );
     },
-    close() {
-      // Closed by the game and not by the player: nothing has been answered.
-      leave = null;
-      close();
-    },
-    dispose() {
-      leave = null;
-      close();
-      unmountHud(panel);
-    },
+    // Closed by the game and not by the player: nothing has been answered.
+    close: sheet.dismiss,
+    dispose: sheet.dispose,
   };
 }

@@ -24,7 +24,8 @@ They are drawn within 150 m as thin instances and are not solid.
 
 ## Work for hire
 
-J in a car, or the 🚕 button, opens four orders (`src/game/orders.ts`): somebody 120–900 m away who
+J in a car, or the 🚕 button, opens four orders and an [English-speaking tourist](tourist.md)
+(`src/game/orders.ts`): somebody 120–900 m away who
 goes 0.7–3 km, or food of the invented service «Гоп-Борщ» from a vending machine to a client. The client
 gets in once the car stands within 16 m of the stop and pays at the end. An order brings 50–130 ₴ in 3–6
 minutes, about 20 ₴ a minute: less than the first English test of a day, more than the small help. A

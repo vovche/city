@@ -172,8 +172,9 @@ export const createBagPanel = (hooks: Hooks & { onEat(slot: number): void }): Fo
     }),
   });
 
-const titleOf = ({ kind, client, to }: Order): string =>
-  `${kind === 'courier' ? `«${COURIER_NAME}»: ` : ''}${client.name} → ${to.name}`;
+/** Where a tourist goes is heard only in the car. */
+const titleOf = ({ kind, client, to }: Order, told = kind !== 'tourist'): string =>
+  `${kind === 'courier' ? `«${COURIER_NAME}»: ` : ''}${client.name} → ${told ? to.name : '???'}`;
 
 export interface OrderBoard {
   trip: Trip | null;
@@ -190,7 +191,7 @@ export const createOrdersPanel = (
     key: 'KeyJ',
     items: ({ trip, offers }) => ({
       heading: trip
-        ? titleOf(trip.order)
+        ? titleOf(trip.order, trip.order.kind !== 'tourist' || trip.stage === 'carry')
         : offers.length
           ? 'Замовлення'
           : 'Поруч ніхто не замовляє',

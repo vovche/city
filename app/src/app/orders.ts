@@ -18,12 +18,15 @@ import {
   type Stop,
   type Trip,
 } from '../game/orders';
+import type { Riddle } from '../game/riddles';
+import { priceRiddle, sightStops, touristOrder } from '../game/tourist';
 import { riderId, type Guest } from '../render/pedestrian-guests';
 import type { PedestrianSurface } from '../render/pedestrian-surface';
 import { carRenderer } from '../traffic/car-renderer';
 import { isTextField } from '../ui/escape';
 import { createOrdersPanel } from '../ui/food-panels';
 import { createOrdersHud } from '../ui/orders-hud';
+import { createTouristPanel } from '../ui/tourist-panel';
 import type { Waypoint } from '../ui/waypoint';
 import { drivenSize } from './driving';
 import { MACHINES } from './vending';
@@ -78,6 +81,8 @@ export function createOrders(s: Session): Orders {
   let stops: Stop[] | null = null;
   /** The stops beside a food machine. */
   let kitchens: Stop[] = [];
+  /** The stops where a tourist may want to go. */
+  let sights: ReturnType<typeof sightStops> = new Map();
   let trip: Trip | null = null;
   /** The client on the pavement. */
   let walker: Walker | null = null;
@@ -85,19 +90,23 @@ export function createOrders(s: Session): Orders {
   let car: { mesh: NonNullable<Session['drivenCar']>['mesh']; x: number; z: number } | null = null;
   let quietS = 0;
   let loadedS = 0;
+  /** A tourist is talking: the car stands and nothing goes on until the window is closed. */
+  let talking = false;
 
   const findStops = (): Stop[] => {
     if (stops) return stops;
     const { surface, collision, worldSource } = s;
     if (!surface || !collision) return [];
     const streets = createStreetLocator({ streets: surface.streets ?? [] });
+    const landmarks = worldSource
+      ? extractCityPlaces(worldSource.json).filter(place => place.category === 'landmark')
+      : [];
     stops = orderStops(surface as PedestrianSurface, {
       street: streets.nearest,
       free: (x, z) => collision.isClear(x, z, 0.5) && s.water?.surfaceAt(x, z) == null,
-      landmarks: worldSource
-        ? extractCityPlaces(worldSource.json).filter(place => place.category === 'landmark')
-        : [],
+      landmarks,
     });
+    sights = sightStops(landmarks, stops);
     kitchens = stops.filter(stop =>
       MACHINES.some(m => Math.hypot(m.x - stop.x, m.z - stop.z) < KITCHEN_M),
     );
@@ -118,12 +127,18 @@ export function createOrders(s: Session): Orders {
     walker?.body?.release(null, false);
     seat();
     walker = car = trip = null;
+    talking = false;
+    speech.close();
     loadedS = 0;
     hud.show(null);
     if (line) hud.say(line);
   };
 
   const hud = createOrdersHud(TARIFFS.taxi.icon, () => toggle());
+  const speech = createTouristPanel({
+    onOpen: () => s.setKeyboardOwner('orders', true),
+    onClose: () => s.setKeyboardOwner('orders', false),
+  });
   const panel = createOrdersPanel({
     onTake(order) {
       trip = takeOrder(order);
@@ -136,16 +151,17 @@ export function createOrders(s: Session): Orders {
     onOpen: () => s.setKeyboardOwner('orders', true),
     onClose: () => s.setKeyboardOwner('orders', false),
   });
-  const kinds = (): OrderKind[] => OFFERS.filter(kind => s.scenarios[kind]);
+  const kinds = (): (typeof OFFERS)[number][] => OFFERS.filter(kind => s.scenarios[kind]);
   const toggle = (): void => {
     if (panel.isOpen) return panel.close();
     if (!kinds().length || s.exam?.active()) return;
     if (!s.driveActive || !s.drive || s.editor || s.keyboardOwned() || s.law?.detained()) return;
     panel.open();
-    const offers = trip
-      ? []
-      : offerOrders(findStops(), kitchens, s.drive.pose(), Math.random, kinds());
-    panel.show({ trip, offers });
+    if (trip) return panel.show({ trip, offers: [] });
+    const at = s.drive.pose();
+    const offers = offerOrders(findStops(), kitchens, at, Math.random, kinds());
+    const tourist = s.scenarios.tourist && touristOrder(findStops(), sights, at, Math.random);
+    panel.show({ trip, offers: tourist ? [tourist, ...offers] : offers });
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.code !== 'KeyJ' || event.repeat || isTextField(event.target)) return;
@@ -156,6 +172,7 @@ export function createOrders(s: Session): Orders {
   s.onDispose(() => {
     removeEventListener('keydown', onKeyDown);
     panel.dispose();
+    speech.dispose();
     hud.dispose();
   });
 
@@ -207,15 +224,28 @@ export function createOrders(s: Session): Orders {
     return there && called;
   };
 
+  /** The tourist says it all, one window after another; the pay for understanding is kept. */
+  const talk = (current: Trip, [first, ...rest]: readonly Riddle[], then: () => void): void => {
+    talking = first !== undefined;
+    if (!first) return then();
+    speech.ask(current.order.client.name, first, bonus => {
+      current.bonus += bonus;
+      talk(current, rest, then);
+    });
+  };
+
   const board = (current: Trip): void => {
     walker?.body?.remove?.();
     walker = null;
     const { x, z } = s.drive!.pose();
     car = { mesh: s.drivenCar!.mesh, x, z };
-    current.stage = 'carry';
-    if (current.order.kind === 'taxi') seat(riderOf(current.order));
-    hud.say(current.order.client.hello);
-    quietS = QUIET_S;
+    const { order } = current;
+    if (order.kind !== 'courier') seat(riderOf(order));
+    talk(current, order.riddles ?? [], () => {
+      current.stage = 'carry';
+      hud.say(order.client.hello);
+      quietS = QUIET_S;
+    });
   };
 
   /** The food is handed into the car that stands at the machine. */
@@ -255,7 +285,7 @@ export function createOrders(s: Session): Orders {
   const pay = (current: Trip): void => {
     const { order, mood } = current;
     const sum = order.fare + tipNow(current);
-    if (order.kind === 'taxi') stepOut(order);
+    if (order.kind !== 'courier') stepOut(order);
     s.economy?.earn(sum);
     const { happy, sour } = order.client;
     finish(`+${sum} ₴ · ${mood >= HAPPY ? happy : sour}`);
@@ -270,7 +300,7 @@ export function createOrders(s: Session): Orders {
     target() {
       const stop = place();
       if (!trip || !stop) return null;
-      const start = trip.order.kind === 'taxi' ? trip.order.client.name : COURIER_NAME;
+      const start = trip.order.kind === 'courier' ? COURIER_NAME : trip.order.client.name;
       const label = trip.stage === 'fetch' ? start : stop.name;
       return { x: stop.x, z: stop.z, label };
     },
@@ -289,11 +319,17 @@ export function createOrders(s: Session): Orders {
       if (!trip) return hud.show(null);
       const reason = lost();
       const { order, mood } = trip;
-      const taxi = order.kind === 'taxi';
+      const taxi = order.kind !== 'courier';
       if (reason) return finish(taxi ? reason : 'Замовлення не доїхало.');
-      if (trip.stage === 'fetch') {
+      if (talking) {
+        // The window decides.
+      } else if (trip.stage === 'fetch') {
         if (taxi ? meet(order, order.from, dt) : load(order.from, dt)) board(trip);
-      } else if (taxi ? standing(order.to) : meet(order, order.to, dt)) return pay(trip);
+      } else if (taxi ? standing(order.to) : meet(order, order.to, dt)) {
+        const current = trip;
+        if (order.kind !== 'tourist') return pay(current);
+        talk(current, [priceRiddle(order.fare)], () => pay(current));
+      }
       hud.show({ icon: iconOf(order), fare: order.fare, tip: tipNow(trip), mood });
     },
   };

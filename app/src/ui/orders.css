@@ -164,3 +164,13 @@ body.bell--touch .bell-orders {
     visibility: hidden;
   }
 }
+/* The board of orders needs the whole of a small phone: the car can wait. */
+@media (max-height: 700px) {
+  body.bell--touch:has(#bell-order-board:not([hidden]))
+    :is(.bell-hud__top, .bell-touch-root, .bell-touch-pad, .bell-stick-guide, .bell-speed) {
+    display: none;
+  }
+  body.bell--touch #bell-order-board {
+    max-height: calc(100dvh - 16px);
+  }
+}

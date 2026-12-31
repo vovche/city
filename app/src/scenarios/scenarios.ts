@@ -71,6 +71,17 @@ export const SCENARIOS = [
     },
   },
   {
+    id: 'tourist',
+    title: 'Англомовний пасажир',
+    description:
+      'Турист у таксі каже англійською, куди йому треба. Зрозумій його й не переплутай ціну!',
+    on: true,
+    needs: 'taxi',
+    stop(s) {
+      s.orders?.cancel('tourist');
+    },
+  },
+  {
     id: 'courier',
     title: 'Кур’єр',
     description: 'Возіть їжу на авто від автоматів до людей. Не трусіть, бо розіллється!',
