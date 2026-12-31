@@ -73,7 +73,7 @@ export function match(rows: Row[], [x, z]: Pt, from = 0, reach = 0) {
 }
 
 export function sites(records: Evidence[], things: Things) {
-  for (const site of ['cathedral', 'cinema', 'lyceum', 'police', 'school-world']) {
+  for (const site of ['cathedral', 'cinema', 'lyceum', 'planetarium', 'police', 'school-world']) {
     const school = site === 'school-world';
     const source = `app/src/site/${site}${school ? '' : '/plan'}.ts`;
     const { x, z } = anchors(source)<{ x: number; z: number }>(

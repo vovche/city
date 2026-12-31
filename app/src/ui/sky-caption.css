@@ -1,0 +1,28 @@
+/* The show of the planetarium (sky-caption.ts). */
+.bell-sky {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  max-width: min(420px, 100%);
+  padding: 8px 14px;
+  border: 1px solid var(--hud-edge);
+  border-radius: 12px;
+  background: var(--hud-glass);
+  color: var(--hud-text);
+  font:
+    500 14px/1.3 system-ui,
+    sans-serif;
+  text-align: center;
+  box-shadow: var(--hud-shadow);
+}
+.bell-sky[hidden] {
+  display: none;
+}
+.bell-sky b {
+  font-size: 16px;
+}
+.bell-sky small {
+  font-size: 12px;
+  opacity: 0.8;
+}

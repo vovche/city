@@ -189,6 +189,12 @@ export interface BellDebug {
     active(): boolean;
     place(u: number, v: number, yaw: number): void;
   };
+  /** The walkable planetarium. */
+  planetarium?: {
+    loaded(): boolean;
+    active(): boolean;
+    place(u: number, v: number, yaw: number): void;
+  };
   /** The walkable lyceum interior. */
   lyceum?: {
     loaded(): boolean;

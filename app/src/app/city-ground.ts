@@ -32,6 +32,7 @@ import { createFireLadders } from '../render/fire-ladders';
 import { loadCarLibrary, type CarLibrary } from '../traffic/car-library';
 import { createCathedralSite } from '../site/cathedral/site';
 import { createCinema } from './cinema';
+import { createPlanetarium } from './planetarium';
 import { createKnezhaPark } from '../site/knezha-park/site';
 import { withFootbridge } from '../site/knezha-park/plan';
 import { createPoliceCar, PATROL_MODELS } from '../police/police-car-mesh';
@@ -288,6 +289,7 @@ export async function ensureCityGround(
   if (!s.cinema && s.params.mode !== 'build') {
     createCinema(s, collision);
     createWinterFir(s, collision);
+    createPlanetarium(s, collision);
   }
   return { surface, walker };
 }

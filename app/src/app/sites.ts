@@ -32,6 +32,7 @@ export function handOver(s: Session, input: PlayerInput | null, dt: number): voi
     s.lyceum,
     s.station,
     s.cinema,
+    s.planetarium,
   ];
   for (const site of sites) {
     // Once the gesture has begun, releasing forward need not interrupt it.

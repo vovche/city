@@ -37,6 +37,7 @@ import type { Helicopter } from '../drive/helicopter';
 import type { HeroLodManager, HeroState } from '../render/hero-lod';
 import type { CathedralSite } from '../site/cathedral/site';
 import type { CinemaSite } from '../site/cinema/site';
+import type { PlanetariumSite } from '../site/planetarium/site';
 import type { LyceumSite } from '../site/lyceum/site';
 import type { StationSite } from '../site/police/site';
 import type { SchoolSite } from '../site/school-site';
@@ -297,6 +298,7 @@ export class Session {
   lyceum: LyceumSite | null = null;
   station: StationSite | null = null;
   cinema: CinemaSite | null = null;
+  planetarium: PlanetariumSite | null = null;
   site: WalkSite | null = null;
 
   // Cars, trains and people

@@ -228,6 +228,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
       s.lyceum?.update(siteEye.x, siteEye.z);
       s.station?.update(siteEye.x, siteEye.z);
       s.cinema?.update(siteEye.x, siteEye.z);
+      s.planetarium?.update(siteEye.x, siteEye.z);
     }
     if (!observing) updateDriftEffects(s, dt);
     s.crossings?.update(cityDt);

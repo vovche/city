@@ -282,6 +282,19 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
         },
       };
     },
+    get planetarium() {
+      const planetarium = s.planetarium;
+      if (!planetarium) return undefined;
+      return {
+        loaded: () => planetarium.loaded,
+        active: () => s.site === planetarium,
+        place(u: number, v: number, yaw: number): void {
+          if (s.site !== planetarium) return;
+          planetarium.walker?.place(u, v, yaw);
+          s.previous = s.current = planetarium.get();
+        },
+      };
+    },
     get lyceum() {
       const lyceum = s.lyceum;
       if (!lyceum) return undefined;

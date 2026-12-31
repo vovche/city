@@ -719,6 +719,11 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       if (boating.aboard()) s.touchControls.setCanEnter(true);
       if (s.cinema && s.site === s.cinema)
         s.touchControls.setCanEnter(s.cinema.canAct(), s.cinema.atOffice() ? 'tickets' : 'enter');
+      if (s.planetarium && s.site === s.planetarium)
+        s.touchControls.setCanEnter(
+          s.planetarium.canAct(),
+          s.planetarium.watching() ? 'sky' : 'enter',
+        );
       if (s.cathedral && s.site === s.cathedral)
         s.touchControls.setCanEnter(s.cathedral.canAct(), 'candle');
       return;
@@ -829,6 +834,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       else if (schoolTest.toggle()) return;
       else if (s.cathedral && s.site === s.cathedral) s.cathedral.action();
       else if (s.cinema && s.site === s.cinema) s.cinema.action();
+      else if (s.planetarium && s.site === s.planetarium) s.planetarium.action();
       else if (boating.aboard()) boating.leave();
       else if (rides.riding()) rides.leave();
       else if (passenger.riding()) passenger.leave();
