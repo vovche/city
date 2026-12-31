@@ -16,6 +16,7 @@ import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
 import { createStreetSound } from './street-sound';
+import { createStation } from './station';
 import { createTrainSound } from './train-sound';
 import { createFootprints } from './footprints';
 import { createInspection } from './inspection';
@@ -62,6 +63,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const inspection = createInspection(s);
   const streetSound = createStreetSound(s);
   const trainSound = createTrainSound(s);
+  const station = createStation(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -232,6 +234,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     }
     if (!observing) updateDriftEffects(s, dt);
     s.crossings?.update(cityDt);
+    station(cityDt);
     const eye = scene.activeCamera?.globalPosition;
     if (eye) {
       updateTraffic(s, cityDt, eye, observing);

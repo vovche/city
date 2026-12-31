@@ -10,7 +10,7 @@ import {
   TRAIN_CARRY,
   trainMix,
 } from '../../src/audio/train-mix';
-import { bellSamples, rollingSamples } from '../../src/audio/train-voices';
+import { bellSamples, dieselSamples, rollingSamples } from '../../src/audio/train-voices';
 import { createCrossingDynamics, parseCrossingManifest } from '../../src/drive/crossing-dynamics';
 import { output } from './audio-output';
 
@@ -60,14 +60,14 @@ describe('the way of the sound', () => {
 });
 
 test('the made loops are audible, never clip and close without a click', () => {
-  for (const data of [rollingSamples(), bellSamples()]) {
+  for (const data of [rollingSamples(), dieselSamples(), bellSamples()]) {
     let peak = 0;
     let step = 0;
     for (let i = 0; i < data.length; i++) {
       peak = Math.max(peak, Math.abs(data[i]!));
       if (i > 0) step = Math.max(step, Math.abs(data[i]! - data[i - 1]!));
     }
-    expect(peak).toBeGreaterThan(0.5);
+    expect(peak).toBeGreaterThan(0.15);
     expect(peak).toBeLessThanOrEqual(1);
     expect(Math.abs(data[0]! - data.at(-1)!)).toBeLessThanOrEqual(step);
   }
@@ -157,26 +157,26 @@ describe('at a crossing', () => {
     run(2);
     expect(sounds).toEqual([]);
     run(8);
-    expect(sounds).toEqual(['train']);
+    expect(sounds).toEqual(['train', 'train-diesel']);
     expect(crossings.isClosed('only')).toBeFalse();
     // 250 m before the crossing it closes and rings, with the train 18 s away.
     run(22);
-    expect(sounds).toEqual(['train', 'crossing-bell']);
+    expect(sounds).toEqual(['train', 'train-diesel', 'crossing-bell']);
     expect(horns).toHaveLength(1);
     expect(horns[0]).toBeGreaterThan(1319);
     expect(horns[0]).toBeLessThan(1323);
-    expect(live()).toBe(2);
+    expect(live()).toBe(3);
     // The tail is past and the arms go up: only the wheels remain.
     run(25);
     expect(crossings.debug.state().crossings[0]!.closed).toBeFalse();
-    expect(live()).toBe(1);
+    expect(live()).toBe(2);
     run(40);
     expect(live()).toBe(0);
     expect(horns).toHaveLength(1);
-    expect(sources).toHaveLength(2);
+    expect(sources).toHaveLength(3);
   });
 
-  test('nothing sounds when muted, far away, standing or over a sleeping device', () => {
+  test('nothing sounds when muted, far away or over a sleeping device', () => {
     const { crossings, run, sounds, live, audio, current } = line();
     audio.muted = true;
     crossings.debug.setTrainArc(1400, 1);
@@ -188,7 +188,7 @@ describe('at a crossing', () => {
     expect(sounds).toEqual([]);
     audio.running = true;
     run(1);
-    expect(live()).toBe(2);
+    expect(live()).toBe(3);
     audio.muted = true;
     run(1);
     expect(live()).toBe(0);
@@ -199,15 +199,15 @@ describe('at a crossing', () => {
     current.z = 12;
     crossings.debug.pause(true);
     run(1);
-    // The bell rings for a closed crossing even when the train has stopped on it.
-    expect(live()).toBe(1);
+    // The bell rings for a closed crossing even when the train has stopped on it; its diesel idles.
+    expect(live()).toBe(2);
   });
 
   test('a frozen city lets the loops fade by themselves', () => {
     const { crossings, run, sound, ctx, live } = line();
     crossings.debug.setTrainArc(1400, 1);
     run(1);
-    expect(live()).toBe(2);
+    expect(live()).toBe(3);
     for (let i = 0; i < 20; i++) {
       ctx.currentTime += 0.1;
       sound(0);

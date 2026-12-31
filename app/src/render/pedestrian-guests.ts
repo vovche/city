@@ -11,6 +11,8 @@ import type { SimPed } from './pedestrian-sim';
 export interface Guest {
   readonly id: number;
   remove?(): void;
+  /** They walk on by themselves, first to the nearest pavement. */
+  leave?(): void;
   /** Puts them there, in this moment of a clip. */
   hold(at: { x: number; y: number; z: number; yaw: number }, clip: ClipName, timeS: number): void;
   /** Where a clip has the pelvis of this person, m; null while the clips are not loaded. */

@@ -13,6 +13,7 @@ import {
 } from '../audio/train-mix';
 import {
   bellLoops,
+  dieselLoops,
   playHorn,
   ROLL_MPS,
   rollingLoops,
@@ -23,9 +24,12 @@ import type { Session } from './session';
 const UPDATE_S = 0.1;
 /** Once the arms are down everybody has been warned: the bell goes on more quietly. */
 const ARMS_DOWN_SHARE = 0.5;
+/** The diesel of a standing train: its pitch and its loudness beside those at full speed. */
+const IDLE = { rate: 0.8, gain: 0.7 };
 
 interface Followed {
   roll: FollowingLoop;
+  diesel: FollowingLoop;
   /** Horn posts going up and down the route. */
   posts: { 1: number[]; '-1': number[] };
   arc: number;
@@ -34,6 +38,7 @@ interface Followed {
 
 export function createTrainSound(s: Session): (dt: number) => void {
   const rolling = rollingLoops(s.audio);
+  const diesels = dieselLoops(s.audio);
   const bell = bellLoops(s.audio);
   let source = s.crossings;
   let trains: Followed[] = [];
@@ -42,7 +47,10 @@ export function createTrainSound(s: Session): (dt: number) => void {
   const near: Place = { x: 0, y: 0, z: 0 };
 
   const silence = (): void => {
-    for (const { roll } of trains) roll(null);
+    for (const { roll, diesel } of trains) {
+      roll(null);
+      diesel(null);
+    }
     for (const ring of bells) ring(null);
   };
   s.onDispose(silence);
@@ -67,12 +75,19 @@ export function createTrainSound(s: Session): (dt: number) => void {
       const { arc, direction, speed, head, tail } = train;
       const known = (trains[i] ??= {
         roll: rolling(),
+        diesel: diesels(),
         posts: { 1: hornPosts(train.crossingArcs, 1), '-1': hornPosts(train.crossingArcs, -1) },
         arc,
         direction,
       });
       const mix = trainMix(nearestOnTrain(head, tail, at, near), at, right, cover, TRAIN_CARRY);
-      known.roll(speed > 0 ? mix : null, speed / ROLL_MPS);
+      // A braking train knocks more slowly and more softly until it stands.
+      const pace = speed / ROLL_MPS;
+      if (mix) mix.gain *= Math.sqrt(pace);
+      known.roll(speed > 0 ? mix : null, pace);
+      const engine = trainMix(head, at, right, cover, TRAIN_CARRY);
+      if (engine) engine.gain *= IDLE.gain + (1 - IDLE.gain) * pace;
+      known.diesel(engine, IDLE.rate + (1 - IDLE.rate) * pace);
       if (direction === known.direction && passedPost(known.posts[direction], known.arc, arc)) {
         const horn = trainMix(head, at, right, cover, HORN_CARRY);
         if (horn) playHorn(s.audio, horn);

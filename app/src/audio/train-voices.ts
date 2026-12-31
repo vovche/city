@@ -16,6 +16,7 @@ const JOINTS = 4;
 /** Where the axles of two neighbouring bogies meet a joint, m along the train. */
 const AXLES_M = [0, 1.9, 7.4, 9.3];
 const DIESEL_HZ = 37;
+const DIESEL_TURNS = 74;
 
 function noiseSource(): () => number {
   let seed = 62891;
@@ -31,7 +32,7 @@ function scaled(data: Float32Array<ArrayBuffer>, peak: number): Float32Array<Arr
   return data.map(v => (v * peak) / top);
 }
 
-/** Rumble, a low diesel hum and the double knocks at the joints. The ends meet without a click. */
+/** Rumble and the double knocks at the joints. The ends meet without a click. */
 export function rollingSamples(): Float32Array<ArrayBuffer> {
   const seconds = (RAIL_M * JOINTS) / ROLL_MPS;
   const n = Math.round(seconds * RATE);
@@ -51,13 +52,6 @@ export function rollingSamples(): Float32Array<ArrayBuffer> {
     if (i < n) data[i] = v * Math.sqrt(Math.min(1, i / blend));
     else data[i - n]! += v * Math.sqrt(1 - (i - n) / blend);
   }
-  // One turn is drawn once and read many times; whole turns per loop keep the hum continuous.
-  const turn = Float32Array.from({ length: 1024 }, (_, i) => {
-    const a = (TURN * i) / 1024;
-    return 0.09 * Math.sin(a) + 0.07 * Math.sin(2 * a) + 0.04 * Math.sin(3 * a + 1);
-  });
-  const perSample = (Math.round(DIESEL_HZ * seconds) * turn.length) / n;
-  for (let i = 0; i < n; i++) data[i]! += turn[Math.floor(i * perSample) % turn.length]!;
   const knockLength = Math.round(0.16 * RATE);
   for (let joint = 0; joint < JOINTS; joint++) {
     for (const axle of AXLES_M) {
@@ -74,6 +68,15 @@ export function rollingSamples(): Float32Array<ArrayBuffer> {
     }
   }
   return scaled(data, 0.9);
+}
+
+/** The low hum of the diesel: it goes on while the train stands. */
+export function dieselSamples(): Float32Array<ArrayBuffer> {
+  const n = Math.round((DIESEL_TURNS / DIESEL_HZ) * RATE);
+  return Float32Array.from({ length: n }, (_, i) => {
+    const a = (TURN * DIESEL_TURNS * i) / n;
+    return 0.09 * Math.sin(a) + 0.07 * Math.sin(2 * a) + 0.04 * Math.sin(3 * a + 1);
+  });
 }
 
 const STRIKES_PER_S = 2.2;
@@ -179,7 +182,8 @@ function loopMaker(
   };
 }
 
-export const rollingLoops = (audio: Output) => loopMaker(audio, 'train', 0.55, rollingSamples);
+export const rollingLoops = (audio: Output) => loopMaker(audio, 'train', 0.51, rollingSamples);
+export const dieselLoops = (audio: Output) => loopMaker(audio, 'train-diesel', 0.52, dieselSamples);
 export const bellLoops = (audio: Output) => loopMaker(audio, 'crossing-bell', 0.5, bellSamples);
 
 const HORN_S = 1.5;

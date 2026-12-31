@@ -289,25 +289,30 @@ class SegmentGrid {
 /**
  * Up to `max` shuttle routes covering as many crossings as possible: the first route passes the
  * most crossings; each further route adds the most crossings not yet covered, preferring the
- * least track shared with the routes before it. Routes that add no crossing are dropped.
+ * least track shared with the routes before it. Routes that add no crossing are dropped. Among
+ * paths with as many crossings those that `suits` accepts go first.
  */
 export function chooseTrainRoutes(
   rails: readonly RailInput[],
   centres: readonly (readonly [number, number])[],
   max = 2,
+  suits: (route: TrainRoute) => boolean = () => true,
 ): TrainRoute[] {
   const candidates = candidatePaths(rails, centres);
+  const suited: number[] = [];
+  const suitedAt = (i: number): number =>
+    (suited[i] ??= Number(suits(routeFromPoints(candidates[i]!.points))));
   const chosen: Candidate[] = [];
   let covered = 0;
   while (chosen.length < max) {
     let best: Candidate | null = null;
     let bestKey: number[] = [];
-    for (const c of candidates) {
+    for (const [i, c] of candidates.entries()) {
       const gain = popcount(c.covers & ~covered);
-      if (gain === 0) continue;
+      if (gain === 0 || (best && gain < bestKey[0]!)) continue;
       const shared = chosen.reduce((sum, other) => sum + commonLength(c, other), 0);
-      // more new crossings, then less shared track, then the longer run
-      const key = [gain, -Math.round(shared), Math.round(c.length)];
+      // more new crossings, then a suitable one, then less shared track, then the longer run
+      const key = [gain, suitedAt(i), -Math.round(shared), Math.round(c.length)];
       if (!best || lexGreater(key, bestKey)) {
         best = c;
         bestKey = key;

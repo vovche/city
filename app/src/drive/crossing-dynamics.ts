@@ -15,6 +15,20 @@ import type { ArmVisitor, DynamicObstacles } from './drive';
 import { createCrossingVisuals } from './crossing-visuals';
 import type { MovingBody } from './impact-geometry';
 import { railClock } from './rail-clock';
+import {
+  atStop,
+  doorsAt,
+  EXIT_M,
+  LEAVE_S,
+  letsPeopleOut,
+  speedAt,
+  stationStop,
+  STOP_S,
+  travelNearStop,
+  type StationSide,
+  type StationStop,
+} from './station-stop';
+import { createTrainDoors, doorParts, DOOR_Z_M } from './train-doors';
 import { createTrainSweeps } from './train-impacts';
 import { chooseTrainRoutes, ON_ROUTE, sharedIntervals, type TrainRoute } from './rail-routes';
 
@@ -115,6 +129,21 @@ export interface HeardTrain {
   readonly crossingArcs: readonly number[];
 }
 
+/** A train at the station. The objects are reused by the next call. */
+export interface StandingTrain {
+  train: number;
+  /** The number of this visit: the same for every player of a room. */
+  call: number;
+  side: StationSide;
+  /** Its doors: 0 = shut, 1 = open. */
+  open: number;
+  /** At least this long before the doors shut, s. */
+  shutsInS: number;
+  /** The open doors at the height of the floor, and the way out of them. */
+  doors: { x: number; y: number; z: number; outX: number; outZ: number }[];
+  cars: { x: number; z: number; yaw: number; length: number }[];
+}
+
 export interface CrossingDynamics {
   /** Lowered arms for the drive car (hinge → tip footprints; down once the arm is ≥ ARM_BLOCK_AT). */
   obstacles: DynamicObstacles;
@@ -127,6 +156,8 @@ export interface CrossingDynamics {
    */
   forEachMovingTrain(visit: (body: MovingBody) => void): void;
   heardTrains(): readonly HeardTrain[];
+  /** Trains that stand at the station now. */
+  forEachStandingTrain(visit: (train: StandingTrain) => void): void;
   /** `place` is the middle of the crossing; `arm` is 1 when the arms are down. */
   forEachCrossing(
     visit: (
@@ -148,7 +179,6 @@ const APPROACH = 250;
 const RELEASE_S = 4;
 /** Arm travel from vertical to horizontal. */
 const ARM_S = 3;
-const TRAIN_SPEED = 14;
 const END_PAUSE_S = 8;
 const FLASH_HZ = 1;
 const MAX_TRAINS = 3;
@@ -287,13 +317,30 @@ export interface TrainMotion {
   pause: number;
 }
 
-export function advanceTrain(motion: TrainMotion, dt: number, routeLength: number): void {
+/** Metres from the head to where it stops at the station, negative behind it. */
+function toStop({ arc, direction }: TrainMotion, station: number | undefined): number {
+  return station === undefined ? Infinity : (station - arc) * direction + TRAIN_LENGTH / 2;
+}
+
+/** `station`: arc of the route where the middle of the train stops on the way. */
+export function advanceTrain(
+  motion: TrainMotion,
+  dt: number,
+  routeLength: number,
+  station?: number,
+): void {
   if (motion.pause > 0) {
     motion.pause = Math.max(0, motion.pause - dt);
     return;
   }
   const rake = Math.min(TRAIN_LENGTH, routeLength);
-  motion.arc += motion.direction * TRAIN_SPEED * dt;
+  const ahead = toStop(motion, station);
+  const step = travelNearStop(ahead, dt);
+  motion.arc += motion.direction * step;
+  if (step === ahead && !atStop(ahead)) {
+    motion.pause = STOP_S;
+    return;
+  }
   // At either end the rake stops, then leaves the other way: the old tail becomes the head.
   if (motion.direction > 0 && motion.arc >= routeLength) {
     motion.arc = routeLength - rake;
@@ -378,6 +425,10 @@ interface CrossingRuntime {
 
 interface TrainRuntime {
   route: TrainRoute;
+  /** Null when the train does not pass the station. */
+  station: StationStop | null;
+  /** How many times it has come to the station. */
+  calls: number;
   motion: TrainMotion;
   /** Track shared with another train, in this route's arc. */
   blocks: [number, number][];
@@ -422,6 +473,7 @@ function buildCarTemplate(scene: Scene, name: string, length: number, loco: bool
   add(CAR_WIDTH, 0.55, length - (loco ? 6 : 2.5), 2.35, loco ? -1.5 : 0, TRAIN_COLORS.window);
   if (loco) add(2.9, 0.7, 0.08, 2.4, length / 2 - 0.16, TRAIN_COLORS.window);
   for (const end of [-1, 1]) add(2.4, 0.5, 3, 0.3, end * (length / 2 - 3.2), TRAIN_COLORS.wheel);
+  if (!loco) for (const end of [-1, 1]) doorParts(add, end * DOOR_Z_M);
   const mesh = Mesh.MergeMeshes(parts, true, true)!;
   mesh.name = name;
   mesh.isPickable = false;
@@ -433,6 +485,7 @@ export function chooseCrossingRoutes(manifest: CrossingManifest): TrainRoute[] {
     manifest.rails,
     manifest.crossings.map(c => c.centre),
     MAX_TRAINS,
+    letsPeopleOut,
   );
 }
 
@@ -474,6 +527,7 @@ export function createCrossingDynamics(
     template.material = trainMaterial;
     template.parent = root;
   }
+  const doors = createTrainDoors(scene, trainMaterial);
   const trains: TrainRuntime[] = routes.map((route, t) => {
     const blocks = sharedIntervals(
       route,
@@ -491,6 +545,8 @@ export function createCrossingDynamics(
     });
     return {
       route,
+      station: stationStop(route),
+      calls: 0,
       motion: startMotion(route.length, crossingArcs, blocks),
       blocks,
       cars,
@@ -516,10 +572,22 @@ export function createCrossingDynamics(
   const back = new Float64Array(3);
   const trial: TrainMotion = { arc: 0, direction: 1, pause: 0 };
 
+  /**
+   * A train at the station takes the track ahead before it leaves: it waits for it at the platform,
+   * with its doors open, and not further on in front of a closed crossing.
+   */
   const touchesBlock = (train: TrainRuntime, motion: TrainMotion): boolean => {
     if (train.blocks.length === 0) return false;
     const [lo, hi] = bodySpan(motion);
-    return spanTouches(lo, hi, train.blocks, BLOCK_MARGIN);
+    const gone = -toStop(motion, train.station?.arc);
+    const leaving = atStop(gone) ? motion.pause <= LEAVE_S : gone > 0 && gone < EXIT_M;
+    const reach = leaving ? EXIT_M - gone : 0;
+    return spanTouches(
+      lo - (motion.direction < 0 ? reach : 0),
+      hi + (motion.direction > 0 ? reach : 0),
+      train.blocks,
+      BLOCK_MARGIN,
+    );
   };
 
   const resetOwner = (): void => {
@@ -558,7 +626,7 @@ export function createCrossingDynamics(
     trial.arc = train.motion.arc;
     trial.direction = train.motion.direction;
     trial.pause = train.motion.pause;
-    advanceTrain(trial, dt, train.route.length);
+    advanceTrain(trial, dt, train.route.length, train.station?.arc);
     const inside = touchesBlock(train, trial);
     if (inside && owner !== index) {
       // First come, first served: a free block goes to the train that has waited longest.
@@ -575,6 +643,7 @@ export function createCrossingDynamics(
     train.waiting = false;
     train.waited = 0;
     if (!inside && owner === index) owner = -1;
+    if (trial.pause === STOP_S) train.calls++;
     train.motion.arc = trial.arc;
     train.motion.direction = trial.direction;
     train.motion.pause = trial.pause;
@@ -730,6 +799,10 @@ export function createCrossingDynamics(
       },
     );
   const update = (dt: number): void => {
+    move(dt);
+    moveDoors();
+  };
+  const move = (dt: number): void => {
     sweeps.clear();
     if (fromRoom) {
       if (!paused && dt > 0) fromRoom();
@@ -744,6 +817,28 @@ export function createCrossingDynamics(
   };
   resetOwner();
   for (const train of trains) placeTrain(train);
+
+  const standing: StandingTrain = {
+    train: 0,
+    call: 0,
+    side: 'platform',
+    open: 0,
+    shutsInS: 0,
+    doors: [],
+    cars: [],
+  };
+  /** The carriages open the door nearer to the middle of the train, on the side of the way out. */
+  const openings = trains.map(({ cars, station }) =>
+    station ? cars.slice(1).map((car, i) => doors.add(car, i === 0 ? -1 : 1)) : [],
+  );
+  const isStanding = ({ motion, station }: TrainRuntime): boolean =>
+    motion.pause > 0 && atStop(toStop(motion, station?.arc));
+  const moveDoors = (): void => {
+    trains.forEach((train, t) => {
+      const open = isStanding(train) ? doorsAt(train.motion.pause) : 0;
+      for (const door of openings[t]!) door.slide(open, train.station!);
+    });
+  };
 
   const findCrossing = (id: string): CrossingRuntime => {
     const crossing = crossings.find(c => c.record.id === String(id));
@@ -834,11 +929,12 @@ export function createCrossingDynamics(
     obstacles,
     update,
     heardTrains() {
-      trains.forEach(({ motion, route, waiting }, t) => {
+      trains.forEach(({ motion, route, station, waiting }, t) => {
         const train = heard[t]!;
         train.arc = motion.arc;
         train.direction = motion.direction;
-        train.speed = paused || waiting || motion.pause > 0 ? 0 : TRAIN_SPEED;
+        train.speed =
+          paused || waiting || motion.pause > 0 ? 0 : speedAt(toStop(motion, station?.arc));
         for (const [end, arc] of [
           [train.head, motion.arc],
           [train.tail, motion.arc - motion.direction * TRAIN_LENGTH],
@@ -851,6 +947,24 @@ export function createCrossingDynamics(
       });
       return heard;
     },
+    forEachStandingTrain(visit) {
+      trains.forEach((train, t) => {
+        if (!isStanding(train)) return;
+        standing.train = t;
+        standing.call = train.calls;
+        standing.side = train.station!.side;
+        standing.open = doorsAt(train.motion.pause);
+        standing.shutsInS = Math.max(0, train.motion.pause - LEAVE_S);
+        standing.doors = openings[t]!.map(door => door.place(train.station!));
+        standing.cars = train.cars.map(({ position, rotation }, i) => ({
+          x: position.x,
+          z: position.z,
+          yaw: rotation.y,
+          length: CARS[i]! + CAR_GAP,
+        }));
+        visit(standing);
+      });
+    },
     forEachCrossing(visit) {
       for (const { index, closed, arm } of crossings) visit(index, places[index]!, closed, arm);
     },
@@ -862,6 +976,7 @@ export function createCrossingDynamics(
       root.dispose(false, true);
       visuals.dispose();
       trainMaterial.dispose();
+      doors.dispose();
     },
   };
 }

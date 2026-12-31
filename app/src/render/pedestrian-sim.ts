@@ -996,7 +996,14 @@ export function createPedestrianSim(
       ped.look = ped.key % 2 === 1 ? 'b' : 'a';
       ped.officer = role === 'patrol';
       const guest = createGuest(ped, groundDeeds.placeIn);
-      return { ...guest, remove: () => void removePed(ped.id) };
+      return {
+        ...guest,
+        remove: () => void removePed(ped.id),
+        leave() {
+          guest.release(null, false);
+          rejoin(ped);
+        },
+      };
     },
     calm: () => calm(peds.values()),
     casualties: () => [...peds.values()].filter(ped => ped.knock?.held),

@@ -271,7 +271,15 @@ Trains and level crossings (`app/train-sound.ts`) are synthesised in `audio/trai
 used. `audio/train-mix.ts` holds the distances: wheels carry 500 m, the horn 1 km, the bell 160 m. The
 barriers close when a train is 250 m away, so it is heard first. The bell rings while the crossing is closed,
 at half level once the arms are down. The horn sounds 180 m before a crossing, once for crossings that
-follow within 250 m. The horn's place and note and the bell's tone are invented, not taken from Okhtyrka.
+follow within 250 m. The wheels knock more slowly and softly as a train brakes; its diesel goes on while it
+stands. The horn's place and note and the bell's tone are invented, not taken from Okhtyrka.
+
+Every train stops at the railway station (`drive/station-stop.ts`). Its speed there depends only on the place
+along the route, so a room sees it at one spot. It stands for 24 s, and longer until the track is free 450 m
+ahead: so it never waits in front of the crossing on Slobidska. Routes use the two tracks one can leave
+without crossing another, the platform and the last track by Stantsiinyi Lane. `app/station.ts` moves the
+people: 3 to 6 get out, up to 3 get in, all of them inside a carriage or out of sight when they come and go.
+They are local to each player, like taxi clients. The length and the frequency of the stops are invented.
 
 Every day from 09:00 to 09:01 in `Europe/Kyiv`, `app/remembrance.ts` uses the real clock for the
 minute of silence, even in «Авто». The frame stops NPCs and vehicles while the player can still walk
