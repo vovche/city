@@ -102,6 +102,19 @@ export interface TrainDebugState {
   z: number;
 }
 
+/** One train for the ear. The objects are reused by the next call. */
+export interface HeardTrain {
+  /** Head along the route, m. */
+  arc: number;
+  direction: 1 | -1;
+  /** m/s; 0 while the train stands. */
+  speed: number;
+  head: { x: number; y: number; z: number };
+  tail: { x: number; y: number; z: number };
+  /** Arcs of the crossings on its route. */
+  readonly crossingArcs: readonly number[];
+}
+
 export interface CrossingDynamics {
   /** Lowered arms for the drive car (hinge → tip footprints; down once the arm is ≥ ARM_BLOCK_AT). */
   obstacles: DynamicObstacles;
@@ -113,6 +126,16 @@ export interface CrossingDynamics {
    * reused and stay valid until the next one.
    */
   forEachMovingTrain(visit: (body: MovingBody) => void): void;
+  heardTrains(): readonly HeardTrain[];
+  /** `place` is the middle of the crossing; `arm` is 1 when the arms are down. */
+  forEachCrossing(
+    visit: (
+      index: number,
+      place: { x: number; y: number; z: number },
+      closed: boolean,
+      arm: number,
+    ) => void,
+  ): void;
   debug: CrossingDebug;
   dispose(): void;
 }
@@ -793,9 +816,44 @@ export function createCrossingDynamics(
     },
   };
 
+  const heard = trains.map((_, t) => ({
+    arc: 0,
+    direction: 1 as 1 | -1,
+    speed: 0,
+    head: { x: 0, y: 0, z: 0 },
+    tail: { x: 0, y: 0, z: 0 },
+    crossingArcs: crossings.map(c => c.arcs[t]!).filter(a => !Number.isNaN(a)),
+  }));
+  const places = manifest.crossings.map(({ centre, signals, barriers }) => ({
+    x: centre[0],
+    y: signals[0]?.y ?? barriers[0]?.y ?? 0,
+    z: centre[1],
+  }));
+
   return {
     obstacles,
     update,
+    heardTrains() {
+      trains.forEach(({ motion, route, waiting }, t) => {
+        const train = heard[t]!;
+        train.arc = motion.arc;
+        train.direction = motion.direction;
+        train.speed = paused || waiting || motion.pause > 0 ? 0 : TRAIN_SPEED;
+        for (const [end, arc] of [
+          [train.head, motion.arc],
+          [train.tail, motion.arc - motion.direction * TRAIN_LENGTH],
+        ] as const) {
+          sampleRoute(route, arc, front);
+          end.x = front[0]!;
+          end.y = front[1]!;
+          end.z = front[2]!;
+        }
+      });
+      return heard;
+    },
+    forEachCrossing(visit) {
+      for (const { index, closed, arm } of crossings) visit(index, places[index]!, closed, arm);
+    },
     isClosed: id => crossings.some(c => c.record.id === id && (c.closed || c.arm > 0)),
     forEachMovingTrain: sweeps.forEach,
     debug,

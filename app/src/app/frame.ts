@@ -16,6 +16,7 @@ import type { Session } from './session';
 import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
 import { createStreetSound } from './street-sound';
+import { createTrainSound } from './train-sound';
 import { createFootprints } from './footprints';
 import { createInspection } from './inspection';
 import { createNatureSound } from '../nature/sound';
@@ -60,6 +61,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   let observing = false;
   const inspection = createInspection(s);
   const streetSound = createStreetSound(s);
+  const trainSound = createTrainSound(s);
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -259,6 +261,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     nature.update(dt);
     cathedralSound.update(nowMs);
     streetSound(cityDt);
+    trainSound(cityDt);
     panels.update();
     s.economy?.update(dt);
     if (!observing) {

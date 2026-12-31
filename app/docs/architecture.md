@@ -267,6 +267,12 @@ Electric vehicles skip these clips.
 `app/car-radio.ts` plays the radio only in a car. Each car remembers its station and whether it was on
 (`audio/radio-store.ts`, `bell-car-radio-v1`); the car the player starts in has the key `start`.
 
+Trains and level crossings (`app/train-sound.ts`) are synthesised in `audio/train-voices.ts`, no recording is
+used. `audio/train-mix.ts` holds the distances: wheels carry 500 m, the horn 1 km, the bell 160 m. The
+barriers close when a train is 250 m away, so it is heard first. The bell rings while the crossing is closed,
+at half level once the arms are down. The horn sounds 180 m before a crossing, once for crossings that
+follow within 250 m. The horn's place and note and the bell's tone are invented, not taken from Okhtyrka.
+
 Every day from 09:00 to 09:01 in `Europe/Kyiv`, `app/remembrance.ts` uses the real clock for the
 minute of silence, even in «Авто». The frame stops NPCs and vehicles while the player can still walk
 and look around. The metronome plays once per second through the player's volume and mute controls.
