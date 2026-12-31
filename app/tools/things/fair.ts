@@ -14,7 +14,8 @@ const ROWS = [
     // Batiuka street down to number 36; the gap is where a flower box and a bench stand.
     way: [-0.3591, 0.9333],
     side: [-0.9333, -0.3591],
-    out: 6.9,
+    // Far enough for a way between the buyers and a car parked at the kerb.
+    out: 7.7,
     along: [15, 18.3, 21.6, 24.9, 28.2, 38.5, 41.8, 45.1],
   },
   {

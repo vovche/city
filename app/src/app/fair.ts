@@ -22,8 +22,8 @@ const BEHIND_COS = 0;
 /** People and walls are there within this distance, and go a little further out, m. */
 const PEOPLE_M = 200;
 const LEAVE_M = 230;
-/** No other solid of the running game uses these numbers. */
-const SOLID_ID = 900_100;
+/** Solids of the stalls, one number each; no other solid of the running game uses them. */
+export const FAIR_SOLIDS = { from: 900_100, count: 100 } as const;
 /** Behind the table and before it, from its middle, m. */
 const SELLER_M = 0.82;
 const BUYER_M = 0.95;
@@ -36,10 +36,13 @@ const BUSY = [0, 9, 3, 6, 1, 11, 7] as const;
 const BUYER_COUNT: Record<Quality, number> = { low: 2, medium: 5, high: BUSY.length };
 const STROLLERS: readonly PeopleCategory[] = ['woman', 'oldMan', 'man', 'oldWoman'];
 const STROLLER_COUNT: Record<Quality, number> = { low: 1, medium: 3, high: STROLLERS.length };
-/** The pavement along both rows, x and z: the stalls are to the right of the way there. */
+/**
+ * The way of the strollers along both rows, x and z: the stalls are to the right of it. It keeps to
+ * the pavement and goes between the stalls and the car parked in Batiuka street.
+ */
 export const PAVEMENT = [
-  [650, 666.1, 651.7],
-  [1038.3, 1043.5, 1080.9],
+  [650, 666.1, 662.94, 661.08, 659.22, 659.85, 651.77],
+  [1038.3, 1043.5, 1051.91, 1053.02, 1057.87, 1059.94, 1080.94],
 ] as const;
 
 /** Whether a change of the fair at `away` m, `ahead` m of them in the view direction, is unseen. */
@@ -83,6 +86,9 @@ export function startFair(s: Session, stalls: readonly PlacedThing[], town: Fair
   let next = 0;
   let near = false;
   let people: number[] = [];
+  // Who has the walls and the people now: a bake in the editor replaces both.
+  let walls: Session['collision'] = null;
+  let crowd: Session['pedestrians'] = null;
 
   const wanted = (): FairSeason | null => {
     const { date: forced, benchmark } = s.params;
@@ -103,31 +109,33 @@ export function startFair(s: Session, stalls: readonly PlacedThing[], town: Fair
   /** Walls and people of the fair, for a player who is about to come; `false` takes them away. */
   function setNear(come: boolean): void {
     near = come;
-    stalls.forEach((stall, i) => {
-      const { solid } = models[stall.model]!;
-      if (come && solid) s.collision?.setSolid(SOLID_ID + i, wallOf(solid, stall));
-      else s.collision?.removeSolid(SOLID_ID + i);
-    });
-    const crowd = s.pedestrians;
     for (const id of people) crowd?.sendAway(id);
     people = [];
-    if (!come || !crowd) return;
+    stalls.forEach((_, i) => walls?.removeSolid(FAIR_SOLIDS.from + i));
+    walls = come ? s.collision : null;
+    crowd = come ? s.pedestrians : null;
+    stalls.forEach((stall, i) => {
+      const { solid } = models[stall.model]!;
+      if (solid) walls?.setSolid(FAIR_SOLIDS.from + i, wallOf(solid, stall));
+    });
+    const folk = crowd;
+    if (!folk) return;
     const quality = s.quality.get();
     const busy: readonly number[] = BUSY.slice(0, BUYER_COUNT[quality]);
     stalls.forEach((stall, i) => {
       const { yaw } = stall;
       const aside = i % 2 ? ASIDE_M : -ASIDE_M;
       const at = placeAt(stall, -SELLER_M, aside / 2);
-      const partner = crowd.keep({ lane, at, yaw, category: SELLERS[i % SELLERS.length]! });
+      const partner = folk.keep({ lane, at, yaw, category: SELLERS[i % SELLERS.length]! });
       people.push(partner);
       if (!busy.includes(i)) return;
       const category = BUYERS[i % BUYERS.length]!;
       const before = placeAt(stall, BUYER_M, aside);
-      people.push(crowd.keep({ lane, at: before, yaw: yaw + Math.PI, category, partner }));
+      people.push(folk.keep({ lane, at: before, yaw: yaw + Math.PI, category, partner }));
     });
     STROLLERS.slice(0, STROLLER_COUNT[quality]).forEach((category, i, { length }) => {
       const [x, z] = samplePath(lane, (lane.total * (i + 0.5)) / length);
-      people.push(crowd.keep({ lane, at: { x, z }, category }));
+      people.push(folk.keep({ lane, at: { x, z }, category }));
     });
   }
 
@@ -145,6 +153,8 @@ export function startFair(s: Session, stalls: readonly PlacedThing[], town: Fair
         setOut(season);
       }
     }
+    // Ids of a replaced crowd mean other people in the new one: they are never sent to it.
+    if (near && (crowd !== s.pedestrians || walls !== s.collision)) setNear(false);
     const come = !!out && !!s.pedestrians && away < (near ? LEAVE_M : PEOPLE_M);
     if (come !== near) setNear(come);
   }
