@@ -1,5 +1,7 @@
 # Seasonal fair, Batiuka street
 
+Українською: [fair.uk.md](fair.uk.md)
+
 Stalls with vegetables, apples and honey stand at the corner of Batiuka street and Kharkivskyi lane
 on fair days. At other times there is nothing there.
 
@@ -21,6 +23,10 @@ stand on, the people, and that the fair comes back every year.
 | Coming and going out of sight, solids, sellers and buyers | `src/app/fair.ts`            |
 | Where the stalls stand                                    | `tools/things/fair.ts`       |
 | The models                                                | `tools/things/fair/build.ts` |
+
+The stalls stand far enough from the road for the strollers to pass between them and a car parked at
+the kerb (`PAVEMENT` in `src/app/fair.ts`). After a change of the map run
+`bun tools/things/plan-street.ts`: it fails when a stall no longer fits.
 
 The day of the game has three hours; the fair is closed at its night. To see it on any day, add
 `?date=07-15` (or any other fair day) to the address. An automated browser gets no fair without

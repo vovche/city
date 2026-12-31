@@ -27,7 +27,7 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 | `src/input/`       | keyboard, mouse, touch                                                                                                                                                           |
 | `src/build/`       | map editor; the only folder that knows the session format                                                                                                                        |
 | `src/ui/`          | DOM panels in Ukrainian, HUD regions, dashboard (settings + modes), loading                                                                                                      |
-| `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md))                                                                                        |
+| `src/calendar/`    | the calendar of days as data, quest progress and placement ([calendar](docs/calendar.md)); days of the [fair](docs/fair.md)                                                      |
 | `src/sky/`         | the real night sky over Okhtyrka: stars, constellations, Sun, Moon ([sources](src/sky/SOURCES.md))                                                                               |
 | `src/audio/`       | synthesised sounds and the city radio                                                                                                                                            |
 | `src/nature/`      | summer sounds of water and woods: frogs, crickets, nightingales (`mix.ts` holds the rules); pigeons and hens (`birds/`)                                                          |
