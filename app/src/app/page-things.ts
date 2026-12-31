@@ -17,6 +17,7 @@ import type { PlacedThing } from '../render/city/things/thing-store';
 import { createThingTown, THING_RULES } from '../render/city/things/thing-town';
 import { wishesOfPlot, wishOfSpot, type Wish } from '../render/city/things/yard-things';
 import { createPumpThings } from './pump-things';
+import { isStall, startFair } from './fair';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
 import type { WorldJson } from './world-json';
@@ -152,6 +153,7 @@ async function loadThings(
       pending.splice(i, 1);
     }
   }
+  const stalls: PlacedThing[] = [];
   for (const [name, rows] of Object.entries(list.things)) {
     const model = places.modelOf(name);
     if (model === undefined) {
@@ -164,11 +166,17 @@ async function loadThings(
       if (name === 'kiosk_a' || name === 'kiosk_b')
         s.kiosks.push({ kind: name, x: x - Math.sin(yaw) * 1.25, z: z - Math.cos(yaw) * 1.25 });
       places.take(model, thing);
-      if (STRUCTURES.has(name) || toolGarage(name, x, z)) pending.push({ thing, name });
+      if (isStall(name)) stalls.push(thing);
+      else if (STRUCTURES.has(name) || toolGarage(name, x, z)) pending.push({ thing, name });
       else if (pumps.isPump(model)) solids.push(pumps.add(thing));
       else place(thing);
     }
   }
+  startFair(s, stalls, {
+    store: layer.store,
+    models: library.models,
+    refreshSun: renderer.refreshSun,
+  });
   s.thingTops = createThingTops(library, layer.store);
   renderer.add(layer);
   renderer.context.memory.add('layers', 'дрібні речі', () => layer.stats.bytes);

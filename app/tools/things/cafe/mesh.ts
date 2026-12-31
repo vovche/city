@@ -78,14 +78,28 @@ export class Mesh {
     if (bottom) this.face(paint, at(-1, 0, -1), at(1, 0, -1), at(1, 0, 1), at(-1, 0, 1));
   }
 
-  /** A round body, smooth all around: `profile` gives its radius along the axis (0 x, 1 y, 2 z). */
+  /**
+   * A round body, smooth all around: `profile` gives its radius along the axis (0 x, 1 y, 2 z).
+   * With `round` it is smooth along the axis as well, without an edge at the rings.
+   */
   lathe(
     paint: Paint,
     middle: Vec3,
     axis: 0 | 1 | 2,
     profile: readonly (readonly [along: number, radius: number])[],
     sides: number,
+    round = false,
   ): void {
+    const leanOf = (n: number): readonly [number, number] => {
+      const [[a, ra], [b, rb]] = [profile[n - 1]!, profile[n]!];
+      return [ra - rb, b - a];
+    };
+    const leanAt = (n: number): readonly [number, number] => {
+      if (!profile[n]![1]) return [n ? 1 : -1, 0];
+      const [low, high] = [leanOf(Math.max(1, n)), leanOf(Math.min(profile.length - 1, n + 1))];
+      const [p, q] = [Math.hypot(...low), Math.hypot(...high)];
+      return [low[0] / p + high[0] / q, low[1] / p + high[1] / q];
+    };
     const turned = (along: number, out: number, side: number): Vec3 => {
       const angle = ((side % sides) * 2 * Math.PI) / sides;
       const v: Vec3 = [0, 0, 0];
@@ -97,9 +111,8 @@ export class Mesh {
     const at = (n: number, side: number): Vec3 =>
       turned(...profile[n]!, side).map((v, i) => v + middle[i]!) as Vec3;
     for (let n = 1; n < profile.length; n++) {
-      const [[a, ra], [b, rb]] = [profile[n - 1]!, profile[n]!];
       // The way of the profile has the body on its right: from the low end to the high one.
-      const lean = [ra - rb, b - a] as const;
+      const lean = leanOf(n);
       for (let side = 0; side < sides; side++) {
         const ring = [
           [n - 1, side],
@@ -113,8 +126,9 @@ export class Mesh {
         this.face(paint, ...corners.map(([k, s]) => at(k, s)));
         for (let i = first; i < this.#triangles.length; i++)
           this.#triangles[i]!.corners.forEach((corner, k) => {
-            const [, s] = corners[k ? i - first + k : 0]!;
-            corner.n = unit(turned(lean[0], lean[1], s));
+            const [ringAt, s] = corners[k ? i - first + k : 0]!;
+            const [along, out] = round ? leanAt(ringAt) : lean;
+            corner.n = unit(turned(along, out, s));
           });
       }
     }

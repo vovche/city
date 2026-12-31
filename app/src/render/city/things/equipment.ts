@@ -143,6 +143,53 @@ const SCULPTURES = {
   'wood-rooster': figure(0.53, 2.11, 0.67, [1493, 445]),
 } satisfies LibraryJson['things'];
 
+/** The goods of a stall lie on its table: they stop nobody. */
+const goods = (triangles: number[], top = 1.2): LibraryJson['things'][string] => ({
+  box: [
+    [-1, 0, -0.46],
+    [1, top, 0.4],
+  ],
+  feel: 'soft',
+  dry: true,
+  triangles,
+});
+
+/** Our own stalls of the seasonal fair: tools/things/fair/build.ts, shown by src/app/fair.ts. */
+const FAIR = {
+  'fair-tent': {
+    box: [
+      [-1.27, -0.2, -0.87],
+      [1.27, 2.56, 1.17],
+    ],
+    feel: 'solid',
+    solid: [-1, -0.4, 1, 0.4],
+    triangles: [320, 58],
+    paint: `plaster_smooth__${CANVASES[0]}`,
+    paints: CANVASES,
+  },
+  'fair-table': {
+    box: [
+      [-1.08, -0.2, -0.42],
+      [1, 1.2, 1.1],
+    ],
+    feel: 'solid',
+    solid: [-1, -0.4, 1, 0.4],
+    triangles: [262, 10],
+    paint: `plaster_smooth__${CANVASES[0]}`,
+    paints: CANVASES,
+  },
+  'fair-honey': goods([2474, 192]),
+  'fair-potatoes': goods([2072, 142]),
+  'fair-apples': goods([2657, 122]),
+  'fair-cabbage': goods([1728, 190]),
+  'fair-carrots': goods([1471, 146]),
+  'fair-beets': goods([1452, 120]),
+  'fair-onions': goods([2657, 122]),
+  'fair-pumpkins': goods([887, 152]),
+  'fair-tomatoes': goods([2711, 152]),
+  'fair-cucumbers': goods([2061, 116]),
+} satisfies LibraryJson['things'];
+
 export const EQUIPMENT = {
   'tire-changer': machine(1.44, 1.78, 1.4, [3198, 84]),
   'floor-jack': machine(0.6, 1.12, 0.32, [1394, 48], 'light'),
@@ -158,10 +205,19 @@ export const EQUIPMENT = {
   ...CAFE,
   ...PUMP,
   ...SCULPTURES,
+  ...FAIR,
 };
 
 const folderOf = (name: string): string =>
-  name in CAFE ? 'cafe' : name in PUMP ? 'pump' : name in SCULPTURES ? 'sculptures' : 'simready';
+  name in CAFE
+    ? 'cafe'
+    : name in PUMP
+      ? 'pump'
+      : name in SCULPTURES
+        ? 'sculptures'
+        : name in FAIR
+          ? 'fair'
+          : 'simready';
 
 /** Both levels of every model, from public/assets/things. */
 export const EQUIPMENT_FILES = Object.keys(EQUIPMENT).flatMap(name =>

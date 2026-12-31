@@ -56,7 +56,7 @@ export interface LibraryJson {
       /** Material whose paint differs from one instance to the next, and the other paints. */
       paint?: string;
       paints?: string[];
-      /** No snow lies on it in winter: it is ice. */
+      /** No snow lies on it in winter: it is ice, or it is out for the day only. */
       dry?: boolean;
     }
   >;

@@ -121,7 +121,8 @@ function offsetLane(
   return { xs, zs };
 }
 
-function buildPath(xs: number[], zs: number[], kind: string): SidewalkPath | null {
+/** A lane through these points; null when it is too short to walk on. */
+export function buildPath(xs: number[], zs: number[], kind: string): SidewalkPath | null {
   const cum: number[] = [0];
   for (let i = 1; i < xs.length; i++) {
     const step = Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!);

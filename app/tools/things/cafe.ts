@@ -1,4 +1,4 @@
-// The summer cafés come last: nothing that stood in the streets before moves or changes its paint.
+// The summer cafés come after the streets: nothing that stood in the streets before moves or changes its paint.
 import { squareTentSeed } from './appearance';
 import { putNear, SQUARES } from './places';
 import { SOFT, SOFT_OR_PAVED, type Site } from './site';

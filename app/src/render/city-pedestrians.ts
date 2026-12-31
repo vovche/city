@@ -78,6 +78,8 @@ export interface CityPedestrians {
   /** Draws nobody until the next update. */
   hide(): void;
   addOfficer: PedestrianSim['addOfficer'];
+  keep: PedestrianSim['keep'];
+  sendAway: PedestrianSim['sendAway'];
   panic: PedestrianSim['panic'];
   casualties: PedestrianSim['casualties'];
   carry: PedestrianSim['carry'];
@@ -354,6 +356,8 @@ export function createCityPedestrians(
     scare: sim.scare,
     addDriver: sim.addDriver,
     addOfficer: sim.addOfficer,
+    keep: sim.keep,
+    sendAway: sim.sendAway,
     panic: sim.panic,
     casualties: sim.casualties,
     carry: sim.carry,

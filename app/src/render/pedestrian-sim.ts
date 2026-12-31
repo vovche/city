@@ -63,6 +63,7 @@ import {
   type StrikeResult,
 } from './pedestrian-deeds';
 import { createGuest, driverKey, nearestLane, type Guest } from './pedestrian-guests';
+import { standAt, stepKept, talkAcross } from './pedestrian-stands';
 import { panicStep } from './pedestrian-panic';
 import { createOfficer, flinch, type Officer } from './pedestrian-officers';
 import { calm, resist } from './pedestrian-resistance';
@@ -154,6 +155,12 @@ export interface SimPed extends Body {
   /** Came out of a car and does not count among the passers-by. */
   npc?: import('./pedestrian-errand').TownNpc;
   guest: boolean;
+  /** Belongs to a place that sends them away itself, see pedestrian-stands.ts. */
+  kept?: boolean;
+  /** Keeps to one spot until disturbed. */
+  stands?: boolean;
+  /** Stops of a stroll so far, and the distance walked at the next one, m. */
+  stops?: { count: number; nextM: number };
   /** Preserve a driver's face and clothes across the handover at the door. */
   driverSeed?: number;
   transitDriver?: boolean;
@@ -167,6 +174,14 @@ export interface SimPed extends Body {
   brave: boolean;
   /** On the way over a zebra. */
   crossing?: CrossingWalk | null;
+}
+
+export interface Kept {
+  lane: SidewalkPath;
+  at: Spot;
+  yaw?: number;
+  category: PeopleCategory;
+  partner?: number;
 }
 
 export interface PedestrianSimInfo {
@@ -209,6 +224,12 @@ export interface PedestrianSim {
     role?: 'patrol' | 'bus',
     npc?: import('../traffic/npc-trip').TownNpc | undefined,
   ): Guest | null;
+  /**
+   * Somebody whom a place keeps on a lane of its own: stands at `at`, turned to `yaw` and talking to
+   * `partner`, or without a `yaw` strolls along the lane. They stay until `sendAway`.
+   */
+  keep(who: Kept): number;
+  sendAway(id: number): void;
   /** A police officer on the pavement nearest to (x, z). */
   addOfficer(
     seed: number,
@@ -511,7 +532,7 @@ export function createPedestrianSim(
         const dz = ped.z - pz;
         const dist = Math.hypot(dx, dz);
         const behind = (dx * fx + dz * fz) / (dist || 1) < -0.1;
-        if (underOrders(ped) || ped.knock?.held) continue;
+        if (underOrders(ped) || ped.knock?.held || ped.kept) continue;
         if (dist > DESPAWN_RADIUS_M || (behind && dist > BEHIND_RECYCLE_DIST_M)) {
           removePed(ped.id);
         }
@@ -560,7 +581,7 @@ export function createPedestrianSim(
   let playerCar: MovingBody | null = null;
   const heldS = new WeakMap<SimPed, number>();
   const rejoin = (ped: SimPed): void => {
-    const lane = nearestLane(network, ped.x, ped.z);
+    const lane = nearestLane(ped.kept ? { paths: [ped.path] } : network, ped.x, ped.z);
     if (!lane) return;
     ped.path = lane.path;
     ped.s = lane.s;
@@ -693,7 +714,11 @@ export function createPedestrianSim(
       settle(ped, dt);
       return;
     }
-    const forward = -(Math.sin(ped.yaw) * ped.laneX + Math.cos(ped.yaw) * ped.laneZ) * ped.dir;
+    // Who walks back to the lane looks there and not along it.
+    const away = ped.offX !== 0 || ped.offZ !== 0;
+    const forward = away
+      ? 1
+      : -(Math.sin(ped.yaw) * ped.laneX + Math.cos(ped.yaw) * ped.laneZ) * ped.dir;
     const wanted = Math.min(1, Math.max(0, forward * 1.25), Math.sqrt(remaining));
     ped.pace = Math.min(wanted, (ped.pace ?? 1) + dt * 2.5);
     const speed = ped.hurryS > 0 ? FLEE_MPS : ped.speed * ped.pace;
@@ -704,7 +729,8 @@ export function createPedestrianSim(
     if (!blockAhead) {
       samplePathAt(path, nextS, sampleScratch);
       // Who runs away does not look for the paving, and who has left it so may walk back.
-      if (ped.hurryS === 0 && !isValidAt(sampleScratch.x, sampleScratch.z)) {
+      // The map of the ground is coarse; a lane somebody is kept on has been looked at closely.
+      if (!ped.kept && ped.hurryS === 0 && !isValidAt(sampleScratch.x, sampleScratch.z)) {
         samplePathAt(path, ped.s, sampleScratch);
         blockAhead = !ped.strayed || isValidAt(sampleScratch.x, sampleScratch.z);
         if (blockAhead) ped.strayed = false;
@@ -717,6 +743,7 @@ export function createPedestrianSim(
     if (blockAhead) {
       const link =
         atEnd &&
+        !ped.kept &&
         !ped.hurryS &&
         !ped.offX &&
         !ped.offZ &&
@@ -845,6 +872,7 @@ export function createPedestrianSim(
         const fromS = ped.s;
         const fromDistance = ped.distanceWalked;
         const scripted = underOrders(ped);
+        if (ped.kept) stepKept(ped, peds.get(ped.mood.partner));
         stepFrom.x = ped.x;
         stepFrom.y = ped.y;
         stepFrom.z = ped.z;
@@ -867,7 +895,10 @@ export function createPedestrianSim(
           stepDeed(ped, step, groundDeeds);
           if (!ped.deed) leaveLane(ped);
         } else if (step > 0 && !standUp(ped, step, stoppedCar)) {
-          if (ped.movement || !(ped.hurryS <= 0 && crossings?.step(ped, step, crossingTraffic))) {
+          if (
+            ped.movement ||
+            !(ped.hurryS <= 0 && !ped.kept && crossings?.step(ped, step, crossingTraffic))
+          ) {
             stepMood(ped, peds.get(ped.mood.partner), step, viewer, sweepsAt?.(ped.z));
             if (!context.advance(ped, step)) walkAround(ped, step, stoppedCar);
           }
@@ -1005,6 +1036,23 @@ export function createPedestrianSim(
         },
       };
     },
+    keep({ lane, at, yaw, category, partner }) {
+      const { path, s } = nearestLane({ paths: [lane] }, at.x, at.z)!;
+      samplePathAt(path, s, sampleScratch);
+      const { tx, tz } = sampleScratch;
+      const id = shared ? guestId++ : nextId++;
+      const key = pickKey(id, id, category);
+      const rng = mulberry32(id);
+      const dir = rng() < 0.5 ? 1 : -1;
+      const ped = makePed(id, rng, path, s, dir, at.x, at.z, tx, tz, true, category, { id, key });
+      ped.guest = ped.kept = true;
+      if (yaw !== undefined) standAt(ped, yaw);
+      leaveLane(ped);
+      const other = partner === undefined ? undefined : peds.get(partner);
+      if (other) talkAcross(ped, other);
+      return id;
+    },
+    sendAway: removePed,
     calm: () => calm(peds.values()),
     casualties: () => [...peds.values()].filter(ped => ped.knock?.held),
     carry(id, x, y, z, dirX, dirZ) {

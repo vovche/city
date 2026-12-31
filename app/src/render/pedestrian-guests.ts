@@ -25,7 +25,7 @@ const NEAREST_STEP_M = 2;
 
 /** The place on the pavements nearest to (x, z); null where there are none at all. */
 export function nearestLane(
-  { paths }: SidewalkNetwork,
+  { paths }: Pick<SidewalkNetwork, 'paths'>,
   x: number,
   z: number,
 ): { path: SidewalkPath; s: number } | null {
