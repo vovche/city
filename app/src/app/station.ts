@@ -2,7 +2,14 @@
 // those who wait on the platform get in. Everybody appears inside a carriage or out of sight.
 import { boxFromPose } from '../drive/city-collision';
 import type { StandingTrain } from '../drive/crossing-dynamics';
-import { CLEAR_M, waitingSpots, wayToTown, type Spot } from '../drive/station-walk';
+import {
+  CLEAR_M,
+  OFF_M,
+  spreadWay,
+  waitingSpots,
+  wayToTown,
+  type Spot,
+} from '../drive/station-walk';
 import type { StationSide } from '../drive/station-stop';
 import type { PeopleCategory } from '../render/avatars/people-variants';
 import { riderId, type Guest } from '../render/pedestrian-guests';
@@ -13,7 +20,8 @@ import type { Session } from './session';
 /** The middle of the station; people are there while the viewer is this near, m. */
 const STATION: Spot = { x: 2101, z: -655 };
 const NEAR_M = 130;
-const SOLID_ID = 900_100;
+/** Solids of the standing trains: ten numbers for a train, one for each of its cars. */
+export const STATION_SOLIDS = { from: 900_200, count: 100 } as const;
 /** The side of a standing train keeps people clear of the sweep it makes when it starts, m. */
 const TRAIN_WIDTH_M = 3.8;
 const LEAST_OUT = 3;
@@ -144,8 +152,7 @@ export function createStation(s: Session): (dt: number) => void {
       const door = doors[i % doors.length]!;
       const out = doorStep(door, CLEAR_M);
       // Side by side, not in one another.
-      const off = (personRoll(first + i, 3) - 0.5) * 1.2;
-      const way = wayToTown(side, out).map(({ x, z }) => ({ x: x + off, z: z + off / 2 }));
+      const way = spreadWay(side, out, (personRoll(first + i, 3) - 0.5) * 2 * OFF_M);
       const yaw = Math.atan2(-door.outX, -door.outZ);
       const person = add(doorStep(door, -INSIDE_M), yaw, first + i, {
         way: [out, ...way],
@@ -203,14 +210,14 @@ export function createStation(s: Session): (dt: number) => void {
   const setSolid = (trains: readonly StandingTrain[]): void => {
     for (const [train, { cars, collision }] of solid) {
       if (trains.some(t => t.train === train) && collision === s.collision) continue;
-      for (let i = 0; i < cars; i++) collision.removeSolid(SOLID_ID + train * 10 + i);
+      for (let i = 0; i < cars; i++) collision.removeSolid(STATION_SOLIDS.from + train * 10 + i);
       solid.delete(train);
     }
     for (const { train, cars } of trains) {
       if (solid.has(train) || !s.collision) continue;
       cars.forEach(({ x, z, yaw, length }, i) =>
         s.collision!.setSolid(
-          SOLID_ID + train * 10 + i,
+          STATION_SOLIDS.from + train * 10 + i,
           boxFromPose(x, z, yaw, length / 2, TRAIN_WIDTH_M / 2),
         ),
       );
