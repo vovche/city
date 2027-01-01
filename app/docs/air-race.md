@@ -2,7 +2,7 @@
 
 Ukrainian: [air-race.uk.md](air-race.uk.md)
 
-A hang glider race in Kamianets: off the cliff over the Smotrych, under the Strimka Lan bridge and down the
+A hang glider race in Kamianets-Podilskyi: off the cliff over the Smotrych, under the Strimka Lan bridge and down the
 canyon to the finish. The 🪂 button or F starts it on foot. Scenario `airRace`, for `city=kamianets` only.
 
 - **Rules** in `src/game/air-race.ts`: the gates of `COURSE` in metres along the bridge and west of it. Only

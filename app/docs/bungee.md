@@ -1,4 +1,4 @@
-# Bungee jump (Kamianets)
+# Bungee jump (Kamianets-Podilskyi)
 
 A platform on the west side of the Strimka Lan bridge, 250 m from its northern end. The action key at
 the steps starts it: the walk over the railing, a countdown (the key again = no jump), the jump, the

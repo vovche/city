@@ -1,4 +1,4 @@
-# Old Castle gate in Kamianets
+# Old Castle gate in Kamianets-Podilskyi
 
 [Українською](castle-gate.uk.md)
 
