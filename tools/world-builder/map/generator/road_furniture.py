@@ -56,6 +56,19 @@ def before(pts, spot, travel, distance, aside):
     return beside(line, 0, 1, distance, aside)
 
 
+def first_clear(spot_at, clear, vacant, more=(3.0, 6.0, 10.0, 14.0)):
+    """The usual spot_at(0.0) when it is off the asphalt; else the first one farther that is off it
+    and not taken by another sign. With nowhere better to go the usual one stays."""
+    usual = spot_at(0.0)
+    if usual is None or clear(usual[0], usual[1]):
+        return usual
+    for extra in more:
+        spot = spot_at(extra)
+        if spot is not None and clear(spot[0], spot[1]) and vacant(spot[0], spot[1]):
+            return spot
+    return usual
+
+
 def clear_of_carriageways(carriageways, margin=0.25):
     """(x, z) -> may a priority sign stand here: off every carriageway. A paved square beside the road
     is no carriageway, and the sign of a junction on such a square stands on it."""

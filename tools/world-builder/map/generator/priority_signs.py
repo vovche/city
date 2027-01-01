@@ -16,6 +16,9 @@ MAIN_REPEAT_M = 180.0     # beside local streets «main road» is repeated no of
 SIGN_BACK_M = 3.0         # from the edge of the crossing road
 NEAR_M = 10.0
 TURN_COS = -0.67          # the main road bends when its arms are farther than about 48 degrees from straight
+REACH_M = 34.0            # from a junction to a sign that still belongs to it
+MORE_BACK_M = (0.0, 3.0, 6.0, 10.0, 14.0, 19.0)   # farther from the junction while the place is taken
+FINE_M = 0.25             # then «give way» goes on back in these steps, as far as it still belongs
 
 
 def key_of(point):
@@ -153,6 +156,25 @@ def stand_apart(roads, wanted):
             sign['back'] += 6.0
         if beside_a_give_way(sign):   # the arm is too short to stand apart on: the give way matters more
             wanted.remove(sign)
+
+
+def places(roads, sign, aside):
+    """(x, z, nx, nz) where a sign of `plan` may stand, best first: on the right of the road, facing back.
+
+    A road that leaves the main road at a sharp angle has the main road's asphalt on its right for a long
+    way: «give way» is then looked for up to the end of the junction's reach.
+    """
+    pts, idx, step = roads[sign['road']]['pts'], sign['idx'], sign['step']
+    for more in MORE_BACK_M:
+        yield road_furniture.beside(pts, idx, step, sign['back'] + more, aside)
+    if sign['kind'] != 'give_way':
+        return
+    back = sign['back'] + MORE_BACK_M[-1] + FINE_M
+    while back <= REACH_M:
+        spot = road_furniture.beside(pts, idx, step, back, aside)
+        if math.dist(spot[:2], sign['node']) < REACH_M:
+            yield spot
+        back += FINE_M
 
 
 def back_of(roads, arms, arm):
