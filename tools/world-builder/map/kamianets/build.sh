@@ -30,7 +30,8 @@ inputs() {
 }
 textures() {
   py "$G/build_kit_atlas.py" --out "$B/kit-atlas.png"
-  py "$G/build_house_facades.py" --out "$B"
+  # The wall sheets the atlas is cut from are the shared ones, not the town's.
+  WORLD_ROOT=$(dirname "$SHARED") py "$G/build_house_facades.py" --out "$B"
   py "$G/build_brick_textures.py" --out "$B" --photo-dir "$SHARED/inputs/photo-tiles" --check
   py "$G/build_ground_textures.py" --out "$B" --check
 }
@@ -75,6 +76,14 @@ mkdir -p "$WORK"
 for step in ${*:-inputs textures relief data glb assets signs world tiles plants heroes fields heights version}; do
   started=$SECONDS
   echo "== $step"
-  "$step" >"$WORK/$step.log" 2>&1 || { tail -n 30 "$WORK/$step.log"; exit 1; }
+  # Not `"$step" || …`: bash ignores `set -e` there, and a failed command in the middle of a step would pass.
+  set +e
+  (
+    set -e
+    "$step"
+  ) >"$WORK/$step.log" 2>&1
+  status=$?
+  set -e
+  ((status == 0)) || { tail -n 30 "$WORK/$step.log"; exit "$status"; }
   echo "   $((SECONDS - started)) s"
 done
