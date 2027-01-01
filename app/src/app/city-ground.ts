@@ -63,14 +63,18 @@ function tileIdFor(s: Session, x: number, z: number): string {
 
 const railed = new WeakSet<Session>();
 
+async function loadSurface(s: Session): Promise<DriveSurface> {
+  const surface = parseDriveSurface(await loadDriveData(s.cityRoot + '/drive.json'));
+  // The footbridge is a place of Okhtyrka.
+  return AT_HOME ? withFootbridge(surface) : surface;
+}
+
 /** Collision, water, the walker and the parked cars; safe to call again, it only fills gaps. */
 export async function ensureCityGround(
   s: Session,
 ): Promise<{ surface: DriveSurface; walker: CityWalker }> {
-  const drive = await loadDriveData(s.cityRoot + '/drive.json');
-  const surface = (s.surface ??= AT_HOME
-    ? withFootbridge(parseDriveSurface(drive))
-    : parseDriveSurface(drive));
+  // `??=` asks for the file only when nothing has set the surface, such as a preview of the editor.
+  const surface = (s.surface ??= await loadSurface(s));
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe, (x, z, r, visit) =>
     s.survey?.visitFences(x, z, r, visit),
   ));
