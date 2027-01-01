@@ -51,7 +51,8 @@ export async function withHeights(url: string, drive: unknown): Promise<unknown>
   const terrain = (drive as { terrain?: unknown } | null)?.terrain;
   if (!isPacked(terrain)) return drive;
   const { file, ...grid } = terrain;
-  const response = await fetch(url.replace(/[^/]*$/, file));
+  // Like drive.json it has no version in its address, and a copy of an older map must not answer.
+  const response = await fetch(url.replace(/[^/]*$/, file), { cache: 'no-cache' });
   if (!response.ok || !response.body) throw new Error(`${file}: HTTP ${response.status}`);
   const unpacked = response.body.pipeThrough(new DecompressionStream('gzip'));
   const heights = readHeights(await new Response(unpacked).arrayBuffer(), grid.n);
