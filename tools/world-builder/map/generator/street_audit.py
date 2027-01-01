@@ -20,7 +20,7 @@ import street_class
 SIGN_REACH_M = 4.5          # a sign farther from the asphalt belongs to nobody
 SIGN_TURN = math.cos(math.radians(30))
 TRAFFIC_SIGNS = {'give_way', 'stop', '50', '30', 'children', 'crossing', 'main', 'main_end', 'no_entry'}
-PRIORITY_REACH_M = 34.0     # from a junction to the sign that belongs to it
+AXIS_M = 0.3                # a centre dash lies on the axis of its own road
 GATE_SIDE_M = 0.3           # free room beside a gate
 TREE_HIDES_M = 1.3
 SHORE_M = 22.0
@@ -38,8 +38,8 @@ def hits(tree, shape):
 class Streets:
     """The drivable roads of a layout and the nearest one to a point."""
 
-    def __init__(self, layout):
-        self.roads = [road for road in layout['roads'] if road['kind'] in street_class.DRIVEN]
+    def __init__(self, layout, kinds=street_class.DRIVEN):
+        self.roads = [road for road in layout['roads'] if road['kind'] in kinds]
         self.lines = [LineString(road['pts']) for road in self.roads]
         self.tree = STRtree(self.lines)
 
@@ -60,6 +60,27 @@ class Streets:
 def right_of(x, z, nx, nz, foot):
     """Positive when (x, z) is on the right of the driver who looks at the face (nx, nz) from the road."""
     return (x - foot[0]) * nz + (z - foot[1]) * -nx
+
+
+def beside_arm(x, z, nx, nz, road, want):
+    """The sign stands along the arm, bends included, and faces those who come to the junction on it."""
+    line = LineString(road['pts'][want['idx']::want['step']])
+    s = line.project(Point(x, z))
+    if s <= 0 or line.distance(Point(x, z)) > road['width'] / 2 + SIGN_REACH_M:
+        return False
+    p, q = line.interpolate(max(0.0, s - 0.5)), line.interpolate(min(line.length, s + 0.5))
+    length = math.hypot(q.x - p.x, q.y - p.y) or 1.0
+    return (nx * (q.x - p.x) + nz * (q.y - p.y)) / length > 0.8
+
+
+def runs_through(roads, x, z):
+    """The dash lies on the axis of a road that only lesser ones cross here: its centre line goes on."""
+    at = Point(x, z)
+    name = lambda road: road['name'] or road['id']
+    rank = street_class.MARKING_RANK
+    return any(LineString(own['pts']).distance(at) <= AXIS_M
+               and all(name(other) == name(own) or rank[other['kind']] > rank[own['kind']] for other in roads)
+               for own in roads)
 
 
 def audit(layout):
@@ -138,6 +159,7 @@ def audit(layout):
             if run == SAME_FENCES:
                 report('fence-monotone', two['x'], two['z'], road, two['kit'])
 
+    yards = Streets(layout, {'service'})   # a level crossing of a works road has its signs too
     tall = [(p[0], p[1]) for p in layout['trees']]
     tall_tree = tree_of(tall)
     for x, z, nx, nz, kind in layout['signs']:
@@ -149,6 +171,8 @@ def audit(layout):
         # A sign at a corner or between two carriageways stands near two streets: it belongs to one it looks
         # along, and of those to one on whose right-hand side it is (the driver looks against the face).
         along = [row for row in near if row[0] <= SIGN_REACH_M and abs(row[2][0] * nx + row[2][1] * nz) >= SIGN_TURN]
+        if not along and near[0][0] > SIGN_REACH_M:
+            along = [row for row in yards.near(x, z, SIGN_REACH_M) if abs(row[2][0] * nx + row[2][1] * nz) >= SIGN_TURN]
         edge, road, (tx, tz), (px, pz) = next((row for row in along if right_of(x, z, nx, nz, row[3]) >= 0),
                                               (along or near)[0])
         if near[0][0] < 0:
@@ -174,9 +198,10 @@ def audit(layout):
         if want['kind'] not in ('give_way', 'main') or want['node'] in hidden:
             continue
         mine = {kind for x, z, nx, nz, kind in layout['signs']
-                if math.dist((x, z), want['node']) < PRIORITY_REACH_M
-                and nx * want['dir'][0] + nz * want['dir'][1] > 0.8
-                and abs((x - want['node'][0]) * nz - (z - want['node'][1]) * nx) < 14}
+                if math.dist((x, z), want['node']) < priority_signs.REACH_M
+                and (nx * want['dir'][0] + nz * want['dir'][1] > 0.8
+                     and abs((x - want['node'][0]) * nz - (z - want['node'][1]) * nx) < 14
+                     or beside_arm(x, z, nx, nz, roads[want['road']], want))}
         if want['kind'] == 'give_way' and not mine & {'give_way', 'stop'}:
             report('priority-missing', *want['node'], roads[want['road']])
         elif want['kind'] == 'main' and 'give_way' in mine and 'main' not in mine:
@@ -201,7 +226,7 @@ def audit(layout):
         own = [road for road in over if road['kind'] in street_class.MARKED]
         if any(road['surface'] in ('road_dirt', 'road_gravel') for road in own):
             report('dash-on-dirt', x, z, own[0])
-        elif len(own) > 1 and len({road['name'] or road['id'] for road in own}) > 1:
+        elif len({road['name'] or road['id'] for road in own}) > 1 and not runs_through(own, x, z):
             report('dash-in-junction', x, z, own[0])
 
     rivers = [shapely.make_valid(Polygon(ring)) for rings in layout['rivers'] for ring in rings]

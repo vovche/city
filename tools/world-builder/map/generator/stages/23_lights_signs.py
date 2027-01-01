@@ -3,9 +3,6 @@ import priority_signs
 import road_furniture
 import signal_sites
 
-SIGN_MORE_BACK_M = (0.0, 3.0, 6.0, 10.0, 14.0, 19.0)   # farther from the junction while the place is on a carriageway
-
-
 # Use the same polygons as the draped meshes, including divided and crossing streets.
 signal_roads = STRtree([piece[2] for piece in road_pieces])
 signal_points = []
@@ -32,11 +29,11 @@ for wanted in priority_signs.plan(way_records, signal_points):
     pts, idx, step, side = record['pts'], wanted['idx'], wanted['step'], sign_side(record)
     if wanted['kind'] == 'no_entry':   # for those who would drive away from the junction
         places = []
-        for more in SIGN_MORE_BACK_M:
+        for more in priority_signs.MORE_BACK_M:
             px, pz, dx, dz = road_furniture.along(pts, idx, step, wanted['back'] + more)
             places.append((px - dz * side, pz + dx * side, -dx, -dz))
     else:
-        places = [road_furniture.beside(pts, idx, step, wanted['back'] + more, side) for more in SIGN_MORE_BACK_M]
+        places = priority_signs.places(way_records, wanted, side)
     place = next((spot for spot in places if off_carriageway(spot[0], spot[1])), None)
     if place is None or any(row[4] == wanted['kind'] and math.dist(row[:2], place[:2]) < 15
                             and row[2] * place[2] + row[3] * place[3] > 0.7 for row in sign_records):
@@ -157,7 +154,9 @@ for sx, sz, school_name in schools:
         for sign in (1, -1):
             for distance, kind, size in ((38, 'children', 0.9), (58, '30', 0.8)):
                 # Along the bends of the street, and only while it goes on.
-                place = road_furniture.before(rec['pts'], (px, pz), (dx * sign, dz * sign), distance, sign_side(rec))
+                place = road_furniture.first_clear(lambda more: road_furniture.before(
+                    rec['pts'], (px, pz), (dx * sign, dz * sign), distance + more, sign_side(rec)), off_carriageway,
+                    lambda spot: road_furniture.has_room(spot, sign_records))
                 if place is not None:
                     add_sign(*place, kind, size)
             add_speed_bump(px - dx * sign * 7.0, pz - dz * sign * 7.0, dx, dz, width)
