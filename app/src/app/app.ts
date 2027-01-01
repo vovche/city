@@ -42,6 +42,7 @@ import { isBenchmarkPage, parseParams } from './params';
 import { createPlayStats } from './play-stats';
 import { startPace, townRows } from './page-pace';
 import { createRestart, followLostContext, showGraphicsError } from './restart';
+import { rememberTown } from './town-choice';
 import { startsDriving } from './resume';
 import { Session } from './session';
 import { createZpLook } from './zp-look';
@@ -103,6 +104,7 @@ export async function startApp(
   }
   const surveyRoute = !friends ? params.surveyRoute : undefined;
   if (surveyRoute && params.freecam === null) params.at ??= surveyPackages[surveyRoute]!.start;
+  if (params.mode === 'drive') rememberTown(storage);
   const s = new Session(canvas, params);
   s.friends = friends;
   if (operations) {

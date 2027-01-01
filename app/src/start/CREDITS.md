@@ -6,3 +6,10 @@
 - Converted with ffmpeg/libwebp from the 2720×1530 and 1530×2720 sources to 2560 px and 1290 px width, quality 82.
 - To swap the art, replace these two files and keep their names. Leave sky at the top for the title
   and quiet space under the menu: lower left in landscape, the bottom strip in portrait.
+
+## Choice of a town (`public/towns`)
+
+- `okhtyrka.webp` — a crop of `start-bg-portrait.webp`; `okhtyrka.svg` — the lettering of the start screen.
+- `kamianets*.webp`, `poltava.webp`, `sumy.webp` — frames of this game turned into a comic by a filter (flat
+  colours, ink edges, evening sky); no generator and no photographs.
+- `kamianets.svg` — drawn for this game after the lettering of Okhtyrka.

@@ -10,6 +10,11 @@ Babylon.js 9 (WebGL 2), strict TypeScript, Vite. No server: everything is static
 `camera=first|third|orbit`, `touch=0|1`, `minimal=0|1`, `frozen=1`, `radius=…`, `debug=colliders`,
 `city=classic` (the renderer before the pages of the town, [architecture](docs/architecture.md)).
 
+Towns: the list `TOWNS` in `src/app/town.ts` is the only one. A new town is one record there with its picture
+and lettering in `public/towns`; «Міста» of the start screen and «Україна» of the map (M) show it once its
+package lies in `public/<id>` at build time (`src/app/town-choice.ts`). A room of friends belongs to one town (`roomMap` in
+`src/net/room-link.ts`): the server refuses another map. With Okhtyrka alone the menu and the map stay as they were.
+
 | Folder             | Responsibility                                                                                                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`         | wires the parts: loading, streaming, frame loop, travel, respawn, debug API                                                                                                      |

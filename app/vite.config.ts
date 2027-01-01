@@ -7,6 +7,7 @@ import { buildLabel } from './tools/build-label';
 import { cityChunks } from './tools/city-chunks';
 import { playgroundRoutes } from './tools/playground-routes';
 import { modelVersions, publicHashes } from './tools/public-hashes';
+import { mapPackages } from './tools/map-packages';
 
 /** `/drive`, `/fly` and `/build` are the same page; production does the same in `deploy/`. */
 function modeRoutesPlugin(): Plugin {
@@ -42,6 +43,7 @@ export default defineConfig({
   plugins: [modeRoutesPlugin(), playgroundRoutes(), bakePreviewDevPlugin()],
   define: {
     __BUILD_LABEL__: JSON.stringify(buildLabel()),
+    __MAP_PACKAGES__: JSON.stringify(mapPackages()),
     __PUBLIC_HASHES__: JSON.stringify(hashes),
     __MODEL_VERSIONS__: JSON.stringify(modelVersions(hashes)),
   },

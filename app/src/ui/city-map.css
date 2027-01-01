@@ -329,9 +329,18 @@
   }
 }
 @media (max-height: 390px), (max-width: 620px) {
+  .bell-map__header-actions {
+    flex-shrink: 1;
+    gap: 4px;
+  }
   .bell-map__header-actions .bell-map__chip {
     padding-inline: 4px;
     font-size: 12px;
+  }
+  /* The town and «Весь район» break into two lines where a row is too long. */
+  .bell-map__header-actions .bell-map__chip:is(:nth-last-child(3), :nth-last-child(4)) {
+    flex-shrink: 1;
+    min-width: min-content;
   }
   .bell-map__sidebar {
     padding: 3px;

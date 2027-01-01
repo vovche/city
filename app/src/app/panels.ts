@@ -128,6 +128,9 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
           const mark = ball && { ...ball, label: 'П’ять ударів', done: false, icon: '⚽' };
           return [...(s.holiday?.pins() ?? []), ...(mark ? [mark] : [])];
         },
+        leaving: () =>
+          s.friends ? 'Вийти з кімнати?' : s.orders?.busy() ? 'Покинути замовлення?' : null,
+        left: () => s.friends?.quit(),
         toggleParent: s.hudTop,
         getPose: () => {
           const pose = s.editor ? { ...s.editor.position(), yaw: 0 } : cityPose(s);

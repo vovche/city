@@ -1,11 +1,28 @@
 // Which town the page plays: Okhtyrka, or another package by `?city=<id>`. Everything that is
 // tied to a place of Okhtyrka asks here first; workers do not see the address and must be told.
 
+/** A place at the end of a road out of the town, in the same world (survey-packages.json). */
+export interface RoadTown {
+  name: string;
+  road: string;
+  /** `?route=<route>` starts at the exit to it; also the folder of its package. */
+  route: string;
+  picture: string;
+  lat: number;
+  lon: number;
+}
+
 export interface Town {
   id: string;
   name: string;
   /** Genitive, for «Карта …» and «Центр …». */
   nameOf: string;
+  /** Picture and lettering for the choice of a town, files of public/towns. */
+  picture: string;
+  sign: string;
+  /** Cover of the start and the loading screen; the cover of the game when absent. */
+  cover?: { landscape: string; portrait: string };
+  roads?: readonly RoadTown[];
   /** Folder of the map package. */
   root: string;
   /** Folder of the pictures of the far land. */
@@ -38,6 +55,26 @@ export const OKHTYRKA: Town = {
   id: 'okhtyrka',
   name: 'Охтирка',
   nameOf: 'Охтирки',
+  picture: '/towns/okhtyrka.webp',
+  sign: '/towns/okhtyrka.svg',
+  roads: [
+    {
+      name: 'Полтава',
+      road: 'Н-12',
+      route: 'poltava',
+      picture: '/towns/poltava.webp',
+      lat: 49.5883,
+      lon: 34.5514,
+    },
+    {
+      name: 'Суми',
+      road: 'Н-12',
+      route: 'sumy',
+      picture: '/towns/sumy.webp',
+      lat: 50.9077,
+      lon: 34.7981,
+    },
+  ],
   root: '/okhtyrka',
   land: '/assets/horizon',
   // The map file keeps its name across builds; the query makes a stale local cache impossible.
@@ -55,6 +92,12 @@ const KAMIANETS: Town = {
   id: 'kamianets',
   name: "Кам'янець-Подільський",
   nameOf: "Кам'янця-Подільського",
+  picture: '/towns/kamianets.webp',
+  sign: '/towns/kamianets.svg',
+  cover: {
+    landscape: '/towns/kamianets-cover.webp',
+    portrait: '/towns/kamianets-cover-portrait.webp',
+  },
   root: '/kamianets',
   land: '/kamianets/land',
   minimap: '/kamianets/minimap.jpg',
@@ -71,8 +114,12 @@ const KAMIANETS: Town = {
   flyStart: { x: -100, y: 330, z: 1150, yaw: 0, pitch: -0.32 },
 };
 
+/** Every town of the game, in the order of the menu. A new town is one more entry here. */
+export const TOWNS: readonly Town[] = [OKHTYRKA, KAMIANETS];
+
 export function townOf(search: string): Town {
-  return new URLSearchParams(search).get('city') === KAMIANETS.id ? KAMIANETS : OKHTYRKA;
+  const id = new URLSearchParams(search).get('city');
+  return TOWNS.find(town => town.id === id) ?? OKHTYRKA;
 }
 
 export const TOWN: Town = townOf(globalThis.location?.search ?? '');
