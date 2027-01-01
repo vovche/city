@@ -3,86 +3,18 @@
 // the moment the recording lands. Pure.
 import { rotate } from '../../render/avatars/crowd-math';
 import { BONE } from '../../render/avatars/people-bones';
-import { limbOf, type FightClips, type Limb } from '../clips';
+import type { Limb } from '../clips';
 import { ahead, type Fighter } from '../fighter';
 import { SHOVE_F } from '../holds';
-import { MOVES, type Level } from '../moves';
-import { HIP_M } from '../strikes';
+import type { Strike } from './aiming';
 import { carried, ease, lead, LIMB, limbLength, near, type Body } from './skeleton';
-import { aimOf, createBall, guardArm, headOf, keepOut } from './volumes';
+import { aimOf, nearestSpot, spotOf, createBall, guardArm, headOf, keepOut } from './volumes';
 
-/** A limb is led to its goal during this time before the blow and let go after it, s. */
-const LEAD_S = { before: 0.1, hold: 0.02, after: 0.15 };
 /** From the joint that is led to the skin it lands with, m. */
 const END_M = { hand: 0.105, foot: 0.1, calf: 0.06 };
 /** A blow that ends further than this from its goal is a miss and stays as recorded, m. */
 const MISS_M = { from: 0.26, to: 0.46 };
 const MOST_LEAN_M = 0.22;
-/** How much the way a limb flies decides on which side it lands. */
-const FLIGHT_SHARE = 0.8;
-
-export interface Strike {
-  limb: Limb;
-  level: Level;
-  aim: Level | 'head';
-  /** Where from it comes to the body it lands on, length 1. */
-  from: [number, number, number];
-  /** Where the recording lands, in the ring. */
-  x: number;
-  y: number;
-  z: number;
-  /** How near the moment is, 0 … 1. */
-  weight: number;
-  index: number;
-  /** It has hit or missed: from here on the limb swings on by itself. */
-  landed: boolean;
-}
-
-/** The blows of a move that land about now: the legs of a spin come one after the other. */
-export function strikesOf(clips: FightClips, fighter: Fighter): Strike[] {
-  if (fighter.phase !== 'attack' || !fighter.move) return [];
-  const move = MOVES[fighter.move];
-  const mirrored = move.mirrored ?? false;
-  const [sin, cos] = ahead(fighter.yaw);
-  return clips.clips[move.clip].strikes.flatMap((strike, index) => {
-    const after = fighter.clipS - strike.timeS;
-    const weight =
-      after < 0
-        ? ease((after + LEAD_S.before) / LEAD_S.before)
-        : 1 - ease((after - LEAD_S.hold) / LEAD_S.after);
-    if (weight <= 0) return [];
-    const side = strike.place[0] * HIP_M * (mirrored ? -1 : 1);
-    const along = strike.place[2] * HIP_M;
-    return {
-      limb: limbOf(strike, mirrored),
-      level: move.blows[index]!.level,
-      aim: move.blows[index]!.aim ?? move.blows[index]!.level,
-      from: comesFrom(strike.speed, mirrored, sin, cos),
-      x: fighter.x + along * sin + side * cos,
-      y: strike.place[1] * HIP_M,
-      z: fighter.z + along * cos - side * sin,
-      weight,
-      index,
-      landed: fighter.spent > index,
-    };
-  });
-}
-
-/** Against its flight, and from the one who strikes: nobody hits a nape from the front. */
-function comesFrom(
-  speed: readonly number[],
-  mirrored: boolean,
-  sin: number,
-  cos: number,
-): [number, number, number] {
-  const fast = Math.hypot(speed[0]!, speed[1]!, speed[2]!) || 1;
-  const side = ((mirrored ? 1 : -1) * speed[0]! * FLIGHT_SHARE) / fast;
-  const up = (-speed[1]! * FLIGHT_SHARE) / fast;
-  const back = (-Math.abs(speed[2]!) * FLIGHT_SHARE) / fast - 0.5;
-  const size = Math.hypot(side, up, back);
-  return [(back * sin + side * cos) / size, up / size, (back * cos - side * sin) / size];
-}
-
 const END_JOINT: Record<Limb, number> = {
   hand_l: BONE.hand_l,
   hand_r: BONE.hand_r,
@@ -119,6 +51,9 @@ function reachFor(
 /** What leads one limb: the blow it is in, and what is left of the last one. */
 export interface Lead {
   key: string;
+  /** The part of the other body it goes for, and the blow that was chosen for. */
+  spot: number;
+  aimed: string;
   /** How far the recording is from where the blow lands. */
   off: Float64Array;
   last: Float64Array;
@@ -128,6 +63,8 @@ export interface Lead {
 }
 export const createLead = (): Lead => ({
   key: '',
+  spot: 0,
+  aimed: '',
   off: new Float64Array(3),
   last: new Float64Array(3),
   rest: new Float64Array(3),
@@ -141,12 +78,19 @@ export function aimAt(
   strike: Strike,
   by: Body,
   to: Body,
-  guarded: boolean,
-  { off, deep }: Lead,
+  stance: 'open' | 'guarded' | 'air',
+  lead: Lead,
   contact: Float64Array,
 ): void {
+  const { off, deep } = lead;
   const end = END_JOINT[strike.limb] * 3;
-  aimOf(to, strike.limb, strike.aim, guarded, strike.x, strike.z, goal);
+  const low = strike.aim === 'low';
+  if (stance === 'air' || low) {
+    if (lead.aimed !== strike.key) lead.spot = -1;
+    lead.aimed = strike.key;
+    lead.spot = nearestSpot(to, stance !== 'air', strike.x, strike.y, strike.z, lead.spot);
+    spotOf(to, lead.spot, goal);
+  } else aimOf(to, strike.limb, strike.aim, stance === 'guarded', goal);
   const r = goal[3]! + END_M[strike.limb.slice(0, -2) as keyof typeof END_M];
   const miss = Math.hypot(strike.x - goal[0]!, strike.y - goal[1]!, strike.z - goal[2]!) - r;
   const close = 1 - ease((miss - MISS_M.from) / (MISS_M.to - MISS_M.from));
@@ -171,7 +115,7 @@ export function leadLimb(
   fighter: Fighter,
   dt: number,
 ): number {
-  const key = strike ? `${fighter.acts}:${strike.index}` : '';
+  const key = strike?.key ?? '';
   if (key !== state.key) state.rest.set(state.last);
   state.key = key;
   const weight = strike?.weight ?? 0;

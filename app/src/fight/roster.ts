@@ -119,6 +119,17 @@ export const HEROES: readonly Hero[] = [
   },
 ];
 
+/** The player as they step into the ring: whatever hangs, falls off or breaks stays in the corner. */
+export const strippedForRing = (own: PlayerLook): PlayerLook => ({
+  ...own,
+  back: 'none',
+  bag: 'none',
+  glasses: 'none',
+  gloves: 'none',
+  hat: 'none',
+  neck: 'none',
+});
+
 export const temperOf = (hero: Hero, skill: Skill): Temper => ({
   ...TEMPERS[skill],
   ...hero.temper,

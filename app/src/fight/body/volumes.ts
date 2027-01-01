@@ -13,6 +13,7 @@ const CHEST_M = 0.135;
 const BELLY_M = 0.15;
 const FOREARM_M = 0.05;
 const SHIN_M = 0.06;
+const THIGH_M = 0.085;
 
 /** A point and its radius: x y z r. */
 export type Ball = Float64Array;
@@ -42,23 +43,57 @@ function middle(
   return out;
 }
 
-/** Where a blow of this kind wants to land. `side` is the arm of the guard that meets it. */
+/** Parts of a body between two joints, or a little past the second one; radius in m. */
+const SPOTS: readonly (readonly [from: number, to: number, share: number, radius: number])[] = [
+  [BONE.calf_l, BONE.foot_l, 0.35, SHIN_M],
+  [BONE.calf_r, BONE.foot_r, 0.35, SHIN_M],
+  [BONE.thigh_l, BONE.calf_l, 0.6, THIGH_M],
+  [BONE.thigh_r, BONE.calf_r, 0.6, THIGH_M],
+  [BONE.spine_02, BONE.spine_03, 0.6, CHEST_M],
+  [BONE.pelvis, BONE.spine_02, 0.3, BELLY_M],
+  [BONE.neck_01, BONE.head, 1.9, HEAD_M],
+];
+/** How many of them a low kick looks at. */
+const LEGS = 4;
+const KEEP_M = 0.22;
+
+export const spotOf = (body: Body, which: number, out: Ball): Ball =>
+  middle(body, ...SPOTS[which]!, out);
+
+/**
+ * The part that a blow which ends at (x, y, z) finds first: of the legs, or of everything. The one
+ * in `kept` stays until another is much nearer: a foot on its way does not waver.
+ */
+export function nearestSpot(
+  body: Body,
+  low: boolean,
+  x: number,
+  y: number,
+  z: number,
+  kept: number,
+): number {
+  let best = 0;
+  let least = Infinity;
+  for (let i = 0; i < (low ? LEGS : SPOTS.length); i++) {
+    const ball = spotOf(body, i, spot);
+    const gap =
+      Math.hypot(ball[0]! - x, ball[1]! - y, ball[2]! - z) - ball[3]! - (i === kept ? KEEP_M : 0);
+    if (gap >= least) continue;
+    least = gap;
+    best = i;
+  }
+  return best;
+}
+const spot = createBall();
+
+/** Where a blow at the head or the trunk wants to land. */
 export function aimOf(
   body: Body,
   limb: Limb,
   on: Level | 'head',
   guarded: boolean,
-  x: number,
-  z: number,
   out: Ball,
 ): Ball {
-  const { place } = body;
-  if (on === 'low') {
-    const far = (bone: number): number =>
-      Math.hypot(place[bone * 3]! - x, place[bone * 3 + 2]! - z);
-    const top = far(BONE.calf_l) < far(BONE.calf_r) ? BONE.calf_l : BONE.calf_r;
-    return middle(body, top, top + 1, 0.35, SHIN_M, out);
-  }
   if (guarded) return middle(body, guardArm(limb), guardArm(limb) + 1, 0.55, FOREARM_M, out);
   if (on === 'high' || on === 'head') return headOf(body, out);
   return limb.startsWith('foot')

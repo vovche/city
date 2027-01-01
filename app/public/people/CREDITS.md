@@ -37,4 +37,9 @@ the Python environment of Humans, no Blender). Use `--wardrobe-only` when regene
 without changing the animations. The catalogue and canvas patterns come from the same Humans checkout
 via `tools/people/crowd/wardrobe-catalog.ts`.
 
+- `fight.bin` — the moves of the arena: boxing, kicks, falls, ways up and holds, cut out of the CMU
+  recordings (the same database and terms as above) for the skeleton of the grown bodies. Played by grown
+  bodies only. Rebuild it with `python3 tools/people/fight/bake.py`.
+- `../arena/*.webp` — portraits of the fighters of the arena, pictures of the game's own models.
+
 - `rides/bicycle.glb`, `rides/scooter.glb` — the bicycle and the electric scooter of Humans, as they are.

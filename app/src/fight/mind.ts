@@ -8,6 +8,8 @@ import { MOVES, type Button, type MoveId } from './moves';
 export interface Temper {
   /** How late they see what the other one does, frames. */
   lateF: number;
+  /** How much longer they think before they begin something, frames. */
+  restsF: number;
   /** Shares of the blows they guard, of the openings they use and of the chains they finish. */
   guards: number;
   /** How much of the time within reach their hands are up before anything comes. */
@@ -23,18 +25,20 @@ export interface Temper {
 
 export const TEMPERS = {
   easy: {
-    lateF: 26,
+    lateF: 28,
+    restsF: 30,
     guards: 0.3,
-    covers: 0.12,
-    punishes: 0.25,
-    chains: 0.35,
+    covers: 0.1,
+    punishes: 0.15,
+    chains: 0.2,
     bold: 0.35,
     kicks: 0.45,
     holds: 0.05,
   },
   medium: {
-    lateF: 18,
-    guards: 0.55,
+    lateF: 15,
+    restsF: 5,
+    guards: 0.68,
     covers: 0.34,
     punishes: 0.55,
     chains: 0.6,
@@ -43,10 +47,11 @@ export const TEMPERS = {
     holds: 0.1,
   },
   hard: {
-    lateF: 12,
-    guards: 0.8,
+    lateF: 9,
+    restsF: 0,
+    guards: 0.92,
     covers: 0.62,
-    punishes: 0.85,
+    punishes: 0.95,
     chains: 0.85,
     bold: 0.75,
     kicks: 0.5,
@@ -230,7 +235,7 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
       orders.forward = wayF > 0 && gap > PUNCH_M ? way : 0;
       return orders;
     }
-    thinkF = between(THINK_F);
+    thinkF = between(THINK_F) + temper.restsF;
     if (rand() > 0.35 + temper.bold * 0.6 && !open) {
       const r = rand();
       wayF = between(WAY_F);

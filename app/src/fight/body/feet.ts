@@ -28,6 +28,8 @@ const STRAIGHT = 0.985;
 const MOST_HEEL = 0.85;
 /** How flat a sole lies that the recording holds askew, 0 … 1. */
 const FLAT = 0.8;
+/** The joints never come nearer to the floor than this, m: there is a foot round them. */
+const LEAST_M = { ball: 0.025, ankle: 0.05 };
 
 const SIDES = [
   { foot: BONE.foot_l, ball: BONE.ball_l, top: LIMB.leg_l },
@@ -134,7 +136,8 @@ export function createFeet(): Feet {
       const keep = Math.exp(-FORGET * dt);
       foot.x = hx + foot.fromX * keep;
       foot.z = hz + foot.fromZ * keep;
-      foot.y = hy + (foot.y - foot.s) * keep;
+      // A recording may land lower than this floor.
+      foot.y = Math.max(LEAST_M.ball, hy + (foot.y - foot.s) * keep);
       foot.fromX *= keep;
       foot.fromZ *= keep;
       foot.s = hy;
@@ -214,7 +217,7 @@ export function createFeet(): Feet {
     }
     ankle();
     const tx = state.x - v[0]!,
-      ty = state.y - v[1]!,
+      ty = Math.max(LEAST_M.ankle, state.y - v[1]!),
       tz = state.z - v[2]!;
     // A straight knee bends to the front of the thigh.
     rotate(turn, top * 4, 0, 0, 1, v, 0);

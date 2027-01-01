@@ -12,7 +12,7 @@ import {
   INVITE_M,
 } from '../fight/place';
 import { createArenaRecord } from '../fight/record';
-import { HEROES, temperOf, type Hero } from '../fight/roster';
+import { HEROES, strippedForRing, temperOf, type Hero } from '../fight/roster';
 import { createArenaBuild } from '../render/arena/arena-build';
 import { createArenaFans } from '../render/arena/arena-fans';
 import { parseCrowd } from '../render/avatars/crowd-data';
@@ -133,7 +133,9 @@ export function createArena(s: Session, storage: Storage | null): Arena {
     loading = true;
     const then = era;
     try {
-      const own = mine ? { name: mine.name, look: mine.look } : { name: 'Я', look: s.look };
+      const own = mine
+        ? { name: mine.name, look: mine.look }
+        : { name: 'Я', look: strippedForRing(s.look) };
       s.setKeyboardOwner('arena', true);
       const bout = await openBout(
         ...[s, stand, [own, rival], temperOf(rival, choice.skill), hud] as const,
