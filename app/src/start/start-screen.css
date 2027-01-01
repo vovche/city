@@ -35,22 +35,18 @@
   top: max(5.25vh, calc(env(safe-area-inset-top, 0px) + 12px));
   width: min(42vw, 75vh);
 }
-.start__title,
-.start__city {
+.start__title {
   margin: 0;
   overflow: hidden;
   white-space: nowrap;
   text-indent: 110%;
-}
-.start__title {
   aspect-ratio: 744 / 151;
   background: url('./city-title.svg') center / contain no-repeat;
 }
 .start__city {
+  display: block;
   width: 58%;
   margin-left: 14%;
-  aspect-ratio: 488 / 147;
-  background: url('./okhtyrka.svg') center / contain no-repeat;
 }
 .start__menu {
   left: var(--edge);
@@ -240,8 +236,7 @@
   }
 }
 @media (forced-colors: active) {
-  .start__title,
-  .start__city {
+  .start__title {
     text-indent: 0;
     font: bold 5vw system-ui;
     aspect-ratio: auto;

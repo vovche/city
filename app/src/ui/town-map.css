@@ -1,0 +1,223 @@
+/* The country with the towns of the game, over the city map (city-map.css). */
+.town-map {
+  container-type: size;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle, #ffd3c01c 1px, transparent 1.4px) top left / 6px 6px
+    var(--city-ink);
+}
+.bell-map__modal [aria-pressed='true'].bell-map__chip {
+  background: var(--city-mint);
+  color: var(--city-ink);
+}
+.town-map__land {
+  --pin: clamp(58px, 11cqw, 118px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(98cqw, 97cqh * 1.444);
+  aspect-ratio: 1430 / 990;
+  transform: translate(-50%, -50%);
+}
+.town-map__land > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.town-map polygon {
+  fill: #25493d;
+  stroke: #66b397;
+  stroke-width: 4;
+}
+.town-map path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.town-map__edge {
+  stroke: var(--city-ink);
+  stroke-width: 11px;
+}
+.town-map__line {
+  stroke: var(--city-gold);
+  stroke-width: 6px;
+}
+.town-map__city {
+  position: absolute;
+  translate: -3px -50%;
+  color: #cfe5d8;
+  font: 600 clamp(10px, 1.5cqw, 15px) / 1 system-ui;
+  opacity: 0.55;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.town-map__city--small {
+  display: none;
+}
+.town-map__city.town-map__city--found {
+  z-index: 1;
+  display: block;
+  color: var(--city-gold);
+  font-weight: 850;
+  opacity: 1;
+}
+.town-map__city::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.bell-map__modal .town-map :is(.town-map__stop, .town-map__town) {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--city-paper);
+  -webkit-text-stroke: 5px var(--city-ink);
+  paint-order: stroke fill;
+}
+/* The names stand to the left, the picture of the town between them to the right. */
+.bell-map__modal .town-map .town-map__stop {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 84px;
+  min-height: clamp(36px, 7cqw, 46px);
+  translate: calc(-100% + 8px) -50%;
+  color: var(--city-gold);
+  font: 850 clamp(13px, 2cqw, 19px) / 1 system-ui;
+}
+.town-map__stop::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 3px solid var(--city-ink);
+  border-radius: 50%;
+  background: var(--city-gold);
+}
+.town-map__stop[aria-pressed='true']::after {
+  background: var(--city-pink);
+}
+.bell-map__modal .town-map .town-map__stop:is(:hover, [aria-pressed='true']) {
+  color: var(--city-pink);
+}
+.bell-map__modal .town-map .town-map__town {
+  display: grid;
+  justify-items: center;
+  grid-template-columns: 100%;
+  gap: 5px;
+  width: var(--pin);
+  translate: -50% calc(-100% + 24px);
+  font: 850 clamp(13px, 2.1cqw, 21px) / 1 system-ui;
+}
+.bell-map__modal
+  .town-map
+  .town-map__stop
+  ~ .town-map__town:not(.town-map__town ~ .town-map__town) {
+  translate: 8px -72%;
+}
+.town-map__town img {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+  border: 3px solid var(--city-paper);
+  box-shadow: 3px 4px 0 var(--city-ink);
+  transform: skewX(-8deg);
+}
+.town-map__town:is(:hover, [aria-pressed='true']) img {
+  border-color: var(--city-pink);
+}
+.town-map__town[aria-current] img {
+  border-color: var(--city-mint);
+}
+.town-map__card {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  display: grid;
+  gap: 8px;
+  width: clamp(220px, 27cqw, 290px);
+  padding-bottom: 12px;
+  overflow: hidden;
+  border: 2px solid var(--city-paper);
+  border-radius: 6px;
+  box-shadow: 4px 5px 0 var(--city-pink);
+  background: var(--city-ink);
+}
+.town-map__picture {
+  width: 100%;
+  height: min(125px, 24cqh);
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.town-map__label {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding-inline: 14px;
+}
+.town-map__label img {
+  width: 180px;
+}
+.town-map__go {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  margin-inline: 12px;
+  border: 2px solid var(--city-ink);
+  background: var(--city-mint);
+  color: var(--city-ink);
+  font: 900 17px / 1.1 system-ui;
+  text-decoration: none;
+}
+.town-map__go:hover {
+  background: var(--city-gold);
+}
+.town-map__go:focus-visible {
+  outline: 2px solid var(--city-gold);
+  outline-offset: 2px;
+}
+@container (max-width: 560px) and (min-height: 341px) {
+  .town-map__city {
+    display: none;
+  }
+  .town-map__land {
+    top: 2cqh;
+    width: min(98cqw, 56cqh * 1.444);
+    transform: translate(-50%, 0);
+  }
+  .town-map__card {
+    right: 14px;
+    left: 10px;
+    bottom: 12px;
+    width: auto;
+  }
+  .town-map__picture {
+    height: max(60px, 100cqh - 69cqw - 170px);
+    max-height: 30cqh;
+  }
+}
+@container ((min-width: 561px) and (max-height: 420px)) or (max-height: 340px) {
+  .town-map__city {
+    display: none;
+  }
+  .town-map__land {
+    left: auto;
+    right: 4px;
+    width: min(100cqw - 240px, 97cqh * 1.444);
+    transform: translate(0, -50%);
+  }
+  .town-map__card {
+    left: 10px;
+    bottom: 12px;
+    width: 216px;
+  }
+}

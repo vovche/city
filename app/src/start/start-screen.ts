@@ -2,12 +2,15 @@
 // engine or the map; `/drive`, `/fly` and `/build` skip it.
 import './start-screen.css';
 import type { CityMode } from '../app/params';
+import { availableTowns, pageTown, townSearch } from '../app/town-choice';
 import { audioControlsShown } from '../audio/settings';
 import { BUILD_LABEL } from '../ui/build-info';
 import { createDashboard, MODE_TITLES } from '../ui/dashboard/dashboard';
 import { createSections } from '../ui/dashboard/sections';
 import { launchSettings } from './launch-settings';
 import { STATS_URL } from '../stats/address';
+import { publicUrl } from '../render/public-url';
+import { createTownsPage } from './towns-page';
 
 export const GAME_TITLE = 'Місто-герой';
 
@@ -66,7 +69,10 @@ export function showStartScreen(art: HTMLPictureElement, root: HTMLElement = doc
   screen.id = 'start-screen';
 
   const title = element('h1', 'start__title', GAME_TITLE);
-  const city = element('p', 'start__city', 'Охтирка');
+  const town = pageTown();
+  const city = element('img', 'start__city');
+  city.src = publicUrl(town.sign);
+  city.alt = town.name;
   const mark = element('div', 'start__mark');
   mark.append(title, city);
 
@@ -82,10 +88,18 @@ export function showStartScreen(art: HTMLPictureElement, root: HTMLElement = doc
   gear.id = 'start-settings';
   const friends = element('button', 'city-button', 'Грати з друзями');
   friends.id = 'start-friends';
-  menu.append(...links, friends, gear);
+  const towns = availableTowns().length > 1 ? element('button', 'city-button', 'Міста') : null;
+  if (towns) {
+    towns.type = 'button';
+    towns.id = 'start-towns';
+    towns.onclick = () => createTownsPage(town, modeHref('drive', location.search, dropped));
+  }
+  const buttons: HTMLElement[] = [...links, ...(towns ? [towns] : []), friends, gear];
+  menu.append(...buttons);
 
   const dropped = new Set<string>();
-  const href = (mode: CityMode): string => modeHref(mode, location.search, dropped);
+  const href = (mode: CityMode): string =>
+    modeHref(mode, townSearch(location.search, town), dropped);
   const syncLinks = (): void =>
     links.forEach((link, i) => {
       link.href = href(MODE_TITLES[i]![0]);
@@ -124,11 +138,10 @@ export function showStartScreen(art: HTMLPictureElement, root: HTMLElement = doc
 
   const openRoom = async () => {
     const { lobby } = await import('../ui/friends/lobby');
-    lobby(href('drive'));
+    lobby(href('drive'), town);
   };
   friends.onclick = openRoom;
   if (location.hash.startsWith('#room=')) void openRoom();
-  const buttons: HTMLElement[] = [...links, friends, gear];
   // Mobile WebKit can ignore focus() before a user gesture. Paint the initial choice directly.
   let selected: HTMLElement = links[0]!;
   selected.classList.add('city-button--on');

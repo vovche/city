@@ -1,4 +1,6 @@
 // Interactive Okhtyrka city & surrounding settlements fast-travel map + searchable menu.
+import { createTownMap } from './town-map';
+import { availableTowns } from '../app/town-choice';
 import { country, countryZoom, overviewCities, paintUkraine } from './ukraine-map';
 import { symbol } from './hud-symbol';
 import { MACHINES } from '../drive/machines';
@@ -43,6 +45,10 @@ export interface CityMapOptions {
   snapPoint?(x: number, z: number): CityMapPose | null;
   canPin?: boolean;
   editor?: boolean;
+  /** What leaving for another town would break off, as a question; null when nothing. */
+  leaving?(): string | null;
+  /** The player leaves for another town. */
+  left?(): void;
   toggleParent?: HTMLElement;
   getPose(): CityMapPose | null;
   /** Places of the day's quest (calendar). */
@@ -69,6 +75,8 @@ export function playerMarkerAngleRad(yaw: number): number {
 
 const MAP_TITLE = `Карта ${TOWN.nameOf}${AT_HOME ? ' та району' : ''}`;
 const MIN_ZOOM = 0.95;
+/** Share of the view taken by the whole of Н-12. */
+const ROUTE_FILL = 0.85;
 const MAX_ZOOM = 28;
 const CITY_VIEW = AT_HOME ? { x: 450, z: 450, zoom: 5.5 } : { x: 0, z: 0, zoom: 7 };
 const REGION_VIEW = { x: 0, z: 0, zoom: 1.02 };
@@ -140,14 +148,19 @@ function badgeForPlace(place: CityPlace): string {
 export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const imageBounds = options.bounds ?? DEFAULT_CITY_MAP_BOUNDS;
   const route = options.corridor?.bounds;
-  const bounds = route
-    ? {
-        x0: country.x - country.width / 2,
-        z0: country.z - country.height / 2,
-        size: country.width,
-        height: country.height,
-      }
-    : { ...imageBounds, height: imageBounds.size };
+  // «Україна» with the choice of a town takes the place of the far view of this map.
+  const withTowns = !options.editor && availableTowns().length > 1;
+  const bounds =
+    route && withTowns
+      ? { ...route, height: route.size }
+      : route
+        ? {
+            x0: country.x - country.width / 2,
+            z0: country.z - country.height / 2,
+            size: country.width,
+            height: country.height,
+          }
+        : { ...imageBounds, height: imageBounds.size };
   const remotePlaces = options.corridor ? [...options.corridor.places, ...overviewCities] : [];
   const overview = ({
     x,
@@ -172,7 +185,9 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const unavailable = options.editor
     ? 'Лише огляд · редагування доступне в Охтирці'
     : 'Лише огляд · тут ще немає 3D';
-  const minZoom = () => (route ? countryZoom(imageBounds.size, viewW, viewH) : MIN_ZOOM);
+  const routeZoom = route ? (ROUTE_FILL * imageBounds.size) / route.size : MIN_ZOOM;
+  const minZoom = () =>
+    route && !withTowns ? countryZoom(imageBounds.size, viewW, viewH) : routeZoom;
   const mapUrl = options.mapUrl ?? MAP_IMAGE_URL;
   const allPlaces = [...options.places];
   const landmarkCount = allPlaces.filter(p => p.category === 'landmark').length;
@@ -236,7 +251,15 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   closeBtn.className = 'bell-map__close';
   closeBtn.textContent = '×';
   closeBtn.setAttribute('aria-label', 'Закрити карту');
-  if (route) headerActions.append(btnCountry);
+  // The choice of a town covers the map below the header.
+  const towns = withTowns
+    ? createTownMap({
+        leaving: () => options.leaving?.() ?? null,
+        left: () => options.left?.(),
+        home: () => btnCity.click(),
+      })
+    : null;
+  if (route || towns) headerActions.append(btnCountry);
   headerActions.append(btnCity, btnRegion, btnMe, closeBtn);
   header.append(titleWrap, headerActions);
 
@@ -344,6 +367,13 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   sidebar.append(searchWrap, tabs, listEl);
   body.append(stage, sidebar);
   modal.append(header, body);
+  const showTowns = (shown: boolean, city?: string): void => {
+    if (!towns) return;
+    towns.show(shown, city);
+    body.hidden = shown;
+    btnCountry.setAttribute('aria-pressed', String(shown));
+  };
+  if (towns) modal.append(towns.element);
   backdrop.append(modal);
   (options.toggleParent ?? document.body).append(toggle);
   document.body.append(backdrop);
@@ -441,6 +471,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   };
 
   const selectPlace = (place: CityPlace, centerMap: boolean, scrollRow: boolean): void => {
+    if (towns && place.id.startsWith('ua-')) return showTowns(true, place.name);
     selectedPlace = place;
     customPin = null;
     if (centerMap) {
@@ -856,6 +887,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   };
 
   const zoomAt = (factor: number, sx = viewW * 0.5, sy = viewH * 0.5): void => {
+    if (towns && factor < 1 && view.zoom <= minZoom()) return showTowns(true);
     const before = screenToWorld(sx, sy);
     view.zoom = clamp(view.zoom * factor, minZoom(), MAX_ZOOM);
     const nextScale = pxPerMeter();
@@ -976,6 +1008,15 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     { passive: false },
   );
 
+  towns?.element.addEventListener(
+    'wheel',
+    event => {
+      event.preventDefault();
+      if (event.deltaY < 0) showTowns(false);
+    },
+    { passive: false },
+  );
+
   // --- UI controls wiring ---------------------------------------------------
   let releaseEscape: (() => void) | null = null;
   const open = (): void => {
@@ -1001,6 +1042,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
     releaseEscape = null;
     if (document.activeElement === searchInput) searchInput.blur();
     backdrop.hidden = true;
+    showTowns(false);
     toggle.setAttribute('aria-expanded', 'false');
     setInputFocused(false);
     raster.clear();
@@ -1023,22 +1065,26 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   });
 
   btnCity.addEventListener('click', () => {
+    showTowns(false);
     view = { ...CITY_VIEW };
     clampView();
     drawCanvas(true);
   });
   btnCountry.addEventListener('click', () => {
+    if (towns) return showTowns(true);
     view = { x: country.x, z: country.z, zoom: minZoom() };
     drawCanvas(true);
   });
   btnRegion.addEventListener('click', () => {
+    showTowns(false);
     view = route
-      ? { x: -12000, z: route.z0 + route.size / 2, zoom: (0.85 * imageBounds.size) / route.size }
+      ? { x: -12000, z: route.z0 + route.size / 2, zoom: routeZoom }
       : { ...REGION_VIEW };
     clampView();
     drawCanvas(true);
   });
   btnMe.addEventListener('click', () => {
+    showTowns(false);
     const pose = options.getPose();
     if (!pose) return;
     view.x = pose.x;

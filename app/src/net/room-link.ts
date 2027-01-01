@@ -3,6 +3,7 @@ import { readStreet, type Street } from './street';
 import { tiles } from '../../../map.lock.json';
 import { decodeMotion, encodeMotion, type Motion } from './motion';
 import { createP2pMesh, type P2pMesh } from './p2p';
+import { OKHTYRKA, TOWN, type Town } from '../app/town';
 import {
   COUNTDOWN_MS,
   MOST_PLAYERS,
@@ -31,7 +32,13 @@ const iceServers = (): RTCIceServer[] | undefined => {
   const stun = import.meta.env.VITE_STUN_SERVER;
   return stun === undefined ? undefined : stun ? [{ urls: stun }] : [];
 };
-const map = tiles.content.slice(0, 32);
+const MAP_VERSION = tiles.content.slice(0, 32);
+/**
+ * The map of a room. The server lets in only the same one, so players in two towns never share a
+ * room. Okhtyrka keeps the bare version: a game from before the towns understands it.
+ */
+export const roomMap = (town: Town): string =>
+  town === OKHTYRKA ? MAP_VERSION : `${town.id}-${MAP_VERSION.slice(0, 16)}`;
 const WAIT_MS = 5000;
 const RETRY_MS = 2000;
 const TIME_SYNC_MS = 5_000;
@@ -48,12 +55,15 @@ const errors: Record<Refusal, string> = {
   wait: 'Спробуй за хвилину.',
   hello: 'Перевір прізвисько.',
 };
-export async function createRoom(choice: Omit<RoomChoice, 'mode' | 'map'>): Promise<RoomInfo> {
+export async function createRoom(
+  choice: Omit<RoomChoice, 'mode' | 'map'>,
+  town = TOWN,
+): Promise<RoomInfo> {
   const server = roomServer();
   if (!server) throw Error(unavailable);
   const response = await fetch(server + '/api/rooms', {
     method: 'POST',
-    body: JSON.stringify({ ...choice, mode: 'peace', map }),
+    body: JSON.stringify({ ...choice, mode: 'peace', map: roomMap(town) }),
     signal: AbortSignal.timeout(WAIT_MS),
   });
   if (!response.ok) throw Error(unavailable);
@@ -97,7 +107,10 @@ export class RoomLink {
   private hasTimeSample = false;
   private stopped = false;
   private eventId = 0;
-  constructor(private ticket: Ticket) {}
+  constructor(
+    private ticket: Ticket,
+    readonly town = TOWN,
+  ) {}
   roomNow(): number {
     return performance.now() + this.offset;
   }
@@ -252,7 +265,13 @@ export class RoomLink {
       }, WAIT_MS);
       let joined = false;
       socket.onopen = () =>
-        this.send({ t: 'hello', v: PROTOCOL_VERSION, map, look: look ?? {}, ...credentials });
+        this.send({
+          t: 'hello',
+          v: PROTOCOL_VERSION,
+          map: roomMap(this.town),
+          look: look ?? {},
+          ...credentials,
+        });
       socket.onmessage = ({ data }) => {
         if (this.stopped || socket !== this.socket) return;
         if (data instanceof ArrayBuffer) {
@@ -350,7 +369,7 @@ export class RoomLink {
             this.stopped = true;
             this.status = errors[msg.why];
             socket.close();
-            reject(Error(this.status));
+            reject(Error(this.status, { cause: msg.why }));
             break;
           case 'denied':
             this.denied?.(msg.id, msg.why);

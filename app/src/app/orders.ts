@@ -64,6 +64,8 @@ export interface Orders {
   /** Where to drive now; null without an order. */
   target(): Waypoint | null;
   icon(): string;
+  /** An order is taken and not finished. */
+  busy(): boolean;
   /** The scenario is switched off: its order ends without pay. */
   cancel(kind: OrderKind): void;
 }
@@ -297,6 +299,7 @@ export function createOrders(s: Session): Orders {
       if (trip?.order.kind === kind) finish('Замовлення скасовано.');
     },
     icon: () => (trip ? iconOf(trip.order) : TARIFFS.taxi.icon),
+    busy: () => trip !== null,
     target() {
       const stop = place();
       if (!trip || !stop) return null;

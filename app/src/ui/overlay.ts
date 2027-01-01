@@ -1,6 +1,7 @@
 import './loading.css';
 import { loadingOptions } from './loading-options';
 import { createArt } from '../start/art';
+import { pageTown } from '../app/town-choice';
 import {
   createLoadModel,
   LOADING_TEXT,
@@ -57,7 +58,7 @@ export function createOverlay(quick = false): Overlay {
   track.setAttribute('aria-valuemin', '0');
   track.setAttribute('aria-valuemax', '100');
   panel.append(headline, percent, track);
-  loading.append(createArt(), panel);
+  loading.append(createArt(pageTown()), panel);
   document.body.append(loading);
 
   let restoring = false;

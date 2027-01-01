@@ -137,7 +137,9 @@ for (const [name, width, height, touch] of [
           );
         }),
       );
-      expect(tappable).toEqual([true, true, true]);
+      // «Міста» is there only when the build has the map of another town.
+      const towns = await page.locator('#start-towns').count();
+      expect(tappable).toEqual(Array(3 + towns).fill(true));
     }
     const art = requests.filter(url => url.includes('start-bg'));
     expect(art).toHaveLength(1);
@@ -182,7 +184,9 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   };
   const keyboard = await open(false);
   await keyboard.keyboard.press('ArrowDown');
-  expect(await keyboard.locator('#start-friends.city-button--on').count()).toBe(1);
+  expect(
+    await keyboard.locator('.start__menu .city-button').nth(1).getAttribute('class'),
+  ).toContain('--on');
   await keyboard.keyboard.press('ArrowUp');
   await keyboard.keyboard.press('Enter');
   await keyboard.waitForURL('**/drive', { waitUntil: 'commit' });
@@ -194,7 +198,9 @@ test('start screen: keyboard, mouse and touch all open a mode', async () => {
   const touch = await open(true);
   expect(await touch.locator('.start__menu [data-mode=drive].city-button--on').count()).toBe(1);
   await touch.keyboard.press('ArrowDown');
-  expect(await touch.locator('#start-friends.city-button--on').count()).toBe(1);
+  expect(await touch.locator('.start__menu .city-button').nth(1).getAttribute('class')).toContain(
+    '--on',
+  );
   expect(await touch.locator('.start__menu .city-button--on').count()).toBe(1);
   await touch.locator('.start__menu [data-mode=drive]').tap({ noWaitAfter: true });
   await touch.waitForURL('**/drive', { waitUntil: 'commit' });
