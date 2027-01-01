@@ -90,6 +90,37 @@ test('stalls stand apart from each other and from everything else in the street'
   }
 });
 
+/** Is the point inside the ring of x, z pairs? */
+function within(ring: readonly number[], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const [ax, az, bx, bz] = [ring[i]!, ring[i + 1]!, ring[j]!, ring[j + 1]!];
+    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+test('every stall stands wholly on paving', () => {
+  const file = join(PUBLIC, 'assets/ground/grounds.json');
+  const grounds = JSON.parse(readFileSync(file, 'utf8')) as { kind: string; points: number[] }[];
+  const paved = grounds.filter(({ kind }) => kind === 'plaza');
+  const steps = Array.from({ length: 21 }, (_, i) => i / 10 - 1);
+  for (const { name, x, z, yaw } of stalls) {
+    const box = EQUIPMENT[name as keyof typeof EQUIPMENT].box.flat();
+    const print = footprintOf(
+      { box: box as [number, number, number, number, number, number] },
+      { x, z, yaw },
+    );
+    for (const u of steps.map(step => step * print.halfX))
+      for (const v of steps.map(step => step * print.halfZ)) {
+        const px = print.x + u * print.cos + v * print.sin;
+        const pz = print.z - u * print.sin + v * print.cos;
+        const on = paved.some(({ points }) => within(points, px, pz));
+        expect(on, `${name} at ${x}, ${z}: ${px.toFixed(2)}, ${pz.toFixed(2)}`).toBe(true);
+      }
+  }
+});
+
 test.if(existsSync(join(PUBLIC, 'okhtyrka/drive.json')))(
   'the pavement stays free: buyers and tables are beside its lane and off the road',
   () => {

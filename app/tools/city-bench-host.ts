@@ -7,7 +7,8 @@ import { cityTracePlugin } from './city-frame-trace';
 import { ROOT, type Settings } from './city-bench-options';
 import { CHROME_PATH, headlessGraphics } from './city-chrome';
 
-const CHROME_LAUNCH_TIMEOUT_MS = 30_000;
+/** A busy machine takes longer to start Chrome: BELL_CHROME_LAUNCH_MS raises the limit. */
+const CHROME_LAUNCH_TIMEOUT_MS = Number(process.env.BELL_CHROME_LAUNCH_MS) || 30_000;
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -75,6 +76,8 @@ export function serveCity(
     server = Bun.serve({
       port,
       hostname: '127.0.0.1',
+      // A page that is busy drawing reads slowly: 10 s, the default, cuts its files off.
+      idleTimeout: 255,
       fetch(request) {
         const url = new URL(request.url);
         let pathname: string;
@@ -124,6 +127,8 @@ export async function launchBenchChrome(
   headed: boolean,
   headlessGpu: boolean,
   uncapped = false,
+  /** Further switches; of two of the same name Chrome takes the later one. */
+  extra: readonly string[] = [],
 ): Promise<Browser> {
   if (!existsSync(CHROME_PATH)) throw new Error(`Chrome не знайдено: ${CHROME_PATH}`);
   const args = [
@@ -138,6 +143,7 @@ export async function launchBenchChrome(
   ];
   if (!headed) args.push(...headlessGraphics(headlessGpu));
   if (uncapped) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
+  args.push(...extra);
   return chromium.launch({
     executablePath: CHROME_PATH,
     headless: !headed,

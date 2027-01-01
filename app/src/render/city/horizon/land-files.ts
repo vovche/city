@@ -3,7 +3,7 @@ import { TOWN } from '../../../app/town';
 
 export const LAND_ROOT = TOWN.land;
 /** The map they were painted from. */
-export const LAND_WORLD = 'osm-okhtyrka-be1363c9db';
+export const LAND_WORLD = 'osm-okhtyrka-932147ad70';
 
 /** Half a side of the two pictures around the middle of the town, m: the region and the town. */
 export const REGION_HALF_M = TOWN.regionHalfM;

@@ -13,6 +13,8 @@ MAIN = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
 LOCAL = {'residential', 'unclassified', 'living_street'}
 DRIVEN = MAIN | LOCAL
 MARKED = MAIN
+# Whose centre line goes on through a junction: a road of the same or a smaller number breaks it.
+MARKING_RANK = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 3}
 LANE_WORDS = ('провулок', 'тупик', 'проїзд', 'заїзд')
 NARROW_M = 13.0         # between the house fronts of both sides less than this: no room for pavements
 LONG_LANE_M = 600.0     # a «провулок» longer than this carries traffic: a street, though without slabs

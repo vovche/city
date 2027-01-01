@@ -46,7 +46,8 @@ def along_line(pts, spacing, offset):
     return result
 
 # A centre line needs asphalt under it, and it stops where a road of the same rank or a greater one crosses.
-MARKING_RANK = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 3}
+from street_class import MARKING_RANK
+
 _marked = [(MARKING_RANK[rec['kind']], rec['name'] or rec['id'],
             LineString(rec['pts']).buffer(rec['drawWidth'] / 2, cap_style=2))
            for rec in way_records if rec['kind'] in MARKING_KINDS]
