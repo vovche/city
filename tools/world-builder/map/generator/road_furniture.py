@@ -56,15 +56,24 @@ def before(pts, spot, travel, distance, aside):
     return beside(line, 0, 1, distance, aside)
 
 
-def first_clear(spot_at, clear, vacant, more=(3.0, 6.0, 10.0, 14.0)):
+def has_room(spot, signs, apart=5.0):
+    """A moved sign stands neither on another one nor right before or behind one that faces the same
+    way. signs: rows of x, z, nx, nz, ..."""
+    x, z, nx, nz = spot
+    return not any(abs(row[0] - x) < 2.0 and abs(row[1] - z) < 2.0
+                   or math.dist((row[0], row[1]), (x, z)) < apart and row[2] * nx + row[3] * nz > 0.7
+                   for row in signs)
+
+
+def first_clear(spot_at, clear, room, more=(3.0, 6.0, 10.0, 14.0)):
     """The usual spot_at(0.0) when it is off the asphalt; else the first one farther that is off it
-    and not taken by another sign. With nowhere better to go the usual one stays."""
+    and has room among the signs. With nowhere better to go the usual one stays."""
     usual = spot_at(0.0)
     if usual is None or clear(usual[0], usual[1]):
         return usual
     for extra in more:
         spot = spot_at(extra)
-        if spot is not None and clear(spot[0], spot[1]) and vacant(spot[0], spot[1]):
+        if spot is not None and clear(spot[0], spot[1]) and room(spot):
             return spot
     return usual
 

@@ -28,11 +28,20 @@ def test_give_way_goes_on_back_to_the_end_of_the_reach_of_the_junction():
 def test_a_school_sign_leaves_the_asphalt_and_is_never_lost():
     spot_at = lambda more: (more, 0.0, -1.0, 0.0)
     free = lambda x, z: True
-    assert road_furniture.first_clear(spot_at, lambda x, z: x >= 5, free)[0] == 6.0
-    assert road_furniture.first_clear(spot_at, lambda x, z: x >= 5, lambda x, z: x != 6)[0] == 10.0
-    assert road_furniture.first_clear(spot_at, free, lambda x, z: False)[0] == 0.0   # nothing to leave
-    assert road_furniture.first_clear(spot_at, lambda x, z: False, free)[0] == 0.0   # nowhere to go
-    assert road_furniture.first_clear(lambda more: None, free, free) is None
+    room = lambda spot: True
+    assert road_furniture.first_clear(spot_at, lambda x, z: x >= 5, room)[0] == 6.0
+    assert road_furniture.first_clear(spot_at, lambda x, z: x >= 5, lambda spot: spot[0] != 6)[0] == 10.0
+    assert road_furniture.first_clear(spot_at, free, lambda spot: False)[0] == 0.0   # nothing to leave
+    assert road_furniture.first_clear(spot_at, lambda x, z: False, room)[0] == 0.0   # nowhere to go
+    assert road_furniture.first_clear(lambda more: None, free, room) is None
+
+
+def test_a_moved_sign_does_not_hide_one_that_faces_the_same_way():
+    spot = (0.0, 0.0, -1.0, 0.0)
+    assert not road_furniture.has_room(spot, [(2.1, 0.4, -1.0, 0.0, 'main')])
+    assert road_furniture.has_room(spot, [(2.1, 0.4, 1.0, 0.0, 'main')])
+    assert not road_furniture.has_room(spot, [(1.0, 1.0, 1.0, 0.0, 'main')])
+    assert road_furniture.has_room(spot, [(6.0, 0.0, -1.0, 0.0, 'main')])
 
 
 def layout(side, signs):

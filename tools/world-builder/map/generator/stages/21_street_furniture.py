@@ -322,13 +322,10 @@ def _sign_box_of(col, row, cols, rows):
     v0, v1 = 1 - (row + 1) / rows + gv, 1 - row / rows - gv
     return u0, u1, v0, v1
 
-def sign_vacant(x, z):
-    return not any(abs(sx - x) < 2.0 and abs(sz - z) < 2.0 for sx, sz in sign_positions)
-
-
 def add_sign(x, z, nx, nz, kind, size=0.85):
-    if not sign_vacant(x, z):
-        return False
+    for sx, sz in sign_positions:
+        if abs(sx - x) < 2.0 and abs(sz - z) < 2.0:
+            return False
     base = terrain_at(x, z, heights, cell_x, cell_z)
     # Sink the pole: the DEM grid and terrain mesh differ by up to ~0.4 m on slopes.
     add_box('sign_pole', x, base - 0.45, z, 0.09, 2.5, 0.09)
