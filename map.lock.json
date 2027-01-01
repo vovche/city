@@ -22,5 +22,11 @@
     "archive": "sumy-c63db9dc41c1.tar",
     "sha256": "1a1dc3e8beb508179bc198a0cb2d5a11687fa1b7fedec9d0277a1a584270f3d1",
     "content": "c63db9dc41c12cc1fbae05df06be69873841d9c950c7a154ad25400049147aba"
+  },
+  "kamianets": {
+    "release": "map-20270101184430",
+    "archive": "kamianets-3e2771b57cb0.tar",
+    "sha256": "f9823463ffe011a2b083a6c1d81ac88161a69fad4899ff16ee87bb9ef87bf48e",
+    "content": "3e2771b57cb0845e2499368d46353daffaf4f421180f97468bbc5df19a3b622e"
   }
 }
