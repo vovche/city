@@ -394,6 +394,20 @@ body.bell--arena
     height: 64px;
   }
 }
+/* The keys under the button are seen at once on a laptop too. */
+@media (min-width: 641px) and (max-height: 860px) {
+  .bell-arena-sheet[data-kind='menu'] {
+    gap: 7px;
+    padding-top: 8px;
+  }
+  .bell-arena-sheet__hero :is(img, i) {
+    height: 58px;
+    font-size: 34px;
+  }
+  .bell-arena-sheet .bell-arena-sheet__go {
+    min-height: 44px;
+  }
+}
 /* What came of the bout stands low, so that the winner is seen over it. */
 .bell-arena-sheet[data-kind='result'] {
   position: fixed;
