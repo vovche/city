@@ -23,6 +23,7 @@ from shapely.geometry import LineString, Point, box, Polygon
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
+import city_site
 import shoreline
 import river_atlas
 import river_bank
@@ -34,6 +35,8 @@ NEAR_STEP = 2          # selections: 8 m near streets, 16 m elsewhere
 FAR_STEP = 4
 NEAR_ZONE_M = 52.0
 D_RINGS = (-2.5, -0.15, 1.6, 4.2, 9.0, 26.0)
+if city_site.RELIEF:       # a street may lie in the dip between the bank and a slope
+    D_RINGS = D_RINGS[:-1] + (12.0, 15.0, 18.0, 22.0, 26.0)
 DETAIL_M = 12.0
 FLOWER_M = 6.0
 MEADOW_TONES = ('green_meadow_a', 'green_meadow_b', 'green_meadow_c')

@@ -29,6 +29,7 @@ import { endTrial, isGpuLost } from './page-support';
 import { createPageTiles, firstPages, START_VIEW_M } from './page-tiles';
 import { tabStorage } from './restart';
 import { CITY_ROOT, type Session } from './session';
+import { TOWN } from './town';
 import { resolveWorldSource } from './world-source';
 
 interface LevelLook {
@@ -96,6 +97,7 @@ export async function loadPages(
     scene,
     graphicsLost: s.graphicsLost.signal,
     root: s.cityRoot,
+    townSurfaces: TOWN.surfaces,
     hour: SKY_HOURS[params.time],
     surfacePixels: s.pace!.tier.surfacePixels,
     reliefPixels: s.pace!.tier.reliefPixels,

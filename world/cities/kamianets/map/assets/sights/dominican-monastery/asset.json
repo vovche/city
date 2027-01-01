@@ -1,0 +1,93 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dominican-monastery",
+  "name": "Домініканський монастир із костелом Святого Миколая",
+  "osm": {
+    "type": "way",
+    "id": 193652267
+  },
+  "placement": {
+    "x": -91.1,
+    "y": 0.0,
+    "z": 277.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652267,
+    193652269,
+    193652301
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e47c804d3a47a3ebd2469b2ff60bf8f8aadd90a4bdf064db77be4c3e168fb9a5",
+    "triangles": 35785
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d0a043608dcc9d0d2566d83212a6980bec6be405c55fccd7362085782c9f27df",
+    "triangles": 5950,
+    "bytes": 347720
+  },
+  "materials": [
+    "brick_old__a4604c",
+    "brick_old__a5806e",
+    "glass__20282e",
+    "glass__4a525a",
+    "metal_painted__26272b",
+    "metal_painted__2b2d33",
+    "metal_painted__3b2a2a",
+    "metal_painted__4a4d55",
+    "metal_painted__6b2f2c",
+    "metal_painted__8a5a44",
+    "metal_painted__b8663c",
+    "metal_painted__c9c4b4",
+    "metal_painted__d8a63a",
+    "plain__15130f",
+    "plain__dfe3e2",
+    "plaster_worn__928c82",
+    "plaster_worn__99938a",
+    "plaster_worn__a29a8d",
+    "plaster_worn__b0a99d",
+    "plaster_worn__b5705c",
+    "plaster_worn__b9705e",
+    "plaster_worn__bfb8aa",
+    "plaster_worn__c4b496",
+    "plaster_worn__c6c4bd",
+    "plaster_worn__c99f8b",
+    "plaster_worn__cbc1b2",
+    "plaster_worn__cf9584",
+    "plaster_worn__d3cbbd",
+    "plaster_worn__e6dcc6",
+    "roof_metal_tile__8a3f3a",
+    "roof_tin__3f4650",
+    "roof_tin__4b525d",
+    "roof_tin__59606a",
+    "roof_tin__8f9499",
+    "stone_plinth__7d776c",
+    "stone_plinth__9c8878",
+    "stone_plinth__a59d8f",
+    "stone_plinth__b9b09a",
+    "stone_rubble__9a9080",
+    "wood_planks__2a2624",
+    "wood_planks__37322f",
+    "wood_planks__3a2b28",
+    "wood_planks__6d4a34",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

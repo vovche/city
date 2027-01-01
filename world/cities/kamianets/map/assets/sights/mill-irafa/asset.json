@@ -1,0 +1,91 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "mill-irafa",
+  "name": "Млин Ірафа (руїна)",
+  "osm": {
+    "type": "way",
+    "id": 538755549
+  },
+  "placement": {
+    "x": -930.4,
+    "y": 0.0,
+    "z": -68.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    538755549
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7e33c16be375f44e2e65a4825365e2316c230246e28e5370078d71eda3a52e83",
+    "triangles": 50357
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2ebd27c301f6e9c84b84c9410cb1e559613d0d8521b3928084c6fb7cc224c3db",
+    "triangles": 5879,
+    "bytes": 347804
+  },
+  "materials": [
+    "brick_old__95503a",
+    "brick_old__a58473",
+    "brick_old__a8583c",
+    "brick_old__b9694a",
+    "floor_stone_plinth__6f6c62",
+    "glass__5d6a68",
+    "limestone_rock__aea596",
+    "limestone_rock__b0a89b",
+    "limestone_rock__c0b7a9",
+    "limestone_rock__c8bba3",
+    "limestone_rock__d0c8ba",
+    "limestone_rock__dad2c4",
+    "plain__1d1a17",
+    "plain__4c6b34",
+    "plain__58763a",
+    "plain__6b8540",
+    "plain__85817a",
+    "plain__8e3b2f",
+    "plain__aaa69f",
+    "plaster_old__dfd9cd",
+    "plaster_old__efece5",
+    "plaster_worn__b7b3ad",
+    "plaster_worn__b9a895",
+    "plaster_worn__c6c3bd",
+    "plaster_worn__cfc6b4",
+    "plaster_worn__cfced0",
+    "plaster_worn__d6d4d2",
+    "plaster_worn__d8cec2",
+    "plaster_worn__e6e0d6",
+    "plaster_worn__e8ebf3",
+    "stone_rubble__9f988d",
+    "stone_rubble__a9a49c",
+    "stone_rubble__beb4a3",
+    "stone_rubble__c6b596",
+    "stone_rubble__c9c2b5",
+    "stone_rubble__e0d9ca",
+    "wood_planks__6a4a38",
+    "wood_planks__8a5232",
+    "wood_raw__2c2521",
+    "wood_raw__5d3d2c",
+    "wood_raw__6f5138",
+    "wood_raw__7a3a2a",
+    "wood_raw__8b7d6c",
+    "wood_raw__8f877a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -145,7 +145,7 @@ describe('page store', () => {
     const pool = createBufferPool(gl, 0);
     const uploads = createUploadQueue(gl, pool, raw, 1000);
     const boxes: number[][] = [];
-    const looks = { add: () => 0, remove: () => undefined };
+    const looks = { add: (): number => 0, remove: () => undefined };
     const pages = createPageStore(gl, {
       looks: looks as never,
       pool,
@@ -157,7 +157,7 @@ describe('page store', () => {
       while (uploads.waiting()) uploads.step();
       await new Promise(done => setTimeout(done));
     };
-    return { log, pages, uploads, boxes, settle };
+    return { log, pages, uploads, boxes, looks, settle };
   }
 
   test('the old variant stays until the new one is complete', async () => {
@@ -188,6 +188,21 @@ describe('page store', () => {
     expect(await coming).toBe(false);
     expect(pages.shown.size).toBe(0);
     expect(boxes).toEqual([]);
+  });
+
+  test('a page the table of looks has no room for gives its buffers back', async () => {
+    const { log, pages, settle, looks } = store();
+    looks.add = () => {
+      throw new Error('The table of looks is full');
+    };
+    for (let i = 0; i < 3; i++) {
+      const coming = pages.put(page('near')).catch(String);
+      await settle();
+      expect(await coming).toContain('full');
+    }
+    expect(log.alive).toBe(0);
+    expect(pages.shown.size).toBe(0);
+    expect(pages.bytes()).toBe(0);
   });
 
   test('tells where the picture changed', async () => {

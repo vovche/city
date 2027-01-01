@@ -158,6 +158,12 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
     arrest: () => s.law?.arrest() ?? false,
     rescue: () => s.rescue?.stage() ?? null,
     order: () => s.orders?.target() ?? null,
+    get castleGate() {
+      return s.castleGate?.debug;
+    },
+    get bungee() {
+      return s.bungee?.debug;
+    },
     player: {
       acting: () => s.playerCamera.body.acting(),
       staged: () => s.stage !== null,
@@ -203,7 +209,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
       if (!car) return undefined;
       return {
         pose: () => car.pose(),
-        place: (x: number, z: number, yaw: number) => car.place(x, z, yaw),
+        place: (x: number, z: number, yaw: number, from?: number) => car.place(x, z, yaw, from),
         motion: () => ({ ...car.motion() }),
         update: (
           dt: number,

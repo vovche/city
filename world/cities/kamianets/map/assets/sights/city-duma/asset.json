@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "city-duma",
+  "name": "Колишня міська дума, коледж будівництва, архітектури та дизайну",
+  "osm": {
+    "type": "way",
+    "id": 337928299
+  },
+  "placement": {
+    "x": 556.0,
+    "y": 0.0,
+    "z": -339.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337928299,
+    337928371
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "447570426b03683e00a1276f2b09bfe177a5f2b5cbd248238d89fc17ca9f7357",
+    "triangles": 43084
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "80749aaef915b657a02efdb9a567e1e22d841a74b7e0d30bca6059975944af3a",
+    "triangles": 5772,
+    "bytes": 289080
+  },
+  "materials": [
+    "brick_old__a4603c",
+    "glass__2f3a42",
+    "metal_painted__26282a",
+    "metal_painted__85898b",
+    "plain__1c1b1c",
+    "plaster_worn__8f4527",
+    "plaster_worn__aaa297",
+    "plaster_worn__c4673b",
+    "plaster_worn__dfa83e",
+    "plaster_worn__dfbfba",
+    "plaster_worn__e2dad2",
+    "plaster_worn__e2e2de",
+    "plaster_worn__e3cfb4",
+    "roof_tin__6d7174",
+    "stone_plinth__9a958a",
+    "wood_raw__2f3a3c",
+    "wood_raw__50301f",
+    "wood_raw__6a3c26",
+    "wood_raw__d8d8d2"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,10 +1,16 @@
 import './room.css';
 import { MOST_PLAYERS } from '../../net/protocol';
 import type { RoomLink } from '../../net/room-link';
+import type { Town } from '../../app/town';
+import { townSearch } from '../../app/town-choice';
 import { element } from '../dashboard/controls';
 import { isMobileOrCoarse } from '../minimal-setting';
 
-export function roomPanel(link: RoomLink) {
+/** The address names the town: the guest may have played in another one last. */
+export const inviteUrl = (origin: string, town: Town, room: { slug: string; key: string }) =>
+  `${origin}/drive${townSearch('', town)}#room=${room.slug}.${room.key}`;
+
+export function roomPanel(link: RoomLink, town: Town) {
   const box = element('section', 'room-card');
   const title = element('strong', '');
   const canShare = isMobileOrCoarse() && typeof navigator.share === 'function';
@@ -13,7 +19,7 @@ export function roomPanel(link: RoomLink) {
     'city-button',
     canShare ? 'Поділитися посиланням' : 'Скопіювати посилання',
   );
-  const url = location.origin + '/drive#room=' + link.room.slug + '.' + link.room.key;
+  const url = inviteUrl(location.origin, town, link.room);
   copy.onclick = async () => {
     if (canShare) {
       try {

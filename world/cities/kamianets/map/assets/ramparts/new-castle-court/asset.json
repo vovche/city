@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "new-castle-court",
+  "name": "Мури подвір'я Нового замку",
+  "osm": {
+    "type": "way",
+    "id": 274547747
+  },
+  "placement": {
+    "x": -991.0,
+    "y": 0.0,
+    "z": 258.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274547747
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "03cb38007dc210fc03e9507948ceb90887ddd7081dd61cee33da539306c62731",
+    "triangles": 201
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "6363c7d8f6f15748f9c3e2e23cf6180aeabac84138e49cc5d9b4ebc577f23fa6",
+    "triangles": 51,
+    "bytes": 4152
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

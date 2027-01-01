@@ -119,9 +119,9 @@ def render_preview(data, colors):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    from world_paths import WORLD_MAP
+    from world_paths import shared
 
-    parser.add_argument('--registry', type=Path, default=WORLD_MAP / 'sources/kits.json')
+    parser.add_argument('--registry', type=Path, default=shared('sources/kits.json'))
     parser.add_argument('--preview', action='store_true', help=f'write {PREVIEW} (requires Pillow)')
     args = parser.parse_args()
     try:

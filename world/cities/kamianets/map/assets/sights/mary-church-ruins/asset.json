@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "mary-church-ruins",
+  "name": "Фундаменти костелу Діви Марії і Святого Йосипа",
+  "osm": {
+    "type": "way",
+    "id": 1217757416
+  },
+  "placement": {
+    "x": -118.9,
+    "y": 0.0,
+    "z": -176.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0654132a402f248e23ef5fe5282a96b8a12432a79b4f2f26aed9d28a4931c595",
+    "triangles": 52192
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c1ecd4928efeea41257114e9be0f1fad5a65170000615f59cf5bb744345ecbe9",
+    "triangles": 2442,
+    "bytes": 190876
+  },
+  "materials": [
+    "floor_stone_rubble__8f8672",
+    "grass_lawn__435429",
+    "limestone_slab__7f7b73",
+    "limestone_slab__8f8b82",
+    "plain__2e3e20",
+    "plain__374d25",
+    "plain__3d5122",
+    "plain__3d522a",
+    "plain__40492a",
+    "plain__40562c",
+    "plain__465f30",
+    "plain__486631",
+    "plain__4c6b34",
+    "plain__516a2d",
+    "plain__547639",
+    "plain__556037",
+    "plain__55702f",
+    "plain__56743b",
+    "plain__59653a",
+    "plain__5e7b34",
+    "plain__626f40",
+    "plain__679046",
+    "plain__73973f",
+    "plain__78884e",
+    "stone_rubble__a19a8c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

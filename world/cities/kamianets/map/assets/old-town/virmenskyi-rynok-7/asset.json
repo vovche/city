@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "virmenskyi-rynok-7",
+  "name": "Вірменський Ринок, 7",
+  "osm": {
+    "type": "way",
+    "id": 193652303
+  },
+  "placement": {
+    "x": -70.6,
+    "y": 0.0,
+    "z": 340.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652303
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2c89c0fecd3c8821f51f79638160ccf42640699c5c8d3364990ac83959e20591",
+    "triangles": 4976
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1745d7575c14cc13f1f9f53b4331979e0e9779d3e30f8e1830dece9c8ad93bd9",
+    "triangles": 1553,
+    "bytes": 94728
+  },
+  "materials": [
+    "brick_old__a5715c",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c7f80",
+    "plain__191613",
+    "plaster_worn__9d978a",
+    "plaster_worn__a9a296",
+    "plaster_worn__b7a892",
+    "plaster_worn__bdb4a2",
+    "plaster_worn__c9bfae",
+    "plaster_worn__e2cba6",
+    "plaster_worn__e6dfce",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__a5482f",
+    "roof_seam__8f979b",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__3a2620",
+    "wood_planks__4d3a30",
+    "wood_planks__5a3427",
+    "wood_planks__6b2f2a",
+    "wood_planks__8a3d1a",
+    "wood_planks__a34d22",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

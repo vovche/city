@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospitalna-6",
+  "name": "Будинок на Госпітальній, 6",
+  "osm": {
+    "type": "way",
+    "id": 274565499
+  },
+  "placement": {
+    "x": -198.8,
+    "y": 0.0,
+    "z": 449.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565499
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4d153515f817b12d17689308af7bcb1082719bdf2fcfbeca564dd4f1e4400727",
+    "triangles": 16702
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a0962c110b55d799ecef3894e7e31136267c0c0146a4e501efb163813618c649",
+    "triangles": 619,
+    "bytes": 47464
+  },
+  "materials": [
+    "glass__262f36",
+    "metal_painted__1f4f4c",
+    "metal_painted__2b2624",
+    "metal_painted__5e2226",
+    "metal_painted__8b8f90",
+    "plain__395023",
+    "plain__435b2a",
+    "plain__4c6b2f",
+    "plain__4d4943",
+    "plain__587937",
+    "plain__5f8038",
+    "plain__668c40",
+    "plain__6d6058",
+    "plain__769446",
+    "plain__7eab4e",
+    "plaster_worn__a59683",
+    "plaster_worn__bcafa6",
+    "plaster_worn__bdb0a4",
+    "plaster_worn__bdb6a6",
+    "plaster_worn__c2bbad",
+    "plaster_worn__d3c8c0",
+    "plaster_worn__d6d1b9",
+    "plaster_worn__dad6cc",
+    "roof_metal_tile__8a3030",
+    "stone_rubble__968d7d",
+    "wood_planks__54463a",
+    "wood_planks__5f3a26",
+    "wood_planks__5f564b",
+    "wood_planks__9a5a34",
+    "wood_planks__a9a297",
+    "wood_raw__7a4a34"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

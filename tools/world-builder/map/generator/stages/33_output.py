@@ -34,9 +34,13 @@ out = {
     # [kind, points, id]: id is `osm/<way id>`, `r/<n>` for a session road or None (WT-136).
     'driveRoads': [
         [rec['kind'], [[round(x, 1), round(z, 1)] for x, z in rec['pts']], road_ref(rec['id'])]
-        for rec in way_records if rec['kind'] in DRIVE_KINDS and len(rec['pts']) >= 2
+        for rec in way_records + viaduct_roads if rec['kind'] in DRIVE_KINDS and len(rec['pts']) >= 2
     ],
     'driveStreets': drive_streets,
+    **({'roadWidths': {road_ref(rec['id']): rec['width'] for rec in way_records}} if city_site.RELIEF else {}),
+    # The game keeps the one-way streets of Okhtyrka itself (street-facts.ts).
+    **({} if city_site.OKHTYRKA else {'driveOneWay': {
+        **traffic_ways.one_way_rows(osm['elements'], road_ref), 'carriageways': viaducts.carriageways(road_ref)}}),
     'driveBumps': drive_bumps,
     'driveRails': embankment_rails,
     'driveBridges': drive_bridges,
@@ -71,7 +75,8 @@ for _index, _row in enumerate(out['driveBuildings']):
             _footprint = _patched_footprints.get(_bid)
     if _footprint is None:
         continue
-    _parts = building_parts.decompose_footprint(_footprint)
+    _parts = building_parts.decompose_footprint(
+        _footprint, building_parts.TIGHT_RATIO if city_site.RELIEF else building_parts.FILL_RATIO)
     if not _parts:
         continue
     for _part in _parts:
@@ -87,7 +92,8 @@ _off_road = road_trees.drop_from_rows(instanced_trees, tree_row_ranges, road_tre
     road_segments + [(v['kind'], v['pts'], v['width']) for v in virtual_bridge_roads])
     + road_trees.deck_strips(drive_bridges))
 print('trees taken off the roadway', _off_road, flush=True)
-_paths = road_trees.walkways(groups.get('path', []) + groups.get('sidewalk', []))
+_paths = (road_trees.walkways(groups.get('path', []) + groups.get('sidewalk', []) + groups.get('sidewalk_pavers', []))
+          + walkway_strips)
 _aside = road_trees.move_off_walkways(
     instanced_trees, tree_row_ranges, _paths,
     road_trees.corridors(road_segments) + road_trees.deck_strips(drive_bridges)
@@ -106,17 +112,26 @@ import shoreline
 _off_water = road_trees.drop_mask(instanced_trees, tree_row_ranges,
                                  shoreline.submerged_trees(instanced_trees, water_union))
 print('trees removed from open water', _off_water, flush=True)
+if city_site.RELIEF:
+    import model_trees
+    _models = {r['id']: r['model'] for r in [*ASSET_RECORDS.values(), *SITE_RECORDS]}
+    print('trees removed from under models', road_trees.drop_mask(instanced_trees, tree_row_ranges, model_trees.under(
+        instanced_trees, [(_models[p['id']], p) for p in asset_placements])), flush=True)
 canopy_stats = {'total': len(instanced_trees), 'used': 0, 'fallback': len(instanced_trees)}
 if instanced_trees:
     canopy_chm = fetch_meta_canopy.load_canopy(CANOPY_CHM_PATH)
     if canopy_chm is not None:
         canopy_stats = fetch_meta_canopy.apply_canopy_heights(instanced_trees, canopy_chm)
-        heights = canopy_stats.pop('heights', [])
-        if heights:
-            canopy_stats['height_mean_m'] = round(sum(heights) / len(heights), 2)
-            canopy_stats['height_min_m'] = round(min(heights), 2)
-            canopy_stats['height_max_m'] = round(max(heights), 2)
+        _crowns = canopy_stats.pop('heights', [])
+        if _crowns:
+            canopy_stats['height_mean_m'] = round(sum(_crowns) / len(_crowns), 2)
+            canopy_stats['height_min_m'] = round(min(_crowns), 2)
+            canopy_stats['height_max_m'] = round(max(_crowns), 2)
     print('canopy trees', canopy_stats, 'chm', str(CANOPY_CHM_PATH), flush=True)
+for _tree in city_site.TREES:   # their height is given, so they come after the canopy model
+    _species = TREE_SPECIES.index(_tree['species'])
+    record_instanced_tree(_tree['x'], terrain_at(_tree['x'], _tree['z'], heights, cell_x, cell_z) - 0.1, _tree['z'],
+                          _tree['heightM'] / TREE_SPECIES_BASE_HEIGHT_M[_species], _species, session=True)
 trees_doc = {
     'format': 'bell-trees',
     'version': 1,

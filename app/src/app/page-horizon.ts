@@ -5,6 +5,7 @@ import type { HeightGrid } from '../render/city/horizon/land-grid';
 import { createLandLayer } from '../render/city/horizon/land-layer';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
+import { AT_HOME } from './town';
 
 interface Grid extends Omit<HeightGrid, 'heights'> {
   heights: number[][];
@@ -26,7 +27,10 @@ async function layFarLand(s: Session, { renderer, onTile }: PageCity): Promise<v
     regionTerrain?: Grid;
   };
   if (!drive.regionTerrain || s.contextLost) return;
-  const empty = new Float32Array();
+  const shown = new Map<string, readonly [number, number, number, number]>();
+  // No tiles lie round a small town: land that sinks under its edge would leave a trench there.
+  // It is cut out exactly under the shown tiles instead.
+  let holes = new Float32Array();
   const land = createLandLayer({
     context: renderer.context,
     graphicsLost: s.graphicsLost.signal,
@@ -35,14 +39,21 @@ async function layFarLand(s: Session, { renderer, onTile }: PageCity): Promise<v
     // Until the package plants the woods of the region, nothing stands there to hand over from.
     woodsFrom: [WOODS_FROM_M[s.quality.get()], BARE_WOODS_FROM_M],
     pink: wish === 'pink',
-    cutouts: () => s.survey?.landCutouts() ?? empty,
+    cutouts: () => s.survey?.landCutouts() ?? holes,
     show: texture => renderer.setMap('uLandMap', texture),
     onReady: renderer.openEnd,
     onProblem: message => console.warn(message),
   });
   renderer.add(land);
   renderer.context.memory.add('layers', 'далекі краєвиди', () => land.bytes);
-  const shown = new Map<string, readonly [number, number, number, number]>();
+  if (!AT_HOME) {
+    onTile((id, tile) => {
+      if (tile) shown.set(id, tile.page.bounds);
+      else shown.delete(id);
+      holes = Float32Array.from([...shown.values()].flat());
+    });
+    return;
+  }
   onTile((id, tile) => {
     const before = shown.get(id);
     if (before) land.cover(before, -1);

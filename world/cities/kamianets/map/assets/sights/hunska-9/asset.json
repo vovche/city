@@ -1,0 +1,68 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hunska-9",
+  "name": "Будинок на вулиці Гунській, 9",
+  "osm": {
+    "type": "way",
+    "id": 346914978
+  },
+  "placement": {
+    "x": 786.4,
+    "y": 0.0,
+    "z": 188.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    346914978
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "379197bd12e4c1196376f5c517f1ec334e2ea310aaa1bf0828f1e831cfdfd4d2",
+    "triangles": 26788
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b97505a0b23ead2039718bfab2333be47ce831b3b8109b69467491bf5d323a6e",
+    "triangles": 2570,
+    "bytes": 143948
+  },
+  "materials": [
+    "floor_cobble_setts__93716a",
+    "floor_cobble_setts__99908a",
+    "glass__2c343a",
+    "glass__7f8b88",
+    "metal_painted__1f2125",
+    "plain__eeeeec",
+    "plain__efe9d2",
+    "plaster_worn__8a6c3c",
+    "plaster_worn__ad5f50",
+    "plaster_worn__b57d70",
+    "plaster_worn__c07d6b",
+    "plaster_worn__cb9c8e",
+    "plaster_worn__dfae60",
+    "plaster_worn__e6e5e2",
+    "roof_tin__85898b",
+    "stone_plinth__b4b09e",
+    "stone_plinth__c8c3b0",
+    "stone_plinth__cfccc4",
+    "wood_planks__33211b",
+    "wood_planks__452d24",
+    "wood_planks__52352b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-shed",
+  "name": "Старобульварна, огорожа дворика й кам'яна будівля за яткою",
+  "osm": {
+    "type": "way",
+    "id": 800120439
+  },
+  "placement": {
+    "x": -172.7,
+    "y": 0.0,
+    "z": 237.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800120439
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fd57d572765ad929dba310afc2470b5814e8b153478bbb88bcee42cacdb70067",
+    "triangles": 758
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "129bf03b15732ec3fdfdf52e7d017a9637237d4e0c4ba87a6537b953dc66c3b6",
+    "triangles": 562,
+    "bytes": 34344
+  },
+  "materials": [
+    "metal_painted__1d1e20",
+    "plain__f1ead0",
+    "roof_clay_tile__7c4d40",
+    "roof_clay_tile__9c4a40",
+    "stone_rubble__a58d66",
+    "wood_planks__3a2620"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

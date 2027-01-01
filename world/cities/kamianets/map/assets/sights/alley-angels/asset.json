@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "alley-angels",
+  "name": "Паркова алея: янголята й птахи",
+  "osm": {
+    "type": "way",
+    "id": 343681945
+  },
+  "placement": {
+    "x": 365.6,
+    "y": 0.0,
+    "z": -228.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0418cc63e6f1d3912596e4c280781a4e1e9743bec4cb87ae8d6aa1d43da9784a",
+    "triangles": 42262
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "450c78e53eb71bb61d7292f07806798941443551af316626b0d805ff7956bc36",
+    "triangles": 5106,
+    "bytes": 286208
+  },
+  "materials": [
+    "floor_stone_rubble__9b968c",
+    "limestone_rock__7d766a",
+    "limestone_rock__8f8779",
+    "limestone_slab__a7a294",
+    "metal_painted__26282a",
+    "metal_painted__4c4f52",
+    "metal_painted__6b4836",
+    "metal_painted__6f6253",
+    "metal_painted__7f8566",
+    "metal_painted__8d9091",
+    "metal_painted__a98a3c",
+    "metal_painted__a9abac",
+    "metal_painted__b5252b",
+    "metal_painted__e6e8e8",
+    "plaster_worn__9a9682",
+    "plaster_worn__dedcd4",
+    "plaster_worn__e8e6df",
+    "plaster_worn__eeece6",
+    "stone_plinth__8b8578",
+    "stone_plinth__b9b3a5",
+    "stone_rubble__3d382f",
+    "stone_rubble__675d4b",
+    "stone_rubble__8c8068",
+    "stone_rubble__9a9384",
+    "stone_rubble__b3a78f",
+    "wood_planks__8f8d80"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

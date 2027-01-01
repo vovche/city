@@ -1,5 +1,6 @@
 import { createArt } from './start/art';
 import { createOverlay } from './ui/overlay';
+import { pageTown } from './app/town-choice';
 import { LOAD_FAILED_TEXT } from './ui/load-progress';
 import { isBenchmarkPage, isStartPage, parseModePath } from './app/params';
 import { STATS_URL } from './stats/address';
@@ -22,7 +23,7 @@ if (location.pathname === '/fly' && params.has('corridor')) {
   );
 } else if (isStartPage(location.pathname)) {
   // Start the matching illustration while the menu and settings are still downloading.
-  const art = createArt();
+  const art = createArt(pageTown());
   document.getElementById('scene')?.replaceWith(art);
   try {
     const { showStartScreen } = await import('./start/start-screen');
@@ -57,8 +58,8 @@ if (location.pathname === '/fly' && params.has('corridor')) {
     // Reuse the ground loader's single in-flight request. Preview roots and invitations
     // must be resolved first; the editor reads its own mutable drive surface.
     if (earlyWorld && (location.pathname === '/drive' || location.pathname === '/fly')) {
-      void import('./drive/drive-data')
-        .then(({ loadDriveData }) => loadDriveData('/okhtyrka/drive.json'))
+      void Promise.all([import('./drive/drive-data'), import('./app/town')])
+        .then(([{ loadDriveData }, { TOWN }]) => loadDriveData(`${TOWN.root}/drive.json`))
         .catch(() => undefined);
     }
     const [{ startApp }] = await Promise.all([import('./app/app'), styles]);

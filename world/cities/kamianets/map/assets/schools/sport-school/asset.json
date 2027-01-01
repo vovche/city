@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "sport-school",
+  "name": "Спортивна школа",
+  "osm": {
+    "type": "way",
+    "id": 345899408
+  },
+  "placement": {
+    "x": 498.31,
+    "z": 566.41,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c227d3eb07bd59d65218bddc5a225da66732df0f5b87bf59dba191221b5d77bc",
+    "triangles": 4022
+  },
+  "materials": [
+    "metal_painted__536471",
+    "metal_painted__e9e9e4",
+    "metal_profiled__6b6e70",
+    "plaster_smooth__9ad3bd",
+    "plaster_smooth__e6d29a",
+    "plaster_smooth__e8eaee",
+    "stone_plinth__55565a",
+    "stone_plinth__817c74",
+    "stone_rubble__8f897c",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 9.5712
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "935161851a679189c522b381cea82a718f0b2a940f4843981c995e31e891442e",
+    "triangles": 298,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 19876
+  }
+}

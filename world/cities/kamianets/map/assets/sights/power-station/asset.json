@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "power-station",
+  "name": "Стара гідроелектростанція біля Замкового мосту",
+  "osm": {
+    "type": "way",
+    "id": 170317506
+  },
+  "placement": {
+    "x": -653.2,
+    "y": 0.0,
+    "z": 364.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317506,
+    796438240
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f463256157d729aa5ebe35e5fb10e03a59ca9f2fdc476550f955dbec578ce6bb",
+    "triangles": 29448
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b532dae69f890bd7738bc4e10e9c35954028b5e197fa50deb1428bc1a78eb557",
+    "triangles": 1118,
+    "bytes": 68732
+  },
+  "materials": [
+    "glass__2a3238",
+    "metal_painted__2a2927",
+    "metal_painted__6e4433",
+    "metal_painted__7a4030",
+    "metal_painted__7d8c96",
+    "metal_painted__86766a",
+    "plain__45474a",
+    "plain__7d786c",
+    "plain__dfe0dc",
+    "plaster_worn__8f8c85",
+    "plaster_worn__a19e96",
+    "plaster_worn__e4e2dc",
+    "roof_tin__4d6b52",
+    "roof_tin__54605a",
+    "roof_tin__62735e",
+    "roof_tin__a3adb3",
+    "roof_tin__a9b3a6",
+    "stone_plinth__aaa69a",
+    "stone_plinth__b9b5aa",
+    "wood_planks__5d5750",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

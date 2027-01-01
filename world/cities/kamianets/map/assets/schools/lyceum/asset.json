@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lyceum",
+  "name": "Ліцей",
+  "osm": {
+    "type": "way",
+    "id": 194271674
+  },
+  "placement": {
+    "x": 744.91,
+    "z": -621.35,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "48dd28a09f8d81c04c70a067590c518591681a35358de32e097dd7e195cdfdff",
+    "triangles": 4861
+  },
+  "materials": [
+    "brick_red__8a4e3d",
+    "metal_painted__536471",
+    "metal_painted__e9e9e4",
+    "metal_profiled__8a8d8c",
+    "plaster_smooth__d5d9d8",
+    "plaster_smooth__f4f5f3",
+    "plaster_worn__e2dccb",
+    "stone_plinth__817c74",
+    "window_glass",
+    "wood_planks__8a5a2a"
+  ],
+  "drive": {
+    "top": 11.2838
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "22dbc1870b12b1f05c1a8ca33eae358ab20fb71c450478100417fe4dff81abe0",
+    "triangles": 346,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 21496
+  }
+}

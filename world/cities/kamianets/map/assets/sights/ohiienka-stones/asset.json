@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "ohiienka-stones",
+  "name": "Камені з рельєфами в парку на вулиці Огієнка",
+  "osm": {
+    "type": "way",
+    "id": 103475138
+  },
+  "placement": {
+    "x": 927.5,
+    "y": 0.0,
+    "z": 87.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6c0f35e61d7b31457cbd6995032e5ea56b4ca9fb0075b2e56572b2e3a70abf77",
+    "triangles": 28186
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "7cb5cd743e0a1888e2ab43bff00900d170354249f3feb82e6d286fd064bdabeb",
+    "triangles": 1458,
+    "bytes": 104380
+  },
+  "materials": [
+    "floor_cobble_setts__a9a39c",
+    "floor_plain__5b5038",
+    "floor_plain__5f6b3c",
+    "floor_plain__665f45",
+    "metal_painted__2f5b41",
+    "plain__3a5c2e",
+    "plain__3c5a2f",
+    "plain__3f6129",
+    "plain__4a6d36",
+    "plain__57753a",
+    "plain__587c31",
+    "plain__6f8f52",
+    "plain__6f9238",
+    "plaster_worn__3b3029",
+    "plaster_worn__a58673",
+    "plaster_worn__b1937f",
+    "plaster_worn__e6e3da"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

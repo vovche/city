@@ -1,9 +1,10 @@
 // The built network and its timetable.
+import { AT_HOME } from '../app/town';
 import data from './routes.json';
 import { createLine, type Line } from './timetable';
 import type { BusNetwork } from './types';
 
-export const NETWORK = data as unknown as BusNetwork;
+export const NETWORK = (AT_HOME ? data : { stops: [], routes: [] }) as unknown as BusNetwork;
 
 let lines: Line[] | null = null;
 export const busLines = (): Line[] => (lines ??= NETWORK.routes.map(createLine));

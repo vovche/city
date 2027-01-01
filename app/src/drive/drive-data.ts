@@ -1,4 +1,5 @@
 // The one download of drive.json (5 MB of text) for the ground, the traffic and the yard trees.
+import { withHeights } from './terrain-file';
 
 /** Keyed by URL. The parsed object is shared: whoever reads it must not change it. */
 const loading = new Map<string, Promise<unknown>>();
@@ -21,5 +22,5 @@ export function loadDriveData(url: string): Promise<unknown> {
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`drive.json: HTTP ${response.status}`);
-  return response.json();
+  return withHeights(url, await response.json());
 }

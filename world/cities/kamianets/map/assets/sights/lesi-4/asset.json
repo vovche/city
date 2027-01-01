@@ -1,0 +1,102 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-4",
+  "name": "Цегляний будинок на вулиці Лесі Українки, 4",
+  "osm": {
+    "type": "way",
+    "id": 350138332
+  },
+  "placement": {
+    "x": 644.5,
+    "y": 0.0,
+    "z": -1412.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    350138332
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "73533705ae85653a407d7c6230e76fd0e81b9bdba6df470553ad8e1c27fde9e4",
+    "triangles": 38188
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "aa1d5e812341627a01bd643af235e2d4bf3e2f19c0cbff20a47b24fe94814d7d",
+    "triangles": 1906,
+    "bytes": 131448
+  },
+  "materials": [
+    "brick_old__8f6a5a",
+    "brick_old__9c654e",
+    "brick_old__a67a66",
+    "brick_old__b5765b",
+    "brick_old__c78264",
+    "brick_red__5e3828",
+    "brick_red__6c422e",
+    "brick_red__965a40",
+    "brick_red__ac684a",
+    "brick_red__bb7150",
+    "brick_red__ca7a56",
+    "brick_red__ce895e",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__7e7c77",
+    "glass__3d4a50",
+    "glass__626f74",
+    "limestone_slab__958c7c",
+    "limestone_slab__a49a88",
+    "metal_painted__3a3634",
+    "metal_painted__4a4643",
+    "metal_painted__4b4e50",
+    "metal_painted__626566",
+    "metal_painted__848a8d",
+    "metal_painted__a1a6a7",
+    "metal_painted__b3b8ba",
+    "metal_painted__d9ae34",
+    "plain__2c3533",
+    "plain__4b4b47",
+    "plain__5a4c3a",
+    "plain__688c3b",
+    "plain__6b7a3c",
+    "plain__7da046",
+    "plain__94b457",
+    "plain__a8916b",
+    "plain__aeb6b0",
+    "plain__eeefec",
+    "plaster_worn__837c73",
+    "plaster_worn__968e80",
+    "plaster_worn__a59c8c",
+    "plaster_worn__a9a79e",
+    "plaster_worn__b8b6ad",
+    "plaster_worn__c9c2b0",
+    "plaster_worn__d9d6cc",
+    "plaster_worn__e4e3de",
+    "roof_metal_tile__9c3f35",
+    "roof_slate__8d8a84",
+    "roof_tin__7c5a4c",
+    "roof_tin__8f8a80",
+    "stone_plinth__9b968a",
+    "stone_plinth__cfc6b6",
+    "wood_planks__291b18",
+    "wood_planks__462e29",
+    "wood_planks__4d4137",
+    "wood_planks__5a4c40",
+    "wood_planks__6b4231"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

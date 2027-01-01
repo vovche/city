@@ -13,7 +13,7 @@ export type GroundClass = 'walkable' | 'blocked' | 'other';
 type GroundKind = 'walkable' | 'blocked' | 'bare' | 'excluded' | 'none';
 
 const BLOCKED_SURFACE =
-  /asphalt|road_major|road_minor|road_service|road_dirt|road_gravel|road_marking|shoulder_dirt|yard_asphalt|\[ground:(?:asphalt-road|asphalt-plain|marking)\]/;
+  /asphalt|road_major|road_minor|road_service|road_sett|road_dirt|road_gravel|road_marking|shoulder_dirt|yard_asphalt|\[ground:(?:asphalt-road|asphalt-plain|marking)\]/;
 const WALKABLE_SURFACE =
   /sidewalk|footway|footpath|pedestrian|\[ground:paving\]|(?:^|[^a-z])(?:path|house_path|path_river_dirt|path_river_gravel|steps)(?:[^a-z]|$)/;
 const EXCLUDED_SURFACE = /green_grass|green_meadow|water|river_|tree_|lawn/;

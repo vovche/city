@@ -27,6 +27,7 @@ import type { FleetCar } from '../drive/car-fleet';
 import { boxFromPose, carHalfExtents } from '../drive/city-collision';
 import { playsRough } from '../render/avatars/player-wardrobe';
 import type { Guest } from '../render/pedestrian-guests';
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import type { CarDoor } from '../traffic/car-doors';
 import type { Session } from './session';
 
@@ -137,7 +138,7 @@ export function playCarEntry(
       x = nextX;
       z = nextZ;
       yaw = nextYaw;
-      walker.place(x, z, yaw);
+      walker.place(x, z, yaw, walker.get().y);
       s.snapToWalker();
     };
     const swing = (next: number): void => {
@@ -296,7 +297,7 @@ export function playCarEntry(
           speed = next;
           car.x -= Math.sin(car.yaw) * way;
           car.z -= Math.cos(car.yaw) * way;
-          car.y = s.surfaceIndex.heightAt(car.x, car.z) ?? car.y;
+          car.y = s.surfaceIndex.heightAt(car.x, car.z, car.y + OVERHEAD_M) ?? car.y;
           fleet.setPose(car.mesh, car.x, car.y, car.z, car.yaw, 0);
           if (guest) seatGuest(guest);
           collision.setRuntime(
@@ -358,7 +359,7 @@ export function playCarEntry(
         const share = Math.min(1, clock / 0.32);
         const x = counterAt.x + (officerAt.x - counterAt.x) * share;
         const z = counterAt.z + (officerAt.z - counterAt.z) * share;
-        const y = s.surfaceIndex.heightAt(x, z) ?? car.y;
+        const y = s.surfaceIndex.heightAt(x, z, car.y + OVERHEAD_M) ?? car.y;
         guest?.hold(
           { x, y, z, yaw: heading + Math.PI },
           grown && clock < 0.72 ? 'punch' : 'guard',

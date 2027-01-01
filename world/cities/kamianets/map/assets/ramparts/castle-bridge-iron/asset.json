@@ -1,0 +1,50 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-bridge-iron",
+  "name": "Перила, відбійник і парапети Замкового мосту",
+  "osm": {
+    "type": "way",
+    "id": 274557694
+  },
+  "placement": {
+    "x": -606.8,
+    "y": 0.0,
+    "z": 336.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274557694
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8d90ded43a5dfce2a691d67d26f3be2344e0f0ea90702f3174f4f1872e3f87e7",
+    "triangles": 21872
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ec7038e95e4b550d6e2086017abfa90c4e141fc369b9b2f4490f8f0a51dc64e3",
+    "triangles": 1542,
+    "bytes": 94412
+  },
+  "materials": [
+    "metal_painted__a4aaa9",
+    "stone_plinth__8d897d",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

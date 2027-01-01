@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-well",
+  "name": "Вірменська криниця",
+  "osm": {
+    "type": "way",
+    "id": 82591717
+  },
+  "placement": {
+    "x": -133.0,
+    "y": 0.0,
+    "z": 142.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82591717
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5200fa172f5bdd95a94791154ddc55996fa0774eaad99a3d8099a37783621e80",
+    "triangles": 2000
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9acb754ede0c927b5757527b72dac909d7b84421cf21e588c7cff938094c2140",
+    "triangles": 1830,
+    "bytes": 95828
+  },
+  "materials": [
+    "glass__23282c",
+    "metal_painted__1d1e20",
+    "metal_painted__2b2523",
+    "plaster_worn__db9f7c",
+    "plaster_worn__e9e5da",
+    "stone_rubble__8f897c",
+    "wood_raw__4a3c30",
+    "wood_shingle__4b443e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

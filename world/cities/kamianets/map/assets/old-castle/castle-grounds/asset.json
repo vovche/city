@@ -1,0 +1,50 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-grounds",
+  "name": "Бруківка подвір'я, бойові ходи, поміст",
+  "osm": {
+    "type": "way",
+    "id": 193661533
+  },
+  "placement": {
+    "x": -809.0,
+    "y": 0.0,
+    "z": 343.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661533
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d6615bd1763d69dced51006c37a5dc4feb7e9fe209fc904c766a11d9091bd9d1",
+    "triangles": 4843
+  },
+  "materials": [
+    "far_stone_plinth__8d897d",
+    "far_stone_plinth__bdb6a4",
+    "far_stone_plinth__c9c6bb",
+    "far_stone_rubble__968e7c",
+    "far_stone_rubble__aaa392",
+    "floor_paving_slabs__a7a291",
+    "floor_stone_rubble__848074",
+    "floor_stone_rubble__898987",
+    "floor_stone_rubble__8a8d8a",
+    "floor_stone_setts__62666f",
+    "floor_wood_planks__6b5643",
+    "green_lawn"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "new-castle-scarps",
+  "name": "Бастіони Нового замку",
+  "osm": {
+    "type": "way",
+    "id": 274547743
+  },
+  "placement": {
+    "x": -1001.3,
+    "y": 0.0,
+    "z": 227.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274547743
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e2905316a76f0221b4aa6f4d4e91d58a50e1191e1e71bbd20692182c5d98c6f0",
+    "triangles": 1232
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "deb7768086954ac20c38b233341bf07f4983b2ca4106ff8aecbcc28d25ba0d78",
+    "triangles": 370,
+    "bytes": 20560
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__9a927f",
+    "stone_rubble__867f71",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-44",
+  "name": "Skoropadskoho 44",
+  "osm": {
+    "type": "way",
+    "id": 800120371
+  },
+  "placement": {
+    "x": -511.4,
+    "y": 0.0,
+    "z": -451.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800120371
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "489a2fdce7660594f0ef32f284a119b2d4714abe2b82ab8b4cfba5a7bec60420",
+    "triangles": 5840
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "04f6f5f7a2caa989073b22ade1aaa982a74fca3ae562bc7eb1bcfce7a7470b9b",
+    "triangles": 1106,
+    "bytes": 62376
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__6b2b2d",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

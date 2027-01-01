@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path';
 
 const PUBLIC = join(import.meta.dirname, '../public');
 const FOLDERS = [
+  'towns',
   'people',
   'assets/cars',
   'assets/things',

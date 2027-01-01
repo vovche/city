@@ -39,6 +39,9 @@ export const WALL_RULES: readonly RuleRow[] = [
   [/brick_white|house_brick/, 'brick_silicate', 'scan', 0.88],
   [/balcony_wood|balcony_board/, 'wood_planks', 'paint', 0.8],
   [/panel|concrete|pier|balcony|foundation|plinth|patch|seam/, 'panel_concrete', 'paint', 0.88],
+  // The ashlar of a viaduct; the bare rock is a scan of the town that has it.
+  [/^cliff_rock/, 'limestone_rock', 'paint', 0.95],
+  [/^cliff_/, 'stone_plinth', 'paint', 0.92],
   [/siding/, 'metal_profiled', 'paint', 0.6],
   [/wood|timber|fence_|gate_|photo_post/, 'wood_planks', 'paint', 0.85],
   [/metal|rail|lamp|pole|wire|ac_|bench|bin|train|grille/, 'metal_painted', 'paint', 0.5],
@@ -111,4 +114,11 @@ export const TRAIT_OF: Readonly<Record<string, NonNullable<LookRule['trait']>>> 
   concrete_raw: SURFACE_TRAIT.panel,
   plaster_smooth: SURFACE_TRAIT.plaster,
   plaster_worn: SURFACE_TRAIT.plaster,
+  stone_rubble: SURFACE_TRAIT.masonry,
+  limestone_slab: SURFACE_TRAIT.masonry,
+  plaster_old: SURFACE_TRAIT.plaster,
+  roof_tin: SURFACE_TRAIT.seam,
 };
+
+/** Bare limestone of a canyon, in the tiles and in models (`cliff_rock__<rrggbb>`). */
+export const ROCK = /^(far_|floor_)?cliff_rock/;

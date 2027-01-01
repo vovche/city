@@ -8,6 +8,8 @@ import { FACADE_STYLE_STEP } from '../facade-contract';
 import { LOOK_KIND, SURFACE_TRAIT } from '../look-kinds';
 import { STREET_GLSL } from '../street-sampling';
 import { FRAGMENT_HEAD } from './fragment-kit';
+import { STONE_SCANS } from './stone-scans';
+import { STONE_WEAR } from './stone-wear';
 import { WALL_ATLAS } from './wall-atlas';
 import { WALL_FACADE } from './wall-facade';
 import { WALL_GATES } from './wall-gates';
@@ -24,6 +26,10 @@ ${WALL_WINDOW}
 ${WALL_FACADE}
 ${WALL_ATLAS}
 ${WALL_WEAR}
+#ifndef CUT
+${STONE_SCANS}
+${STONE_WEAR}
+#endif
 #ifdef CUT
 ${WALL_GATES}
 uniform float uSoftEdges; // 1 when the screen has several samples per pixel
@@ -147,6 +153,9 @@ void main() {
   vec4 scan = texture(uColours, vec3(coat.uv, coat.layer));
   vec4 slope = vec4(dFdx(coat.uv), dFdy(coat.uv));
   vec4 uvSlope = vec4(dFdx(vUv), dFdy(vUv));
+#ifdef TOWN_STONE
+  vec3 stepX = dFdx(vPlace), stepY = dFdy(vPlace);
+#endif
   float alpha = 1.0;
   if (picture) {
     vec4 t = textureGrad(uPictures, vec3(vUv, vTint.a), uvSlope.xy, uvSlope.zw);
@@ -191,6 +200,18 @@ void main() {
 #if !defined(CUT) || defined(LOOSE)
   // Outside of the walls above: a pole that was knocked down keeps it.
   if (limed) limeWash(s, w, vUv, length(uvSlope.yw), seed);
+#endif
+#ifdef TOWN_STONE
+  if (trait == ${SURFACE_TRAIT.masonry}) {
+    if (upright) {
+      masonryPatches(s, w, coat, slope, vPlace + uEye.xyz);
+      masonryAfar(s, w, coat, vPlace + uEye.xyz);
+    }
+  } else if (trait == ${SURFACE_TRAIT.rock}) cliffScan(s, w, coat, vPlace + uEye.xyz, stepX, stepY);
+#endif
+#ifndef CUT
+  if (trait == ${SURFACE_TRAIT.masonry}) masonryWear(s, w, vPlace + uEye.xyz, vMore.y, upright);
+  else if (trait == ${SURFACE_TRAIT.rock}) rockFace(s, w, vPlace + uEye.xyz);
 #endif
   s.shade *= cavity;
 

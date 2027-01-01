@@ -1,0 +1,89 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-5",
+  "name": "П'ятницька, 5 і 7",
+  "osm": {
+    "type": "way",
+    "id": 193661501
+  },
+  "placement": {
+    "x": 0.5,
+    "y": 0.0,
+    "z": 341.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661501,
+    193661517
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0a203984ad74fd461a5f2eed8f7c5fa767ddc5000ef9c0d87a15b5fe41b37e11",
+    "triangles": 8173
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5eeecc50f40ee90bf0ba7617798474398461d804e07a126fdd9c7977864f0681",
+    "triangles": 1567,
+    "bytes": 102400
+  },
+  "materials": [
+    "brick_old__a08c7c",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__2b2422",
+    "metal_painted__5d8fb0",
+    "metal_painted__6f7f78",
+    "metal_painted__7c7f80",
+    "metal_painted__8d8a84",
+    "metal_painted__8d9296",
+    "metal_painted__b9b2a6",
+    "metal_painted__d5d2ca",
+    "plain__191613",
+    "plain__3f7a45",
+    "plain__5d7f3c",
+    "plain__8a5f7a",
+    "plain__c9b6c0",
+    "plaster_worn__8ab27d",
+    "plaster_worn__a79a86",
+    "plaster_worn__b5ccb1",
+    "plaster_worn__c5a57c",
+    "plaster_worn__c98f2e",
+    "plaster_worn__c9ab82",
+    "plaster_worn__cfae86",
+    "plaster_worn__d6b283",
+    "plaster_worn__dba63a",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__3f6a55",
+    "roof_seam__6d7274",
+    "roof_slate__8a867f",
+    "stone_plinth__8f887c",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__3a2620",
+    "wood_planks__5a3427",
+    "wood_planks__6f2617",
+    "wood_planks__8a3220",
+    "wood_planks__a08a6a",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

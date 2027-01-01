@@ -1,0 +1,79 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "rynok-north-west",
+  "name": "Польський Ринок, північний бік",
+  "osm": {
+    "type": "way",
+    "id": 82674988
+  },
+  "placement": {
+    "x": -32.9,
+    "y": 0.0,
+    "z": -4.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674988,
+    274366873,
+    800120106
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "36cc123b681f53332d0bd6a1c139ec9553236042f2a3336591bdd7b5bf949fa0",
+    "triangles": 8874
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1c329ae55903f7cbeeeff30522fad4fa064302734de47a456a9ea6b446e4872d",
+    "triangles": 2244,
+    "bytes": 129572
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__4a2f2a",
+    "metal_painted__7c7f80",
+    "metal_painted__8a2a24",
+    "metal_painted__c79a2c",
+    "plain__191613",
+    "plaster_old__b3ab9c",
+    "plaster_smooth__e4e2dc",
+    "plaster_worn__b9897f",
+    "plaster_worn__d0d1d1",
+    "plaster_worn__d2825a",
+    "plaster_worn__d3d4d4",
+    "plaster_worn__d58674",
+    "plaster_worn__d6d7d7",
+    "plaster_worn__e4c670",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__8f3a2c",
+    "roof_slate__a3a49b",
+    "stone_plinth__8d897d",
+    "stone_plinth__9b968a",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a59c88",
+    "wood_planks__3e2c22",
+    "wood_planks__5a3a28",
+    "wood_planks__60372b",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

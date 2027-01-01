@@ -12,9 +12,11 @@ export interface GroundMapStart {
   driveUrl: string;
   /** Files of a new map package; without them the client plans by itself. */
   plotsUrl: string | null;
-  groundsUrl: string;
+  groundsUrl: string | null;
   /** Rows of `buildings` with a fence and a gate of the package. */
   fenced: Uint32Array;
+  /** See PlannerInput. */
+  skipRails: boolean;
 }
 export type GroundMapRequest = GroundMapStart | ({ type: 'block' } & BlockId);
 
@@ -64,6 +66,7 @@ async function start(data: GroundMapStart): Promise<{ planner: YardPlanner; grid
     plots: plots ? readPlots(plots, buildings) : undefined,
     grounds: readGrounds(grounds),
     cars: drive.cars ?? [],
+    skipRails: data.skipRails,
   });
   return { planner, grid: coverGrid(data.lean) };
 }

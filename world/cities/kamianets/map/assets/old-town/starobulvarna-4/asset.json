@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-4",
+  "name": "Старобульварна, 6 за табличкою на будинку",
+  "osm": {
+    "type": "way",
+    "id": 170317511
+  },
+  "placement": {
+    "x": -205.0,
+    "y": 0.0,
+    "z": 201.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317511
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e5443a04fc763ef63cab6ae2702739b89ec2cef7cf6add649527517209b874b0",
+    "triangles": 7369
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ad4a1f62926f877fc5e92bc8ae1f176d332da6235ee606e881671d7081eda892",
+    "triangles": 1737,
+    "bytes": 103792
+  },
+  "materials": [
+    "brick_old__b4643f",
+    "glass__20282e",
+    "glass__c9ccc4",
+    "metal_painted__1d1e20",
+    "metal_painted__4a3029",
+    "metal_painted__d5d6d2",
+    "plaster_worn__9a6a44",
+    "plaster_worn__e2b78e",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__efece4",
+    "roof_clay_tile__c2623c",
+    "roof_metal_tile__9c4a38",
+    "stone_rubble__a99d86",
+    "wood_planks__3a2620",
+    "wood_planks__6a5143",
+    "wood_planks__8a4f28"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

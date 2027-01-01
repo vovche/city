@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "frantsyskanska-4",
+  "name": "Францисканська, 4",
+  "osm": {
+    "type": "way",
+    "id": 274560615
+  },
+  "placement": {
+    "x": -217.6,
+    "y": 0.0,
+    "z": 38.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274560615
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3fc12699531360c1db6ccfd9a687a57bc9e174002158d7c56954c4d699dfbe0c",
+    "triangles": 4437
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8472de7474653aecd0458294b529a1716e2c44897471d9c7f8e795bf5a381d27",
+    "triangles": 1595,
+    "bytes": 89504
+  },
+  "materials": [
+    "brick_red__a9583c",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3a322f",
+    "metal_painted__3c2a26",
+    "plaster_worn__e8e2d0",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__8a5340",
+    "roof_metal_tile__7f3a30",
+    "stone_rubble__85827a",
+    "stone_rubble__97948a",
+    "wood_planks__3a2620",
+    "wood_planks__4a3a30",
+    "wood_planks__6b371d",
+    "wood_planks__7a4a30",
+    "wood_planks__7d4426",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -9,8 +9,8 @@
 #    Carved river banks and asset landmark sites keep their nodes.
 # 2. Plinth. All buildings use the actual wall perimeter, not just the central ones.
 #    The downhill wall extends below the low grade even on ungraded sites.
-GRADE_CENTRE = (430.0, 700.0)
-GRADE_RADIUS_M = 900.0
+GRADE_CENTRE = city_site.GRADE_CENTRE
+GRADE_RADIUS_M = city_site.GRADE_RADIUS_M
 GRADE_BURY_M = 0.6         # uphill wall burial left after the plinth lift
 GRADE_PLINTH_M = 0.6       # target visible plinth on graded sites
 GRADE_TARGET_M = GRADE_BURY_M + GRADE_PLINTH_M   # rise the grading aims for (and triggers at)
@@ -38,7 +38,7 @@ def grade_footprints():
     cx0, cz0 = GRADE_CENTRE
     # The same WT-129 river setback the building pass applies: such footprints are never built.
     setback = prep(unary_union([body['poly'] for body in water_bodies if body['kind'] == 'river'])
-                   .buffer(50.0))
+                   .buffer(city_site.RIVER['setbackM']))
 
     def cell_of(x, z):
         gx, gz = (x + HALF_X) / cell_x, (z + HALF_Z) / cell_z

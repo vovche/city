@@ -28,9 +28,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+import city_site
 import river_bank
 
-HALF_M = 4600.0                  # the city spans -HALF..+HALF on x and z
+HALF_M = city_site.HALF_M        # the city spans -HALF..+HALF on x and z
 SIZE_PX = 2048                   # ~4.5 m per pixel
 HEIGHT_SCALE_MIN_M = 0.25        # metres per R step at least (quantisation <= 0.125 m)
 FORMAT = 1
@@ -103,7 +104,7 @@ def rasterise(buildings, terrain, size=SIZE_PX):
 # (utility poles and overhead wires too: they smeared a dark band along every wired street).
 GLB_SKIP = re.compile(r'^(grave_|ground_|green_|road_|path$|sidewalk$|rail_|bump_|car_|plate_|sign_|street_face$|'
                       r'lamp_|traffic_|fence_|gate_|train_|bus_|shop_sign$|awning_|foundation$|balcony_rail$|pole_|wire$|'
-                      r'house_path$|metal_|path_river_|river_|pier_|bench_|bin_)')
+                      r'house_path$|metal_|cliff_rock|path_river_|river_|pier_|bench_|bin_)')
 GLB_COMPONENT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 GLB_WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 

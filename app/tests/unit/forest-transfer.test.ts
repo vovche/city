@@ -14,6 +14,7 @@ const request: ForestRequest = {
   world: 'summer',
   frame: { x0: 0, z0: 0, width: 100 },
   sun: [0, 1, 0],
+  conifers: true,
 };
 
 function observe() {

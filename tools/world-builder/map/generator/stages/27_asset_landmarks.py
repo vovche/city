@@ -95,4 +95,43 @@ for landmark_id, poly, base_h in landmark_pending:
     append_drive_building(
         [round(v, 2) for pair in corners[:4] for v in pair]
         + [round(base_h, 2), round(top, 2)], poly)
-print('landmarks', len(landmark_pending), flush=True)
+site_car_stops = []
+for _record in SITE_RECORDS:
+    asset_placements.append(assets.resolve_placement(_record, 0, 0, 0, 1, 0))
+    _site = _record['site'] or {}
+    # The last value: this row stops nobody above its top or below its foot.
+    drive_buildings.extend(row + [1] for row in _site.get('solids', []))
+    drive_bridges.extend(_site.get('decks', []))
+    site_car_stops.extend(_site.get('carStops', []))
+# The game loads a model apart from the map and looks for the ground in the map alone. A floor hidden
+# just under every deck, stair and terrace of the models lets feet find them; who walks below a deck
+# asks for the ground under it. Where no model lies over the deck there is no floor: it would be seen.
+HIDDEN_FLOOR_M = 0.03
+_surfaces = hidden_floor.surfaces([(_r, assets.resolve_placement(_r, 0, 0, 0, 1, 0)) for _r in SITE_RECORDS])
+for _record in SITE_RECORDS:
+    _floor = hidden_floor.material(_record)
+    for _half, *_line in (_record['site'] or {}).get('decks', ()):
+        _points = [(_line[_k], _line[_k + 2] - HIDDEN_FLOOR_M, _line[_k + 1]) for _k in range(0, len(_line), 3)]
+        _near = hidden_floor.around(_surfaces, _points, _half)
+        _before = None
+        for (_ax, _ay, _az), (_bx, _by, _bz) in zip(_points, _points[1:]):
+            _run = math.hypot(_bx - _ax, _bz - _az)
+            if _run < 1e-3:
+                continue
+            _nx, _nz = -(_bz - _az) / _run * _half, (_bx - _ax) / _run * _half
+            material_colors[_floor] = hidden_floor.COLORS[_floor]
+            for _t0, _t1, _s0, _s1 in hidden_floor.spans(_near, (_ax, _ay, _az), (_bx, _by, _bz), _half):
+                _a, _b, _c, _d = ((_ax + (_bx - _ax) * _t + _nx * _s / _half, _ay + (_by - _ay) * _t,
+                                   _az + (_bz - _az) * _t + _nz * _s / _half)
+                                  for _t, _s in ((_t0, _s1), (_t0, _s0), (_t1, _s0), (_t1, _s1)))
+                add_triangle(_floor, _a, _c, _b)
+                add_triangle(_floor, _a, _d, _c)
+            # The outer corner of a bend: the game rounds it, the strips alone leave it open.
+            for _side in (1, -1) if _before else ():
+                _p, _q = ((_ax + _side * _mx, _ay, _az + _side * _mz) for _mx, _mz in (_before, (_nx, _nz)))
+                _up = (_p[2] - _az) * (_q[0] - _ax) - (_p[0] - _ax) * (_q[2] - _az)
+                _mid = [np.array([(_ax + _p[0] + _q[0]) / 3]), np.array([_ay]), np.array([(_az + _p[2] + _q[2]) / 3])]
+                if abs(_up) > 1e-3 and hidden_floor.covered(_near, *_mid)[0]:
+                    add_triangle(_floor, (_ax, _ay, _az), *((_p, _q) if _up > 0 else (_q, _p)))
+            _before = _nx, _nz
+print('landmarks', len(landmark_pending), 'on sites of their own', len(SITE_RECORDS), flush=True)

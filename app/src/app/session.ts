@@ -3,6 +3,7 @@ import { EMPTY_CONFIG, type GameConfig, type ManagedSettings } from '../operatio
 // Nothing here has behaviour beyond trivial queries: look for that in the module named after it.
 import { DEFAULT_SCENARIOS, type ScenarioChoices } from '../scenarios/scenarios';
 import type { SurveyStream } from './survey-stream';
+import { TOWN } from './town';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
@@ -63,7 +64,11 @@ import type { Economy } from './economy';
 import type { TreeSearch } from '../render/forest/forest-layer';
 import type { Holiday } from './holiday';
 import type { DrivingExam } from './driving-exam';
+import type { BungeePlay } from './bungee-play';
+import type { CastleGate } from './castle-gate';
 import type { Orders } from './orders';
+import type { AirRace } from './air-race';
+import type { GliderPlay } from './glider-play';
 import type { StadiumKicks } from './stadium-kicks';
 import type { Emotes } from './emotes';
 import type { Pumps } from './pumps';
@@ -88,7 +93,7 @@ import type { Restart } from './restart';
 import type { Resume } from './resume';
 import type { ZpLook } from './zp-look';
 
-export const CITY_ROOT = '/okhtyrka';
+export const CITY_ROOT = TOWN.root;
 
 /** A panel or text field that owns the keyboard while it is open or focused. */
 export type KeyboardOwner =
@@ -104,9 +109,11 @@ export type KeyboardOwner =
   | 'bag'
   | 'orders'
   | 'exam'
+  | 'castle'
   | 'kicks'
   | 'quest'
   | 'quiz'
+  | 'race'
   | 'replay'
   | 'chat';
 
@@ -191,6 +198,9 @@ export class Session {
   law: Law | null = null;
   /** What the hang glider's instruments show while it is in use (glider-play.ts). */
   gliding: { kmh: number; metres: number } | null = null;
+  glider: GliderPlay | null = null;
+  /** The race under the Strimka Lan bridge of Kamianets (air-race.ts). */
+  race: AirRace | null = null;
   /** Fire ladders of the town (ladder-climb.ts). */
   ladders: Ladders | null = null;
   /** Bicycles and scooters (rides.ts). */
@@ -214,6 +224,8 @@ export class Session {
   orders: Orders | null = null;
   /** The exam of the driving school (driving-exam.ts). */
   exam: DrivingExam | null = null;
+  castleGate: CastleGate | null = null;
+  bungee: BungeePlay | null = null;
   /** Five shots at the goal of the stadium (stadium-kicks.ts). */
   kicks: StadiumKicks | null = null;
   watchingFootball = false;

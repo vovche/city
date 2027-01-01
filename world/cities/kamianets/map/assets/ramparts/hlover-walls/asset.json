@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hlover-walls",
+  "name": "Мури над Руською брамою",
+  "osm": {
+    "type": "way",
+    "id": 274565519
+  },
+  "placement": {
+    "x": -351.5,
+    "y": 0.0,
+    "z": 460.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565519
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4096bba3df8e92781d7949162d3c06bd0e181b98c79dcf97ed64ebd353555a55",
+    "triangles": 3173
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8b83d92abba3ba58fd9cd2c564ae4b9260a18ac6dfecbbfc9ad029fd364f72a3",
+    "triangles": 499,
+    "bytes": 23792
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_rubble__968e7c",
+    "stone_rubble__9a9382",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

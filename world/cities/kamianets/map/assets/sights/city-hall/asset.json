@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "city-hall",
+  "name": "Кам'янець-Подільська міська рада",
+  "osm": {
+    "type": "way",
+    "id": 103475048
+  },
+  "placement": {
+    "x": 807.7,
+    "y": 0.0,
+    "z": -245.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    103475048
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1722d3baf8f6512223a888e60cfeed788adefb10a1bdc6681bf3cc5b36abd29a",
+    "triangles": 10440
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9823c3da9df0d13ce468c93d3c2208ce95f26825b4489ec20dc694d4be34b9a8",
+    "triangles": 1546,
+    "bytes": 102760
+  },
+  "materials": [
+    "floor_stone_plinth__976a5f",
+    "glass__20282e",
+    "glass__5c6260",
+    "glass__7f8b90",
+    "metal_painted__3a3230",
+    "metal_painted__3d454c",
+    "metal_painted__5d352b",
+    "metal_painted__5f6a73",
+    "metal_painted__c1c5ca",
+    "metal_painted__c4c8cd",
+    "metal_painted__c7cbcf",
+    "plain__2f62b0",
+    "plain__646d43",
+    "plain__77777a",
+    "plain__e9bd2f",
+    "plaster_worn__a99a8f",
+    "plaster_worn__cbc6bb",
+    "plaster_worn__d2ccc0",
+    "stone_plinth__85534a",
+    "stone_plinth__8d8a83",
+    "stone_plinth__8f5f55",
+    "wood_planks__6b3a2a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

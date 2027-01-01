@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-house-4",
+  "name": "Старобульварна, 4, будинок із кав'ярнею",
+  "osm": {
+    "type": "way",
+    "id": 274562424
+  },
+  "placement": {
+    "x": -200.3,
+    "y": 0.0,
+    "z": 229.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562424
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1d5ca477e5a72e9c1622cb10a18d0ea27045c044e0b205214bb36a7a2989ab8d",
+    "triangles": 1810
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d712c17bc32e2e436dbe2db562fc05525dc98992c62fdd3641d572cd9b4d8fa5",
+    "triangles": 812,
+    "bytes": 52196
+  },
+  "materials": [
+    "brick_old__8d4a38",
+    "brick_old__b98a70",
+    "brick_old__d9d2cc",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__6e2f2a",
+    "plain__f1ead0",
+    "plaster_worn__e6e2d8",
+    "roof_metal_tile__4a3b37",
+    "stone_rubble__a49a88",
+    "wood_planks__2e2019",
+    "wood_planks__3a2620",
+    "wood_planks__5a3826",
+    "wood_planks__6d3527",
+    "wood_planks__a5703f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

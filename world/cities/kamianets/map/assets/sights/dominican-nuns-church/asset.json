@@ -1,0 +1,80 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dominican-nuns-church",
+  "name": "Костел Святого Михаїла (домініканок)",
+  "osm": {
+    "type": "way",
+    "id": 274562393
+  },
+  "placement": {
+    "x": -274.4,
+    "y": 0.0,
+    "z": 181.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562393
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a620b980b175ea1fed6499429491b2d806d4cf752d300b39f6c180140b01f25f",
+    "triangles": 15379
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8cfb566c86037d6d5f7dfb5d6009181fc5559786b4987f111ef55b97ba113c6c",
+    "triangles": 1768,
+    "bytes": 113804
+  },
+  "materials": [
+    "brick_old__8d6a5e",
+    "brick_old__ab8370",
+    "brick_red__a8553d",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3f7f74",
+    "metal_painted__3f7fc0",
+    "metal_painted__7d4a30",
+    "metal_painted__93a3aa",
+    "metal_painted__c9a94e",
+    "metal_painted__d9b08e",
+    "metal_painted__e6e4dc",
+    "plain__15130f",
+    "plaster_old__c6bdab",
+    "plaster_worn__8f908d",
+    "plaster_worn__b3b09a",
+    "plaster_worn__bfb092",
+    "plaster_worn__cdc4b3",
+    "roof_metal_tile__a04a3c",
+    "roof_tin__54565c",
+    "roof_tin__a4afb7",
+    "stone_plinth__c4bcac",
+    "stone_rubble__8b877c",
+    "stone_rubble__a19a8a",
+    "stone_rubble__b0a999",
+    "wood_planks__4a3630",
+    "wood_planks__5f7a5c",
+    "wood_planks__612722",
+    "wood_planks__7a2f28",
+    "wood_planks__8a6238",
+    "wood_planks__8f9088",
+    "wood_planks__c3c6c4",
+    "wood_raw__7a5f45"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

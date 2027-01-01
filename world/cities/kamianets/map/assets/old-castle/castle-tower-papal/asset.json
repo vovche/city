@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-papal",
+  "name": "Папська (Кармалюкова) вежа",
+  "osm": {
+    "type": "way",
+    "id": 274745999
+  },
+  "placement": {
+    "x": -772.0,
+    "y": 0.0,
+    "z": 395.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274745999
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "82df53c1c7fc8abd05b3d2b2d0a32d7319182591024aed2a07ba9ffec7b9f255",
+    "triangles": 1340
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f69ddf17d954dc05e7432e7c59c1c77929ff9775492f68bfdc552bc5c8c13e5d",
+    "triangles": 133,
+    "bytes": 9820
+  },
+  "materials": [
+    "brick_old__97604a",
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "wood_raw__5b4838",
+    "wood_shingle__564e47"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

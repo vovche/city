@@ -1,0 +1,89 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "canyon-waterfall",
+  "name": "Водоспад у каньйоні",
+  "osm": {
+    "type": "way",
+    "id": 800563117
+  },
+  "placement": {
+    "x": 328.1,
+    "y": 0.0,
+    "z": -235.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5fa34a17a17f3f0446eb5f4e0d311597647a4d2e15b54166b907742ba61e4331",
+    "triangles": 44432
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b60a2233c5b48fb58eefef871efb36b47ac61b3423f5cb8e070a014c241fd197",
+    "triangles": 4335,
+    "bytes": 270544
+  },
+  "materials": [
+    "cliff_rock__423e36",
+    "cliff_rock__4a4d34",
+    "cliff_rock__50473a",
+    "cliff_rock__504b41",
+    "cliff_rock__525a59",
+    "cliff_rock__545044",
+    "cliff_rock__54573a",
+    "cliff_rock__5b5042",
+    "cliff_rock__5d564a",
+    "cliff_rock__5f6242",
+    "cliff_rock__605b4e",
+    "cliff_rock__675b49",
+    "cliff_rock__6a6d4a",
+    "cliff_rock__6c6556",
+    "cliff_rock__746753",
+    "cliff_rock__757754",
+    "cliff_rock__78705f",
+    "cliff_rock__7e705b",
+    "cliff_rock__837b69",
+    "cliff_rock__858561",
+    "cliff_rock__877a64",
+    "cliff_rock__8b8768",
+    "cliff_rock__8d7f68",
+    "cliff_rock__928a77",
+    "cliff_rock__95936f",
+    "cliff_rock__9b8d75",
+    "cliff_rock__9b917d",
+    "cliff_rock__a19883",
+    "cliff_rock__a3a07c",
+    "cliff_rock__aa9c83",
+    "cliff_rock__b0a690",
+    "grass_lawn__435429",
+    "plain__545c2b",
+    "plain__5a792a",
+    "plain__5d7a26",
+    "plain__6d7434",
+    "plain__7a9a30",
+    "plain__7f8c91",
+    "plain__97b63c",
+    "plain__b4bfc4",
+    "plain__b4cd55",
+    "plain__d3dcdf",
+    "plain__ebf0f2",
+    "water__4f7f86"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

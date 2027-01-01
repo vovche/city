@@ -323,19 +323,20 @@ test('a parked car is found, and blocks, wherever it was pushed to', () => {
 });
 
 describe('traffic', () => {
-  const setup = (speed: number, withCrash = true, wrecked = false) => {
+  const setup = (speed: number, withCrash = true, wrecked = false, y = 0) => {
     const hits: [number, TrafficHit][] = [];
     const body: MovingBody = {
       index: 7,
       wrecked,
-      from: { x: 0, y: 0, z: -4.3, yaw: 0 },
-      to: { x: 0, y: 0, z: -4.3, yaw: 0 },
+      from: { x: 0, y, z: -4.3, yaw: 0 },
+      to: { x: 0, y, z: -4.3, yaw: 0 },
       length: 4.5,
       width: 1.8,
       height: 1.5,
     };
     const collision = city();
     const cars = createCarContacts({
+      level: () => 0,
       collision,
       shoved: createShovedCars({
         collision,
@@ -393,6 +394,12 @@ describe('traffic', () => {
     expect(setup(2.5, true, true).hits).toHaveLength(1);
   });
 
+  test('a car on a bridge overhead is not in the way', () => {
+    const { me, hits } = setup(15, true, false, 25);
+    expect(hits).toHaveLength(0);
+    expect(-me.vz).toBeCloseTo(15);
+  });
+
   test('a touch only blocks', () => {
     const { me, hits } = setup(1);
     expect(hits).toHaveLength(0);
@@ -414,4 +421,28 @@ test('a sideways slide stops sooner than a roll', () => {
     return Math.hypot(car.x, car.z);
   };
   expect(travel(8, 0)).toBeLessThan(travel(0, 8) * 0.7);
+});
+
+test('a car pushed under a high bridge stays on its street', () => {
+  const collision = createCityCollision({
+    terrain,
+    buildings: [],
+    cars: [[0, -20, 0, -1, 4.5, 1.8]],
+    bridges: [[6, -60, -20, 25, 60, -20, 25]],
+  } as unknown as Parameters<typeof createCityCollision>[0]);
+  const heightAfter = (level: number): number => {
+    const cars = createShovedCars({
+      collision,
+      draw: () => undefined,
+      onKnock: () => undefined,
+      inView: () => true,
+      level: () => level,
+    });
+    const car = cars.wake('parked', 0, boxFromPose(0, -20, 0, 2.25, 0.9));
+    car.vz = -5;
+    cars.update(1 / 60, null);
+    return car.sweep.to.y;
+  };
+  expect(heightAfter(0)).toBe(0);
+  expect(heightAfter(25)).toBe(25);
 });

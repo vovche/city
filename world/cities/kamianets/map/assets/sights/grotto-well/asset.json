@@ -1,0 +1,84 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "grotto-well",
+  "name": "Грот-колодязь",
+  "osm": {
+    "type": "way",
+    "id": 274560609
+  },
+  "placement": {
+    "x": -245.7,
+    "y": 0.0,
+    "z": -76.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274560609
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "549f4eb930166e10b60e16802d019b1b41fbb834a07b019f936d0bdd6ce7a4e4",
+    "triangles": 44853
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "98d5046a03493bf477ca05fee3ff87d4b2df2191c0fa8fa9ffe746128f27afaf",
+    "triangles": 395,
+    "bytes": 29572
+  },
+  "materials": [
+    "brick_red__a05c46",
+    "brick_red__b5694f",
+    "floor_limestone_slab__786e64",
+    "floor_limestone_slab__857a6f",
+    "floor_limestone_slab__8a8074",
+    "floor_limestone_slab__958e80",
+    "floor_limestone_slab__a8a295",
+    "floor_stone_rubble__7d7066",
+    "grass_lawn__435429",
+    "limestone_slab__55594b",
+    "limestone_slab__6f755c",
+    "limestone_slab__776f65",
+    "limestone_slab__7c8262",
+    "limestone_slab__7d776b",
+    "limestone_slab__83836f",
+    "limestone_slab__8a8278",
+    "limestone_slab__8b8d70",
+    "limestone_slab__8f8a70",
+    "limestone_slab__938d7f",
+    "limestone_slab__9b9179",
+    "limestone_slab__a39a82",
+    "limestone_slab__aaa595",
+    "limestone_slab__bdb8a9",
+    "plain__3f532a",
+    "plain__536d37",
+    "plain__54702f",
+    "plain__607f40",
+    "plain__6c8440",
+    "plain__759b4e",
+    "plain__7d9646",
+    "plain__9db35c",
+    "plain__b4c179",
+    "plaster_worn__afa58f",
+    "stone_rubble__887f73",
+    "water__4f7f86",
+    "wood_raw__5b5148",
+    "wood_raw__7d7263"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

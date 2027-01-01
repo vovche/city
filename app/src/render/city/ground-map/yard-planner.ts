@@ -5,7 +5,7 @@ import { CHANNEL, EARTH } from './cover-kinds';
 import { layGround, measureGround, type GroundArea } from './ground-patches';
 import type { Ground, HouseRow, Patch, Plot, RoadRow, YardPlan } from './plan-types';
 import { createPlotPlanner } from './plot-planner';
-import { createTownIndex, type House } from './town-index';
+import { createTownIndex, isLandmarkBox, type House } from './town-index';
 import { layYard } from './yard-patches';
 
 /** Side of a cell, m. */
@@ -14,6 +14,8 @@ export const PLAN_CELL_M = 256;
 export const PLAN_REACH_M = 80;
 /** Things that belong to an area stand at most this far outside of it, m. */
 const AROUND_M = 20;
+/** A box thinner than this is a railing, m. */
+const RAIL_M = 0.35;
 
 export interface PlannerInput {
   buildings: readonly HouseRow[];
@@ -27,6 +29,8 @@ export interface PlannerInput {
   grounds: readonly Ground[];
   /** Parked cars: x, z, direction x, z, length, width. */
   cars: readonly (readonly number[])[];
+  /** The railings of bridges stand in `buildings` too: no yard and no bare strip under them. */
+  skipRails?: boolean | undefined;
 }
 
 export interface YardPlanner {
@@ -72,6 +76,7 @@ export function createYardPlanner(input: PlannerInput): YardPlanner {
   }
   const houses = new Map<string, House[]>();
   for (const house of town.houses) {
+    if (isLandmarkBox(house) || (input.skipRails && house.halfShort * 2 < RAIL_M)) continue;
     const key = `${cellOf(house.x)},${cellOf(house.z)}`;
     const list = houses.get(key);
     if (list) list.push(house);

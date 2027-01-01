@@ -321,6 +321,36 @@
     0.215
    ],
    "rough": 0.94
+  },
+  {
+   "name": "stone_rubble",
+   "sizeM": 2.6,
+   "mean": [
+    0.36,
+    0.325,
+    0.26
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "wood_shingle",
+   "sizeM": 1.6,
+   "mean": [
+    0.17,
+    0.152,
+    0.132
+   ],
+   "rough": 0.9
+  },
+  {
+   "name": "stone_setts",
+   "sizeM": 2.0,
+   "mean": [
+    0.2,
+    0.205,
+    0.215
+   ],
+   "rough": 0.86
   }
  ]
 }

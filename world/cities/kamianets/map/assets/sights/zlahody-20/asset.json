@@ -1,0 +1,99 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zlahody-20",
+  "name": "Злагоди, 20",
+  "osm": {
+    "type": "way",
+    "id": 795714467
+  },
+  "placement": {
+    "x": -2139.3,
+    "y": 0.0,
+    "z": -261.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    795714467,
+    795714330,
+    795716029,
+    795716168
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "60d94c0a79a0cd1934d97c0cd370d41db9dbebf482fccf6b4b841f8c8239336f",
+    "triangles": 16819
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2d6ddb762515cea7e44f1adf96a5d216003c52079576a64b26c1527f31ee4a20",
+    "triangles": 913,
+    "bytes": 65484
+  },
+  "materials": [
+    "floor_stone_plinth__a9a59b",
+    "glass__20282e",
+    "metal_painted__27643d",
+    "metal_painted__2b2e31",
+    "metal_painted__2f7a4a",
+    "metal_painted__3a3f44",
+    "metal_painted__641924",
+    "metal_painted__7a1f2c",
+    "metal_painted__cfc0c2",
+    "metal_painted__e4e5e2",
+    "plain__2c2c2b",
+    "plain__304923",
+    "plain__395327",
+    "plain__3a5f73",
+    "plain__3f6f8c",
+    "plain__40602e",
+    "plain__445f2e",
+    "plain__4a6f35",
+    "plain__4b6d33",
+    "plain__577f3b",
+    "plain__5a7d3d",
+    "plain__5a8841",
+    "plain__699146",
+    "plain__6b9b49",
+    "plain__80b256",
+    "plain__8f8c86",
+    "plain__a5a29b",
+    "plain__a9a69f",
+    "plain__adaaa3",
+    "plain__c93a6e",
+    "plain__d8447c",
+    "plain__e2719b",
+    "plaster_worn__b9bcb8",
+    "plaster_worn__c9c4b8",
+    "plaster_worn__d9d6cc",
+    "plaster_worn__e2b878",
+    "roof_slate__7d7e78",
+    "roof_slate__9a948a",
+    "roof_slate__a7a59d",
+    "stone_plinth__8d897d",
+    "stone_plinth__a9a59b",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__6b5136",
+    "wood_planks__7a4a35",
+    "wood_planks__e2ddd0",
+    "wood_raw__6a5c4c",
+    "wood_raw__6f6353",
+    "wood_raw__d8bf8c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

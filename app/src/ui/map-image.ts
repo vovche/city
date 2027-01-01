@@ -1,5 +1,7 @@
+import { TOWN } from '../app/town';
+
 // The driving HUD and the city map use the same 8192 px raster. A second decoded copy costs 256 MiB.
-export const MAP_IMAGE_URL = '/okhtyrka/minimap.jpg?v=23';
+export const MAP_IMAGE_URL = TOWN.minimap;
 export type MapImage = ImageBitmap | HTMLImageElement;
 type Receiver = (picture: MapImage) => void;
 

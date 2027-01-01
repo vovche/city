@@ -4,8 +4,9 @@ import rows from '../drive/ride-stands.json';
 import { RIDE_KINDS, STAND_ROW, standPlace, type RideKind, type Stand } from '../drive/ride-spots';
 import { createParkedRides, loadRideShape, type RideShape } from '../render/ride-mesh';
 import type { Session } from './session';
+import { homeOnly } from './town';
 
-export const STANDS: readonly Stand[] = rows;
+export const STANDS: readonly Stand[] = homeOnly(rows);
 const DRAW_M = 150;
 /** A vehicle left elsewhere goes home after this long, once nobody is near, s and m. */
 const HOME_AFTER_S = 180;

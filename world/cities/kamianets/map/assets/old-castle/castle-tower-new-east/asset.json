@@ -1,0 +1,57 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-new-east",
+  "name": "Нова Східна (Чорна) вежа",
+  "osm": {
+    "type": "way",
+    "id": 274743140
+  },
+  "placement": {
+    "x": -741.3,
+    "y": 0.0,
+    "z": 348.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743140
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1ca554850b46d8e3bc3649793f4a74408fff95e647ddb3fdbcdd56b78d40f27e",
+    "triangles": 1857
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b66a3b380928a1d3c2ee30b3ad808dea48c150f5010bf08853ff42af50cafa35",
+    "triangles": 112,
+    "bytes": 9896
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "metal_painted__3f4a45",
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__3f3b34",
+    "stone_rubble__968e7c",
+    "wood_planks__94816a",
+    "wood_raw__5b4838",
+    "wood_raw__8d7a62",
+    "wood_shingle__3a3835"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-2",
+  "name": "Довга, 2/2",
+  "osm": {
+    "type": "way",
+    "id": 274562422
+  },
+  "placement": {
+    "x": 129.2,
+    "y": 0.0,
+    "z": -197.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562422,
+    274562406
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ef64282d4c7e258e2eba39ce320006cd18ff95088a94bfe74a663dd76692ee9a",
+    "triangles": 2732
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e069051c4f183124af34b74340c9eed2aac46a775922824036b25e69db2089df",
+    "triangles": 1014,
+    "bytes": 68844
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__7c7f80",
+    "metal_painted__9c3a2b",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ebe5d8",
+    "plaster_worn__f1efe8",
+    "roof_metal_tile__983d30",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

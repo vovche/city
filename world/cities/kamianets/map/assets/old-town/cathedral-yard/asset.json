@@ -1,0 +1,60 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "cathedral-yard",
+  "name": "Будинки біля кафедрального костелу",
+  "osm": {
+    "type": "way",
+    "id": 800787206
+  },
+  "placement": {
+    "x": -215.9,
+    "y": 0.0,
+    "z": -9.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800787206,
+    800123883
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ec639982226ea1565b87790ec0dd3c42efa581bf7b72a1780be8d8a42f4075e9",
+    "triangles": 8114
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "384262102201d45de3729d652e6360c9321f31cded767fc25f4ac04cb687bf92",
+    "triangles": 978,
+    "bytes": 55020
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__7c7f80",
+    "plaster_worn__e0d2b4",
+    "plaster_worn__e6d7b4",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__93523c",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-8",
+  "name": "Старобульварна, 8",
+  "osm": {
+    "type": "way",
+    "id": 274562420
+  },
+  "placement": {
+    "x": -237.4,
+    "y": 0.0,
+    "z": 268.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562420
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "40a6700ac898cd0e21cbfe364584648b0829c2421208d12a696d381866c9925c",
+    "triangles": 3017
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f6ee5ffe9ed431aff81c5323ffe8e54ed371f2672b0801c7c9cb7ff73d5989f0",
+    "triangles": 1173,
+    "bytes": 76140
+  },
+  "materials": [
+    "glass__20282e",
+    "glass__8fa0a8",
+    "metal_painted__1d1e20",
+    "metal_painted__6e2f2a",
+    "metal_painted__7e3330",
+    "plain__1c1816",
+    "plain__3b5a2d",
+    "plain__48692f",
+    "plain__557636",
+    "plain__8a5a4a",
+    "plain__a8322a",
+    "plain__b8483a",
+    "plain__f1ead0",
+    "plaster_worn__a58c7a",
+    "plaster_worn__e3c3a2",
+    "plaster_worn__e8dcc4",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__95583f",
+    "roof_metal_tile__7d3a2d",
+    "stone_plinth__a8654a",
+    "stone_rubble__b0a791",
+    "wood_planks__2e211c",
+    "wood_planks__3a2620",
+    "wood_planks__3a2e2a",
+    "wood_planks__5a3427",
+    "wood_planks__5f4a3c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

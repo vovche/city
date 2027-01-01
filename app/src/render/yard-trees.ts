@@ -180,7 +180,8 @@ export function planYardTrees(input: YardTreeInput): TreeRow[] {
   };
 
   input.buildings.forEach((b, i) => {
-    if (b.length < 8) return;
+    // Walls and towers of a landmark model have no yard to plant.
+    if (b.length < 8 || b[10] === 1) return;
     const p0x = b[0]!;
     const p0z = b[1]!;
     const ux = b[2]! - p0x;

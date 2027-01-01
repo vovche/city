@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-west",
+  "name": "Houses opposite the shop",
+  "osm": {
+    "type": "way",
+    "id": 800119807
+  },
+  "placement": {
+    "x": -451.2,
+    "y": 0.0,
+    "z": -563.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800119807,
+    800118934,
+    800120077,
+    800118616,
+    800118520,
+    800121296
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b727e0328b98bb730bb16bedeab17598d34207a2699fb0dfecaacdaab25a0db5",
+    "triangles": 3342
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "0fddda03e91e0c37fb221346a37d3806aefddeb5f5bf1c827c1bdab72e6c488f",
+    "triangles": 846,
+    "bytes": 57104
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_red__99583f",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__b4c2cc",
+    "plaster_worn__d3aa9c",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__8d4031",
+    "roof_seam__6d7274",
+    "roof_seam__85898a",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

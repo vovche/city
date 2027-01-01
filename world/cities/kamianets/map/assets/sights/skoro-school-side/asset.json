@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-school-side",
+  "name": "Houses below school 13",
+  "osm": {
+    "type": "way",
+    "id": 800118334
+  },
+  "placement": {
+    "x": -344.3,
+    "y": 0.0,
+    "z": -748.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800118334,
+    800118402,
+    274781163,
+    800121428
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d1830c96404bbaa3cffd74d46063b3c9247f625cf838e078ea7c88d71a8b43af",
+    "triangles": 5578
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "3e5ba7d6c527a9c2dadd28a0864e76ac6ac52c53b387b4f33ec1ea87e9e50eae",
+    "triangles": 1274,
+    "bytes": 78612
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_red__99583f",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "metal_painted__d9dad4",
+    "plaster_worn__77706a",
+    "plaster_worn__e3bf9c",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__6b2b2d",
+    "roof_seam__6d7274",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__7b5a3f",
+    "wood_planks__9a7146",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "furshet",
+  "name": "Супермаркет «Фуршет», Степана Бандери, 43, стан 2015 року",
+  "osm": {
+    "type": "way",
+    "id": 337464398
+  },
+  "placement": {
+    "x": 1069.0,
+    "y": 0.0,
+    "z": -608.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337464398,
+    800118413
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0090f67eaa5048b12bcf92aca85cb1035a9be7fe1c8eccc4621e64cabe2ad47a",
+    "triangles": 8888
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ebbe5aedaaba648dd55a154fe48b8389d30c2eada063825720823a3f463bbc6f",
+    "triangles": 2379,
+    "bytes": 157676
+  },
+  "materials": [
+    "floor_paving__9b968c",
+    "glass__39454c",
+    "metal_painted__2b55a3",
+    "metal_painted__2f8a45",
+    "metal_painted__33588f",
+    "metal_painted__3b3f43",
+    "metal_painted__3f9fc6",
+    "metal_painted__6b5b50",
+    "metal_painted__8f8a84",
+    "metal_painted__9a9c9c",
+    "metal_painted__a61b2b",
+    "metal_painted__c8261f",
+    "metal_painted__cfcac0",
+    "metal_painted__d79a45",
+    "metal_painted__d9dcd8",
+    "metal_painted__e8742a",
+    "metal_painted__ecc93a",
+    "metal_painted__eceeea",
+    "metal_painted__eda7ab",
+    "metal_painted__f1f0ea",
+    "metal_profiled__77797a",
+    "metal_profiled__8c8d8b",
+    "metal_profiled__c9a32c",
+    "metal_profiled__e3bd36",
+    "plaster_worn__2f56a5",
+    "plaster_worn__e0b863",
+    "roof_felt__5d5a55",
+    "stone_plinth__8d8472",
+    "stone_plinth__8f8c86"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

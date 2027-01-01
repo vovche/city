@@ -14,6 +14,8 @@ export interface CityRendererOptions {
   scene: Scene;
   /** Root of the map package, for its pictures. */
   root: string;
+  /** Folder of the scanned surfaces only this town has, below the common ones. */
+  townSurfaces?: string | undefined;
   hour: SkyHour;
   /** Side of a scanned surface, of its relief and of the sun map, pixels. */
   surfacePixels: number;

@@ -4,7 +4,7 @@ import outline from './ukraine-outline.json';
 import { latLonToLocal } from '../app/geo';
 import type { CityPlace } from '../drive/city-places';
 
-const cities: [string, number, number][] = [
+const places: [string, number, number][] = [
   ['Київ', 50.45, 30.52],
   ['Львів', 49.84, 24.03],
   ['Одеса', 46.48, 30.73],
@@ -36,7 +36,15 @@ const cities: [string, number, number][] = [
   ['Ізмаїл', 45.35, 28.84],
   ['Кременчук', 49.07, 33.42],
 ];
-export const overviewCities: CityPlace[] = cities.map(([name, lat, lon]) => {
+const BIG = ['Київ', 'Львів', 'Одеса', 'Дніпро', 'Донецьк', 'Сімферополь'];
+/** `big`: a name to find one's way by on a small map. */
+export const cities = places.map(([name, lat, lon]) => ({
+  name,
+  lat,
+  lon,
+  big: BIG.includes(name),
+}));
+export const overviewCities: CityPlace[] = places.map(([name, lat, lon]) => {
   const { x, z } = latLonToLocal(lat, lon);
   return {
     x,

@@ -1,0 +1,76 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-1",
+  "name": "П'ятницька, 1 і 3",
+  "osm": {
+    "type": "way",
+    "id": 193652296
+  },
+  "placement": {
+    "x": -2.4,
+    "y": 0.0,
+    "z": 289.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652296,
+    193652284
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8dffacaca29c45d4847d8a46aa1703c347a7da0922966f3c41706e04515717de",
+    "triangles": 5281
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a65b4a137674f01832de6f5b0e684a29aa66ae06880f3d0bd05c46fbe8721fe7",
+    "triangles": 1167,
+    "bytes": 77240
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_old__a9735a",
+    "brick_old__bd8560",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3a2c28",
+    "metal_painted__7c7f80",
+    "plaster_worn__a9a59b",
+    "plaster_worn__dba552",
+    "plaster_worn__e0c493",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece5d4",
+    "plaster_worn__edd9a4",
+    "roof_seam__8d9294",
+    "roof_slate__7d7a75",
+    "roof_slate__8a867f",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__3a2620",
+    "wood_planks__3a2a28",
+    "wood_planks__4a3550",
+    "wood_planks__5a3427",
+    "wood_planks__5a3a28",
+    "wood_planks__d9d6cc",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

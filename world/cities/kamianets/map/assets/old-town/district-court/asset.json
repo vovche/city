@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "district-court",
+  "name": "Окружний суд",
+  "osm": {
+    "type": "way",
+    "id": 193652264
+  },
+  "placement": {
+    "x": -105.9,
+    "y": 0.0,
+    "z": 312.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652264
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "12d800258e01cc8fb0d38c0cdc8652a24c6480e6aee11f8267cae1835c53b058",
+    "triangles": 31712
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b784b3bb5944982f5e8db11ad88e86d990fb023ee408fcdca1e22933a69dca51",
+    "triangles": 4110,
+    "bytes": 191692
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__25302b",
+    "metal_painted__6a4a3a",
+    "metal_painted__d8d3c4",
+    "plaster_worn__9c8866",
+    "plaster_worn__b8a27c",
+    "plaster_worn__bdb5a2",
+    "plaster_worn__c9c4b4",
+    "plaster_worn__e9e3d2",
+    "plaster_worn__e9e5da",
+    "plaster_worn__f1eee6",
+    "roof_seam__5d4038",
+    "roof_tin__9ea2a3",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "wood_planks__5c3324",
+    "wood_planks__7a4630",
+    "wood_planks__8a5a3e",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

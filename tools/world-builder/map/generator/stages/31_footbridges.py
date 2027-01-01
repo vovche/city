@@ -12,7 +12,7 @@ LANE_M = 27.0            # gravel approach beyond the deck, over the river's dra
 LANE_W_M = 3.6
 WILLOW_SPECIES = 5       # the leaning willow of the river banks
 LANE_STEP_M = 1.5
-drive_car_stops = []
+drive_car_stops = list(site_car_stops)
 
 
 def _add_uv(material, a, b, c):

@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "governor-fence",
+  "name": "Огорожа будинку губернатора",
+  "osm": {
+    "type": "way",
+    "id": 674133296
+  },
+  "placement": {
+    "x": -126.2,
+    "y": 0.0,
+    "z": 429.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "dcd233ce9d3e47a4290bd503adf6855d7c202a14a4bc8ab644eb05ff3982677d",
+    "triangles": 3004
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e909ff35474909e5191383b255d2a9d2b07ad962f7c9e9a4526705fc8793774b",
+    "triangles": 586,
+    "bytes": 36456
+  },
+  "materials": [
+    "limestone_slab__aea58c",
+    "plain__2b2721",
+    "plain__435b2a",
+    "plain__587937",
+    "plain__5f7f45",
+    "plain__668c40",
+    "plain__7d8a4c",
+    "plain__7eab4e",
+    "stone_plinth__8e897d",
+    "stone_plinth__94805f",
+    "stone_plinth__9a9789",
+    "stone_plinth__a39d8e",
+    "stone_plinth__b3a78c",
+    "stone_plinth__b5a98f",
+    "stone_plinth__bcb7aa",
+    "stone_plinth__c0a878",
+    "stone_plinth__c9bcaa",
+    "stone_plinth__ded3c4",
+    "stone_rubble__9b9078",
+    "wood_shingle__4b433b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

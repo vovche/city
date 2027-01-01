@@ -16,7 +16,7 @@ const TIPS: Point[] = [
   [4.6, WING_M + 0.05, 1.1],
 ];
 /** The stripes of the sail, from the middle out. */
-const COLOURS = [
+const COLOURS: readonly Color3[] = [
   new Color3(0.95, 0.75, 0.05),
   new Color3(0.9, 0.25, 0.08),
   new Color3(0.08, 0.35, 0.8),
@@ -27,7 +27,16 @@ export interface HangGliderModel {
   dispose(): void;
 }
 
-export function createHangGlider(scene: Scene): HangGliderModel {
+export interface HangGliderLook {
+  colours?: readonly Color3[];
+  /** A figure in the harness, for a glider that nobody of the game flies. */
+  pilot?: boolean;
+}
+
+export function createHangGlider(
+  scene: Scene,
+  { colours = COLOURS, pilot = false }: HangGliderLook = {},
+): HangGliderModel {
   const root = new TransformNode('hang-glider', scene);
   const materials: StandardMaterial[] = [];
   const add = (name: string, colour: Color3, positions: number[], indices: number[]): void => {
@@ -53,11 +62,11 @@ export function createHangGlider(scene: Scene): HangGliderModel {
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t,
   ];
-  COLOURS.forEach((colour, band) => {
+  colours.forEach((colour, band) => {
     const positions: number[] = [];
     const indices: number[] = [];
-    const from = band / COLOURS.length;
-    const to = (band + 1) / COLOURS.length;
+    const from = band / colours.length;
+    const to = (band + 1) / colours.length;
     for (const tip of TIPS) {
       const base = positions.length / 3;
       for (const p of [
@@ -83,6 +92,22 @@ export function createHangGlider(scene: Scene): HangGliderModel {
   tube(apex, right);
   tube(left, right);
   add('tubes', new Color3(0.55, 0.57, 0.6), positions, indices);
+  if (pilot) {
+    // Lies in the harness under the wing, hands on the bar.
+    const part = (name: string, colour: Color3, bars: readonly [Point, Point, number][]): void => {
+      const at: number[] = [];
+      const faces: number[] = [];
+      for (const [a, b, half] of bars) addBar(at, faces, a, b, half);
+      add(name, colour, at, faces);
+    };
+    part('suit', colours[1] ?? COLOURS[1]!, [
+      [[0, 1.3, -0.55], [0, 1.2, 0.25], 0.2],
+      [[0, 1.2, 0.25], [0, 1.15, 1.25], 0.13],
+      [[-0.2, 1.3, -0.45], [-0.3, 0.97, -0.65], 0.05],
+      [[0.2, 1.3, -0.45], [0.3, 0.97, -0.65], 0.05],
+    ]);
+    part('helmet', colours[0]!, [[[0, 1.38, -0.88], [0, 1.36, -0.6], 0.14]]);
+  }
 
   return {
     show(x, y, z, yaw, bank, pitch) {

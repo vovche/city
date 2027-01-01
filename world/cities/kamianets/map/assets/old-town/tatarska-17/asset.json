@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-17",
+  "name": "Татарська, 17",
+  "osm": {
+    "type": "way",
+    "id": 218450228
+  },
+  "placement": {
+    "x": -80.1,
+    "y": 0.0,
+    "z": -170.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    218450228
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "084229a3af69ce1081c3b6335b04d0b0c32aae51bfa1642cd32fc692b2f12795",
+    "triangles": 2760
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "fa87207b1288cbd75fccfd15b0cbfcfb26b94fb077a924e7b312fa90e5c28405",
+    "triangles": 640,
+    "bytes": 43676
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__4c4440",
+    "metal_painted__c9ccca",
+    "metal_painted__d5d8d8",
+    "plaster_worn__8d8883",
+    "plaster_worn__a39c95",
+    "plaster_worn__aaa39f",
+    "plaster_worn__dbb99e",
+    "plaster_worn__e9e5da",
+    "roof_slate__71706e",
+    "roof_slate__918f8d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__918d88",
+    "wood_planks__3a2320",
+    "wood_planks__3a2620",
+    "wood_planks__5a3427",
+    "wood_planks__5b4a42",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

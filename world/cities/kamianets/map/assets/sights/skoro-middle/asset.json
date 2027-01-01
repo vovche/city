@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-middle",
+  "name": "Houses opposite number 44",
+  "osm": {
+    "type": "way",
+    "id": 800119920
+  },
+  "placement": {
+    "x": -450.4,
+    "y": 0.0,
+    "z": -448.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800119920,
+    800119958,
+    800118900,
+    800119786
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8fa186e6e26997842907b654b2ca2c2f9b66a3b01e48369875b219e78667ffd1",
+    "triangles": 3296
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9a74bf5bf24dd6fc43235af5b7b8baa7efe93b46c54fd69ce024452a34137298",
+    "triangles": 944,
+    "bytes": 58628
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_red__99583f",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__b4c2cc",
+    "plaster_worn__d9c49b",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__3f5a48",
+    "roof_seam__6d7274",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -2,7 +2,8 @@
 import { GROUND_TONE } from './ground/tones';
 import { LOOK_KIND, type RuleRow } from './look-kinds';
 
-const { asphalt, earth, gravel, lawn, mainRoad, marking, meadow, paving, soil, water } = LOOK_KIND;
+const { asphalt, cobbles, earth, gravel, lawn, mainRoad, marking, meadow, paving, soil, water } =
+  LOOK_KIND;
 
 export const GROUND_RULES: readonly RuleRow[] = [
   // The scan is the mud at its edge; the shader knows the colour of the water.
@@ -17,8 +18,10 @@ export const GROUND_RULES: readonly RuleRow[] = [
     0.88,
     asphalt,
   ],
+  [/road_sett/, 'cobble_setts', GROUND_TONE.sett, 0.85, cobbles],
   [/road_concrete/, 'concrete_ground', GROUND_TONE.concrete, 0.88, asphalt],
   [/^kerb/, 'concrete_ground', GROUND_TONE.kerb, 0.8],
+  [/sidewalk_pavers/, 'paving_pavers', GROUND_TONE.pavers, 0.85, paving],
   [/sidewalk/, 'paving_slabs', GROUND_TONE.slabs, 0.85, paving],
   [/house_path/, 'paving_slabs', GROUND_TONE.slabs, 0.85, paving],
   [/field_0/, 'dirt_path', GROUND_TONE.field, 0.95, soil],

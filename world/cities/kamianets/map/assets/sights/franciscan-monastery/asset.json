@@ -1,0 +1,101 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "franciscan-monastery",
+  "name": "Францисканський монастир",
+  "osm": {
+    "type": "way",
+    "id": 274560595
+  },
+  "placement": {
+    "x": -236.0,
+    "y": 0.0,
+    "z": 112.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274560595,
+    218450999,
+    82674998,
+    274562446
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "13602bb9b4b14ebd82bc55cdec1245016e55ac1e97917053ce72c4f1fa2e2010",
+    "triangles": 28054
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "865b840d148f4b5524faaf4b0e91d09d12f6db5e4b90d716f4f5905c0026a52f",
+    "triangles": 4185,
+    "bytes": 252488
+  },
+  "materials": [
+    "brick_old__9a6350",
+    "door_oak__4d3f31",
+    "glass__20282e",
+    "limestone_slab__9b9689",
+    "limestone_slab__a29c8f",
+    "metal_painted__1f2023",
+    "metal_painted__2b458c",
+    "metal_painted__3a3330",
+    "metal_painted__4a4236",
+    "metal_painted__6b4030",
+    "metal_painted__6e2d29",
+    "metal_painted__7a3029",
+    "metal_painted__7e868a",
+    "metal_painted__8c3a35",
+    "metal_painted__9fa3a4",
+    "metal_painted__d8a63a",
+    "plain__15130f",
+    "plain__4f4636",
+    "plaster_old__9a9487",
+    "plaster_old__beb9ab",
+    "plaster_old__c6bfb0",
+    "plaster_old__cfc9ba",
+    "plaster_worn__a5a39d",
+    "plaster_worn__a9a8a3",
+    "plaster_worn__c9bc8e",
+    "plaster_worn__cfcabd",
+    "plaster_worn__d3cebf",
+    "plaster_worn__d9cda0",
+    "plaster_worn__dcd9d0",
+    "plaster_worn__e2dccc",
+    "plaster_worn__e6e4de",
+    "plaster_worn__ece7da",
+    "roof_metal_tile__8c3a35",
+    "roof_slate__83817a",
+    "roof_tin__3f78b4",
+    "roof_tin__4d5054",
+    "stone_plinth__6f6c67",
+    "stone_plinth__77736d",
+    "stone_plinth__8d897d",
+    "stone_rubble__8d8577",
+    "stone_rubble__a49a87",
+    "wood_planks__4a3a30",
+    "wood_planks__5a3a2a",
+    "wood_planks__5e3a2a",
+    "wood_planks__6b6257",
+    "wood_planks__6d4a34",
+    "wood_planks__7b7467",
+    "wood_planks__8d8576",
+    "wood_planks__9a8f72",
+    "wood_raw__3b322b",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -11,10 +11,10 @@ import sys
 import zlib
 from pathlib import Path
 
-from world_paths import WORLD_MAP as MAP
+from world_paths import WORLD_MAP as MAP, shared
 SOURCES = MAP / 'sources'
 MEASURED = MAP / 'measured'
-KITS = SOURCES / 'kits.json'
+KITS = shared('sources/kits.json')
 
 REQUIRED = {
     'roads': ('kind', 'points'),

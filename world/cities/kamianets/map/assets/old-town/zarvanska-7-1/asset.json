@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-7-1",
+  "name": "Зарванська, 7/1",
+  "osm": {
+    "type": "way",
+    "id": 800120265
+  },
+  "placement": {
+    "x": 63.8,
+    "y": 0.0,
+    "z": -70.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800120265
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fba35d26f0bedcbee703a820fee2400bbc7d58ec3135e9e3052ceb4bae0a9a76",
+    "triangles": 1423
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "197fd08a137aa57e1d3a0009e09f65d7afb29cc42b4b6ed102abba4698a9272d",
+    "triangles": 681,
+    "bytes": 46392
+  },
+  "materials": [
+    "brick_old__b98d70",
+    "glass__20282e",
+    "metal_painted__3a3634",
+    "metal_painted__8d9496",
+    "metal_painted__b98a55",
+    "metal_painted__c59a62",
+    "plaster_worn__b9bdb2",
+    "plaster_worn__d3cec6",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__8d6350",
+    "stone_plinth__97918a",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "wood_planks__2f2522",
+    "wood_planks__3a2620",
+    "wood_planks__4d3a30",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

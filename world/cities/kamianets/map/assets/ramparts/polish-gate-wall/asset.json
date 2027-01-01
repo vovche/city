@@ -1,0 +1,50 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "polish-gate-wall",
+  "name": "Мур з нішами біля Польської брами",
+  "osm": {
+    "type": "way",
+    "id": 274749770
+  },
+  "placement": {
+    "x": -257.5,
+    "y": 0.0,
+    "z": -304.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274749770
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3828ffdf1728ee245734f23890f7e7fcc80ae8bc2624c3332229ae2210883768",
+    "triangles": 1080
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "3ef2ff69dfc98a2dd4c1a49c911362a37bb46f15d8e0a77d450241c22b80b94a",
+    "triangles": 138,
+    "bytes": 7240
+  },
+  "materials": [
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

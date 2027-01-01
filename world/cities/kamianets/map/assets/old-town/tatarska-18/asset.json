@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-18",
+  "name": "Татарська, 18",
+  "osm": {
+    "type": "way",
+    "id": 274534614
+  },
+  "placement": {
+    "x": -126.2,
+    "y": 0.0,
+    "z": -85.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274534614
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e7f1cfead5de9924e8ffc7899806da38c01b9fb18511ca46dc979fada4db0650",
+    "triangles": 4796
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "56287cf13a96bac982abe65deb9c2ed4d3bd124f92ad5e90e824fd7bcecf65f9",
+    "triangles": 944,
+    "bytes": 62580
+  },
+  "materials": [
+    "glass__20282e",
+    "glass__2f3a41",
+    "glass__3d484e",
+    "metal_painted__4a4643",
+    "metal_painted__7c7f80",
+    "metal_painted__8d9090",
+    "metal_painted__c79a2c",
+    "plain__15130f",
+    "plaster_worn__5f636b",
+    "plaster_worn__9c7861",
+    "plaster_worn__9d7a60",
+    "plaster_worn__a5836d",
+    "plaster_worn__a59c90",
+    "plaster_worn__ab8468",
+    "plaster_worn__ad4747",
+    "plaster_worn__b79074",
+    "plaster_worn__e9e5da",
+    "roof_slate__838582",
+    "stone_plinth__8d897d",
+    "stone_plinth__8f887e",
+    "stone_plinth__c4beb2",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

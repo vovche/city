@@ -1,6 +1,8 @@
 // The garages: a painted bay beside a road where a stopped car gets its suspension repaired. All of
 // them lie on paved ground of the built map, off the carriageways. Pure.
 
+import { homeOnly } from '../app/town';
+
 export const GARAGE_NAME = 'СТО «Тихий хід»';
 
 export interface Garage {
@@ -12,11 +14,11 @@ export interface Garage {
   street: string;
 }
 
-export const GARAGES: readonly Garage[] = [
+export const GARAGES: readonly Garage[] = homeOnly([
   { x: 1112, z: 140, yaw: -1.288, street: 'вулиця Перемоги' },
   { x: 281, z: 1274, yaw: -0.763, street: 'провулок Лебедєвої' },
   { x: 3876.2, z: 582.9, yaw: 0.822, street: 'східний виїзд' },
-];
+]);
 
 export const BAY = { length: 7, width: 3.6 } as const;
 

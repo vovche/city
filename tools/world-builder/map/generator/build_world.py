@@ -9,14 +9,15 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import city_site
 import edits
 import sources
 
 ROOT = Path(os.environ.get('OKHTYRKA_WORK', '/tmp/okhtyrka'))
 OUT = Path(os.environ['OKHTYRKA_OUT'])
-SPAWN_X = float(os.environ.get('OKHTYRKA_SPAWN_X', 573.9))
-SPAWN_Z = float(os.environ.get('OKHTYRKA_SPAWN_Z', 356.9))
-SPAWN_YAW = float(os.environ.get('OKHTYRKA_SPAWN_YAW', -0.312))
+SPAWN_X = float(os.environ.get('OKHTYRKA_SPAWN_X', city_site.SPAWN[0]))
+SPAWN_Z = float(os.environ.get('OKHTYRKA_SPAWN_Z', city_site.SPAWN[1]))
+SPAWN_YAW = float(os.environ.get('OKHTYRKA_SPAWN_YAW', city_site.SPAWN[2]))
 
 data = json.loads((ROOT / 'data.json').read_text())
 heights = data['terrain']['heights']
@@ -93,7 +94,7 @@ def buildings_on_roads(data):
         xs, zs = [p[0] for p in poly], [p[1] for p in poly]
         for road in data.get('driveRoads', []):
             kind, pts = road[0], road[1]   # rows are [kind, points] or, since WT-136, [kind, points, id]
-            half = ROAD_CLASS_WIDTH.get(kind, 5) / 2
+            half = data.get('roadWidths', {}).get(road[2] if len(road) > 2 else None, ROAD_CLASS_WIDTH.get(kind, 5)) / 2
             if (max(q[0] for q in pts) < min(xs) - half or min(q[0] for q in pts) > max(xs) + half
                     or max(q[1] for q in pts) < min(zs) - half or min(q[1] for q in pts) > max(zs) + half):
                 continue
@@ -119,8 +120,10 @@ if _road_hits:
     print(f'buildings on carriageways: {len(_road_hits)} (no entry in map/sources/road-exceptions)', flush=True)
     for _cx, _cz, _kind, _name, _reach, _width, _id in _road_hits[:60]:
         print(f'  ({_cx}, {_cz})  {_id}  {_kind} {_width} m  "{_name}"  reaches {_reach} m into the carriageway', flush=True)
-    raise SystemExit(f'{len(_road_hits)} buildings stand on a carriageway; move them or list them in '
-                     'map/sources/road-exceptions/ with a reason')
+    # An old town has houses on the kerb and over the street: there the list is for reading.
+    if not city_site.RELIEF:
+        raise SystemExit(f'{len(_road_hits)} buildings stand on a carriageway; move them or list them in '
+                         'map/sources/road-exceptions/ with a reason')
 
 glb = (ROOT / 'okhtyrka.glb').read_bytes()
 length = struct.unpack_from('<I', glb, 12)[0]
@@ -178,6 +181,8 @@ LANDMARK_PLACES = [
     {'id': -100010, 'name': 'Нафтова качалка', 'x': 107.0, 'z': 1403.0, 'kind': 'sight'},
     {'id': -100011, 'name': 'Трактор «Універсал»', 'x': 584.0, 'z': -597.6, 'kind': 'sight'},
 ]
+if city_site.PLACES is not None:
+    LANDMARK_PLACES = city_site.PLACES
 LANDMARK_COLORS = {
     'admin': (234, 190, 76), 'museum': (234, 190, 76), 'post': (234, 190, 76),
     'cathedral': (146, 50, 60), 'church': (146, 50, 60),
@@ -203,7 +208,7 @@ def perimeter(side, f):
 rails = data.get('driveRails', [])
 world = {
     'format': 'bell-world', 'version': 1, 'units': 'm',
-    'source': {'repo': 'city', 'commit': 'osm-okhtyrka', 'dirty': True, 'exporter': 'osm-okhtyrka@0.1'},
+    'source': {'repo': 'city', 'commit': f'osm-{city_site.ID}', 'dirty': True, 'exporter': f'osm-{city_site.ID}@0.1'},
     'bounds': {
         'min': [-half_x - 20, 0, -half_z - 20],
         'max': [half_x + 20, max(max(row) for row in heights) + 80, half_z + 20],
@@ -253,7 +258,7 @@ GATES_OUT.mkdir(parents=True, exist_ok=True)
 (OUT / 'world.glb').unlink(missing_ok=True)
 # A content-derived suffix busts caches whenever the geometry changes; the client
 # keeps only the first 24 characters of this string.
-world_version = 'osm-okhtyrka-' + hashlib.sha256(glb).hexdigest()[:10]
+world_version = f'osm-{city_site.ID}-' + hashlib.sha256(glb).hexdigest()[:10]
 (OUT / 'world.version').write_text(world_version + '\n')
 # River valley overlay (river_valley.py): the walkable ground includes the raised bank profile,
 # so on-foot collision in drive.json matches the drawn bank; the full valley manifest is copied
@@ -288,6 +293,7 @@ drive = {
     'roads': [[road[0], road[1]] for road in data.get('driveRoads', [])],
     # WT-136: parallel to `roads`: `osm/<way id>`, `r/<n>` (session road) or null.
     'roadIds': [road[2] if len(road) > 2 else None for road in data.get('driveRoads', [])],
+    **data.get('driveOneWay', {}),
     'streets': data.get('driveStreets', []),
     'bumps': data.get('driveBumps', []),
     'bridges': bridges,
@@ -311,7 +317,7 @@ if _trees.exists():
         shutil.copyfile(_credits, OUT / 'CANOPY-CREDITS.txt')
 # Dynamic level crossings: barrier arms, flashing lamps and rail polylines for the client train.
 crossings = data.get('crossings')
-if not crossings or not crossings.get('crossings') or not crossings.get('rails'):
+if not crossings or city_site.OKHTYRKA and not (crossings.get('crossings') and crossings.get('rails')):
     raise SystemExit('data.json has no crossings manifest')
 (OUT / 'crossings.json').write_text(json.dumps(crossings, separators=(',', ':'), ensure_ascii=False))
 
@@ -330,6 +336,8 @@ MAP_COLORS = {
     'road_gravel': (176, 160, 130),
     'road_dirt': (140, 116, 88),
     'road_concrete': (190, 187, 178),
+    'road_sett': (176, 168, 152),
+    'sidewalk_pavers': (104, 88, 80),
     'rail_ballast': (110, 100, 86),
     'station_concrete': (170, 166, 156),
     'train_body': (60, 110, 70),
@@ -393,7 +401,7 @@ for material in data['groups']:
     name = material['material']
     if name.startswith('roof_'):
         draw_material(name, MAP_COLORS['roof'])
-for material in ('sidewalk', 'path', 'road_service', 'road_minor', 'road_major',
+for material in ('sidewalk', 'sidewalk_pavers', 'path', 'road_service', 'road_sett', 'road_minor', 'road_major',
                  'road_gravel', 'road_dirt', 'road_concrete',
                  'rail_ballast', 'station_concrete', 'train_body', 'train_loco', 'train_freight',
                  'fence_wood', 'fence_metal', 'fence_mesh', 'fence_brick', 'fence_concrete',

@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-commandant",
+  "name": "Комендантська вежа",
+  "osm": {
+    "type": "way",
+    "id": 274743137
+  },
+  "placement": {
+    "x": -834.0,
+    "y": 0.0,
+    "z": 315.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743137
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "cfc0fd6562f25aaa2ae1e9f21bf077a7c6c8b8b7b9e682466dddf4066fd5d92a",
+    "triangles": 621
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8ffadc27ee1ca920eafef812c67bb4547d21b2ce54aa4d1f2e97cafbec0cabeb",
+    "triangles": 91,
+    "bytes": 6852
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968e7c",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

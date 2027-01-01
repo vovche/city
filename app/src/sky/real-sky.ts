@@ -1,5 +1,5 @@
 // The night sky over Okhtyrka at a moment, ready for the renderer. Pure.
-import { OKHTYRKA_ORIGIN } from '../app/geo';
+import { TOWN_ORIGIN } from '../app/geo';
 import { toDirection, toHorizontal, type Direction } from './astronomy';
 import { placeOf, STARS } from './catalogue';
 import { moonAt, sunPosition } from './solar';
@@ -14,7 +14,7 @@ export interface RealSky {
 }
 
 export function realSky(at: Date): RealSky {
-  const observer = OKHTYRKA_ORIGIN;
+  const observer = TOWN_ORIGIN;
   const moon = moonAt(observer, at);
   return {
     stars: buildStarMap(

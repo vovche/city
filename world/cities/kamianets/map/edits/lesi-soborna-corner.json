@@ -1,0 +1,15 @@
+{
+ "format": "bell-okhtyrka.edits",
+ "version": 2,
+ "base": {"worldHash": ""},
+ "buildings": [],
+ "added": [],
+ "fences": [],
+ "trees": [
+  {"id": "t/101", "op": "add", "x": 700.8, "z": -316, "kind": "spruce"},
+  {"id": "t/102", "op": "add", "x": 700.8, "z": -339, "kind": "linden"},
+  {"id": "t/103", "op": "add", "x": 700.8, "z": -350, "kind": "linden"}
+ ],
+ "roads": [],
+ "zones": []
+}

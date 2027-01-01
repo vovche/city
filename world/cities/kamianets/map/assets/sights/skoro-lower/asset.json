@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-lower",
+  "name": "Houses before number 52",
+  "osm": {
+    "type": "way",
+    "id": 513932041
+  },
+  "placement": {
+    "x": -549.9,
+    "y": 0.0,
+    "z": -213.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    513932041,
+    800120309,
+    800118376,
+    800120607,
+    513932042,
+    513932043,
+    513932044
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9fb4bab58dec07f94f0a875bf261bf9f5dd7d2955e95942c37c12b7032075a59",
+    "triangles": 8028
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2962bef006a8658fb41e2ca2a3de9a68daa0cb49b3dc6d735cacb803cd155a86",
+    "triangles": 1882,
+    "bytes": 111668
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__b9c8b4",
+    "plaster_worn__d3aa9c",
+    "plaster_worn__e0cda4",
+    "plaster_worn__e3bf9c",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__6b2b2d",
+    "roof_metal_tile__8d4031",
+    "roof_seam__6d7274",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

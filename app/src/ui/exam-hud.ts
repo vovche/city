@@ -1,5 +1,5 @@
-// The driving exam on the screen: the button that opens it, then the lights behind and the mark
-// so far, and what the examiner says.
+// A task on the screen: the button that opens it, then how far it is, and what is said about it.
+// The driving exam and the road crew.
 import './exam.css';
 import { mountHud, unmountHud } from './hud-regions';
 
@@ -7,28 +7,37 @@ import { mountHud, unmountHud } from './hud-regions';
 const LINE_MS = 3500;
 const LETTER_MS = 55;
 
-export interface ExamHud {
-  /** The exam under way; null = none. */
-  show(exam: { lights: number; of: number; mark: number } | null): void;
+export interface TaskHud {
+  /** How far the task under way is; null = none. */
+  show(state: string | null): void;
   say(text: string, mistake?: boolean): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
 
-export function createExamHud(open: () => void): ExamHud {
+export interface TaskButton {
+  id: string;
+  icon: string;
+  /** Beside the icon while nothing is under way. */
+  word: string;
+  name: string;
+  key: string;
+}
+
+export function createTaskHud(task: TaskButton, open: () => void): TaskHud {
   const root = document.createElement('div');
-  root.id = 'bell-exam';
+  root.id = task.id;
   root.className = 'bell-exam';
   root.hidden = true;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'bell-exam__button';
-  button.title = 'Автошкола (L)';
-  button.setAttribute('aria-label', 'Автошкола');
+  button.title = `${task.name} (${task.key})`;
+  button.setAttribute('aria-label', task.name);
   const sign = document.createElement('span');
-  sign.textContent = '🚦';
+  sign.textContent = task.icon;
   const words = document.createElement('b');
-  words.textContent = ' Іспит';
+  words.textContent = ` ${task.word}`;
   button.append(sign, words);
   button.onclick = () => {
     button.blur();
@@ -59,11 +68,11 @@ export function createExamHud(open: () => void): ExamHud {
   };
 
   return {
-    show(exam) {
-      const text = exam ? ` ${exam.lights}/${exam.of} · оцінка ${exam.mark}` : ' Іспит';
+    show(state) {
+      const text = ` ${state ?? task.word}`;
       if (words.textContent !== text) words.textContent = text;
-      root.toggleAttribute('data-exam', exam !== null);
-      if (!exam) waiting = [];
+      root.toggleAttribute('data-exam', state !== null);
+      if (state === null) waiting = [];
     },
     say(text, mistake = false) {
       // The way must be heard at once; a joke about a mistake is not cut off by it.

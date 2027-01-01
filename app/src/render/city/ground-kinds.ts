@@ -25,7 +25,10 @@ export type GroundKind = (typeof GROUND_KIND)[keyof typeof GROUND_KIND];
 
 /** Material names, first match wins. */
 const KINDS: readonly (readonly [RegExp, GroundKind])[] = [
-  [/^(region_)?road_(major|minor|service|concrete|marking)|asphalt|^bump_/, GROUND_KIND.asphalt],
+  [
+    /^(region_)?road_(major|minor|service|concrete|sett|marking)|asphalt|^bump_/,
+    GROUND_KIND.asphalt,
+  ],
   [/sidewalk/, GROUND_KIND.paving],
   [/shoulder|road_dirt|road_gravel|ballast/, GROUND_KIND.track],
   [/path/, GROUND_KIND.path],

@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-46",
+  "name": "Skoropadskoho 46 and the house opposite",
+  "osm": {
+    "type": "way",
+    "id": 800120237
+  },
+  "placement": {
+    "x": -514.2,
+    "y": 0.0,
+    "z": -348.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800120237,
+    800120271,
+    800123239,
+    800118421
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f61fdd18351c3312ddedd78f83450b0d902ee29d027a85b43fdb74154f52ce01",
+    "triangles": 5184
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "6738bed85808b7334246936b8f93c5da5fea486c527a0c48e7464137cf90d9b3",
+    "triangles": 1172,
+    "bytes": 72084
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__c9c6bd",
+    "plaster_worn__e0cda4",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__6b2b2d",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

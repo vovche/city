@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-8",
+  "name": "Зарванська, 8",
+  "osm": {
+    "type": "way",
+    "id": 82674984
+  },
+  "placement": {
+    "x": 41.0,
+    "y": 0.0,
+    "z": -220.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674984
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "245b94be0fa3ae8a61240a45e388c2b5cdc87bf62a2e6f0c69b9e1aba3d051b2",
+    "triangles": 20923
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "53d4ac8a561abf6557effb598054e1e4b26681539d4b26ab1e1464a4e7d7910f",
+    "triangles": 1939,
+    "bytes": 114548
+  },
+  "materials": [
+    "brick_old__8f7a62",
+    "glass__20282e",
+    "glass__93a4ab",
+    "metal_painted__1d1e20",
+    "metal_painted__34423a",
+    "metal_painted__3c5a74",
+    "metal_painted__57443a",
+    "metal_painted__57514a",
+    "metal_painted__5f7480",
+    "metal_painted__7c8a94",
+    "metal_painted__8d9090",
+    "metal_painted__c9c9c4",
+    "plain__15130f",
+    "plaster_worn__8fcdb8",
+    "plaster_worn__9fb0b4",
+    "plaster_worn__a3a29b",
+    "plaster_worn__b8b2a4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__eceae2",
+    "roof_slate__6f6a62",
+    "roof_slate__85827a",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__9a9282",
+    "wood_planks__4b4038",
+    "wood_planks__4f2f24",
+    "wood_planks__5a3826",
+    "wood_planks__6b4630",
+    "wood_planks__6d3820",
+    "wood_planks__e6e2d8"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

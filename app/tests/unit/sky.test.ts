@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { OKHTYRKA_ORIGIN as here } from '../../src/app/geo';
+import { TOWN_ORIGIN as here } from '../../src/app/geo';
 import { siderealTime, toDirection } from '../../src/sky/astronomy';
 import { CONSTELLATIONS, findStar, placeOf, STARS } from '../../src/sky/catalogue';
 import { realSky } from '../../src/sky/real-sky';

@@ -12,7 +12,7 @@ def add_lake_body(element_id, poly, kind, width):
     step = max(1, len(coords) // 32)
     values = [terrain_base(x, z) for x, z in coords[::step]]
     bank = statistics.median(values) if values else 0.0
-    level = bank - 4.0
+    level = RELIEF['levels'].get(str(element_id), [bank - 4.0])[0]
     bed = level - 1.2
     body = {
         'id': element_id, 'poly': poly, 'kind': kind, 'width': width,
@@ -23,21 +23,22 @@ def add_lake_body(element_id, poly, kind, width):
     water_by_id[element_id] = body
     return body
 
-CHANNEL_M = 22.0                     # from the water's edge: the ground under the whole river stays low
-RIVER_BANK_RISE_M = 24.0             # 22 + 24 = 46 m
+CHANNEL_M = city_site.RIVER['channelM']                     # from the water's edge: the ground under the whole river stays low
+RIVER_BANK_RISE_M = city_site.RIVER['bankRiseM']             # 22 + 24 = 46 m
 RIVER_CHANNEL_DEPTH_M = 1.0         # the channel floor below the water level
 RAMP_STEP_M = 0.5                    # river-bridge ramp: largest step between samples (check: 0.55)
 
 def add_river_body(element_id, pts, kind, width, depth=None):
     if len(pts) < 2:
         return None
-    depth = (4.0 if kind == 'river' else 2.0) if depth is None else depth
+    depth = (city_site.RIVER['depthM'] if kind == 'river' else 2.0) if depth is None else depth
     raw = [terrain_base(x, z) - depth for x, z in pts]
     levels = []
     for i in range(len(raw)):
         a = max(0, i - 2)
         b = min(len(raw), i + 3)
         levels.append(sum(raw[a:b]) / (b - a))
+    levels = RELIEF['levels'].get(str(element_id), levels)
     line = LineString(pts)
     cumulative = [0.0]
     for i in range(len(pts) - 1):
@@ -90,7 +91,7 @@ for element in osm['elements']:
             okhtyrka_segments.append((element['id'], pts))
             okhtyrka_ids.add(element['id'])
             continue
-        width = 14.0 if tags['waterway'] == 'river' else 5.0
+        width = city_site.RIVER['widthM'] if tags['waterway'] == 'river' else tags.get('_widthM', 5.0)
         add_river_body(element['id'], pts, 'river' if tags['waterway'] == 'river' else 'stream', width)
 
 # The Okhtyrka river is split by culverts and short OSM ways; merge the whole chain
@@ -137,7 +138,7 @@ if okhtyrka_segments:
 
 grid_x = np.linspace(-HALF_X, HALF_X, GRID + 1)
 grid_z = np.linspace(-HALF_Z, HALF_Z, GRID + 1)
-for body in water_bodies:
+for body in water_bodies if not city_site.RELIEF else ():   # relief.py has cut the beds
     minx, minz, maxx, maxz = body['poly'].bounds
     bw = body['bank_width']
     ix0 = max(0, int((minx - bw + HALF_X) / cell_x))

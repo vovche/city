@@ -1,0 +1,74 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-13",
+  "name": "Зарванська, 13, будинок Чорторийських",
+  "osm": {
+    "type": "way",
+    "id": 193652270
+  },
+  "placement": {
+    "x": 52.7,
+    "y": 0.0,
+    "z": -0.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652270
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6a5aa1443d9159550d93c4b6d26a1941af5c437b92e576a97cc79b8bd7dbe2ad",
+    "triangles": 8551
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "64e610720838a24f1452f71f2b0949b0d0476d8875b36617e575b94f07178692",
+    "triangles": 2326,
+    "bytes": 139808
+  },
+  "materials": [
+    "brick_old__a89f8c",
+    "glass__20282e",
+    "glass__c9c2a4",
+    "metal_painted__1d1e20",
+    "metal_painted__26272a",
+    "metal_painted__2b3a63",
+    "metal_painted__3a3634",
+    "metal_painted__4a2f2a",
+    "metal_painted__4d524b",
+    "metal_painted__57392f",
+    "plaster_worn__958e7f",
+    "plaster_worn__a29d8f",
+    "plaster_worn__aaa393",
+    "plaster_worn__dcbd88",
+    "plaster_worn__dfcda2",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__a5775a",
+    "roof_seam__969ea1",
+    "stone_plinth__a9a497",
+    "stone_plinth__aaa595",
+    "stone_rubble__a0967f",
+    "stone_rubble__a39a86",
+    "stone_rubble__bdb7a4",
+    "wood_planks__25262a",
+    "wood_planks__4a3f33",
+    "wood_planks__4c3027",
+    "wood_planks__c9c5b8"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-bastion",
+  "name": "Замкова, тераса під кам’яним бастіоном",
+  "osm": {
+    "type": "way",
+    "id": 800122143
+  },
+  "placement": {
+    "x": -470.0,
+    "y": 0.0,
+    "z": 337.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800122143
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "37cd6eb4772f8e1ec1b5a0eb5417c55226cf4ffe015727d15805071739651306",
+    "triangles": 4484
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9a08d6da194a88591fe6a8a02ccb22706dbbd9b3733e1b82cfc720f24979a5c9",
+    "triangles": 896,
+    "bytes": 58856
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__4a4d50",
+    "plaster_worn__5c7038",
+    "plaster_worn__e4e0d6",
+    "plaster_worn__e8e6e0",
+    "plaster_worn__f0eee8",
+    "roof_seam__54382d",
+    "stone_plinth__a59d8c",
+    "stone_rubble__a79d87",
+    "stone_rubble__a89e89",
+    "stone_rubble__b3aa96",
+    "stone_rubble__b7ad97",
+    "stone_rubble__bcae92",
+    "stone_rubble__c6bda8",
+    "wood_planks__4a352a",
+    "wood_planks__4d2a1f",
+    "wood_planks__6b3d2a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

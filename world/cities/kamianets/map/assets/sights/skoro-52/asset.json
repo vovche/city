@@ -1,0 +1,60 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-52",
+  "name": "Skoropadskoho 52, a faculty of the university",
+  "osm": {
+    "type": "way",
+    "id": 274362957
+  },
+  "placement": {
+    "x": -599.3,
+    "y": 0.0,
+    "z": -188.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274362957
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7a95a5aa1e5fb8a9821df2e55a81a983b5748ce94975342f310f65874ec47954",
+    "triangles": 6856
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "307d77717d2f06f61ecfd9e5b432f93c30dc8b009c98e3c2827248aaef096afb",
+    "triangles": 1010,
+    "bytes": 59980
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "plaster_worn__d6b77f",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "roof_seam__85898a",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

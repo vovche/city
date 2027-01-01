@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "pushkin-house",
+  "name": "Пушкінський народний дім, міський Будинок культури",
+  "osm": {
+    "type": "way",
+    "id": 343681938
+  },
+  "placement": {
+    "x": 439.4,
+    "y": 0.0,
+    "z": -763.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    343681938
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "159e4fa1e1b8583e970eddba3ca6f15e5ffc29e1c66ce0d7be256cbd81a0080a",
+    "triangles": 44466
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8de3603a6b243aa0fffe937a1dbb6e6652fb7cc50b23c99f8eba94d3eed209c9",
+    "triangles": 5794,
+    "bytes": 289832
+  },
+  "materials": [
+    "brick_red__a07a6c",
+    "glass__36414a",
+    "metal_painted__1d1e20",
+    "metal_painted__1f2022",
+    "metal_painted__3b2c2a",
+    "metal_painted__443231",
+    "metal_painted__8c8a84",
+    "metal_painted__9b8a5c",
+    "plain__efe8cf",
+    "plain__f1ead0",
+    "plaster_worn__d1baa8",
+    "plaster_worn__dfd3bb",
+    "plaster_worn__e9e3d8",
+    "plaster_worn__ebe6dc",
+    "roof_tin__54403a",
+    "roof_tin__8f9499",
+    "stone_plinth__77736b",
+    "stone_plinth__a5a097",
+    "stone_plinth__bdb6a8",
+    "stone_rubble__a39c8e",
+    "wood_planks__3a2620",
+    "wood_planks__6b3227",
+    "wood_planks__6d4330"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -7,6 +7,7 @@ land = 0
 # WT-130: a sports ground from `map/sources/sports-grounds` draws its own surface (pitch, track, court);
 # the flat green polygon would cover the track.
 SPORTS_GROUND_IDS = {g['id'] for g in sources.entries('sports-grounds') if g.get('surface')}
+KNOWN_WATERS = [item['wayId'] for item in city_site.WATERS]
 for element in osm['elements']:
     tags = element.get('tags') or {}
     if element['type'] != 'way' or not any(k in tags for k in ('landuse', 'leisure', 'natural')):
@@ -39,6 +40,8 @@ for element in osm['elements']:
         urban_land_polys.append(poly)
     if material in ('green_forest', 'green_park', 'green_grass', 'green_cemetery'):
         green_polys.append((material, poly))
+    if material == 'water' and element['id'] in KNOWN_WATERS:
+        continue
     if material != 'water':
         land += 1
         continue
@@ -57,14 +60,16 @@ for element in osm['elements']:
     tags = element.get('tags') or {}
     if element['type'] != 'way' or 'waterway' not in tags or tags.get('waterway') not in ('river', 'stream', 'canal'):
         continue
-    if element['id'] in okhtyrka_ids:
+    if element['id'] in okhtyrka_ids or element['id'] in KNOWN_WATERS:
         continue
     pts = [xy(lon, lat) for lon, lat in way_points(element.get('geometry'))]
     if len(pts) < 2:
         continue
-    width = 14 if tags['waterway'] == 'river' else 5
+    width = city_site.RIVER['widthM'] if tags['waterway'] == 'river' else tags.get('_widthM', 5)
     try:
         poly = LineString(pts).buffer(width / 2, cap_style=2, join_style=2)
+        if not city_site.OKHTYRKA:      # Okhtyrka's package is cut by the game
+            poly = poly.intersection(box(-HALF_X, -HALF_Z, HALF_X, HALF_Z))
         body = water_by_id.get(element['id'])
         for triangle in triangulate_geometry(poly):
             a, b, c = triangle
@@ -82,3 +87,17 @@ if merged_river is not None:
             (a[0], merged_river['level_at'](a[0], a[1]) + 0.02, a[1]),
             (b[0], merged_river['level_at'](b[0], b[1]) + 0.02, b[1]),
             (c[0], merged_river['level_at'](c[0], c[1]) + 0.02, c[1]))
+
+# A pond and its brooks are one plate with common corners: the game tells a river from a still pond with
+# duckweed by the shape of the plate (water-kinds.ts).
+_plates = []
+for item in sorted(city_site.WATERS, key=lambda item: 'ring' not in item):
+    body = water_by_id[item['wayId']]
+    poly = body['poly']
+    for k, (other, other_body) in enumerate(_plates):
+        poly = poly.difference(other)
+        _plates[k] = shapely.snap(other, poly, 0.05), other_body
+    _plates.append((poly, body))
+for poly, body in _plates:
+    for triangle in triangulate_geometry(poly):
+        add_triangle('water', *[(x, body['level_at'](x, z) + 0.02, z) for x, z in triangle])

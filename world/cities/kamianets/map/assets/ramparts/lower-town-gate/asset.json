@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lower-town-gate",
+  "name": "Міські ворота й нижня батарея",
+  "osm": {
+    "type": "way",
+    "id": 234868860
+  },
+  "placement": {
+    "x": -429.8,
+    "y": 0.0,
+    "z": 336.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868860
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3efbf69910f35694fdda798e7d48f005716b0af189c78013b0c6caca6f55802f",
+    "triangles": 481
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e95f17e5e76d53cfa6ece67a3426aebe7a93e09be5776d7a56559dcdd31d9c8e",
+    "triangles": 97,
+    "bytes": 8504
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__9a927f",
+    "stone_rubble__867f71",
+    "stone_rubble__9a9382",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

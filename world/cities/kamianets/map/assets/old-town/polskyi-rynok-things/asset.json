@@ -1,0 +1,48 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "polskyi-rynok-things",
+  "name": "Ліхтарі й лави Польського Ринку",
+  "osm": {
+    "type": "way",
+    "id": 82591709
+  },
+  "placement": {
+    "x": -66.0,
+    "y": 0.0,
+    "z": 96.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "16f411fb09893c7a4aa9de1b7ce0edbecb526c51167f4dc5e65f22a4c82d3269",
+    "triangles": 3018
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f57da77d6862104ead0c2c86c31c573604f4344870ec14f264cd2e41decb27dd",
+    "triangles": 2460,
+    "bytes": 138092
+  },
+  "materials": [
+    "metal_painted__1d1e20",
+    "plain__f1ead0",
+    "wood_planks__8a6544"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

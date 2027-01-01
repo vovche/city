@@ -1,0 +1,48 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-street-wall",
+  "name": "Мур над Замковою вулицею",
+  "osm": {
+    "type": "way",
+    "id": 274572866
+  },
+  "placement": {
+    "x": -327.0,
+    "y": 0.0,
+    "z": 306.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274572866
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d99012519f92661ade04639565adc25a0b3395864fc9891fc2019364d6caab67",
+    "triangles": 132
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9a270917a004bb73e9fdb32d9f060491a4d41d610d417ee87df7449b2f57916c",
+    "triangles": 48,
+    "bytes": 3400
+  },
+  "materials": [
+    "stone_rubble__867f71"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

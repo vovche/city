@@ -1,0 +1,92 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hunska-10",
+  "name": "Будинок на вулиці Гунській, 10",
+  "osm": {
+    "type": "way",
+    "id": 348004716
+  },
+  "placement": {
+    "x": 626.8,
+    "y": 0.0,
+    "z": 208.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348004716
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0aa3bafc82ef212bf70c2073301a5b5ddae641c98539440070b4a5fd8803dbd9",
+    "triangles": 36423
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "bda3ff0950380eb9d26af185cc4b624ec43b166c64cad355365841dbb1d6c9a2",
+    "triangles": 1358,
+    "bytes": 86384
+  },
+  "materials": [
+    "brick_silicate__aa927f",
+    "brick_silicate__c9ad96",
+    "brick_silicate__cfb29b",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__8d7f78",
+    "glass__333f47",
+    "grass_lawn__435429",
+    "metal_painted__5b5650",
+    "metal_painted__8a6a3c",
+    "metal_painted__9a9fa3",
+    "metal_painted__c1bfb8",
+    "metal_painted__c9cdd0",
+    "metal_painted__cfcdc6",
+    "metal_painted__d4d3cc",
+    "metal_painted__d6d5cf",
+    "metal_painted__d9d2b8",
+    "plain__374d25",
+    "plain__486631",
+    "plain__4a4b4a",
+    "plain__547639",
+    "plain__679046",
+    "plain__6b5548",
+    "plain__6f8f3c",
+    "plain__e6e9ec",
+    "plaster_worn__6a5d53",
+    "plaster_worn__8c7665",
+    "plaster_worn__b29a86",
+    "plaster_worn__c3ab96",
+    "plaster_worn__c6ab95",
+    "plaster_worn__cfc9bb",
+    "plaster_worn__d0bba8",
+    "plaster_worn__d2b69f",
+    "plaster_worn__d5d8d9",
+    "plaster_worn__dac8b8",
+    "plaster_worn__dddcd7",
+    "roof_tin__6e3f38",
+    "stone_plinth__4a2b29",
+    "stone_plinth__6d3e39",
+    "stone_plinth__6f4643",
+    "stone_plinth__76433e",
+    "stone_plinth__7d4742",
+    "stone_plinth__844b46",
+    "stone_plinth__8a4e49",
+    "stone_plinth__8b8078",
+    "stone_plinth__8d504b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

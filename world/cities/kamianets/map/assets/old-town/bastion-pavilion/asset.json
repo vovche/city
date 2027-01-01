@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "bastion-pavilion",
+  "name": "Скляний павільйон біля Вірменського бастіону",
+  "osm": {
+    "type": "way",
+    "id": 800123531
+  },
+  "placement": {
+    "x": -378.5,
+    "y": 0.0,
+    "z": 276.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123531
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f94bf11da0e032cc144161c9ea7dd5a6af8e8052c460eaf2f11f5f6d16f49339",
+    "triangles": 3324
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ae1d8df968151c34a2960b0b575867c5a4c4d15ce56a940bdc8afe3dc4dc44ab",
+    "triangles": 1256,
+    "bytes": 77228
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__2b2e30",
+    "metal_painted__9a9d9f",
+    "plain__15130f",
+    "roof_metal_tile__3a3c40",
+    "stone_rubble__c0b08f",
+    "wood_planks__35302c",
+    "wood_planks__3a2620"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

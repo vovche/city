@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-bend-west",
+  "name": "Houses of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 800119912
+  },
+  "placement": {
+    "x": -768.4,
+    "y": 0.0,
+    "z": -268.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800119912,
+    800122601,
+    800120823,
+    800119309,
+    800119336
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2bc8565128fe90bbe7786ed7ce39e1be29b006a9fd863a9cd1e3aabeb5702c74",
+    "triangles": 4818
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e07bbe13780f18ccc7d7dea646c9c209064d924cc7f40444e14b6ad296732bf6",
+    "triangles": 1358,
+    "bytes": 80124
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__b4c2cc",
+    "plaster_worn__e3bf9c",
+    "plaster_worn__e3c777",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ebe9e2",
+    "roof_metal_tile__952b42",
+    "roof_seam__85898a",
+    "roof_slate__7d7e78",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

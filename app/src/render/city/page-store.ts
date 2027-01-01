@@ -105,6 +105,8 @@ export function createPageStore(
 
   /** Records where the attributes of a page lie; its buffers are full already. */
   function assemble(page: CityPage, data: PooledBuffer, indices: PooledBuffer): Owned {
+    // First of all: it throws when the table is full.
+    const firstLook = looks.add(page.looks);
     const vertices = gl.createVertexArray();
     gl.bindVertexArray(vertices);
     gl.bindBuffer(gl.ARRAY_BUFFER, data.buffer);
@@ -136,7 +138,7 @@ export function createPageStore(
         id: page.id,
         variant: page.variant,
         bounds: page.bounds,
-        ...placePage(page, looks.add(page.looks)),
+        ...placePage(page, firstLook),
         ranges: page.ranges,
         boxes: page.boxes,
         box: boxAround(page.boxes),
@@ -205,7 +207,13 @@ export function createPageStore(
       }
       const from = performance.now();
       raw(() => {
-        const next = assemble(page, data, indices);
+        let next: Owned;
+        try {
+          next = assemble(page, data, indices);
+        } catch (error) {
+          for (const buffer of [data, indices]) pool.give(buffer);
+          throw error;
+        }
         dig(next.page);
         const old = owned.get(page.id);
         if (old) release(old);

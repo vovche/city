@@ -23,8 +23,11 @@ import type { SurfaceKind } from './surface-kind';
 export { SURFACE_CELL_M, type SurfaceBounds } from './surface-arrays';
 
 export interface SurfaceHeightSource {
-  /** Highest rendered ground surface at (x, z), or null when no surface tile covers it. */
-  heightAt(x: number, z: number): number | null;
+  /**
+   * Highest rendered ground surface at (x, z), not above `limit`, or null when no surface tile
+   * covers it.
+   */
+  heightAt(x: number, z: number, limit?: number): number | null;
   /** What the highest of them is made of; absent where nothing knows. */
   kindAt?(x: number, z: number): SurfaceKind | null;
 }
@@ -126,10 +129,10 @@ export function createSurfaceIndex(): SurfaceIndex {
       if (tiles.delete(id)) cells.length = 0;
       return old ? { ...old.bounds } : null;
     },
-    heightAt(x, z) {
+    heightAt(x, z, limit) {
       let best: number | null = overlay?.(x, z) ?? null;
       for (const tile of candidates(x, z)) {
-        const y = surfaceHeightAt(tile, x, z);
+        const y = surfaceHeightAt(tile, x, z, undefined, limit);
         if (y !== null && (best === null || y > best)) best = y;
       }
       const ground = best === null || !under ? best : under(x, z, best);

@@ -48,6 +48,9 @@ def river_crown(x, z, h):
 river_band_near = river_band.difference(river_union.buffer(RIVER_NEAR_INNER_M))
 shapely.prepare(river_band_near)
 for step, near in ((RIVER_TREE_STEP_NEAR, True), (RIVER_TREE_STEP_FAR, False)):
+    if river_band.is_empty:   # a town on the water: no strip free of houses
+        note_tree_rows('river', len(instanced_trees))
+        break
     band = river_band_near if near else river_band
     site_start = len(instanced_trees)
     minx, minz, maxx, maxz = river_band.bounds

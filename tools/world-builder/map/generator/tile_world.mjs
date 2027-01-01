@@ -75,7 +75,8 @@ async function makeIO() {
 /** Tile budget from docs/budgets.json (single source of the numbers); null for `off`. */
 function readTier(name) {
   if (name === 'off') return null;
-  const file = process.env.WORLD_ROOT ? resolve(process.env.WORLD_ROOT, 'map/budgets.json') : resolve(dirname(fileURLToPath(import.meta.url)), '../../../../world/map/budgets.json');
+  const own = process.env.WORLD_ROOT && resolve(process.env.WORLD_ROOT, 'map/budgets.json');
+  const file = own && existsSync(own) ? own : resolve(dirname(fileURLToPath(import.meta.url)), '../../../../world/map/budgets.json');
   const tier = JSON.parse(readFileSync(file, 'utf8')).tiers?.[name];
   if (!tier || !tier.tileNearBytesMax || !tier.tileNearTrianglesMax) throw new Error(`docs/budgets.json: no tiers.${name} tile limits`);
   return { name, bytes: tier.tileNearBytesMax, triangles: tier.tileNearTrianglesMax };

@@ -13,6 +13,7 @@ import type { CityCollision } from '../drive/city-collision';
 import { hitsPerson, type MovingBody } from '../drive/impact-geometry';
 import { PEOPLE_VARIANTS, type PeopleCategory } from './avatars/people-variants';
 import type { NpcLook } from './avatars/people-looks';
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import { hashBodyId } from './pedestrian-traits';
 import {
   buildSidewalkNetwork,
@@ -270,7 +271,7 @@ export function createPedestrianSim(
   collision: CityCollision,
   surface: PedestrianSurface,
   isWalkableGround?: GroundWalkability,
-  surfaceYAt?: (x: number, z: number) => number | null,
+  surfaceYAt?: (x: number, z: number, limit?: number) => number | null,
   /** People in a dense district; fewer elsewhere. */
   mostPeople: () => number = () => MAX_PEDESTRIANS,
   deeds: Partial<Pick<DeedWorld, 'placeIn' | 'onBlow'>> & {
@@ -291,8 +292,8 @@ export function createPedestrianSim(
   const viewer = { x: 0, z: 0, yaw: 0, speed: 0 };
   const sampleScratch = { x: 0, z: 0, tx: 0, tz: 0 };
   const stepFrom = { x: 0, y: 0, z: 0 };
-  const groundAt = (x: number, z: number): number => {
-    const surfaceY = surfaceYAt?.(x, z);
+  const groundAt = (x: number, z: number, from = Infinity): number => {
+    const surfaceY = surfaceYAt?.(x, z, from + OVERHEAD_M);
     if (surfaceY !== null && surfaceY !== undefined) {
       return surfaceY + PEDESTRIAN_SOLE_LIFT_M;
     }
@@ -623,7 +624,7 @@ export function createPedestrianSim(
     ped.z = laneZ + ped.offZ;
     if (ped.walking) ped.targetYaw = Math.atan2(-wayX, -wayZ);
     ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
-    ped.y = groundAt(ped.x, ped.z);
+    ped.y = groundAt(ped.x, ped.z, ped.y);
   };
 
   /** Notes how far from their lane somebody stands whom a deed has moved. */
@@ -660,7 +661,7 @@ export function createPedestrianSim(
     const standing = ped.mood.waitS > 0 ? ped.mood.faceYaw : null;
     ped.targetYaw = standing ?? Math.atan2(-tx * ped.dir, -tz * ped.dir);
     ped.yaw = angleStep(ped.yaw, ped.targetYaw, Math.min(1, dt * TURN_DAMPING));
-    ped.y = groundAt(ped.x, ped.z);
+    ped.y = groundAt(ped.x, ped.z, ped.y);
   };
 
   /** Keeps beside the person they came with. */
@@ -939,7 +940,11 @@ export function createPedestrianSim(
           ped.dir = ped.dir === 1 ? -1 : 1;
           ped.mood.follows = false;
         } else {
-          Object.assign(ped, { x: contact.x, z: contact.z, y: groundAt(contact.x, contact.z) });
+          Object.assign(ped, {
+            x: contact.x,
+            z: contact.z,
+            y: groundAt(contact.x, contact.z, ped.y),
+          });
           if (!scripted && !ped.crossing && !ped.deed) leaveLane(ped);
         }
       }

@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-1",
+  "name": "Школа №1",
+  "osm": {
+    "type": "way",
+    "id": 193652307
+  },
+  "placement": {
+    "x": 35.53,
+    "z": 105.55,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2587d22d2b5b60da9e69743b1c2ead3cb9ea70c2e1f74a5b95578215e55c32df",
+    "triangles": 9415
+  },
+  "materials": [
+    "metal_painted__536471",
+    "metal_painted__e9e9e4",
+    "metal_profiled__a39c8c",
+    "plaster_smooth__dfa27c",
+    "plaster_smooth__eef0f0",
+    "plaster_worn__b5746c",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 17.9363
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "86e474179beeed9a27f852fe3c3d17714ffdbcd889812d0e50de78e2f6cf237a",
+    "triangles": 617,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 37816
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-17",
+  "name": "Особняк на вулиці Шевченка, 17",
+  "osm": {
+    "type": "way",
+    "id": 124495877
+  },
+  "placement": {
+    "x": 519.3,
+    "y": 0.0,
+    "z": -724.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    124495877
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a7393e607049fb2ef0d3c4ee0b914f891a23701af4bb61969800842d789bcb3d",
+    "triangles": 47334
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d23b1500791242ae03fe62cea44024f92b02f07c3ee6133b73ca1d548f2cd67a",
+    "triangles": 5900,
+    "bytes": 318128
+  },
+  "materials": [
+    "brick_red__874531",
+    "brick_red__a9593f",
+    "floor_stone_plinth__8b8a86",
+    "glass__39434a",
+    "grass_lawn__435429",
+    "metal_painted__1d2126",
+    "metal_painted__4b2f2d",
+    "metal_painted__d9dad8",
+    "plain__2f4922",
+    "plain__2f4d29",
+    "plain__3d602f",
+    "plain__3e612d",
+    "plain__487034",
+    "plain__4a3b2c",
+    "plain__4b6f37",
+    "plain__588a3f",
+    "plain__5d7f45",
+    "plaster_worn__cdb373",
+    "plaster_worn__d5d3cd",
+    "plaster_worn__dcd6c8",
+    "plaster_worn__e3dfd4",
+    "plaster_worn__e8e7e3",
+    "roof_tin__7b858d",
+    "stone_plinth__8b8a85",
+    "stone_plinth__8b8a86",
+    "stone_plinth__9ba0a9",
+    "stone_plinth__aaa9a4",
+    "stone_plinth__e2e0da",
+    "wood_planks__573629",
+    "wood_planks__6f3526"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

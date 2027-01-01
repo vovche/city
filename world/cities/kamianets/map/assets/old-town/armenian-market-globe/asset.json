@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-market-globe",
+  "name": "Глобус на Вірменському Ринку",
+  "osm": {
+    "type": "way",
+    "id": 170317489
+  },
+  "placement": {
+    "x": -216.3,
+    "y": 0.0,
+    "z": 281.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "22ca339371a74cd99788cf7053de03f59a14366d0df2552e73f37d397b2fb2ad",
+    "triangles": 544
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2de2580055c83fa242928777298b7331dc37eff700aa8bf37e882ed192cf233e",
+    "triangles": 346,
+    "bytes": 22856
+  },
+  "materials": [
+    "metal_painted__24489a",
+    "metal_painted__3a3228",
+    "plain__3f5a2c",
+    "stone_plinth__6f6a62"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

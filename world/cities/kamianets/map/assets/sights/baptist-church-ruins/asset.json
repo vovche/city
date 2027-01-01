@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "baptist-church-ruins",
+  "name": "Фундаменти церкви Іоанна Предтечі",
+  "osm": {
+    "type": "way",
+    "id": 441584714
+  },
+  "placement": {
+    "x": -12.0,
+    "y": 0.0,
+    "z": 407.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "746a603efdb93c3f3eceda63f211b2b479ba97cebde1e569e11576c0b266f592",
+    "triangles": 11598
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "623ec951447ba0fcd8fe382afa4ef5f07c380970be94dbbac99e3b3ad29f2693",
+    "triangles": 998,
+    "bytes": 61160
+  },
+  "materials": [
+    "floor_stone_rubble__9da183",
+    "floor_stone_rubble__b3ac99",
+    "floor_stone_rubble__bdb79f",
+    "grass_lawn__435429",
+    "limestone_slab__b0a998",
+    "limestone_slab__b3ac99",
+    "metal_painted__2b2523",
+    "plain__425824",
+    "plain__51622d",
+    "plain__577430",
+    "plain__658637",
+    "plain__6b813c",
+    "plain__7c9645",
+    "plain__7ca544",
+    "plain__99b855",
+    "plaster_worn__8f8d84",
+    "roof_tin__b9c0be",
+    "stone_plinth__aaa392",
+    "wood_planks__b08a45",
+    "wood_raw__6b5138"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

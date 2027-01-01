@@ -239,6 +239,39 @@ export function playRoof(audio: Output, seconds: number) {
   });
 }
 
+/** Dry hinges catch a few times before the timber meets its stop. */
+export function playGate(audio: Output, seconds: number) {
+  audio.play({ sound: 'castle-gate', gain: 0.22 }, v => {
+    for (const [fraction, hz] of [
+      [0, 187],
+      [0.19, 215],
+      [0.51, 166],
+      [0.8, 201],
+    ] as const) {
+      const at = seconds * fraction;
+      tone(v, { at, type: 'triangle', fromHz: hz, toHz: hz * 0.65, gain: 0.23, seconds: 0.32 });
+      noiseBurst(v, {
+        at,
+        filter: 'bandpass',
+        q: 6,
+        fromHz: hz * 5,
+        toHz: hz * 2,
+        gain: 0.45,
+        seconds: 0.28,
+      });
+    }
+    tone(v, { at: seconds, fromHz: 105, toHz: 38, gain: 0.52, seconds: 0.29 });
+    noiseBurst(v, {
+      at: seconds,
+      filter: 'lowpass',
+      fromHz: 780,
+      toHz: 90,
+      gain: 0.6,
+      seconds: 0.2,
+    });
+  });
+}
+
 export function streetLayers(audio: Output) {
   return {
     city: layer(audio, 'city-ambience', 'city'),

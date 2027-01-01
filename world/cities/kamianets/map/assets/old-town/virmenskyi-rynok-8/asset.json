@@ -1,0 +1,66 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "virmenskyi-rynok-8",
+  "name": "Вірменський Ринок, 8",
+  "osm": {
+    "type": "way",
+    "id": 193661500
+  },
+  "placement": {
+    "x": -137.5,
+    "y": 0.0,
+    "z": 386.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661500
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ded5bee61197e7266b6f0ffbbad137df739a4bba438265d9270eb5d19cf569be",
+    "triangles": 6856
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5dcd313c7f1561479ca37e017274dc0a6c2f65e2ee0caf0f90eeae5d3b7e89a2",
+    "triangles": 1010,
+    "bytes": 62212
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__8a9ba1",
+    "plain__191613",
+    "plaster_worn__8d9296",
+    "plaster_worn__aecdd6",
+    "plaster_worn__c3d8de",
+    "plaster_worn__d3e2e6",
+    "plaster_worn__dbe7ea",
+    "plaster_worn__e9e5da",
+    "roof_seam__3f474a",
+    "roof_seam__7e8486",
+    "roof_slate__7f7a74",
+    "stone_plinth__8d857c",
+    "stone_plinth__bdb6a4",
+    "wood_planks__7d3a2a",
+    "wood_planks__9b5f3c",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

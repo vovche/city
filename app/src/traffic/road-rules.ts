@@ -2,6 +2,7 @@
 // stand. A "gate" is a place across a street that a driver passes: a zebra or a stop line.
 import points from './road-rule-points.json';
 import standing from './signal-lamp-points.json';
+import { AT_HOME, homeOnly } from '../app/town';
 import { mayWalk, signalColor, SIGNAL_CYCLE_S, type SignalColor } from './signal-phase';
 import { readRoadRows } from './traffic-roads';
 
@@ -24,6 +25,7 @@ const LINE_PAST_STREET_M = 2.5;
 const LONE_LINE_M = 6;
 const PARALLEL_COS = 0.82;
 const CELL_M = 64;
+const NO_POINTS = { zebras: [], signals: [] };
 
 export interface SignalRef {
   offsetS: number;
@@ -211,8 +213,10 @@ function polesOf(junctions: readonly Junction[], heads: readonly Head[]): Pole[]
 export function createRoadRules(
   roads: unknown,
   now: () => number = () => Date.now() / 1000,
-  nodes: { zebras: readonly number[][]; signals: readonly number[][] } = points,
-  heads: readonly Head[] = standing,
+  nodes: { zebras: readonly number[][]; signals: readonly number[][] } = AT_HOME
+    ? points
+    : NO_POINTS,
+  heads: readonly Head[] = homeOnly(standing),
 ): RoadRules {
   const segments: Segment[] = [];
   for (const road of readRoadRows(roads)) {

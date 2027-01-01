@@ -1,6 +1,7 @@
 // Footprints on the road for one step: every traffic car, the player's car and cars left behind.
 // Answers "how far can I drive along my ribbon before I touch something?". Pure; no allocation.
 import { STANDING_MPS, type TrafficCar } from './traffic-car';
+import { OVERHEAD_M } from './bridge-height';
 import { cornerGap, CORNER_REACH_M } from './bus-clearance';
 import { RIBBON_STEP_M, type Ribbon } from './traffic-ribbon';
 
@@ -17,10 +18,14 @@ const SHIFT_STEP_M = 0.4;
 const SHIFT_RUN = 2.6;
 /** Bodies farther than this are not looked at, m. */
 export const LOOK_AHEAD_M = 46;
+/** Height a street may gain per metre: a car up the slope is no car on a bridge. */
+const SLOPE = 0.15;
 
 /** Anything a driver must not run into; nose at −z for yaw 0, as everywhere in the city. */
 export interface RoadBody {
   x: number;
+  /** Height; without it the body stands on every level. */
+  y?: number;
   z: number;
   yaw: number;
   length: number;
@@ -51,6 +56,8 @@ export class BodyTable {
   count = 0;
   readonly scheduled: (RoadBody | undefined)[] = [];
   readonly x: Float64Array;
+  /** NaN where the height is unknown. */
+  readonly y: Float64Array;
   readonly z: Float64Array;
   readonly hx: Float64Array;
   readonly hz: Float64Array;
@@ -76,6 +83,7 @@ export class BodyTable {
   constructor(readonly capacity: number) {
     const column = (): Float64Array => new Float64Array(capacity);
     this.x = column();
+    this.y = column();
     this.z = column();
     this.hx = column();
     this.hz = column();
@@ -88,6 +96,7 @@ export class BodyTable {
 
   set(slot: number, body: Readonly<RoadBody>): void {
     this.x[slot] = body.x;
+    this.y[slot] = body.y ?? Number.NaN;
     this.z[slot] = body.z;
     this.hx[slot] = -Math.sin(body.yaw);
     this.hz[slot] = -Math.cos(body.yaw);
@@ -205,6 +214,8 @@ export class BodyTable {
       const dz = zs[slot]! - ownZ;
       const distanceSq = dx * dx + dz * dz;
       if (!(distanceSq < near * near)) continue;
+      const rise = Math.abs(this.y[slot]! - this.y[self]!);
+      if (rise > OVERHEAD_M && rise > OVERHEAD_M + SLOPE * Math.sqrt(distanceSq)) continue;
       if (this.stopOwner[slot] && this.stopOwner[slot] === this.traffic[self]) continue;
       const turn = this.scheduled[slot]?.reservedBy;
       if (turn) {

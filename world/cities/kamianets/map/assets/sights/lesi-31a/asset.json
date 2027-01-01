@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-31a",
+  "name": "Лікарняний будинок на вулиці Лесі Українки, 31а",
+  "osm": {
+    "type": "way",
+    "id": 348284434
+  },
+  "placement": {
+    "x": 723.0,
+    "y": 0.0,
+    "z": -996.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348284434
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5c7d5a3f3b11c55e24fd0d56796027690d6e2ba21a366865331ca8b51348cf08",
+    "triangles": 9484
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "4af7519a36291e2bc1d1d690ed900e30260b956672bc4764e21c2059b495afee",
+    "triangles": 504,
+    "bytes": 35508
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "glass__2f3a40",
+    "metal_painted__2c2a28",
+    "metal_painted__2e2c2b",
+    "metal_painted__3b3836",
+    "metal_painted__464240",
+    "metal_painted__8fa3b4",
+    "plain__374d25",
+    "plain__486631",
+    "plain__547639",
+    "plain__679046",
+    "plain__e8e6dc",
+    "plaster_worn__55534f",
+    "plaster_worn__8d8982",
+    "plaster_worn__d4d2cd",
+    "plaster_worn__e0c7a4",
+    "plaster_worn__e2bd86",
+    "plaster_worn__e4e2dc",
+    "plaster_worn__ead9bd",
+    "roof_slate__615c56",
+    "roof_slate__6e6a62",
+    "roof_slate__8a847b",
+    "roof_slate__989187",
+    "stone_plinth__8a857c",
+    "wood_planks__43342d",
+    "wood_planks__532c20",
+    "wood_planks__6f3b2b",
+    "wood_planks__834633"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,4 +1,6 @@
 // Where people walk: slabs, trodden paths and the verges of small streets.
+import { deckWalkGlsl } from '../../ground/high-decks';
+
 export const EARTH_GLSL = `
 /** A path or a dirt road: bare in the middle, grass closes in from the sides. */
 void earth(inout Ground g, Edges e, float slow, vec4 wide, vec4 close, float pixel) {
@@ -55,7 +57,7 @@ void slabs(inout Ground g, vec2 uv, float aside, float pixel, Edges e, float slo
   // Dust, then grass in the joints and over the rim on the side of the lawn.
   float px = max(fwidth(aside), 0.004);
   float lawnSide = clamp(1.0 - e.share.r - e.share.g - e.share.b, 0.0, 1.0);
-  float inside = mix(2.0, e.slabs, e.near * step(0.08, lawnSide));
+  float inside = mix(2.0, e.slabs, e.near * step(0.08, lawnSide));${deckWalkGlsl()}
   vec2 joint = abs(fract(uv) - 0.5);
   float seam = smoothstep(0.455, 0.49, max(joint.x, joint.y)) * single;
   float weeds = smoothstep(0.42, 0.7, close.r * 0.6 + close.b * 0.4 + 0.35 * (0.6 - inside));

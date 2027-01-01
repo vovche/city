@@ -1,0 +1,103 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "land-bank",
+  "name": "Будинок державного (земського) банку",
+  "osm": {
+    "type": "way",
+    "id": 82881394
+  },
+  "placement": {
+    "x": 355.7,
+    "y": 0.0,
+    "z": -166.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82881394
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "cad2476003ebb2b36f1e5fb528f31370ed8adb0ab8f461f14ce196d63c7e7b82",
+    "triangles": 44980
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "77cd1c4919a91abc75c5ae9a9882439d6e03747ccc59fb517402af8631328000",
+    "triangles": 5887,
+    "bytes": 347396
+  },
+  "materials": [
+    "brick_old__8c5338",
+    "brick_old__b06a48",
+    "floor_stone_plinth__989291",
+    "floor_stone_plinth__9f9997",
+    "floor_stone_plinth__b5afa3",
+    "floor_stone_plinth__c2a674",
+    "floor_stone_plinth__cdb383",
+    "glass__353f46",
+    "grass_lawn__435429",
+    "metal_painted__1e1f21",
+    "metal_painted__1f4a45",
+    "metal_painted__26282a",
+    "metal_painted__3b3d3f",
+    "metal_painted__4d4b48",
+    "metal_painted__5d4a3b",
+    "metal_painted__6d7173",
+    "metal_painted__6f5a47",
+    "metal_painted__7d8588",
+    "metal_painted__7f6b56",
+    "metal_painted__d3d2cc",
+    "plain__15130f",
+    "plain__4a3c2e",
+    "plain__4f6b30",
+    "plain__6e1f2b",
+    "plain__7a62a8",
+    "plain__87a435",
+    "plain__8fae36",
+    "plain__a0bc3c",
+    "plain__a9a89e",
+    "plain__b4cc55",
+    "plain__d9d3e6",
+    "plain__e8b021",
+    "plain__f1ead0",
+    "plaster_worn__a7a294",
+    "plaster_worn__aca798",
+    "plaster_worn__d9d6cd",
+    "plaster_worn__dfb566",
+    "plaster_worn__e6e2d6",
+    "plaster_worn__e8c982",
+    "plaster_worn__e9e3d8",
+    "plaster_worn__ece6d9",
+    "plaster_worn__f0d79c",
+    "roof_tin__4f4e4d",
+    "roof_tin__6f7373",
+    "roof_tin__7d7a72",
+    "roof_tin__82888a",
+    "roof_tin__9aa09f",
+    "stone_plinth__2e2c2e",
+    "stone_plinth__8f8a80",
+    "stone_plinth__9a8f80",
+    "stone_plinth__9d998f",
+    "stone_plinth__a39e92",
+    "stone_rubble__b8ae97",
+    "wood_planks__4d2622",
+    "wood_planks__7a5a3c",
+    "wood_planks__c58f45"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

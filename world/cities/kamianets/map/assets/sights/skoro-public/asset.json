@@ -1,0 +1,58 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-public",
+  "name": "The large block below special school 20",
+  "osm": {
+    "type": "way",
+    "id": 800123912
+  },
+  "placement": {
+    "x": -437.3,
+    "y": 0.0,
+    "z": -630.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123912
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "465cfe82e8c9b536b8e934b9b0437e5c500f7a2a69ebe3d77facdf5ca68e22e0",
+    "triangles": 3354
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c9f18472a2a228370f5f4232b491447ce95f1ab028797f794cbd83f7a59a8223",
+    "triangles": 660,
+    "bytes": 40212
+  },
+  "materials": [
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "plaster_worn__e4dcc8",
+    "plaster_worn__e9e5da",
+    "roof_seam__6d7274",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-white",
+  "name": "Довга, білий будинок біля Новопланівського мосту",
+  "osm": {
+    "type": "way",
+    "id": 274562443
+  },
+  "placement": {
+    "x": 137.0,
+    "y": 0.0,
+    "z": -222.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562443
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "762d42361ee7c0a85a9764cd34a44e732b661cc73f7394bf558c4634f45cf019",
+    "triangles": 1970
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "11bd0614500e60d5140b31aa138fcc8bc378b770ae5fa1f7210cb7059ab421ce",
+    "triangles": 354,
+    "bytes": 24560
+  },
+  "materials": [
+    "brick_old__a5684e",
+    "glass__20282e",
+    "metal_painted__9c4a38",
+    "plaster_worn__cfc8bb",
+    "plaster_worn__e6e0d5",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__983d30",
+    "wood_planks__3a2620",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-1a",
+  "name": "Замкова, 1-А, каземат-лабораторія",
+  "osm": {
+    "type": "way",
+    "id": 800123511
+  },
+  "placement": {
+    "x": -475.0,
+    "y": 0.0,
+    "z": 352.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123511
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b6f66800eb02c1e3c4d4f6991cd778ef29752c0dd6b74fb93a38e933ddfe328f",
+    "triangles": 1174
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1cc94249e2e835abf1c187cdffd756d7f3555cb481df1f24a3b64322b62666b3",
+    "triangles": 275,
+    "bytes": 20748
+  },
+  "materials": [
+    "brick_old__a57c62",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__8d9296",
+    "plain__15130f",
+    "roof_clay_tile__9a6248",
+    "stone_plinth__a9a18f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968f80",
+    "wood_planks__3a2620",
+    "wood_planks__4a352a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

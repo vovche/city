@@ -33,3 +33,6 @@ roof_metal_tile: ph:green_metal_rust by Rob Tuytel, CC0-1.0, https://polyhaven.c
 soil_garden: ph:farm_soil by Amal Kumar, CC0-1.0, https://polyhaven.com/a/farm_soil
 forest_floor: ph:forest_leaves_04 by Rob Tuytel, CC0-1.0, https://polyhaven.com/a/forest_leaves_04
 sand: acg:Ground054 by Lennart Demes, CC0-1.0, https://ambientcg.com/a/Ground054
+stone_rubble: drawn by formula for this game (app/tools/surfaces/masonry.py), licence of the game
+wood_shingle: drawn by formula for this game (app/tools/surfaces/masonry.py), licence of the game
+stone_setts: drawn by formula for this game (app/tools/surfaces/masonry.py), licence of the game

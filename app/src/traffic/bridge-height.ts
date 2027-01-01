@@ -1,5 +1,7 @@
 // Deck and ramp heights shared by the player, pedestrians, buses and traffic.
 // The immutable rows of a loaded drive.json identify the map.
+import { TOWN } from '../app/town';
+
 interface BridgeSpan {
   halfWidth: number;
   /** Flat [x, z, h, …] deck/ramp profile. */
@@ -16,14 +18,19 @@ interface BridgeSpan {
 /** A deck counts as under the car this far beyond its nominal half width, m. */
 const DECK_MARGIN_M = 0.6;
 const CELL_M = 64;
+/** A deck this far above whoever asks is a roof over the way, not the way itself, m. */
+export const OVERHEAD_M = TOWN.overheadM ?? 4;
 /** Long spans take a separate path so a bad map cannot allocate an unbounded grid. */
 const MAX_SPAN_CELLS = 128;
 const profiles = new WeakMap<readonly unknown[], BridgeProfile>();
 const noDeck = { heightAt: () => null };
 
 export interface BridgeProfile {
-  /** Highest deck height under (x, z), or null on open ground. */
-  heightAt(x: number, z: number): number | null;
+  /**
+   * Highest deck height under (x, z), or null on open ground. `from`, the height of who asks,
+   * leaves out the decks that pass overhead.
+   */
+  heightAt(x: number, z: number, from?: number): number | null;
 }
 
 /**
@@ -91,18 +98,24 @@ export function readBridges(value: unknown): BridgeProfile {
     }
   }
   const profile: BridgeProfile = {
-    heightAt(x, z) {
+    heightAt(x, z, from = Infinity) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
       const local = columns.get(Math.floor(x / CELL_M))?.get(Math.floor(z / CELL_M));
-      const best = local ? highestDeck(local, x, z, null) : null;
-      return long.length ? highestDeck(long, x, z, best) : best;
+      const best = local ? highestDeck(local, x, z, null, from + OVERHEAD_M) : null;
+      return long.length ? highestDeck(long, x, z, best, from + OVERHEAD_M) : best;
     },
   };
   profiles.set(value, profile);
   return profile;
 }
 
-function highestDeck(spans: readonly BridgeSpan[], x: number, z: number, best: number | null) {
+function highestDeck(
+  spans: readonly BridgeSpan[],
+  x: number,
+  z: number,
+  best: number | null,
+  limit: number,
+) {
   for (const span of spans) {
     if (x < span.minX || x > span.maxX || z < span.minZ || z > span.maxZ) continue;
     // Use the nearest segment within each ribbon. Only distinct decks compete by height.
@@ -124,7 +137,7 @@ function highestDeck(spans: readonly BridgeSpan[], x: number, z: number, best: n
       const outside = (i === 1 && along < 0) || (i === span.xs.length - 1 && along > 1);
       height = outside ? null : span.hs[i - 1]! + (span.hs[i]! - span.hs[i - 1]!) * t;
     }
-    if (height !== null && (best === null || height > best)) best = height;
+    if (height !== null && height <= limit && (best === null || height > best)) best = height;
   }
   return best;
 }

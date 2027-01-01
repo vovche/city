@@ -5,7 +5,7 @@ import { PERSON_HEIGHT, PERSON_RADIUS } from '../drive/impact-geometry';
 import boatRows from '../drive/boats.json';
 import { extractCityPlaces, type CityPlace } from '../drive/city-places';
 import { GARAGES } from '../drive/garages';
-import MACHINES from '../drive/vending-spots.json';
+import { MACHINES } from '../drive/machines';
 import { HUNGER } from '../game/economy';
 import { stationDoor } from '../site/police/site';
 import { createCompass, LARGE_SCREEN, type Mark, type MarkKind } from '../ui/compass';
@@ -15,6 +15,7 @@ import { hungerLevel } from '../ui/hunger-text';
 import { drivenSize } from './driving';
 import { corridorPlaces, settlementNamesAt } from './corridor-navigation';
 import type { Session } from './session';
+import { AT_HOME, homeOnly } from './town';
 
 /** The list of places is made anew this often, s; the markers move every frame. */
 const PICK_EVERY_S = 0.3;
@@ -72,10 +73,10 @@ export function createCompassFeed(s: Session): void {
       if (!s.heliActive) add('heli', '🚁', s.helicopter?.pose() ?? null);
       if (onFoot && !s.walker?.riding()) {
         add('bike', '🚲', nearest(s.rides?.waiting(at.x, at.z, STOP_SEARCH_M) ?? [], at));
-        add('boat', '🛶', nearest(boatRows, at, STOP_SEARCH_M));
+        add('boat', '🛶', nearest(homeOnly(boatRows), at, STOP_SEARCH_M));
         add('bus', '🚌', s.buses?.nearestStop(at.x, at.z, STOP_SEARCH_M) ?? null);
       }
-      add('station', '🚔', stationDoor());
+      if (AT_HOME) add('station', '🚔', stationDoor());
     }
     const outskirts = Math.hypot(at.x, at.z) > OKHTYRKA_CITY_RADIUS_M;
     if (outskirts) {

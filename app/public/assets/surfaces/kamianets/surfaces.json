@@ -1,0 +1,126 @@
+{
+ "previewSide": 64,
+ "smallSide": 512,
+ "surfaces": [
+  {
+   "name": "stone_rubble",
+   "sizeM": 3.2,
+   "mean": [
+    0.34,
+    0.31,
+    0.25
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "limestone_rock",
+   "sizeM": 8,
+   "mean": [
+    0.4,
+    0.365,
+    0.3
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "limestone_slab",
+   "sizeM": 3.6,
+   "mean": [
+    0.33,
+    0.305,
+    0.25
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "plaster_worn",
+   "sizeM": 4.0,
+   "mean": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "rough": 0.9
+  },
+  {
+   "name": "plaster_old",
+   "sizeM": 4.0,
+   "mean": [
+    0.52,
+    0.507,
+    0.485
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "stone_plinth",
+   "sizeM": 3,
+   "mean": [
+    0.46,
+    0.42,
+    0.34
+   ],
+   "rough": 0.88
+  },
+  {
+   "name": "cobble_setts",
+   "sizeM": 3,
+   "mean": [
+    0.2,
+    0.195,
+    0.18
+   ],
+   "rough": 0.72
+  },
+  {
+   "name": "cobble_field",
+   "sizeM": 3.6,
+   "mean": [
+    0.25,
+    0.232,
+    0.18
+   ],
+   "rough": 0.93
+  },
+  {
+   "name": "wood_shingle",
+   "sizeM": 4.0,
+   "mean": [
+    0.165,
+    0.15,
+    0.13
+   ],
+   "rough": 0.85
+  },
+  {
+   "name": "roof_tin",
+   "sizeM": 2.4,
+   "mean": [
+    0.26,
+    0.26,
+    0.255
+   ],
+   "rough": 0.5
+  },
+  {
+   "name": "roof_clay_tile",
+   "sizeM": 2.6,
+   "mean": [
+    0.22,
+    0.085,
+    0.045
+   ],
+   "rough": 0.85
+  },
+  {
+   "name": "door_oak",
+   "sizeM": 1.2,
+   "mean": [
+    0.075,
+    0.05,
+    0.031
+   ],
+   "rough": 0.68
+  }
+ ]
+}

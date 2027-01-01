@@ -3,6 +3,7 @@ import type { HeroEntry } from '../render/hero-lod';
 import type { CityCollision } from './city-collision';
 import { GARAGE_NAME, GARAGES } from './garages';
 import { HELIPAD } from './helicopter-site';
+import { AT_HOME, TOWN } from '../app/town';
 
 export type CityPlaceCategory = 'landmark' | 'settlement';
 
@@ -47,9 +48,9 @@ export interface CityMapBounds {
 }
 
 export const DEFAULT_CITY_MAP_BOUNDS: CityMapBounds = {
-  x0: -15640,
-  z0: -15640,
-  size: 31280,
+  x0: -TOWN.regionHalfM,
+  z0: -TOWN.regionHalfM,
+  size: 2 * TOWN.regionHalfM,
   px: 8192,
 };
 
@@ -259,33 +260,33 @@ function landmarkOrderForKind(kind: CityPlaceKind): number {
 function subtitleForLandmark(kind: CityPlaceKind, distanceM: number): string {
   switch (kind) {
     case 'cathedral':
-      return 'Собор · Охтирка';
+      return `Собор · ${TOWN.name}`;
     case 'church':
-      return distanceM > CITY_CORE_RADIUS_M ? 'Храм · район' : 'Храм · Охтирка';
+      return distanceM > CITY_CORE_RADIUS_M ? 'Храм · район' : `Храм · ${TOWN.name}`;
     case 'station':
       return 'Залізничний вокзал';
     case 'museum':
-      return 'Музей · Охтирка';
+      return `Музей · ${TOWN.name}`;
     case 'culture':
       return 'Будинок культури';
     case 'cinema':
-      return 'Кінотеатр · Охтирка';
+      return `Кінотеатр · ${TOWN.name}`;
     case 'library':
-      return 'Бібліотека · Охтирка';
+      return `Бібліотека · ${TOWN.name}`;
     case 'admin':
-      return 'Адміністрація · Охтирка';
+      return `Адміністрація · ${TOWN.name}`;
     case 'hotel':
-      return 'Готель · Охтирка';
+      return `Готель · ${TOWN.name}`;
     case 'post':
-      return 'Пошта · Охтирка';
+      return `Пошта · ${TOWN.name}`;
     case 'bus':
-      return 'Автобуси · Охтирка';
+      return `Автобуси · ${TOWN.name}`;
     case 'sight':
-      return 'Цікаве місце · Охтирка';
+      return `Цікаве місце · ${TOWN.name}`;
     case 'school':
-      return distanceM > CITY_CORE_RADIUS_M ? 'Школа · район' : 'Школа · Охтирка';
+      return distanceM > CITY_CORE_RADIUS_M ? 'Школа · район' : `Школа · ${TOWN.name}`;
     default:
-      return 'Охтирка';
+      return TOWN.name;
   }
 }
 
@@ -304,7 +305,7 @@ export function extractCityPlaces(worldJson: unknown, heroes?: readonly HeroEntr
 
   const centerPlace: CityPlace = {
     id: 'okhtyrka-center',
-    name: 'Центр Охтирки',
+    name: `Центр ${TOWN.nameOf}`,
     subtitle: 'Старт · центр міста',
     category: 'landmark',
     kind: 'center',
@@ -350,7 +351,8 @@ export function extractCityPlaces(worldJson: unknown, heroes?: readonly HeroEntr
   });
 
   for (const hero of heroes ?? []) {
-    const meta = HERO_META[hero.id];
+    // The ids are of Okhtyrka: a school of another town may have the same one.
+    const meta = AT_HOME ? HERO_META[hero.id] : undefined;
     const hx = hero.position?.[0];
     const hz = hero.position?.[2];
     if (!meta || typeof hx !== 'number' || typeof hz !== 'number') continue;

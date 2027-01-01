@@ -322,9 +322,9 @@ def stale_cells(fresh, existing_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    from world_paths import WORLD_MAP
+    from world_paths import shared
 
-    parser.add_argument('--registry', default=str(WORLD_MAP / 'sources/kits.json'))
+    parser.add_argument('--registry', default=str(shared('sources/kits.json')))
     parser.add_argument('--out', default='/tmp/okhtyrka-kitstage/kit-atlas.png')
     parser.add_argument('--check', action='store_true',
                         help='exit non-zero on bad gutters, duplicate IDs or invalid cells')

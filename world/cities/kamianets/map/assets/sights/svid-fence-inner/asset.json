@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-fence-inner",
+  "name": "Yards of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 513932009
+  },
+  "placement": {
+    "x": -669.1,
+    "y": 0.0,
+    "z": -145.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "00c3fbe41c847fb05d3548434abbaadf6a638c8ee4b77604caa864d337cde7d9",
+    "triangles": 5362
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "fc8bf819671fe1a60051da70e0620dc557d4e21e985c8fae34c04ceb39776b48",
+    "triangles": 1816,
+    "bytes": 101892
+  },
+  "materials": [
+    "brick_old__cdbb9a",
+    "metal_painted__2f3437",
+    "metal_painted__3f7a5c",
+    "metal_painted__4f9e45",
+    "metal_painted__8b9092",
+    "metal_painted__d9dad6",
+    "stone_plinth__a9a59a",
+    "wood_planks__5f7d64",
+    "wood_planks__7c4a35",
+    "wood_planks__8c8374"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

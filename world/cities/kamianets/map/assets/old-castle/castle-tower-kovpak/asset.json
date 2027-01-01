@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-kovpak",
+  "name": "Вежа Ковпак",
+  "osm": {
+    "type": "way",
+    "id": 274745990
+  },
+  "placement": {
+    "x": -808.5,
+    "y": 0.0,
+    "z": 386.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274745990
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "72547e75f2570dabc3020e052d45b2cf43b85c6e7dcaf6d728b938d518758dd0",
+    "triangles": 980
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e54e807df96fd2f76e77a43676e6ccda76570e33954a79543414755a0ce0b015",
+    "triangles": 117,
+    "bytes": 8472
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__aaa392",
+    "wood_raw__5b4838",
+    "wood_shingle__564e47"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

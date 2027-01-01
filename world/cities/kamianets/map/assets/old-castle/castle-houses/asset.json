@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-houses",
+  "name": "Казарми й господарчі будівлі",
+  "osm": {
+    "type": "way",
+    "id": 274743141
+  },
+  "placement": {
+    "x": -808.0,
+    "y": 0.0,
+    "z": 350.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743141,
+    274743143,
+    274743146,
+    274743147,
+    274746007,
+    274746009
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "65dd474ee4c730e4fe81f0a91e53dcdba85d766c580eb56e3dab98f84c240d28",
+    "triangles": 8994
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2966d1745fd9bf1f36ddbda622acbc7d4fe3cd0f63c409d2cd88f3efb25b8b0f",
+    "triangles": 1422,
+    "bytes": 86060
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "plain__20262b",
+    "plaster_worn__787977",
+    "plaster_worn__d8d2c2",
+    "stone_plinth__6b675f",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "stone_rubble__dbd6c2",
+    "wood_planks__5e2a24",
+    "wood_planks__6b5643",
+    "wood_planks__8f5a30",
+    "wood_raw__5b4838",
+    "wood_raw__75695c",
+    "wood_raw__b5713a",
+    "wood_shingle__564e47",
+    "wood_shingle__6d6862",
+    "wood_shingle__706e6b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

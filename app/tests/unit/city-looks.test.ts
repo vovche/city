@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { LOOK_KIND } from '../../src/render/city/look-kinds';
+import { LOOK_KIND, SURFACE_TRAIT } from '../../src/render/city/look-kinds';
 import { lookRule } from '../../src/render/city/look-rules';
 import { LOOK_TEXELS, lookFloats, type LookSources } from '../../src/render/city/look-table';
 import type { PageLook } from '../../src/render/city/page-format';
@@ -24,6 +24,13 @@ test('a painted model names its surface and its paint', () => {
 test('an unknown wall keeps its own colour or its own picture', () => {
   expect(rule('something_new')).toMatchObject({ kind: LOOK_KIND.surface, tone: 'paint' });
   expect(rule('shop_front', 'atlases/a.webp').kind).toBe(LOOK_KIND.picture);
+});
+
+test('old masonry and bare rock get their own wear, in models and in tiles', () => {
+  expect(rule('stone_rubble__a0977f').trait).toBe(SURFACE_TRAIT.masonry);
+  for (const name of ['cliff_rock', 'cliff_rock__b0a898'])
+    expect(rule(name).trait).toBe(SURFACE_TRAIT.rock);
+  expect(rule('plaster_worn__a0977f').trait).not.toBe(SURFACE_TRAIT.rock);
 });
 
 test('ground is told by its name even when it has a picture', () => {

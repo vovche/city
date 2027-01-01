@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dominikanska-2",
+  "name": "Домініканська, 2",
+  "osm": {
+    "type": "way",
+    "id": 193652295
+  },
+  "placement": {
+    "x": -130.0,
+    "y": 0.0,
+    "z": 257.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652295,
+    802046437
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "574cc9d6f1da38375a3659e7559afff996bd5234a832da3577ae384d66d9ab2b",
+    "triangles": 4801
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dc73a3c9b635a81fc1132fde73e2e3ccf291c47555371e5388109dd3e96f40a7",
+    "triangles": 2091,
+    "bytes": 126016
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__35302e",
+    "metal_painted__3f8f86",
+    "metal_painted__7c7f80",
+    "plaster_worn__a9a198",
+    "plaster_worn__c9c4b4",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e8c08c",
+    "plaster_worn__e9e5da",
+    "plaster_worn__f0e3bd",
+    "plaster_worn__f1efe8",
+    "roof_clay_tile__9a6248",
+    "roof_metal_tile__43372f",
+    "roof_metal_tile__8a4a32",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__9a9282",
+    "stone_rubble__a59c88",
+    "wood_planks__4a2c22",
+    "wood_planks__4a3428",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kravets-tower",
+  "name": "Кравецька башта",
+  "osm": {
+    "type": "way",
+    "id": 234868862
+  },
+  "placement": {
+    "x": 108.2,
+    "y": 0.0,
+    "z": 615.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868862
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7d9e6d585b4209dc220c05e49945b1899d4341cf2229756d5e066ee56b0e4ccf",
+    "triangles": 25475
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ad3639a10f231768ad6de02848274a95892d2d6d27b38fc8c2ea04e667848cab",
+    "triangles": 2343,
+    "bytes": 146520
+  },
+  "materials": [
+    "brick_old__b0694f",
+    "brick_old__b5806c",
+    "door_oak__3d2f27",
+    "far_cliff_rock__aaa498",
+    "floor_limestone_slab__9a9484",
+    "floor_limestone_slab__a39c8c",
+    "floor_stone_rubble__8d8676",
+    "grass_lawn__435429",
+    "limestone_slab__a5a196",
+    "limestone_slab__aba595",
+    "limestone_slab__b3ab99",
+    "limestone_slab__b9ae95",
+    "limestone_slab__bdb6a6",
+    "limestone_slab__c0b8a5",
+    "limestone_slab__c2b8a0",
+    "limestone_slab__c4b28c",
+    "limestone_slab__c4b796",
+    "metal_painted__26272a",
+    "metal_painted__4b4a4c",
+    "plain__15130f",
+    "plain__4f6233",
+    "plain__66703c",
+    "stone_plinth__c9bfab",
+    "stone_rubble__8f8878",
+    "stone_rubble__a89e88",
+    "stone_rubble__b0a894",
+    "wood_raw__2b211c",
+    "wood_raw__4a3d32",
+    "wood_shingle__6f665b",
+    "wood_shingle__867d71",
+    "wood_shingle__8a8176",
+    "wood_shingle__8f867b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "virmenskyi-1-3",
+  "name": "Вірменський Ринок, 1 і 3",
+  "osm": {
+    "type": "way",
+    "id": 193652278
+  },
+  "placement": {
+    "x": -171.1,
+    "y": 0.0,
+    "z": 300.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652278,
+    193652308
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f21d3a35e7283ff96c0399e62d72459058bc3f144a067a953d03d4aaa453a537",
+    "triangles": 12660
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f15a2e7f7c94266b0b4f5bee8c832e7cd08e40fbf39226a17c8fd136a8895123",
+    "triangles": 3240,
+    "bytes": 189340
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_old__bd8560",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__2a8a5c",
+    "metal_painted__3a3634",
+    "metal_painted__767c80",
+    "metal_painted__7fb0c4",
+    "metal_painted__8fabae",
+    "plain__1c1816",
+    "plaster_worn__97989b",
+    "plaster_worn__c9c4b4",
+    "plaster_worn__cbc3b5",
+    "plaster_worn__e4e2dc",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__e9e5da",
+    "plaster_worn__f1efea",
+    "roof_metal_tile__a8472f",
+    "roof_tin__9a9fa0",
+    "stone_plinth__8d897d",
+    "stone_plinth__b5afa2",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "wood_planks__3f2a26",
+    "wood_planks__5a2f28",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

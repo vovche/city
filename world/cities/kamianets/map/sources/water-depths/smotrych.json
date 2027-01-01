@@ -1,0 +1,21 @@
+{
+  "id": "smotrych",
+  "river": [
+    "Смотрич"
+  ],
+  "mean": {
+    "value": 1.0,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  },
+  "max": {
+    "value": 1.4,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  },
+  "riffle": {
+    "value": 0.5,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  }
+}

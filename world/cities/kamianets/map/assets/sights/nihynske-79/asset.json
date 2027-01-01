@@ -1,0 +1,86 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "nihynske-79",
+  "name": "Nihynske shose 79, the house of 1929",
+  "osm": {
+    "type": "way",
+    "id": 362356233
+  },
+  "placement": {
+    "x": -103.7,
+    "y": 0.0,
+    "z": -1692.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    362356233,
+    797532174
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f0b7b2bcfec9dd0191901ba9ddb37a94ec3abe28c8f93c193fb6c872aa314cf4",
+    "triangles": 19641
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "441edaf3cf6177d1fca0ef1cfd6d938666cdb57b0fb4228d7fe1908ffe42e8d9",
+    "triangles": 548,
+    "bytes": 34084
+  },
+  "materials": [
+    "floor_stone_plinth__8f8c84",
+    "floor_stone_plinth__aaa8a3",
+    "glass__39434b",
+    "glass__3a444d",
+    "limestone_slab__8f8a80",
+    "limestone_slab__a39b8c",
+    "metal_painted__3a3634",
+    "metal_painted__3b3a31",
+    "metal_painted__46443a",
+    "metal_painted__4a403c",
+    "metal_painted__57262b",
+    "metal_painted__6b2f33",
+    "metal_painted__87929a",
+    "metal_painted__8d4b4c",
+    "metal_painted__b3b8ba",
+    "metal_painted__c2a02c",
+    "plain__2a2a2c",
+    "plain__374d25",
+    "plain__486631",
+    "plain__547639",
+    "plain__5d7a3c",
+    "plain__679046",
+    "plain__e6e8e8",
+    "plain__eceeee",
+    "plaster_worn__8f8d88",
+    "plaster_worn__9a958a",
+    "plaster_worn__a59e93",
+    "plaster_worn__b4afa6",
+    "plaster_worn__d0cbc1",
+    "plaster_worn__dddcd7",
+    "plaster_worn__e6e5e1",
+    "roof_slate__5f6162",
+    "roof_slate__8c8e8d",
+    "stone_plinth__8d8a82",
+    "stone_plinth__9d9a91",
+    "wood_planks__3a2825",
+    "wood_planks__47302a",
+    "wood_planks__5f332b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

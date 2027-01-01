@@ -1,11 +1,11 @@
 // The vending machines in the running game: drawn when the camera is near, and a shop at the key.
 import { SHOP_NAMES, type Shop } from '../game/economy';
-import rows from '../drive/vending-spots.json';
+import { MACHINES } from '../drive/machines';
 import type { Spot } from '../drive/vending-spots';
 import { createMachines, type Machines } from '../render/vending-mesh';
 import type { Session } from './session';
 
-export const MACHINES: readonly Spot[] = rows;
+export { MACHINES };
 const DRAW_M = 150;
 const REDRAW_S = 0.5;
 const NONE = [] as const;

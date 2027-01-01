@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-16a",
+  "name": "Польський Ринок, 16-А",
+  "osm": {
+    "type": "way",
+    "id": 234868829
+  },
+  "placement": {
+    "x": -144.5,
+    "y": 0.0,
+    "z": 54.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868829
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "32f370b183fd80cca61e24ce20a2adba3f012dbb011355c5dcd3b1d386240c92",
+    "triangles": 10955
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "cb8e648c0f274c17cda6d731d47fdb6fd0117526b18ce0285e53d4a9ccbe5187",
+    "triangles": 2057,
+    "bytes": 116692
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__dcdad2",
+    "plain__191613",
+    "plaster_worn__94896c",
+    "plaster_worn__c9bfa6",
+    "plaster_worn__d2c5a0",
+    "plaster_worn__d9b093",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__7f2a2b",
+    "roof_seam__57483f",
+    "stone_plinth__8f8b82",
+    "stone_plinth__c9bd9c",
+    "stone_rubble__8f897c",
+    "wood_planks__3a2620",
+    "wood_planks__3a2a26",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

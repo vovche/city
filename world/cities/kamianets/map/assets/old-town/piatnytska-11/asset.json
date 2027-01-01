@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-11",
+  "name": "П'ятницька, 11, картинна галерея",
+  "osm": {
+    "type": "way",
+    "id": 193661529
+  },
+  "placement": {
+    "x": -28.3,
+    "y": 0.0,
+    "z": 397.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661529
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2a3de8f7408edf501336facf2473734093b737f8966205ab15ff1bd5f67caf3d",
+    "triangles": 7450
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "3060fd1076159dff1c7c43b41b5d1bd01c68bfee1736c1cd58cc01feaa5c2617",
+    "triangles": 1992,
+    "bytes": 112632
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c7f80",
+    "plaster_worn__95b05a",
+    "plaster_worn__a04c3c",
+    "plaster_worn__bad192",
+    "plaster_worn__c9c2b2",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__b0683f",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__5a3a2c",
+    "wood_planks__5b3524",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

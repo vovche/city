@@ -1,0 +1,48 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "south-town-walls",
+  "name": "Південні мури Старого міста",
+  "osm": {
+    "type": "way",
+    "id": 274565526
+  },
+  "placement": {
+    "x": -162.7,
+    "y": 0.0,
+    "z": 627.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565526
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5477b54a338a04b0e207522499b415f1c039f63a019c43809eb13530aa31f207",
+    "triangles": 1924
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dc30276837b0f0d663858f7f2a1b66e86cc52c461e0f5568e5746d4a90a1138c",
+    "triangles": 568,
+    "bytes": 24040
+  },
+  "materials": [
+    "stone_rubble__867f71"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

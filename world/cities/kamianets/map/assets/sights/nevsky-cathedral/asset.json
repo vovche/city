@@ -1,0 +1,82 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "nevsky-cathedral",
+  "name": "Собор Олександра Невського",
+  "osm": {
+    "type": "way",
+    "id": 162119121
+  },
+  "placement": {
+    "x": 595.8,
+    "y": 0.0,
+    "z": -229.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    162119121,
+    615780507
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a8ce16220fa1aff2a1b1556a20ba2fbc27412c4da95c8b373a4ac599de320d44",
+    "triangles": 44983
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ad000db3adfca3bfff5bc5b380596615ee797ae59994068181cec0f7e59f9bb8",
+    "triangles": 5977,
+    "bytes": 341708
+  },
+  "materials": [
+    "floor_stone_plinth__4a4646",
+    "glass__23222a",
+    "metal_painted__1d1c20",
+    "metal_painted__2a2725",
+    "metal_painted__2f3f78",
+    "metal_painted__35302c",
+    "metal_painted__3a2d2a",
+    "metal_painted__4a3b33",
+    "metal_painted__4b2f2d",
+    "metal_painted__6a5430",
+    "metal_painted__6d5644",
+    "metal_painted__9c7f45",
+    "metal_painted__b08c36",
+    "metal_painted__b8943c",
+    "metal_painted__bf9c45",
+    "metal_painted__c1c5ca",
+    "metal_painted__c4c8cd",
+    "metal_painted__c7cbcf",
+    "metal_painted__dcae3e",
+    "plain__15130f",
+    "plain__5b4a6e",
+    "plain__6d3a35",
+    "plain__8a4a3c",
+    "plain__b5324a",
+    "plain__caa27c",
+    "plaster_worn__f3f0ea",
+    "roof_tin__b1b6bc",
+    "roof_tin__bfc3c9",
+    "stone_plinth__a79c86",
+    "stone_rubble__4b4644",
+    "wood_planks__3b2c26",
+    "wood_planks__4b3a2c",
+    "wood_planks__5f3c22",
+    "wood_planks__82562f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

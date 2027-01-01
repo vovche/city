@@ -81,7 +81,15 @@ export async function createCityRenderer(options: CityRendererOptions): Promise<
   const decoder = createLayerDecoder();
   const sides = { colour: options.surfacePixels, pair: options.reliefPixels };
   const opening = openLayerWorkshop(gl, raw, sides, options.plainLayers, options.graphicsLost);
-  const surfaces = await loadSurfaces(gl, raw, decoder, opening, sides, options.onProblem);
+  const surfaces = await loadSurfaces(
+    gl,
+    raw,
+    decoder,
+    opening,
+    sides,
+    options.onProblem,
+    options.townSurfaces,
+  );
   checkContext();
   const pictures = createPictureLayers(gl, raw, options.root, decoder, opening, options.onProblem);
   const looks = createLookTable(gl, {

@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "polskyi-rynok-3",
+  "name": "Польський Ринок, 3",
+  "osm": {
+    "type": "way",
+    "id": 193652285
+  },
+  "placement": {
+    "x": -46.3,
+    "y": 0.0,
+    "z": 78.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652285
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a47e958caf07ed780038deba74869ae66ac968d31730277dab23ad204781809b",
+    "triangles": 3552
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1dfe32e617019ee1965fdbadda9696121732040da481bbc385f98e3b85d16b89",
+    "triangles": 1914,
+    "bytes": 108952
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__5a4d42",
+    "metal_painted__8d9496",
+    "plaster_worn__c9a27f",
+    "plaster_worn__c9cdce",
+    "plaster_worn__cf9a72",
+    "plaster_worn__d3b592",
+    "plaster_worn__ddd6c6",
+    "plaster_worn__e9e5da",
+    "roof_tin__4a4a49",
+    "stone_plinth__8d857c",
+    "wood_planks__3a2620",
+    "wood_planks__4b3a30",
+    "wood_planks__6d2a28"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

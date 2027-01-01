@@ -64,6 +64,20 @@ def glb_triangles(doc):
     return total
 
 
+def load_site(path, fail):
+    """What a walker meets in a model, in map metres: `solids` [four corners x, z, foot, top] and
+    `decks` [half width, x, z, height, ...]. For the generator, `clear`: triangles x, z of water and
+    floors where, as on the decks, no tree of its own grows; `bushes`: [x, z, height] it plants."""
+    if not path.is_file():
+        fail('site', f'{path.name} missing')
+    site = json.loads(path.read_text(encoding='utf-8'))
+    if any(len(row) != 10 or row[8] >= row[9] for row in site.get('solids', [])):
+        fail('site.solids', 'eight coordinates, foot and top expected')
+    if any(len(row) < 7 or len(row) % 3 != 1 for row in site.get('decks', [])):
+        fail('site.decks', 'half width and points x, z, height expected')
+    return site
+
+
 def load_assets(root=None, include_suspended=False):
     """Read every assets/**/asset.json; verify hash, budget, materials, refs. Sorted by id.
 
@@ -91,14 +105,21 @@ def load_assets(root=None, include_suspended=False):
             fail('id', f'duplicate of {seen[aid]}')
         seen[aid] = folder
         osm = meta.get('osm') or {}
-        if osm.get('type') not in ('way', 'relation') or not isinstance(osm.get('id'), int):
-            fail('osm', 'need {type: way|relation, id: int}')
+        if osm.get('type') not in ('node', 'way', 'relation') or not isinstance(osm.get('id'), int):
+            fail('osm', 'need {type: node|way|relation, id: int}')
         place = meta.get('placement') or {}
         if place.get('anchor') not in ANCHORS:
             fail('placement.anchor', f'must be one of {ANCHORS}')
         for key in ('x', 'z', 'yaw'):
             if not isinstance(place.get(key), (int, float)):
                 fail(f'placement.{key}', 'number expected')
+        # A height of its own frees the model from the footprint: always placed, whatever the map
+        # holds there, instead of the ways it `replaces`.
+        if 'y' in place and (not isinstance(place['y'], (int, float)) or place['anchor'] != 'site'):
+            fail('placement.y', 'number expected, with the site anchor')
+        if any(not isinstance(i, int) for i in meta.get('replaces', [])):
+            fail('replaces', 'ids of ways expected')
+        site = load_site(folder / meta['site'], fail) if 'site' in meta else None
         if meta.get('collider') not in COLLIDERS:
             fail('collider', f'must be one of {COLLIDERS}')
         budget = meta.get('budget') or {}
@@ -188,6 +209,7 @@ def load_assets(root=None, include_suspended=False):
                         'lod': lod_info,
                         'triangles': triangles, 'bytes': len(blob), 'osmId': osm['id'],
                         'placement': place, 'collider': meta['collider'],
+                        'replaces': meta.get('replaces', []), 'site': site,
                         'driveTop': (meta.get('drive') or {}).get('top'),
                         'driveRowTop': (meta.get('drive') or {}).get(
                             'rowTop', (meta.get('drive') or {}).get('top')),
@@ -212,6 +234,7 @@ def resolve_placement(record, x, y, z, ex, ez):
     """
     place = record['placement']
     if place['anchor'] == 'site':
+        y = place.get('y', y)
         return {'id': record['id'], 'x': round(place['x'], 4), 'y': round(y, 4),
                 'z': round(place['z'], 4), 'yaw': round(place['yaw'], 6)}
     return {'id': record['id'], 'x': round(x, 4), 'y': round(y, 4), 'z': round(z, 4),

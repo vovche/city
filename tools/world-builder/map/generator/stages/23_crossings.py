@@ -7,9 +7,9 @@ def sign_side(record):
     return record['drawWidth'] / 2 + SIGN_ASIDE_M
 
 
-paint_asphalt = ('road_major', 'road_minor', 'road_service', 'asphalt_plain')
+paint_asphalt = ('road_major', 'road_minor', 'road_service', 'road_sett', 'asphalt_plain')
 paint_blockers = ('road_dirt', 'road_gravel', 'road_concrete', 'path',
-                  'sidewalk', 'shoulder_dirt', 'green_park', 'bridge_concrete')
+                  'sidewalk', 'shoulder_dirt', 'green_park', 'bridge_concrete', 'sidewalk_pavers')
 paint_surfaces = []
 for material in paint_asphalt + paint_blockers:
     for triangle in groups.get(material, ()):
@@ -32,6 +32,7 @@ for point in crossing_points:
     if all(math.hypot(point[0] - q[0], point[1] - q[1]) > 8 for q in unique_crossings):
         unique_crossings.append(point)
 crossing_footprints = []
+BARE_GROUND = [Polygon(item['ring']) for item in city_site.BARE]
 for point in unique_crossings:
     hit = nearest_road(point[0], point[1], max_dist=18)
     if hit is None:
@@ -46,7 +47,7 @@ for point in unique_crossings:
         places = [(px - dx * sign * back + rx * side, pz - dz * sign * back + rz * side)
                   for back in CROSSING_SIGN_BACK_M]
         place = next((spot for spot in places if off_asphalt(*spot)), None)
-        if place is not None:
+        if place is not None and not any(bare.contains(Point(*place)) for bare in BARE_GROUND):
             add_sign(*place, nx, nz, 'crossing', 0.8)
 print('crossings', stats['crossings'], flush=True)
 

@@ -28,6 +28,13 @@ def higher_paint_surface(overlap, plane, other_plane):
     ]))
 
 
+def paint_overlap(a, b):
+    try:
+        return a.intersection(b)
+    except shapely.errors.GEOSException:   # slivers of steep cells can break the exact overlay
+        return shapely.intersection(shapely.make_valid(a), shapely.make_valid(b), grid_size=1e-4)
+
+
 def visible_paint_surfaces(area):
     area = area.difference(roundabout_island_mask)
     by_surface = {}
@@ -43,7 +50,7 @@ def visible_paint_surfaces(area):
         for other_plane, other_accepts_paint, footprint in patches:
             if plane == other_plane and other_accepts_paint:
                 continue
-            overlap = visible.intersection(footprint)
+            overlap = paint_overlap(visible, footprint)
             if overlap.area > 0:
                 visible = visible.difference(higher_paint_surface(overlap, plane, other_plane))
         if visible.area > 0:
@@ -89,6 +96,8 @@ def add_zebra(cx, cz, dx, dz, width):
     return crossing
 
 def add_speed_bump(cx, cz, dx, dz, width):
+    if any(quarter.contains(Point(cx, cz)) for quarter, _ in OLD_QUARTERS):
+        return
     base = terrain_at(cx, cz, heights, cell_x, cell_z)
     rx, rz = -dz, dx
     half_len = 1.65
