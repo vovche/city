@@ -33,7 +33,7 @@ export function memoryBackend(): Backend {
   };
 }
 
-const DB_NAME = 'bell.replays';
+export const DB_NAME = 'bell.replays';
 const DB_VERSION = 1;
 
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
@@ -49,8 +49,8 @@ const committed = (tx: IDBTransaction): Promise<void> =>
     tx.onerror = () => reject(tx.error);
   });
 
-export async function idbBackend(factory: IDBFactory): Promise<Backend> {
-  const opening = factory.open(DB_NAME, DB_VERSION);
+export async function idbBackend(factory: IDBFactory, name = DB_NAME): Promise<Backend> {
+  const opening = factory.open(name, DB_VERSION);
   opening.onupgradeneeded = () => {
     opening.result.createObjectStore('meta', { keyPath: 'id' });
     opening.result.createObjectStore('data');

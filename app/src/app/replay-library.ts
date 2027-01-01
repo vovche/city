@@ -3,7 +3,8 @@ import { compress, decodeClip, decompress, encodeClip } from '../replay/codec';
 import { statusOf, sweep, type ClipStatus, type MapProbe } from '../replay/compat';
 import { mayStar } from '../replay/retention';
 import { sampleTrack } from '../replay/sample';
-import { createReplayStore, idbBackend, type ReplayStore } from '../replay/store';
+import { createReplayStore, DB_NAME, idbBackend, type ReplayStore } from '../replay/store';
+import { AT_HOME, TOWN } from './town';
 import type { Cut } from '../replay/timeline';
 import { FORMAT, type Clip, type ClipMeta, type EventType, type PathPoint } from '../replay/types';
 import { createStreetLocator } from '../drive/street-locator';
@@ -42,9 +43,12 @@ export interface Library {
   lastSaved(): { bytes: number; raw: number; seconds: number } | null;
 }
 
+// A shelf per town: a clip held against the map of another one would fail the check and be thrown out.
+const SHELF = AT_HOME ? DB_NAME : `${DB_NAME}.${TOWN.id}`;
+
 function openStore(): Promise<ReplayStore> {
   return createReplayStore(
-    () => idbBackend(indexedDB),
+    () => idbBackend(indexedDB, SHELF),
     async () => (await navigator.storage?.estimate?.())?.quota,
   );
 }
