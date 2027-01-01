@@ -51,11 +51,16 @@ tiles() {
 plants() { bun "$HERE/pack_plants.mjs" "$CITY"; }
 # The last step: the other ones read the heights in drive.json. The whole file stays in $B for `build.py --ground`.
 heights() { bun "$HERE/pack_heights.mjs" "$CITY" --keep "$B/drive.json"; }
-# The address of every file of the package carries this, so a new build is downloaded anew.
+# build_world.py names the version after the one GLB. Tiles, models and heights can change without it, and
+# the site keeps a versioned file for a year: name the version after every file of the package.
 version() {
-  (cd "$CITY" && find . -type f ! -name world.version -print0 | LC_ALL=C sort -z |
-    xargs -0 sha256sum | sha256sum | cut -c1-24) >"$B/world.version"
-  cp "$B/world.version" "$CITY/"
+  local id
+  id=osm-kamianets-$(cd "$CITY" && find . -type f ! -name world.version ! -name chunks.json -print0 |
+    LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-10)
+  echo "$id" >"$CITY/world.version"
+  bun -e 'const [file, id] = process.argv.slice(1);
+    const chunks = await Bun.file(file).json();
+    await Bun.write(file, JSON.stringify({ ...chunks, world: id }));' "$CITY/chunks.json" "$id"
 }
 heroes() {
   py "$G/build_heroes.py" --work "$B" --package "$CITY"
