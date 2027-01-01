@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-wall-east",
+  "name": "Східний мур з брамою",
+  "osm": {
+    "type": "way",
+    "id": 274746016
+  },
+  "placement": {
+    "x": -753.1,
+    "y": 0.0,
+    "z": 376.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274746016
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1cf6c269199dbf856d971fd209552581b61b6fb9c8f88283c6840b32d4ac0e7d",
+    "triangles": 2538
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "bd3dc781c654c15555b22da7524391e8b00eecca62ca2ed302641958ed5ab54a",
+    "triangles": 1899,
+    "bytes": 110548
+  },
+  "materials": [
+    "grass_lawn__435429",
+    "metal_painted__1b1b1d",
+    "metal_painted__4a4d50",
+    "plain__15130f",
+    "plain__2f3a46",
+    "plain__2f7fd0",
+    "plain__303238",
+    "plain__97a4ad",
+    "plain__e8cf3a",
+    "plain__f1f0e9",
+    "stone_plinth__8d897d",
+    "stone_plinth__a9a294",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_raw__5b4838",
+    "wood_shingle__564e47"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

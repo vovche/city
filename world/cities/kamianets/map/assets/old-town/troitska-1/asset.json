@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "troitska-1",
+  "name": "Троїцька, 1",
+  "osm": {
+    "type": "way",
+    "id": 82675001
+  },
+  "placement": {
+    "x": -16.9,
+    "y": 0.0,
+    "z": -60.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82675001
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c1285ea6b697dcb3e2e1615997364bd4c6733145b5dcdd428d02b4c9c1f2f1a1",
+    "triangles": 8138
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ae130bab73f417b17fa860257b9d2b94eaca32243694286f538604aab47d63ec",
+    "triangles": 1396,
+    "bytes": 80064
+  },
+  "materials": [
+    "brick_red__9d4439",
+    "glass__20282e",
+    "glass__2f3a41",
+    "glass__3d484e",
+    "metal_painted__1d1e20",
+    "metal_painted__33302f",
+    "metal_painted__7c7f80",
+    "metal_painted__8d9090",
+    "metal_painted__c9c3b2",
+    "plaster_worn__b25961",
+    "plaster_worn__b9aa94",
+    "plaster_worn__e6d7b5",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__983d30",
+    "roof_slate__8f8f8a",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__c0b59f",
+    "wood_planks__452a20",
+    "wood_planks__4a2126",
+    "wood_planks__4b4038",
+    "wood_planks__5a3a2b",
+    "wood_planks__60372b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "troitska-yards",
+  "name": "Двори Троїцької",
+  "osm": {
+    "type": "way",
+    "id": 218450232
+  },
+  "placement": {
+    "x": -39.6,
+    "y": 0.0,
+    "z": -165.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    218450232,
+    218450229
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "85ef5b5d1bff14922d9b1e444741abadab7588b43f68890d8f6aee34f0008d4f",
+    "triangles": 8442
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "60fae4c614a61f8c434c9bd2c9f5d0fabbf2755157895181489395f2db0ae96e",
+    "triangles": 1790,
+    "bytes": 104568
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c7f80",
+    "metal_painted__9c3a2b",
+    "plaster_worn__e3d6b8",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece0bd",
+    "plaster_worn__ece4cf",
+    "roof_metal_tile__8c2f2b",
+    "roof_seam__85898a",
+    "roof_tin__85898a",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-37",
+  "name": "Будинок на вулиці Шевченка, 37 з кованою брамою",
+  "osm": {
+    "type": "way",
+    "id": 345897311
+  },
+  "placement": {
+    "x": 508.1,
+    "y": 0.0,
+    "z": 68.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    345897311
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "39a1da324def18dc72f5f953be7f078bab1ad6dff6bb2a946a650896025bf406",
+    "triangles": 42327
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dfe1a5fb08e84f9ef013a1478b26b9256e2fdebf53a9425509f1eaca17aabcbc",
+    "triangles": 2543,
+    "bytes": 152140
+  },
+  "materials": [
+    "brick_old__cfa292",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__8b8a86",
+    "glass__3b454b",
+    "grass_lawn__435429",
+    "limestone_slab__8d877a",
+    "metal_painted__1c1c1f",
+    "metal_painted__202024",
+    "metal_painted__232326",
+    "metal_painted__a3a9ac",
+    "plain__374d25",
+    "plain__486631",
+    "plain__4b3b2e",
+    "plain__4d7238",
+    "plain__4f7a37",
+    "plain__547639",
+    "plain__5b3f8f",
+    "plain__5d7f45",
+    "plain__679046",
+    "plain__6c8f4c",
+    "plain__79a544",
+    "plain__b9b4dc",
+    "plain__c2283f",
+    "plain__c8487e",
+    "plain__d9d7d0",
+    "plain__e07a1f",
+    "plain__e6e1e4",
+    "plain__e9e9e4",
+    "plaster_worn__45312e",
+    "plaster_worn__77544e",
+    "plaster_worn__8a625b",
+    "plaster_worn__c4a44b",
+    "plaster_worn__cdbf9c",
+    "plaster_worn__dad2bc",
+    "plaster_worn__e4bf57",
+    "plaster_worn__e4e2dc",
+    "plaster_worn__e8dfc8",
+    "plaster_worn__ebe8e1",
+    "roof_tin__777b7d",
+    "stone_plinth__8b8a86",
+    "stone_plinth__8d8379",
+    "stone_plinth__8d8a94",
+    "stone_plinth__8f8b85",
+    "stone_plinth__97948d",
+    "wood_planks__372015",
+    "wood_planks__452c1e",
+    "wood_planks__4c2c1d",
+    "wood_planks__5a3422",
+    "wood_planks__5b2622",
+    "wood_planks__5c3a28",
+    "wood_planks__6a432e",
+    "wood_raw__5d4c3b",
+    "wood_raw__a18a68"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

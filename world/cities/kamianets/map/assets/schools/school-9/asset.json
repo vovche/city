@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-9",
+  "name": "Школа №9",
+  "osm": {
+    "type": "relation",
+    "id": 2615551
+  },
+  "placement": {
+    "x": 838.49,
+    "z": -620.2,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "outerRingOnly": true,
+  "model": {
+    "file": "model.glb",
+    "sha256": "b9e612071e4f10a99d8e9125aec187910ae835d079a90631f6d8ab59a2e0e840",
+    "triangles": 13224
+  },
+  "materials": [
+    "brick_silicate__b09a74",
+    "brick_silicate__d8c7a0",
+    "brick_silicate__dccba4",
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "roof_felt__555356",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 14.0971
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "8d7d320617c8a7df1920ca8c5439d314fa53f786777636445ac41e0a48b6a0ad",
+    "triangles": 872,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 48712
+  }
+}

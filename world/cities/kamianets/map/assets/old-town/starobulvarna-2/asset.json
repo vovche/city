@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-2",
+  "name": "Старобульварна, 2, готель на розі",
+  "osm": {
+    "type": "way",
+    "id": 170317496
+  },
+  "placement": {
+    "x": -185.9,
+    "y": 0.0,
+    "z": 170.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317496
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "25a5ab2b8d2ae8140dd47492bc165de5daedbb5c03b67a5e169ef4d685e0e1a8",
+    "triangles": 21303
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "aaae2bb9e7d2a212a21ab7a28f230068a76c4a553d396910f572aa82f6245460",
+    "triangles": 5955,
+    "bytes": 321760
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__34302e",
+    "metal_painted__453f3c",
+    "metal_painted__e9e6de",
+    "plain__1c1816",
+    "plain__3a302c",
+    "plain__4c6b34",
+    "plain__a8322a",
+    "plain__a83a32",
+    "plaster_worn__7b665a",
+    "plaster_worn__d2ccc0",
+    "plaster_worn__e3cbc3",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__ece8df",
+    "plaster_worn__efece4",
+    "roof_clay_tile__a84a34",
+    "stone_plinth__6d4f45",
+    "stone_plinth__84695c",
+    "wood_planks__3a2620",
+    "wood_planks__5a3522",
+    "wood_planks__a0522d"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

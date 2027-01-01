@@ -1,0 +1,50 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-wall-west",
+  "name": "Мур між Денною й Ляцькою вежами",
+  "osm": {
+    "type": "way",
+    "id": 274748058
+  },
+  "placement": {
+    "x": -887.9,
+    "y": 0.0,
+    "z": 333.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274748058
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1820c285a05d615f64eef3d50da961018b38bb61d5da1166cec242a6449c33f1",
+    "triangles": 106
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "0e0e815a7c659b29f33d5dfaa7d7afe27dd03877f1f1cf866f87f5c6d2efb796",
+    "triangles": 12,
+    "bytes": 2272
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__8d897d",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

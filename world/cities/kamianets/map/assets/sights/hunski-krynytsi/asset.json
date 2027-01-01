@@ -1,0 +1,74 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hunski-krynytsi",
+  "name": "Парк «Гунські криниці»",
+  "osm": {
+    "type": "way",
+    "id": 337930813
+  },
+  "placement": {
+    "x": 612.5,
+    "y": 0.0,
+    "z": -75.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337930813,
+    1111190279,
+    439654541
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b7522cff180b66aa072f432d32e6dd54f8e338bb46252beb7ebae6e4d4977121",
+    "triangles": 36492
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a03ca69b456a15b131af460becb87f5f3a880d5a3d726e60a206e22c83a6a34b",
+    "triangles": 3152,
+    "bytes": 188296
+  },
+  "materials": [
+    "floor_stone_plinth__a7a59c",
+    "grass_lawn__435429",
+    "limestone_rock__8f8366",
+    "limestone_rock__b3a27a",
+    "metal_painted__1f6b55",
+    "metal_painted__2b5a48",
+    "metal_painted__4a4f52",
+    "metal_painted__e6e8ea",
+    "plain__15130f",
+    "plain__1b1f1c",
+    "plain__3f6430",
+    "plain__5a5138",
+    "plain__71903c",
+    "plain__a3b45a",
+    "plain__c9d8da",
+    "plain__dfe9ec",
+    "plain__e9ebe4",
+    "plain__f4f8f8",
+    "plaster_worn__b7d6d6",
+    "plaster_worn__cf9474",
+    "stone_plinth__6f6c62",
+    "stone_plinth__a7a59c",
+    "stone_rubble__a39c90",
+    "water__6bae89",
+    "wood_planks__e4e2da"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "telephone-exchange",
+  "name": "Автоматична телефонна станція, вулиця Огієнка",
+  "osm": {
+    "type": "way",
+    "id": 337924032
+  },
+  "placement": {
+    "x": 875.2,
+    "y": 0.0,
+    "z": -372.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337924032
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "dde2357b204c01656f0344c592f9cc3cab2bceebad13a66e4bad25868401b7b2",
+    "triangles": 1840
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "21d7fbd31741dc07e29842ac646509fdfc5875b29bdecb530a329bc911352d14",
+    "triangles": 190,
+    "bytes": 18860
+  },
+  "materials": [
+    "floor_stone_plinth__8d7567",
+    "glass__39454c",
+    "glass__7c898c",
+    "metal_painted__1f58a8",
+    "metal_painted__a9aca9",
+    "metal_painted__c6c7c3",
+    "metal_painted__eceeea",
+    "plain__23211c",
+    "plaster_worn__b9ab93",
+    "plaster_worn__c9b794",
+    "roof_felt__5d5a55",
+    "stone_plinth__6e453b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "town-hall",
+  "name": "Ратуша",
+  "osm": {
+    "type": "way",
+    "id": 82591715
+  },
+  "placement": {
+    "x": -100.8,
+    "y": 0.0,
+    "z": 126.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82591715,
+    274387175
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c7837ef070db5136c06d5a0745d62c6048eb1406556398284779d2394547fec9",
+    "triangles": 11512
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9a84ee005bfcefea56884ab2b2f2ca3b13a9d2c50911bb1258993f4a98eca2e9",
+    "triangles": 2179,
+    "bytes": 123260
+  },
+  "materials": [
+    "floor_stone_rubble__848074",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c7f80",
+    "metal_painted__d8a63a",
+    "plain__15130f",
+    "plain__17181a",
+    "plain__26282c",
+    "plain__3a2a24",
+    "plaster_worn__c98452",
+    "plaster_worn__e0ad82",
+    "plaster_worn__e6c07c",
+    "plaster_worn__e9e5da",
+    "roof_seam__8c332b",
+    "stone_plinth__6d2f27",
+    "stone_plinth__8b8578",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__9a9282",
+    "wood_planks__4c3426",
+    "wood_planks__e2ddd0",
+    "wood_shingle__3b3a3c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

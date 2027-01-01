@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-day",
+  "name": "Денна вежа",
+  "osm": {
+    "type": "way",
+    "id": 274748050
+  },
+  "placement": {
+    "x": -889.5,
+    "y": 0.0,
+    "z": 316.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274748050
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1e42cd1e6725fd589e1d4d04b68a600e582321c489f29755eb57d7d7c0bd56eb",
+    "triangles": 911
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "31b85ec4076d2dd25e0a0b60655412f3cfad111894b2abd24af035129c02f1c9",
+    "triangles": 199,
+    "bytes": 12276
+  },
+  "materials": [
+    "plain__15130f",
+    "plaster_worn__d8d2c2",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "wood_planks__6b5643"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

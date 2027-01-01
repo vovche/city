@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-new-west",
+  "name": "Нова Західна вежа",
+  "osm": {
+    "type": "way",
+    "id": 274748051
+  },
+  "placement": {
+    "x": -906.6,
+    "y": 0.0,
+    "z": 307.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274748051
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c1807d80b3985eb2b7478f5e4879158db5ceea6dfcbd8e264886059a38652f26",
+    "triangles": 1408
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "776d296cac2a13f9f67a6490b596c56395faf23f71fc8933f1c8104df4d69908",
+    "triangles": 169,
+    "bytes": 11588
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "stone_rubble__968e7c",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

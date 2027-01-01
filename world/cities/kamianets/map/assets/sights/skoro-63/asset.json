@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-63",
+  "name": "Skoropadskoho 63 and its neighbours",
+  "osm": {
+    "type": "way",
+    "id": 800119564
+  },
+  "placement": {
+    "x": -574.4,
+    "y": 0.0,
+    "z": -109.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800119564,
+    800119805,
+    513932055,
+    800123014
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3a66f8a5773f05e35fead8e72b800f46bade8d4dcb06293116c7251dffa21789",
+    "triangles": 3626
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ec49a76fa3378651f475519afc46c9689caa07d271ab894a66021e92ce4f4ba8",
+    "triangles": 870,
+    "bytes": 57168
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__d6b77f",
+    "plaster_worn__e0cda4",
+    "plaster_worn__e4dcc8",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__6b2b2d",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

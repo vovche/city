@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "rynok-north-middle",
+  "name": "Польський Ринок, північний бік, будинок зі щипцем",
+  "osm": {
+    "type": "way",
+    "id": 274366868
+  },
+  "placement": {
+    "x": -4.4,
+    "y": 0.0,
+    "z": 21.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274366868,
+    274366871,
+    274366876
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7a2dbe75f68829de4733a37898322e009586a4a633676927956f34edfee35e52",
+    "triangles": 11620
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "11539f523fc08be8e433ed4867d1359b04409ca84743f9851e108d45aa391c7f",
+    "triangles": 3412,
+    "bytes": 186272
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3d2a26",
+    "plain__191613",
+    "plaster_old__9b978d",
+    "plaster_old__e9e6df",
+    "plaster_worn__474c52",
+    "plaster_worn__85888a",
+    "plaster_worn__b9aca0",
+    "plaster_worn__d98873",
+    "plaster_worn__e4e4e1",
+    "plaster_worn__e9e5da",
+    "roof_clay_tile__7d4030",
+    "roof_metal_tile__8f3a2c",
+    "roof_tin__4a4e52",
+    "roof_tin__5c6266",
+    "stone_plinth__9b968a",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "stone_rubble__a59c88",
+    "wood_planks__3e2c22",
+    "wood_planks__5f2a24",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "prykhodka-20",
+  "name": "Viktora Prykhodka Street 20",
+  "osm": {
+    "type": "way",
+    "id": 350428032
+  },
+  "placement": {
+    "x": -411.7,
+    "y": 0.0,
+    "z": -499.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    350428032
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "91724b6b2974f686e4dc1e5d00743b59037a4df378bf35edc29df93549db6f01",
+    "triangles": 5471
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "233d4ff9346eddaf931ea352f75108eee1ad3a007175825bb31809fb0969f5ab",
+    "triangles": 1215,
+    "bytes": 86520
+  },
+  "materials": [
+    "brick_old__7c6157",
+    "brick_old__8e6f61",
+    "floor_stone_plinth__6f6c62",
+    "glass__3a444d",
+    "metal_painted__4a4441",
+    "metal_painted__4d565e",
+    "metal_painted__5b4a42",
+    "metal_painted__727c86",
+    "metal_painted__7f8a95",
+    "metal_painted__838f9b",
+    "metal_painted__98a1a9",
+    "metal_painted__9aa0a2",
+    "metal_painted__e9e9e6",
+    "metal_painted__eceae4",
+    "plaster_worn__4a393a",
+    "plaster_worn__a58573",
+    "plaster_worn__a89c94",
+    "plaster_worn__b0766a",
+    "plaster_worn__b18b78",
+    "plaster_worn__b58a7c",
+    "plaster_worn__cfc4b8",
+    "plaster_worn__ece8df",
+    "roof_slate__5a5450",
+    "roof_slate__7d7f7d",
+    "roof_slate__8b8983",
+    "roof_slate__a3a5a3",
+    "stone_plinth__8f8780",
+    "wood_planks__4a2f26",
+    "wood_planks__4f3328",
+    "wood_planks__5d463c",
+    "wood_planks__6e3a30"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

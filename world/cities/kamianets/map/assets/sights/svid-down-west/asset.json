@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-down-west",
+  "name": "Houses of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 513932098
+  },
+  "placement": {
+    "x": -713.9,
+    "y": 0.0,
+    "z": -42.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    513932098,
+    513932101,
+    513932116,
+    513932137,
+    513932136,
+    800121993
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fbabb6f4e7f721137b7562a8cf4c3ada972cdf86fcbab8eaaffad7f9f4b9473c",
+    "triangles": 3736
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "6520e6f30b5321c3979689bb674ef377919909b3e3ff8e135bc3c93042abdc31",
+    "triangles": 1050,
+    "bytes": 66040
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_red__99583f",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__c9c6bd",
+    "plaster_worn__e3bf9c",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ebe9e2",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__3f5a48",
+    "roof_metal_tile__8d4031",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

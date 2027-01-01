@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-49",
+  "name": "Цегляний будинок на розі, вулиця Шевченка, 49",
+  "osm": {
+    "type": "way",
+    "id": 348004788
+  },
+  "placement": {
+    "x": 487.7,
+    "y": 0.0,
+    "z": 344.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348004788
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7e3234b62ab641944ef4b41d579df30aacfcfeca446a48bdd1b9044419849abf",
+    "triangles": 17253
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d5f10ea2badbf03be89676f44e03fe8c4b4ea82cb3019c1fcc5d4129c090f6f6",
+    "triangles": 1802,
+    "bytes": 104012
+  },
+  "materials": [
+    "brick_old__b5ab96",
+    "brick_old__c2b8a2",
+    "brick_old__e2d6bc",
+    "floor_stone_plinth__6f6c62",
+    "glass__2a3238",
+    "glass__2c353a",
+    "glass__56656b",
+    "metal_painted__2f9277",
+    "metal_painted__3a302d",
+    "metal_painted__3e3632",
+    "metal_painted__4d443e",
+    "metal_painted__613727",
+    "metal_painted__61666c",
+    "metal_painted__645851",
+    "metal_painted__8a4f38",
+    "metal_painted__8b929a",
+    "plain__a48f6c",
+    "plain__dfe3e2",
+    "plain__e6e9e8",
+    "plaster_worn__8f8a82",
+    "plaster_worn__9a958c",
+    "plaster_worn__c8b797",
+    "plaster_worn__d9c6a3",
+    "plaster_worn__dfd0b1",
+    "roof_tin__4b3b36",
+    "roof_tin__55433d",
+    "roof_tin__5e4a44",
+    "stone_plinth__9a968d"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

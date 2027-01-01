@@ -1,0 +1,59 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kuznechna-6",
+  "name": "Кузнечна, 6",
+  "osm": {
+    "type": "way",
+    "id": 234868828
+  },
+  "placement": {
+    "x": -249.5,
+    "y": 0.0,
+    "z": 34.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868828
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "547cac0705141b0636a87966b7ece7b0caae3f6c7af9165da67d649265a7f5a2",
+    "triangles": 1728
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e32c514d98b4bfb492c86ccae65dbc71a272d3bf7f884bfde78ad74b63deae05",
+    "triangles": 322,
+    "bytes": 23988
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_old__b8704e",
+    "brick_old__c98563",
+    "glass__20282e",
+    "metal_painted__43302c",
+    "plaster_worn__e9e5da",
+    "roof_seam__4a3530",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "stone_rubble__9a9282",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

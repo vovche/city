@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dominikanska-2a",
+  "name": "Домініканська, 2-А, готель із галереями",
+  "osm": {
+    "type": "way",
+    "id": 193652292
+  },
+  "placement": {
+    "x": -126.0,
+    "y": 0.0,
+    "z": 238.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652292
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8f8acf8cf0129e20a69c824634ff5f228203b813f44df7e7b0fc593607fd262d",
+    "triangles": 8501
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2b077fc66062c282d4d0bf043e211fa4b464eed74c8f9f47f454f454e484cc0e",
+    "triangles": 2685,
+    "bytes": 150524
+  },
+  "materials": [
+    "brick_old__b4643f",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__33292a",
+    "plain__45464a",
+    "plaster_worn__a3b06c",
+    "plaster_worn__e4e0ba",
+    "plaster_worn__e6e1d4",
+    "plaster_worn__ece9dc",
+    "roof_clay_tile__96523c",
+    "roof_metal_tile__8c4a38",
+    "stone_plinth__9d988c",
+    "stone_rubble__94876f",
+    "wood_planks__3a2620",
+    "wood_planks__4a3228",
+    "wood_planks__8a4f28"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

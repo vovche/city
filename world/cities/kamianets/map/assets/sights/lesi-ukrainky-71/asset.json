@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-ukrainky-71",
+  "name": "Школа на Лесі Українки, 71",
+  "osm": {
+    "type": "way",
+    "id": 347993685
+  },
+  "placement": {
+    "x": 668.6,
+    "y": 0.0,
+    "z": 732.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    347993685
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "594ad857e16eeb084d70b9db4d52f1c160d4c66ff729b2d5e448653c2702ed22",
+    "triangles": 19783
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "bf9851aa7040d8bfb32ed2db1cf146d6c70908f422e28246bf2d800554dd3d73",
+    "triangles": 4319,
+    "bytes": 237700
+  },
+  "materials": [
+    "glass__3a444c",
+    "metal_painted__151517",
+    "metal_painted__1d1e20",
+    "metal_painted__5a2a30",
+    "metal_painted__c4c7c8",
+    "metal_painted__e6e7e6",
+    "plain__4c6b34",
+    "plain__55585a",
+    "plain__8a4a3a",
+    "plaster_worn__a8614f",
+    "plaster_worn__c0625f",
+    "plaster_worn__c3bbb3",
+    "plaster_worn__c56a55",
+    "plaster_worn__cb7371",
+    "plaster_worn__cbc6be",
+    "plaster_worn__e9e2dc",
+    "roof_tin__4a3036",
+    "roof_tin__5c3a40",
+    "roof_tin__6b4a45",
+    "stone_plinth__8f867a",
+    "stone_plinth__9b948a",
+    "wood_planks__4a1c1c",
+    "wood_planks__5a2424",
+    "wood_planks__a5612f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

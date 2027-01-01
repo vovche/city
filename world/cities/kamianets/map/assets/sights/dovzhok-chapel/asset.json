@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovzhok-chapel",
+  "name": "Придорожня каплиця в Довжку",
+  "osm": {
+    "type": "way",
+    "id": 795715862
+  },
+  "placement": {
+    "x": -2360.9,
+    "y": 0.0,
+    "z": 141.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "47aeaace1ffc06aad026f3390fa6703ec035c3c5027b62c1f35fb95f696a132c",
+    "triangles": 40906
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "96796eda9fe35949b9c27f099f9d371406ac933eaac1031b3215fd12a401da3f",
+    "triangles": 3699,
+    "bytes": 243248
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__9b978e",
+    "glass__3c4a52",
+    "metal_painted__6e5826",
+    "metal_painted__8a7030",
+    "metal_painted__8e9294",
+    "metal_painted__982635",
+    "metal_painted__b0913e",
+    "plain__24221f",
+    "plain__3d5426",
+    "plain__424123",
+    "plain__52702f",
+    "plain__56562e",
+    "plain__5b5a30",
+    "plain__5d6a34",
+    "plain__646335",
+    "plain__67843a",
+    "plain__7b7a41",
+    "plain__e8c81e",
+    "plain__eef0ee",
+    "plaster_worn__5a879b",
+    "plaster_worn__6ea4bd",
+    "plaster_worn__7ab6d2",
+    "plaster_worn__89cceb",
+    "plaster_worn__d9d8d2",
+    "plaster_worn__e3b0bf",
+    "plaster_worn__ecebe6",
+    "plaster_worn__f0ece6",
+    "roof_metal_tile__a83040",
+    "stone_plinth__a5a199",
+    "stone_plinth__a7a49b",
+    "wood_planks__85817a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

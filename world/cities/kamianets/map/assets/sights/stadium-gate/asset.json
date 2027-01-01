@@ -1,0 +1,98 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "stadium-gate",
+  "name": "Вхід на міський стадіон",
+  "osm": {
+    "type": "way",
+    "id": 103475099
+  },
+  "placement": {
+    "x": 1387.0,
+    "y": 0.0,
+    "z": 44.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    103475099,
+    800123649
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "760ae5e2393d72cd15abf7f01a67b792ec2e52ce49cffa123c18e7d10658d0d3",
+    "triangles": 26677
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "00faddabbad3362a745677681a4c35e4ac34322c42d24572de931ad6915fd1fe",
+    "triangles": 4649,
+    "bytes": 249456
+  },
+  "materials": [
+    "brick_red__c09c80",
+    "brick_red__c9a67e",
+    "brick_red__cdae78",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__7c7b79",
+    "glass__2b3036",
+    "grass_lawn__435429",
+    "metal_painted__15161c",
+    "metal_painted__1c4678",
+    "metal_painted__202224",
+    "metal_painted__23309a",
+    "metal_painted__2b2126",
+    "metal_painted__2c2b2a",
+    "metal_painted__2d6970",
+    "metal_painted__2f5fa0",
+    "metal_painted__3a2620",
+    "metal_painted__4a1f26",
+    "metal_painted__5f6f68",
+    "metal_painted__6d7680",
+    "metal_painted__93a4b2",
+    "metal_painted__c4ccd9",
+    "metal_painted__c8a53c",
+    "metal_painted__d8dade",
+    "metal_painted__d9dbdd",
+    "metal_painted__e4e8e8",
+    "metal_painted__e6e8ee",
+    "metal_painted__ece7b4",
+    "plain__1d1b1a",
+    "plain__374d25",
+    "plain__486631",
+    "plain__4a4034",
+    "plain__547639",
+    "plain__679046",
+    "plain__7d3f3a",
+    "plaster_worn__6f5352",
+    "plaster_worn__77695a",
+    "plaster_worn__c7a3a2",
+    "plaster_worn__c9a63a",
+    "plaster_worn__c9c8c4",
+    "plaster_worn__c9ccd0",
+    "plaster_worn__d2dae6",
+    "plaster_worn__d5d6d4",
+    "plaster_worn__e2e6ec",
+    "roof_seam__c6c9cb",
+    "roof_tin__4a4644",
+    "roof_tin__566173",
+    "roof_tin__8b8b8a",
+    "stone_plinth__85827d",
+    "stone_plinth__a19b90",
+    "wood_planks__c2a03c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-11",
+  "name": "Школа №11",
+  "osm": {
+    "type": "way",
+    "id": 513935346
+  },
+  "placement": {
+    "x": -1852.43,
+    "z": -50.05,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a85b6422d8f17a96e8562729624fabc2164915f9a1316656e93883bbdf3af041",
+    "triangles": 3134
+  },
+  "materials": [
+    "brick_silicate__b57a52",
+    "brick_silicate__c98d62",
+    "metal_painted__263a86",
+    "metal_painted__536471",
+    "metal_painted__8b9092",
+    "metal_painted__e9e9e4",
+    "metal_profiled__8d8f8e",
+    "plaster_smooth__e9e6df",
+    "plaster_worn__b9b4aa",
+    "stone_plinth__817c74",
+    "stone_rubble__a8977c",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 7.9623
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "3b05446f4ec81e14b2f2808bbe832f12c3fef403042b08f454957f671d11ee29",
+    "triangles": 216,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 14900
+  }
+}

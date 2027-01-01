@@ -1,0 +1,87 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-trade-house",
+  "name": "Вірменський торговельний будинок",
+  "osm": {
+    "type": "way",
+    "id": 193661522
+  },
+  "placement": {
+    "x": -32.3,
+    "y": 0.0,
+    "z": 432.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661522
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "06e2c259280a76df4fe024e1d0f06dbdf03a1d7ca5e98dda77b44fd711dc381e",
+    "triangles": 13649
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "6eef8da15ae4ad090e4b6f4df923e42d1165de874831094a9613d33224cfbb55",
+    "triangles": 864,
+    "bytes": 62040
+  },
+  "materials": [
+    "brick_old__8d5a40",
+    "floor_cobble_setts__8a857a",
+    "floor_stone_plinth__8f8b80",
+    "floor_stone_plinth__9b978b",
+    "glass__20282e",
+    "glass__2a333c",
+    "metal_painted__2b2b2c",
+    "metal_painted__343536",
+    "metal_painted__3c4a43",
+    "metal_painted__3e3f40",
+    "metal_painted__5d3a30",
+    "plain__231d19",
+    "plain__7f8c86",
+    "plain__b5a37c",
+    "plain__cfd0c8",
+    "plain__dfe3dc",
+    "plaster_worn__7d776b",
+    "plaster_worn__d2ccbc",
+    "plaster_worn__dfddd4",
+    "plaster_worn__e2c88c",
+    "plaster_worn__eee1bf",
+    "roof_clay_tile__7c5a4a",
+    "roof_clay_tile__9a5e48",
+    "roof_clay_tile__9a7462",
+    "roof_tin__4a4b4b",
+    "roof_tin__b1afa8",
+    "stone_plinth__5c5a55",
+    "stone_plinth__8d8a82",
+    "stone_plinth__a9a18e",
+    "stone_plinth__b7ae99",
+    "stone_plinth__cbc3b0",
+    "stone_plinth__d8d4c8",
+    "stone_rubble__a0947c",
+    "stone_rubble__a49b86",
+    "stone_rubble__a59c87",
+    "stone_rubble__a9a08a",
+    "wood_planks__6b5a48",
+    "wood_planks__6e6457",
+    "wood_raw__4a3a2e",
+    "wood_raw__4b3a2e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

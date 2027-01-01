@@ -1,0 +1,76 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "cross-church",
+  "name": "Церква Воздвиження Чесного Хреста на Карвасарах",
+  "osm": {
+    "type": "way",
+    "id": 234868823
+  },
+  "placement": {
+    "x": -794.4,
+    "y": 0.0,
+    "z": 511.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868823,
+    234868824
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4faef4aa776502896cba75a59d110b237625d4950830e77b0d3a5491d254db7c",
+    "triangles": 14044
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "cd6cdd8d4f3564fc7f74d2b521eec150a0375d521b77c4e3e51c5f0260e4ffb6",
+    "triangles": 1662,
+    "bytes": 107420
+  },
+  "materials": [
+    "floor_stone_rubble__a8a294",
+    "glass__26343a",
+    "glass__3a1f1a",
+    "glass__7a4a1c",
+    "glass__8a8f8c",
+    "limestone_slab__aaa393",
+    "limestone_slab__b5ae9d",
+    "metal_painted__26282a",
+    "metal_painted__2b2724",
+    "metal_painted__c79a3c",
+    "stone_plinth__9c9789",
+    "wood_planks__4a3c30",
+    "wood_planks__4d3322",
+    "wood_planks__665442",
+    "wood_planks__69432c",
+    "wood_planks__7a4a33",
+    "wood_planks__7c8085",
+    "wood_planks__8f6b49",
+    "wood_planks__a89c8a",
+    "wood_planks__b4622a",
+    "wood_planks__b9b6ac",
+    "wood_planks__c9c2ae",
+    "wood_raw__5d4634",
+    "wood_raw__7a6148",
+    "wood_raw__94806a",
+    "wood_raw__a08c74",
+    "wood_shingle__5b554e",
+    "wood_shingle__8a847b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

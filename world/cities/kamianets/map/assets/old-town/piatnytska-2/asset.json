@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-2",
+  "name": "П'ятницька, 2",
+  "osm": {
+    "type": "way",
+    "id": 193652275
+  },
+  "placement": {
+    "x": -40.9,
+    "y": 0.0,
+    "z": 369.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652275
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "19cd1cdbbe77199cacbb9fd1a8c199af293b5f0edf5a6ea27e390d75345fc31b",
+    "triangles": 3473
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c6ef6c56af5ee5f227f51fbcec74081986b31f84b996f137eca7ec1097415c47",
+    "triangles": 1227,
+    "bytes": 74564
+  },
+  "materials": [
+    "brick_old__a5715c",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c4a3c",
+    "metal_painted__7c7f80",
+    "plaster_worn__cdb98f",
+    "plaster_worn__e0ac51",
+    "plaster_worn__e6c585",
+    "plaster_worn__e9e5da",
+    "roof_tin__6b362d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__6b2f26",
+    "wood_planks__7a2f22",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

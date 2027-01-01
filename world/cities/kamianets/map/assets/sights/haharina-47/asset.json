@@ -1,0 +1,86 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "haharina-47",
+  "name": "Навчальний корпус на вулиці Гагаріна, 47",
+  "osm": {
+    "type": "way",
+    "id": 124506265
+  },
+  "placement": {
+    "x": 1144.8,
+    "y": 0.0,
+    "z": -359.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    124506265
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "38a1f029735de251a4130aee5bcbe548907acc1bbd20ab96b77150bb223a33fe",
+    "triangles": 24026
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ed56a4445d105f0c06f3231a0b38b24c912fdea8fefb35b2a4a9ae953ed2f674",
+    "triangles": 3731,
+    "bytes": 203920
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__86847f",
+    "glass__2b3439",
+    "grass_lawn__435429",
+    "metal_painted__193c22",
+    "metal_painted__1f4b2b",
+    "metal_painted__24211f",
+    "metal_painted__8b9398",
+    "metal_painted__9aa09c",
+    "metal_painted__b8b2a2",
+    "plain__1c1c1e",
+    "plain__2c3577",
+    "plain__566072",
+    "plain__56696f",
+    "plain__8a93a0",
+    "plain__8e8f8c",
+    "plain__a3abb0",
+    "plain__a8707d",
+    "plain__b4bac2",
+    "plain__b9bdbf",
+    "plain__bcc2c9",
+    "plain__c79ba4",
+    "plain__d9dcdc",
+    "plain__dfe3e4",
+    "plain__e2e6ea",
+    "plain__e6e9ea",
+    "plain__eceeea",
+    "plaster_worn__a9a499",
+    "plaster_worn__aeada8",
+    "plaster_worn__b88b3a",
+    "plaster_worn__d9d8d2",
+    "plaster_worn__dba545",
+    "plaster_worn__e4decf",
+    "roof_slate__77736d",
+    "roof_tin__6b6864",
+    "stone_plinth__8e877b",
+    "stone_plinth__a19d95",
+    "wood_planks__4b2019",
+    "wood_planks__5b3122"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

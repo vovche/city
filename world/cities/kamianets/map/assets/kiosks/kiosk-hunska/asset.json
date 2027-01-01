@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kiosk-hunska",
+  "name": "Кіоск на розі Гунської",
+  "osm": {
+    "type": "node",
+    "id": 2681413559
+  },
+  "placement": {
+    "x": 695.6,
+    "y": 0.0,
+    "z": 207.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 1000,
+    "bytesMax": 100000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3ebe86c9631cf1f108a0e3336d869dbad7af28cb88556e42fdd62351c453de84",
+    "triangles": 208
+  },
+  "materials": [
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "metal_profiled__7f9a92",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "A plain kiosk: the map says what is sold here, no open photograph was found.",
+    "notes": "../notes.md"
+  }
+}

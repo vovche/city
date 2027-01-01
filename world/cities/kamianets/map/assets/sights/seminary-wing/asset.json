@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "seminary-wing",
+  "name": "Флігель духовної семінарії",
+  "osm": {
+    "type": "way",
+    "id": 339419424
+  },
+  "placement": {
+    "x": 507.7,
+    "y": 0.0,
+    "z": -952.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    339419424
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7563478bdf813035b37458a1bdea11d5eb94650da754c24c01d3d0df389417be",
+    "triangles": 16860
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b2fd8847d721833dac606cc26864c7312296180770e124d90b14d4f8baa1110f",
+    "triangles": 1650,
+    "bytes": 99084
+  },
+  "materials": [
+    "glass__3a444c",
+    "metal_painted__1f5a45",
+    "metal_painted__85898c",
+    "plaster_worn__7f7a70",
+    "plaster_worn__827d74",
+    "plaster_worn__9a4a35",
+    "plaster_worn__b7a598",
+    "plaster_worn__c4c4c4",
+    "plaster_worn__d6cec4",
+    "plaster_worn__dcdce0",
+    "plaster_worn__ddb9a2",
+    "roof_tin__767b7c",
+    "roof_tin__9a5442",
+    "stone_plinth__8f8b82",
+    "wood_raw__6b2a28"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

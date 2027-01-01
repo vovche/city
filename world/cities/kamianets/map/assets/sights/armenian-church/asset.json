@@ -1,0 +1,74 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-church",
+  "name": "Вірменська церква Святого Миколая: аркада й руїни",
+  "osm": {
+    "type": "way",
+    "id": 679754045
+  },
+  "placement": {
+    "x": -32.3,
+    "y": 0.0,
+    "z": 489.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    679754045
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7cbbec5a844d6739ea4868acbe88635f91f84e07308fd58f35d5aeafe72e6984",
+    "triangles": 22910
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "63a054bbf072b0fa28cca2b35808a3c5d7d8948075031c2a7b36c68160d34a7e",
+    "triangles": 1272,
+    "bytes": 73124
+  },
+  "materials": [
+    "brick_old__8d5a45",
+    "brick_old__9a6846",
+    "floor_stone_rubble__9d9684",
+    "floor_stone_rubble__b0a48c",
+    "grass_lawn__435429",
+    "metal_painted__26221f",
+    "plain__15130f",
+    "plain__3d5122",
+    "plain__4c5a2a",
+    "plain__516a2d",
+    "plain__5e7b34",
+    "plain__657737",
+    "plain__73973f",
+    "plain__758a40",
+    "plain__8fa94e",
+    "plaster_old__c2ac84",
+    "plaster_old__c4beb2",
+    "plaster_old__c9c5ba",
+    "plaster_old__cdbb9c",
+    "roof_tin__2b2927",
+    "stone_plinth__716d65",
+    "stone_plinth__b9b0a0",
+    "stone_plinth__bdb29b",
+    "stone_rubble__7f7564",
+    "stone_rubble__8f866f",
+    "stone_rubble__a0957f",
+    "wood_raw__4b3a2e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

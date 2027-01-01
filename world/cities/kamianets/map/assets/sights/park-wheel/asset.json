@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "park-wheel",
+  "name": "Колесо огляду в парку атракціонів",
+  "osm": {
+    "type": "way",
+    "id": 337929612
+  },
+  "placement": {
+    "x": 398.6,
+    "y": 0.0,
+    "z": 91.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "69d155c7cc934ed48a557d291a49b6279543cb5f6060643998b8d2ffdde57a1e",
+    "triangles": 41354
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "fb4a7a69caf928410d635f3537f6421da4ac894d4fd50a8b95338d3d9c729b98",
+    "triangles": 5754,
+    "bytes": 383328
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "glass__26323a",
+    "metal_painted__1f4b50",
+    "metal_painted__202123",
+    "metal_painted__2f5d58",
+    "metal_painted__4d5a55",
+    "metal_painted__8f8a6c",
+    "metal_painted__d3a03c",
+    "plaster_worn__d9d3c0",
+    "stone_plinth__a5a197",
+    "stone_plinth__b3afa4"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

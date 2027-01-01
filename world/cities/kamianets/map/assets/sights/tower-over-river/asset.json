@@ -1,0 +1,60 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tower-over-river",
+  "name": "Башта за річкою",
+  "osm": {
+    "type": "way",
+    "id": 234868857
+  },
+  "placement": {
+    "x": -304.5,
+    "y": 0.0,
+    "z": -336.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868857
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "17fc3508749d91efe719e35d9f7f6c908a7dc27711077d93e8d2f3f4ee34f3f5",
+    "triangles": 1011
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ffcd974234f2ca1ecf9cb2650cd1068d75f3fd6fa07e2df3ed69b87a5d647fb7",
+    "triangles": 273,
+    "bytes": 19908
+  },
+  "materials": [
+    "door_oak__4d3a30",
+    "metal_painted__1b1b1d",
+    "metal_painted__d9dadb",
+    "plain__15130f",
+    "stone_plinth__c9c3b4",
+    "stone_rubble__9b9382",
+    "stone_rubble__a39b8a",
+    "stone_rubble__aca493",
+    "stone_rubble__b0a797",
+    "stone_rubble__b4ac9b",
+    "wood_planks__4d3a30",
+    "wood_raw__5b4838",
+    "wood_shingle__48434a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

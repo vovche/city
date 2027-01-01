@@ -1,0 +1,48 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "new-castle-ditches",
+  "name": "Контрескарпи Нового замку",
+  "osm": {
+    "type": "way",
+    "id": 274547742
+  },
+  "placement": {
+    "x": -996.7,
+    "y": 0.0,
+    "z": 225.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274547742
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "255037f95c74fe1fc54519d57216b3deac8069309e6ad6787349d2cec057f26f",
+    "triangles": 210
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "30e4cb261d30cd86123a99269f0399ae62a4f334e04262732958b1c3b350e0c8",
+    "triangles": 126,
+    "bytes": 7276
+  },
+  "materials": [
+    "stone_rubble__867f71"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

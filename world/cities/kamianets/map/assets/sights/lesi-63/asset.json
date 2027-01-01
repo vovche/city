@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-63",
+  "name": "Будинок на вулиці Лесі Українки, 63",
+  "osm": {
+    "type": "way",
+    "id": 347994051
+  },
+  "placement": {
+    "x": 685.1,
+    "y": 0.0,
+    "z": 570.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    347994051
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "dd97a6cc1a6d9c78d34f0fc1a0598b5833b39c47e41e99f546b8ff12ef636c81",
+    "triangles": 21266
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8e59c14b585aa9fb360f0a151b115022e79ff99f7e90e6f708967e8e7edd1202",
+    "triangles": 3438,
+    "bytes": 188004
+  },
+  "materials": [
+    "glass__2c353a",
+    "metal_painted__5b2f2c",
+    "plain__c9bfa6",
+    "plain__cfccc4",
+    "plaster_worn__2b2b2c",
+    "plaster_worn__d3d6d5",
+    "plaster_worn__e9ebea",
+    "roof_tin__5c3633",
+    "roof_tin__646a6d",
+    "roof_tin__6b7175",
+    "roof_tin__8a5146",
+    "roof_tin__8f979c",
+    "roof_tin__9a5a55",
+    "stone_plinth__a9a69c",
+    "wood_planks__511616",
+    "wood_planks__741f1f",
+    "wood_planks__7e2f2b",
+    "wood_planks__892525"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

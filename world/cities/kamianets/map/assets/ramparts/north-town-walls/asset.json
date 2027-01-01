@@ -1,0 +1,50 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "north-town-walls",
+  "name": "Мури над каньйоном",
+  "osm": {
+    "type": "way",
+    "id": 274562449
+  },
+  "placement": {
+    "x": -282.8,
+    "y": 0.0,
+    "z": -56.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274562449
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b9956dfcda416e68f05541601a633e626d82ba86082b812341af111d0a4688b3",
+    "triangles": 918
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c034804ab2bb84867da13586e642c2d6408a9debf50207cac2d407d1131c5034",
+    "triangles": 342,
+    "bytes": 16848
+  },
+  "materials": [
+    "stone_rubble__7f7869",
+    "stone_rubble__867f71",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

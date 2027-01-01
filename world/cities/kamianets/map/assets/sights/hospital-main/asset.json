@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospital-main",
+  "name": "Старий корпус лікарні на вулиці Огієнка, 20а",
+  "osm": {
+    "type": "way",
+    "id": 349493231
+  },
+  "placement": {
+    "x": 840.7,
+    "y": 0.0,
+    "z": -985.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    349493231
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "515f48482773556c53103e1697c46a1d9cc0365823fbadf5423c33593125629a",
+    "triangles": 36042
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "44b688a2f9d5509589d140dee446c2f4f830e50d5ac42549f3c31a183047ec60",
+    "triangles": 1821,
+    "bytes": 105012
+  },
+  "materials": [
+    "brick_old__755141",
+    "brick_old__7f7265",
+    "brick_old__8a5f4c",
+    "floor_stone_plinth__6f6c62",
+    "glass__435566",
+    "metal_painted__7c3a32",
+    "plaster_worn__858c84",
+    "plaster_worn__87948c",
+    "plaster_worn__998f84",
+    "plaster_worn__a3907c",
+    "plaster_worn__a9b5a8",
+    "plaster_worn__a9b8b0",
+    "plaster_worn__b0988c",
+    "plaster_worn__b28472",
+    "plaster_worn__bccdc3",
+    "plaster_worn__bd9070",
+    "plaster_worn__c08f7b",
+    "plaster_worn__d7b9ab",
+    "roof_slate__77746f",
+    "roof_tin__35322f",
+    "roof_tin__57524e",
+    "stone_plinth__8b867c",
+    "stone_plinth__a09b91",
+    "wood_planks__522b22",
+    "wood_planks__5d3a2a",
+    "wood_planks__704632"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

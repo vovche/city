@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospitalna-4",
+  "name": "Госпітальна, 4",
+  "osm": {
+    "type": "way",
+    "id": 274565379
+  },
+  "placement": {
+    "x": -235.2,
+    "y": 0.0,
+    "z": 426.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565379
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "bb2144461ecc57f559d78142c8234b7176d15043433b5d6b1d845a476037732e",
+    "triangles": 2802
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b0da4eff6f8e19cb024283a103d47d0597ab4c4199eeb4de3fee7d61be1e0c92",
+    "triangles": 990,
+    "bytes": 65208
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__2b2422",
+    "metal_painted__7c7f80",
+    "metal_painted__cfa43a",
+    "metal_painted__d2a02c",
+    "plain__1d1a18",
+    "plaster_worn__9da3ad",
+    "plaster_worn__c0c7d4",
+    "plaster_worn__c9c2b4",
+    "plaster_worn__d3d6dd",
+    "plaster_worn__e6e2d8",
+    "plaster_worn__e9e5da",
+    "roof_slate__63696c",
+    "roof_tin__7f97a3",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a59d8c",
+    "wood_planks__3c2a24",
+    "wood_planks__7a4a34",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

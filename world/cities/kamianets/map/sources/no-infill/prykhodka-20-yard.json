@@ -1,0 +1,40 @@
+{
+ "id": "prykhodka-20-yard",
+ "reason": "A photograph of June 2015: an asphalt drive between the house and the tin garage.",
+ "surface": "asphalt",
+ "furniture": false,
+ "poly": [
+  [
+   -412.3,
+   -477.2
+  ],
+  [
+   -412.4,
+   -482
+  ],
+  [
+   -416.9,
+   -511
+  ],
+  [
+   -420,
+   -510.6
+  ],
+  [
+   -420.4,
+   -496
+  ],
+  [
+   -419.9,
+   -487.6
+  ],
+  [
+   -423.6,
+   -486.6
+  ],
+  [
+   -424.4,
+   -480.5
+  ]
+ ]
+}

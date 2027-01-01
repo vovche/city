@@ -1,0 +1,59 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-hostel",
+  "name": "The block opposite the college",
+  "osm": {
+    "type": "way",
+    "id": 348386605
+  },
+  "placement": {
+    "x": -344.9,
+    "y": 0.0,
+    "z": -1056.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348386605
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9a4a7f57b41be400d684b696ba17379d194a283cf45f826ce9597c9312e786a1",
+    "triangles": 12072
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "eef3abff57a6403dd539b034af7e65a309a7949e16c3eb79dcf2c74c0d141b0e",
+    "triangles": 1178,
+    "bytes": 67184
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "plaster_worn__e0cda4",
+    "plaster_worn__e9e5da",
+    "roof_seam__6d7274",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "petropavlivska-2",
+  "name": "Петропавлівська, 2 і сусідня кам’яниця",
+  "osm": {
+    "type": "way",
+    "id": 274535331
+  },
+  "placement": {
+    "x": 13.3,
+    "y": 0.0,
+    "z": -196.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274535331,
+    82674973
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2a93ce96f67db2d9844b0b1edf4534fc79c80df12bc4c596b5fd1b3acfea993b",
+    "triangles": 28367
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1f85f356234bd66f65cbfe3708f316bee513fc1fd399a1a6edf8ddad43789dde",
+    "triangles": 3745,
+    "bytes": 201540
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__553029",
+    "metal_painted__7c7f80",
+    "metal_painted__c9c9c4",
+    "plaster_worn__b9b3a6",
+    "plaster_worn__bd7f73",
+    "plaster_worn__c08a68",
+    "plaster_worn__c39a86",
+    "plaster_worn__c97f7a",
+    "plaster_worn__d5cdba",
+    "plaster_worn__d8a888",
+    "plaster_worn__dba890",
+    "plaster_worn__dfba94",
+    "plaster_worn__e0b0a8",
+    "plaster_worn__e9e5da",
+    "roof_seam__4c4743",
+    "roof_seam__85898a",
+    "roof_slate__7b766d",
+    "roof_tin__87908f",
+    "stone_plinth__8d897d",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__5f594e",
+    "stone_rubble__7d7668",
+    "stone_rubble__8f897c",
+    "stone_rubble__9a9282",
+    "wood_planks__392621",
+    "wood_planks__60372b",
+    "wood_planks__7a3029",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

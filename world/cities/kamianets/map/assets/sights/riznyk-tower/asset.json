@@ -1,0 +1,60 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "riznyk-tower",
+  "name": "Різницька башта",
+  "osm": {
+    "type": "way",
+    "id": 234868864
+  },
+  "placement": {
+    "x": 148.6,
+    "y": 0.0,
+    "z": 532.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868864
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "dca730237374a91a3e87c233d53b95a53a2c061ce75294f0278c19591f2c83ad",
+    "triangles": 17352
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c6fdee896378d921a4356bc9cd01e07d0107a2241c47f3dd3558aa461300ef42",
+    "triangles": 680,
+    "bytes": 50208
+  },
+  "materials": [
+    "far_cliff_rock__aaa498",
+    "floor_limestone_slab__8b8986",
+    "grass_lawn__435429",
+    "limestone_slab__3d3b38",
+    "limestone_slab__797876",
+    "limestone_slab__8f8d8a",
+    "limestone_slab__999692",
+    "limestone_slab__a5a3a0",
+    "metal_painted__2f2a27",
+    "metal_painted__453d38",
+    "plain__15130f",
+    "plain__4f6233",
+    "plain__66703c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

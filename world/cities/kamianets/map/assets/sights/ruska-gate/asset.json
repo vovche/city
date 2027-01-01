@@ -1,0 +1,71 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "ruska-gate",
+  "name": "Руська брама",
+  "osm": {
+    "type": "way",
+    "id": 719083161
+  },
+  "placement": {
+    "x": -342.9,
+    "y": 0.0,
+    "z": 490.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    719083161,
+    274565504,
+    274565505
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5ae9123507db20f135288f2a9deedbfeda7e2a7b18306af234eaa431d06d4eed",
+    "triangles": 9146
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "97723253e016b14ca66cb1fa441e15a6f98ac932f72ecded30ae3b2fa34af37f",
+    "triangles": 1279,
+    "bytes": 82892
+  },
+  "materials": [
+    "door_oak__5f4130",
+    "glass__20282e",
+    "metal_painted__1b1b1d",
+    "metal_painted__b08a3c",
+    "metal_painted__c4a052",
+    "plain__15130f",
+    "plaster_worn__ddd9cd",
+    "stone_plinth__b3ab99",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__c2b9a6",
+    "stone_plinth__cdc5b4",
+    "stone_rubble__a39b88",
+    "stone_rubble__aaa392",
+    "stone_rubble__b5ad9a",
+    "stone_rubble__c0b8a5",
+    "wood_planks__5f4130",
+    "wood_raw__5b4838",
+    "wood_raw__6b4a30",
+    "wood_raw__7d4f35",
+    "wood_raw__8f8372",
+    "wood_raw__9c6f42",
+    "wood_shingle__827e77"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

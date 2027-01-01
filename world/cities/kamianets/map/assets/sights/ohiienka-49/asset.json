@@ -1,0 +1,81 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "ohiienka-49",
+  "name": "Будинок дворянського зібрання на вулиці Огієнка, 49",
+  "osm": {
+    "type": "way",
+    "id": 108765774
+  },
+  "placement": {
+    "x": 931.5,
+    "y": 0.0,
+    "z": -361.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    108765774
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6359c8c71afbed29b2dadfd39806d6dc7daead2de079fafba38bad021722f14b",
+    "triangles": 20883
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ccb7f4eefa1ea644ac18d80eb8ce235695db73e4adf632d4a3443f659b12a307",
+    "triangles": 2035,
+    "bytes": 122620
+  },
+  "materials": [
+    "brick_old__7a6a5e",
+    "brick_old__8c7f70",
+    "brick_red__5e3a34",
+    "glass__2f383b",
+    "metal_painted__1d1c1d",
+    "metal_painted__7d4a40",
+    "metal_painted__aeb2b6",
+    "metal_painted__c2a02c",
+    "metal_painted__c9c6c0",
+    "metal_painted__cdd0d2",
+    "plain__c9c3b8",
+    "plain__e6e8e9",
+    "plaster_worn__85564c",
+    "plaster_worn__9f6255",
+    "plaster_worn__a18b70",
+    "plaster_worn__b3a48e",
+    "plaster_worn__b87f72",
+    "plaster_worn__b9b1a6",
+    "plaster_worn__c0916f",
+    "plaster_worn__c9b294",
+    "plaster_worn__cfc3ac",
+    "plaster_worn__d3bb99",
+    "plaster_worn__d5d5d4",
+    "plaster_worn__e3e2e0",
+    "roof_metal_tile__47664f",
+    "roof_metal_tile__4a2e2d",
+    "roof_metal_tile__74302c",
+    "roof_slate__62625f",
+    "roof_tin__79848b",
+    "roof_tin__9aa1a5",
+    "stone_plinth__8b8179",
+    "stone_plinth__9c9180",
+    "wood_planks__35291f",
+    "wood_planks__4b3a30"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

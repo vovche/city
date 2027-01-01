@@ -1,0 +1,103 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "botanical-pond",
+  "name": "Ботанічний сад і його став",
+  "osm": {
+    "type": "way",
+    "id": 337927773
+  },
+  "placement": {
+    "x": 561.1,
+    "y": 0.0,
+    "z": 757.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123363
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a486293d724c1f12687882f38238b610ba51ff8fe92c4505748a83c861787143",
+    "triangles": 35139
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9cbd8d3af907eea336f500f1cf5c1e50c1f357746e1ea3999e02ae3278646b4c",
+    "triangles": 4011,
+    "bytes": 215872
+  },
+  "materials": [
+    "floor_stone_plinth__77797a",
+    "floor_stone_plinth__8f8b80",
+    "floor_stone_plinth__b9b4a8",
+    "grass_lawn__435429",
+    "limestone_rock__a39d8e",
+    "metal_painted__1d1e20",
+    "metal_painted__6a5a48",
+    "metal_painted__7b5641",
+    "metal_painted__8fae72",
+    "metal_painted__a87a2c",
+    "metal_painted__b4bab6",
+    "metal_painted__c5b72a",
+    "plain__21321b",
+    "plain__2d4325",
+    "plain__2f3f32",
+    "plain__35502c",
+    "plain__3f5e34",
+    "plain__405643",
+    "plain__4a3418",
+    "plain__4b3d30",
+    "plain__4d5434",
+    "plain__4d6650",
+    "plain__4e421e",
+    "plain__4e6331",
+    "plain__5a785e",
+    "plain__5cb6e4",
+    "plain__5d5a3c",
+    "plain__5d8038",
+    "plain__695928",
+    "plain__6d6a50",
+    "plain__6f8a55",
+    "plain__6f9440",
+    "plain__7a62a6",
+    "plain__7d6a30",
+    "plain__7d8f74",
+    "plain__86a84c",
+    "plain__86ac3c",
+    "plain__8d7a27",
+    "plain__8f938f",
+    "plain__8fa386",
+    "plain__93a295",
+    "plain__93ba5c",
+    "plain__947d39",
+    "plain__a63a24",
+    "plain__a8912f",
+    "plain__a9b5ab",
+    "plain__b9b6ac",
+    "plain__c6ab37",
+    "plain__dfe4e2",
+    "plaster_worn__3d93cc",
+    "plaster_worn__6b4a40",
+    "plaster_worn__8f8169",
+    "plaster_worn__c3c2c0",
+    "plaster_worn__dcd9d0",
+    "water__5d6440",
+    "wood_planks__3f8a4c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

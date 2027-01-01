@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-island",
+  "name": "Houses round the shop",
+  "osm": {
+    "type": "way",
+    "id": 350428224
+  },
+  "placement": {
+    "x": -421.6,
+    "y": 0.0,
+    "z": -540.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    350428224,
+    350428031,
+    350428226,
+    800122002,
+    800827382
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b2bc8ad780217e220617f1a60480e693d5bce76bf0140bc21f24314be52fbc49",
+    "triangles": 4116
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "6d2637d3b697e161383165b299f2e4b3e1aa98cad81c5d170b4ee80e448d43fa",
+    "triangles": 1070,
+    "bytes": 66384
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__9b958a",
+    "plaster_worn__a39d92",
+    "plaster_worn__c9c6bd",
+    "plaster_worn__e0cda4",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__6b2b2d",
+    "roof_seam__6d7274",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

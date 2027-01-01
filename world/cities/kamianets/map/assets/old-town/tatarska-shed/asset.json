@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-shed",
+  "name": "Татарська, довгий сарай за будинком 17",
+  "osm": {
+    "type": "way",
+    "id": 800123483
+  },
+  "placement": {
+    "x": -74.9,
+    "y": 0.0,
+    "z": -150.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123483
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b98520be20186892273dae5032436f606c9cab34671d9c128cffeba20486eb9c",
+    "triangles": 222
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "eb4457bea249b338ca868e7a9f980371e4e35cd2e46eecfea3776cbb1383b957",
+    "triangles": 176,
+    "bytes": 13412
+  },
+  "materials": [
+    "plain__1c1816",
+    "plaster_worn__c6c1ba",
+    "roof_slate__65635a",
+    "stone_plinth__8f8c82",
+    "wood_planks__3a2620",
+    "wood_planks__5a5148"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

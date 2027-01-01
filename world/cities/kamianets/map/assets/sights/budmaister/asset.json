@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "budmaister",
+  "name": "BudMaister",
+  "osm": {
+    "type": "way",
+    "id": 800827382
+  },
+  "placement": {
+    "x": -435.4,
+    "y": 0.0,
+    "z": -515.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "279042b701b3a170836747fc509c4177c374acb15dd2f69dbd5ff6dbaf802c78",
+    "triangles": 724
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "386a4404a2f16a56a333f319089950019b8a5b87b23d2fe2409975e120fea561",
+    "triangles": 170,
+    "bytes": 22808
+  },
+  "materials": [
+    "brick_old__a08672",
+    "floor_stone_plinth__6f6c62",
+    "glass__3a444d",
+    "metal_painted__3d3f40",
+    "metal_painted__6b4038",
+    "metal_painted__797d84",
+    "metal_painted__7c1a1f",
+    "metal_painted__8b8f96",
+    "metal_painted__9e2227",
+    "metal_painted__c43c33",
+    "metal_painted__c8c2b4",
+    "metal_painted__e6e3da",
+    "metal_painted__e6e8ea",
+    "plain__3c4146",
+    "plain__e8c65a",
+    "plain__f7f3ee",
+    "plaster_worn__b9ae5c",
+    "plaster_worn__c9c1a8",
+    "plaster_worn__cdbb76",
+    "plaster_worn__dfa685",
+    "plaster_worn__e2d391",
+    "plaster_worn__e4c3a0",
+    "plaster_worn__e8e6df",
+    "roof_slate__4b4f50",
+    "stone_plinth__9a9994",
+    "stone_plinth__a19d94",
+    "stone_plinth__b3b5b6",
+    "stone_rubble__9d9270",
+    "wood_planks__cfc5b2",
+    "wood_planks__d8cbb4"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

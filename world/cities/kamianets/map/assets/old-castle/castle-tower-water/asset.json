@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-water",
+  "name": "Водяна вежа",
+  "osm": {
+    "type": "way",
+    "id": 234868863
+  },
+  "placement": {
+    "x": -817.8,
+    "y": 0.0,
+    "z": 267.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868863
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "332ccd068bac595c50eee8d1fc3f71d52be9821514d071de81471a9e0df5ddb0",
+    "triangles": 851
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "05e05c4f01de041beaac2af0f1a1aa7fd6506d41558a40489fed1f09ec5ba2c3",
+    "triangles": 209,
+    "bytes": 13172
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__8d897d",
+    "stone_rubble__6e7a4c",
+    "stone_rubble__7f7869"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

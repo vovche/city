@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-fence-west",
+  "name": "Yards of Skoropadskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 800120077
+  },
+  "placement": {
+    "x": -435.4,
+    "y": 0.0,
+    "z": -567.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ba1b89887909590fb6095686ae057f699cb05f6e91a1e81de0576110cf87416c",
+    "triangles": 2758
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8154faa78d3f73a01b66cf1e05d3c62fe21e984dda7f552ab6e26a0ad646743a",
+    "triangles": 928,
+    "bytes": 53364
+  },
+  "materials": [
+    "brick_old__cdbb9a",
+    "brick_red__8d5140",
+    "metal_painted__2f3437",
+    "metal_painted__5b4a3e",
+    "metal_painted__6e2a2c",
+    "metal_painted__8b9092",
+    "stone_plinth__a9a59a",
+    "wood_planks__4f6b5a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

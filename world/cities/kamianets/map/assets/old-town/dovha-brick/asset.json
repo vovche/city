@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-brick",
+  "name": "Довга, цегляний будинок над каньйоном",
+  "osm": {
+    "type": "way",
+    "id": 800120175
+  },
+  "placement": {
+    "x": 129.8,
+    "y": 0.0,
+    "z": -71.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800120175
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7af4294fbf361b08dc1f77cdd1a504cda74f0b21c09fb6b1038c6cbd3d059185",
+    "triangles": 389
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "11340eed970f5da4ef3228c66f1a72c25806b74342a5083d17ca9061868eda0d",
+    "triangles": 159,
+    "bytes": 11952
+  },
+  "materials": [
+    "brick_old__b98a68",
+    "plain__1c1816",
+    "roof_clay_tile__a5694c",
+    "stone_plinth__a9a297",
+    "wood_planks__3a2620"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

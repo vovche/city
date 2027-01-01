@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "maidan-vidrodzhennia",
+  "name": "Майдан Відродження",
+  "osm": {
+    "type": "way",
+    "id": 274374667
+  },
+  "placement": {
+    "x": 804.7,
+    "y": 0.0,
+    "z": -210.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0df79bc9ec2b430df6e35ae320a780c75b73f2db55e03c2a28394e709c2ff3fb",
+    "triangles": 40622
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "747e58ebe0583411567f9d7fdb0691d23de21371efb5741e40ffe48663769705",
+    "triangles": 3404,
+    "bytes": 212968
+  },
+  "materials": [
+    "floor_stone_plinth__b3ada0",
+    "metal_painted__26282a",
+    "metal_painted__2b2d33",
+    "metal_painted__c1c5ca",
+    "plain__2b4121",
+    "plain__2f62b0",
+    "plain__394d26",
+    "plain__39562c",
+    "plain__3c5a2e",
+    "plain__426333",
+    "plain__4b3f31",
+    "plain__4b6632",
+    "plain__4f6b35",
+    "plain__517a3e",
+    "plain__57763a",
+    "plain__6b9048",
+    "plain__6d4a3e",
+    "plain__7a3b36",
+    "plain__a94a78",
+    "plain__b8322c",
+    "plain__cfa93c",
+    "plain__d8d3c4",
+    "plain__e6e3da",
+    "plain__e9bd2f",
+    "stone_plinth__77726a",
+    "stone_plinth__a28c7d",
+    "stone_plinth__aaa497",
+    "wood_planks__7a5a3c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

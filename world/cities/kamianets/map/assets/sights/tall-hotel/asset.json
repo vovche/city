@@ -1,0 +1,86 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tall-hotel",
+  "name": "Висотний готель на Соборній, 10",
+  "osm": {
+    "type": "way",
+    "id": 337923667
+  },
+  "placement": {
+    "x": 947.6,
+    "y": 0.0,
+    "z": -248.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337923667,
+    337923844
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b6f7bb339594d7e13178190d90c9ffa074c61baf325f0d2915c5fe8f99949690",
+    "triangles": 32192
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ae76b651868ac2cdb84d3a73b10a3d777d4f26efec2a8402596adc155610c841",
+    "triangles": 4724,
+    "bytes": 304396
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "glass__2b3136",
+    "glass__39434a",
+    "glass__59646c",
+    "glass__838d92",
+    "glass__a9afb0",
+    "metal_painted__40505d",
+    "metal_painted__51606b",
+    "metal_painted__5c7890",
+    "metal_painted__6d675c",
+    "metal_painted__7d3b35",
+    "metal_painted__8a8262",
+    "metal_painted__8a8d8c",
+    "metal_painted__9a958a",
+    "metal_painted__9da0a2",
+    "metal_painted__a1b0bb",
+    "metal_painted__b0b2b3",
+    "metal_painted__b7aaa8",
+    "metal_painted__b9bdbf",
+    "metal_painted__d5d7d6",
+    "metal_painted__dcdcd6",
+    "plain__4b4a45",
+    "plain__57564f",
+    "plain__e4e3dd",
+    "plaster_worn__a5a6a1",
+    "plaster_worn__a89f7e",
+    "plaster_worn__b9ab96",
+    "plaster_worn__bdb5a4",
+    "plaster_worn__d6c6a0",
+    "plaster_worn__d6cfc2",
+    "plaster_worn__dbd5ca",
+    "plaster_worn__e0d5b2",
+    "plaster_worn__e3dcc2",
+    "plaster_worn__e4e0d2",
+    "plaster_worn__e6e0ca",
+    "stone_plinth__8f7f66",
+    "stone_plinth__9a8c74",
+    "stone_plinth__a59f92"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

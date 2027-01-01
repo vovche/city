@@ -1,0 +1,90 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-9",
+  "name": "Будинок на Зарванській, 9",
+  "osm": {
+    "type": "way",
+    "id": 82674995
+  },
+  "placement": {
+    "x": 53.1,
+    "y": 0.0,
+    "z": -32.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674995
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2405a41426d8ed7564aa28e5861f3c4ff08722d2e4ba397f016691e480fe1882",
+    "triangles": 14179
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ad16cfbed2c4b5c53644c495241a40689010244094e27f838dcd54d4fcf37ced",
+    "triangles": 1320,
+    "bytes": 89640
+  },
+  "materials": [
+    "brick_old__a5674a",
+    "brick_old__b39a88",
+    "floor_stone_plinth__93887a",
+    "glass__39444b",
+    "metal_painted__33231d",
+    "metal_painted__3c2a24",
+    "metal_painted__4a342c",
+    "metal_painted__8f9496",
+    "metal_painted__b08a3c",
+    "metal_painted__c9c9c4",
+    "plain__b3954f",
+    "plain__cbbf9c",
+    "plain__e8e9e8",
+    "plain__efe6cf",
+    "plaster_worn__7e7c75",
+    "plaster_worn__897c66",
+    "plaster_worn__8a5a3e",
+    "plaster_worn__9a8770",
+    "plaster_worn__9c948a",
+    "plaster_worn__9f9282",
+    "plaster_worn__a49c91",
+    "plaster_worn__a5794f",
+    "plaster_worn__aaa69e",
+    "plaster_worn__b9a78a",
+    "plaster_worn__bd8a66",
+    "plaster_worn__c79a84",
+    "plaster_worn__c99d72",
+    "plaster_worn__c9ae8e",
+    "plaster_worn__d98f7f",
+    "plaster_worn__dcc27c",
+    "plaster_worn__dcc39a",
+    "plaster_worn__ddd3c4",
+    "plaster_worn__e2c980",
+    "plaster_worn__e6e1d6",
+    "roof_tin__625d5a",
+    "roof_tin__77736d",
+    "stone_plinth__7c5a40",
+    "stone_plinth__8f8779",
+    "stone_plinth__9a8f82",
+    "stone_plinth__a98767",
+    "stone_rubble__8d877a",
+    "stone_rubble__c9b998",
+    "wood_planks__6b3d22"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "sitsynskoho-2",
+  "name": "Вілла на вулиці Сіцинського, 2",
+  "osm": {
+    "type": "way",
+    "id": 347994169
+  },
+  "placement": {
+    "x": 753.3,
+    "y": 0.0,
+    "z": 586.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    347994169
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3552e9c6a4da48989157616d62f979bcef044af3a72dd16108001946c278780c",
+    "triangles": 27615
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d4a75d4bc496fc5579e29880a1badd018a255208793dcb26fe6aa67233c841cd",
+    "triangles": 3193,
+    "bytes": 183852
+  },
+  "materials": [
+    "brick_old__7a4e3f",
+    "brick_old__8a5a48",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__8b877e",
+    "glass__2a3134",
+    "glass__6b4a3a",
+    "grass_lawn__435429",
+    "limestone_slab__6d6a5b",
+    "limestone_slab__898472",
+    "limestone_slab__928d7a",
+    "limestone_slab__98937f",
+    "limestone_slab__a39d88",
+    "metal_painted__3a2a26",
+    "metal_painted__3f5b4c",
+    "metal_painted__99a3aa",
+    "metal_painted__a58a55",
+    "plain__2a1715",
+    "plain__d9d5c8",
+    "plaster_worn__7d7c76",
+    "plaster_worn__85897c",
+    "plaster_worn__ab7898",
+    "plaster_worn__c98db3",
+    "plaster_worn__c9c8bf",
+    "plaster_worn__e4e0d3",
+    "plaster_worn__ece8dc",
+    "roof_tin__405349",
+    "roof_tin__4a5446",
+    "roof_tin__523a35",
+    "roof_tin__583e39",
+    "roof_tin__595344",
+    "roof_tin__5e413c",
+    "roof_tin__654f44",
+    "roof_tin__6e4d47",
+    "roof_tin__86695d",
+    "roof_tin__9a7b6e",
+    "stone_plinth__66625b",
+    "stone_plinth__77726a",
+    "stone_plinth__8f8b82",
+    "stone_plinth__99584a",
+    "stone_plinth__ab5d60",
+    "wood_planks__341a18",
+    "wood_planks__3d211d",
+    "wood_planks__4a2523",
+    "wood_planks__552b28",
+    "wood_planks__592c2a",
+    "wood_planks__5d4433"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

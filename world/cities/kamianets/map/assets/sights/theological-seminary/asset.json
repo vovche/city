@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "theological-seminary",
+  "name": "Колишня духовна семінарія",
+  "osm": {
+    "type": "way",
+    "id": 339419438
+  },
+  "placement": {
+    "x": 504.5,
+    "y": 0.0,
+    "z": -1045.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    339419438
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ffd1a3a16332174fcd2a39ecde3335d6ea0b479d65ab24339e7e073a7a91d0b7",
+    "triangles": 44971
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "18dfe41301fb449748a3055f761032fedff84a90b1995df5e31b3aca828789cb",
+    "triangles": 2967,
+    "bytes": 146304
+  },
+  "materials": [
+    "glass__3a444c",
+    "limestone_slab__9b9689",
+    "metal_painted__1f2322",
+    "metal_painted__8d9294",
+    "plain__2a2826",
+    "plaster_worn__857d6e",
+    "plaster_worn__a5c3b4",
+    "plaster_worn__a8492f",
+    "plaster_worn__b98a70",
+    "plaster_worn__c9d3ca",
+    "plaster_worn__cfac92",
+    "plaster_worn__d3a185",
+    "plaster_worn__d9d5c8",
+    "plaster_worn__e2dfd6",
+    "roof_tin__74787a",
+    "stone_plinth__8d897d",
+    "stone_plinth__a8a294",
+    "wood_planks__3f171a",
+    "wood_planks__431719",
+    "wood_planks__4f1d20",
+    "wood_raw__5a2326",
+    "wood_raw__7c4a2c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

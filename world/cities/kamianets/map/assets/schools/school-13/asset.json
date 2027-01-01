@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-13",
+  "name": "Школа №13",
+  "osm": {
+    "type": "way",
+    "id": 274499795
+  },
+  "placement": {
+    "x": -286.25,
+    "z": -806.09,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "OSM footprint and a typical school: no open photograph was found.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9390f4d457b855b9e30ed1fff30bc5f6b3315f706663cfa6cab2d5af66413624",
+    "triangles": 10378
+  },
+  "materials": [
+    "brick_silicate__d2cbb9",
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "roof_felt__555356",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 12.1
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "1e5bec755ccc6dbf3cabd563ddbdf4cfeca317ac213d756643df89f15271861e",
+    "triangles": 758,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 40436
+  }
+}

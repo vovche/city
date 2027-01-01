@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-18",
+  "name": "Skoropadskoho 18",
+  "osm": {
+    "type": "way",
+    "id": 274781624
+  },
+  "placement": {
+    "x": -383.6,
+    "y": 0.0,
+    "z": -751.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274781624
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0bca8edc0bbe5dce4cdd4d963c66031449e4133666cc1a3094894c1c902b6e3b",
+    "triangles": 1444
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1673d051cf218c2195e8fff92d648272958edaafa136de1770d1d334a8f22d39",
+    "triangles": 312,
+    "bytes": 24380
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__e4dcc8",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__6b2b2d",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-toll-booth",
+  "name": "Замкова, будка платного в’їзду",
+  "osm": {
+    "type": "way",
+    "id": 585399101
+  },
+  "placement": {
+    "x": -249.5,
+    "y": 0.0,
+    "z": 292.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    585399101
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "86dee54269617635ef3a85a1ceb2c8dd19af375a656347979908cb4f698886dd",
+    "triangles": 2838
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dae4f327084351db02765ffeccaf252c50b9cdc90a23ecbb37f553189daca76b",
+    "triangles": 558,
+    "bytes": 40184
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__231f1e",
+    "metal_painted__2456a6",
+    "metal_painted__b23a30",
+    "metal_painted__b2563a",
+    "metal_painted__c9a34a",
+    "metal_painted__e0b81f",
+    "metal_painted__e9e8e4",
+    "plaster_worn__e6e6e2",
+    "roof_metal_tile__40332f",
+    "roof_metal_tile__4a3029",
+    "stone_plinth__77736b",
+    "stone_plinth__9c988d",
+    "stone_plinth__a8a395",
+    "wood_planks__3a2620",
+    "wood_planks__3f2c25",
+    "wood_planks__5b3626",
+    "wood_planks__7a4a38"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

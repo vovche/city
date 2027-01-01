@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-inn",
+  "name": "Корчма й монастир біля Тринітарського костелу",
+  "osm": {
+    "type": "way",
+    "id": 193661528
+  },
+  "placement": {
+    "x": -250.9,
+    "y": 0.0,
+    "z": 332.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661528,
+    193661504,
+    800123336
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "bc4ab407ec70fb316e6e2db03a468e2174e06e0d6e8e09e6e0614ef05e9b6b27",
+    "triangles": 3197
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5d8e535b947640a464887709173c2e8144915796c636310ee14c6fe8c786487b",
+    "triangles": 483,
+    "bytes": 33064
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__7c7f80",
+    "plaster_worn__cdc4ae",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__8f3a2c",
+    "roof_tin__4a4e52",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "stone_rubble__a59c88",
+    "wood_planks__3e2c22",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

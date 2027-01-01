@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "novoplanivskyi-piers",
+  "name": "Новопланівський міст, кам’яні опори",
+  "osm": {
+    "type": "way",
+    "id": 37669987
+  },
+  "placement": {
+    "x": 221.8,
+    "y": 0.0,
+    "z": -144.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "649190e43282af5a11c254d948f0eec0b0278c9f84a261de51f99845c50d7d74",
+    "triangles": 17368
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "64f85d8928b812f446c21d468a2db9957c4eb604a6d301d704a41c6b839c706e",
+    "triangles": 612,
+    "bytes": 44132
+  },
+  "materials": [
+    "metal_painted__9b9d98",
+    "stone_plinth__a49b8a",
+    "stone_plinth__a59c8c",
+    "stone_plinth__b3a799",
+    "stone_plinth__b9b0a0",
+    "stone_plinth__c9c1b2",
+    "stone_rubble__b0a288"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

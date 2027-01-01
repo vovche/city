@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenko-bust",
+  "name": "Погруддя Тараса Шевченка біля Будинку культури",
+  "osm": {
+    "type": "way",
+    "id": 1418332332
+  },
+  "placement": {
+    "x": 448.4,
+    "y": 0.0,
+    "z": -742.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e26b886e00ce6099302ea779b285d3ad4c23ea256e8b5edf65c5c1d55dd9fb95",
+    "triangles": 1376
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ca6f5d8f3c492d849a97b8e5f1b3305de3919e9aef887f8c441da0247dc2367b",
+    "triangles": 376,
+    "bytes": 28672
+  },
+  "materials": [
+    "floor_stone_plinth__b9b6ae",
+    "metal_painted__2f2e2d",
+    "plaster_worn__5f6162",
+    "plaster_worn__8c8f90",
+    "plaster_worn__9c978c",
+    "stone_plinth__a7a49c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

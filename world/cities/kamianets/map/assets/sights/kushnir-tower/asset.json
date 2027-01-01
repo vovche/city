@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kushnir-tower",
+  "name": "Кушнірська башта (Стефана Баторія) і Вітряна брама",
+  "osm": {
+    "type": "way",
+    "id": 170317505
+  },
+  "placement": {
+    "x": 19.2,
+    "y": 0.0,
+    "z": -437.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317505,
+    446305896
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ed0581ba5df8ebbdc8cca4719f12d87cdbfa6c1cf7a88f6964623dd89e5d89ea",
+    "triangles": 17616
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "76df1ca16065d20ebc6f03e00f2a0e3e56c407a533566b2ca8e6e660837b72d8",
+    "triangles": 1069,
+    "bytes": 60236
+  },
+  "materials": [
+    "brick_old__97604a",
+    "grass_lawn__435429",
+    "metal_painted__2a2826",
+    "plain__15130f",
+    "plain__40492a",
+    "plain__556037",
+    "plain__59653a",
+    "plain__626f40",
+    "plain__78884e",
+    "plaster_worn__b9ac8d",
+    "roof_slate__4f4e4a",
+    "stone_plinth__8f8876",
+    "stone_plinth__938b7a",
+    "stone_plinth__b3ab97",
+    "stone_plinth__c9c3b3",
+    "stone_rubble__544e44",
+    "stone_rubble__76744f",
+    "stone_rubble__7f7869",
+    "stone_rubble__8a826c",
+    "stone_rubble__8d8671",
+    "stone_rubble__a89e89",
+    "wood_planks__6e4630",
+    "wood_planks__b7b3a8",
+    "wood_raw__5b4d3e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

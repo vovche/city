@@ -1,0 +1,91 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-34",
+  "name": "Наріжний будинок на вулиці Лесі Українки, 34",
+  "osm": {
+    "type": "way",
+    "id": 345897307
+  },
+  "placement": {
+    "x": 680.0,
+    "y": 0.0,
+    "z": 2.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    345897307
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e8465746060a4c7a25abec7be51f697ff22504a3f6372b4c963e137a3ed51931",
+    "triangles": 39527
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8a85f931bb96c14d63c23a012e9c5c74de5833a530fdc7bf0ab5b0fc5596c7d5",
+    "triangles": 3303,
+    "bytes": 198204
+  },
+  "materials": [
+    "brick_old__876a5a",
+    "brick_old__905f4c",
+    "brick_old__927664",
+    "brick_old__93624d",
+    "brick_old__97604a",
+    "brick_old__a06a54",
+    "brick_old__aa7059",
+    "brick_old__ad725b",
+    "brick_red__87403a",
+    "brick_red__8e433d",
+    "glass__2c353a",
+    "metal_painted__292122",
+    "metal_painted__33292a",
+    "metal_painted__7d7f80",
+    "metal_painted__8d959a",
+    "metal_painted__8f999f",
+    "plain__1d1c1b",
+    "plain__3b4350",
+    "plain__917844",
+    "plain__925f44",
+    "plain__a0684a",
+    "plain__ac7050",
+    "plain__b5ad9b",
+    "plain__b8bab8",
+    "plain__c9a75f",
+    "plain__d3d6d6",
+    "plain__d8dad6",
+    "plain__ddd3bd",
+    "plain__e6e8e6",
+    "plaster_worn__a5746c",
+    "plaster_worn__b9bab6",
+    "plaster_worn__c9bfa9",
+    "plaster_worn__d6d5d0",
+    "plaster_worn__e4e0d6",
+    "roof_slate__6d6b68",
+    "roof_slate__85837f",
+    "stone_plinth__4a4845",
+    "stone_plinth__4e5153",
+    "stone_plinth__767a7d",
+    "stone_plinth__7f8386",
+    "stone_plinth__8f9294",
+    "wood_planks__874b33",
+    "wood_planks__8a5a34",
+    "wood_planks__975439"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

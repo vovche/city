@@ -1,0 +1,97 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "cathedral",
+  "name": "Кафедральний костел Святих Петра і Павла",
+  "osm": {
+    "type": "way",
+    "id": 170317508
+  },
+  "placement": {
+    "x": -162.0,
+    "y": 0.0,
+    "z": -26.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317508,
+    800120381
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a8a9f4e031b445fd0c64f4c53aec221e50e7f8528fc09d9638960215347aa1e7",
+    "triangles": 53048
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "0af479ba7aa1896920f78072bd133686dba2d235d2973cac002eb8ee2f8cfa8c",
+    "triangles": 5336,
+    "bytes": 298240
+  },
+  "materials": [
+    "floor_stone_rubble__918a7c",
+    "glass__20282e",
+    "glass__24413a",
+    "glass__2a3442",
+    "glass__6b2320",
+    "metal_painted__1d1e20",
+    "metal_painted__3a2320",
+    "metal_painted__4a4f4c",
+    "metal_painted__57514a",
+    "metal_painted__5a3a34",
+    "metal_painted__a89a72",
+    "metal_painted__d8a63a",
+    "plain__15130f",
+    "plaster_smooth__7b6b62",
+    "plaster_smooth__7d7264",
+    "plaster_smooth__8b8172",
+    "plaster_smooth__8d8474",
+    "plaster_smooth__93887a",
+    "plaster_smooth__9b8e75",
+    "plaster_smooth__9c8b7e",
+    "plaster_smooth__9f937f",
+    "plaster_smooth__a3967c",
+    "plaster_smooth__a69a86",
+    "plaster_smooth__a89c88",
+    "plaster_smooth__ab998b",
+    "plaster_smooth__ab9d82",
+    "plaster_smooth__afa38f",
+    "plaster_smooth__b3a294",
+    "plaster_smooth__b7b0a3",
+    "plaster_smooth__b8ad99",
+    "plaster_smooth__b9a985",
+    "plaster_smooth__baaa9c",
+    "plaster_smooth__c0b2a3",
+    "plaster_worn__2d421d",
+    "plaster_worn__324820",
+    "plaster_worn__395024",
+    "plaster_worn__d6bf85",
+    "plaster_worn__e2d5b2",
+    "plaster_worn__e8e5dc",
+    "roof_seam__43484b",
+    "roof_seam__4d5653",
+    "roof_seam__8c3c31",
+    "stone_rubble__9b927f",
+    "stone_rubble__a59c88",
+    "stone_rubble__b1a892",
+    "wood_planks__4c2a22",
+    "wood_planks__54301f",
+    "wood_planks__6b3a26",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

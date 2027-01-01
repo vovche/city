@@ -1,0 +1,99 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-33",
+  "name": "Будинки на вулиці Шевченка, 33 і 35",
+  "osm": {
+    "type": "way",
+    "id": 345897313
+  },
+  "placement": {
+    "x": 516.1,
+    "y": 0.0,
+    "z": 13.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    345897313
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e3b17339c248bc5f3c7fcfc8bf2ff9686605203a517aada9d6998b38833a165d",
+    "triangles": 43657
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "998c1cc487cf74f776bc2521896bc2d65de94d8ba3d16057c03f7c2beb041932",
+    "triangles": 3639,
+    "bytes": 216484
+  },
+  "materials": [
+    "brick_old__9a6a50",
+    "floor_stone_plinth__8b8a86",
+    "glass__3b454b",
+    "glass__3b4a3c",
+    "glass__46525a",
+    "limestone_slab__8a8172",
+    "metal_painted__1c1c1f",
+    "metal_painted__222022",
+    "metal_painted__2c2624",
+    "metal_painted__8a7353",
+    "metal_painted__9aa1a5",
+    "metal_painted__9b9a94",
+    "metal_painted__a3a9ac",
+    "plain__d9d7d0",
+    "plaster_worn__4c4c4f",
+    "plaster_worn__665c4d",
+    "plaster_worn__7e8d61",
+    "plaster_worn__827f75",
+    "plaster_worn__8b857a",
+    "plaster_worn__918d82",
+    "plaster_worn__97a974",
+    "plaster_worn__a34d35",
+    "plaster_worn__a39c90",
+    "plaster_worn__b4c98a",
+    "plaster_worn__bf9b74",
+    "plaster_worn__c3b093",
+    "plaster_worn__cb8a5b",
+    "plaster_worn__d9cdb6",
+    "plaster_worn__d9d3c6",
+    "plaster_worn__df946e",
+    "plaster_worn__e27549",
+    "plaster_worn__e9e5dc",
+    "plaster_worn__ebe8e1",
+    "roof_slate__65686d",
+    "roof_slate__8c9197",
+    "roof_tin__3c3e3e",
+    "roof_tin__747b7e",
+    "roof_tin__777b7d",
+    "stone_plinth__8d8a94",
+    "stone_plinth__97948d",
+    "stone_rubble__c48d63",
+    "stone_rubble__cfa08c",
+    "wood_planks__251716",
+    "wood_planks__2c110e",
+    "wood_planks__35211f",
+    "wood_planks__3b1613",
+    "wood_planks__482d2a",
+    "wood_planks__4a1c18",
+    "wood_planks__5c231e",
+    "wood_planks__68402b",
+    "wood_planks__70291f",
+    "wood_planks__85492b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

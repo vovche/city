@@ -1,0 +1,88 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "city-library",
+  "name": "Центральна міська бібліотека, колишній будинок службовців банку",
+  "osm": {
+    "type": "way",
+    "id": 103475063
+  },
+  "placement": {
+    "x": 400.1,
+    "y": 0.0,
+    "z": -165.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    103475063
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ec94c69a587eb824ac68cbaa3defb5f065b7c4bb11b2287666cbc96ef0a49494",
+    "triangles": 30912
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ddde292180977a541ca295d2b57eb2c77dc0990600a70c932448b4acac7b2891",
+    "triangles": 1754,
+    "bytes": 112756
+  },
+  "materials": [
+    "glass__3b444c",
+    "glass__46535e",
+    "metal_painted__191a1c",
+    "metal_painted__1d1f20",
+    "metal_painted__1f5b4a",
+    "metal_painted__5a3527",
+    "metal_painted__5d6b68",
+    "metal_painted__61625f",
+    "metal_painted__6f706d",
+    "metal_painted__8b8c88",
+    "metal_painted__9a7a3c",
+    "metal_painted__b3b7b9",
+    "metal_painted__c4c6c4",
+    "metal_painted__c9b27a",
+    "plain__15130f",
+    "plaster_worn__5c4636",
+    "plaster_worn__bfb084",
+    "plaster_worn__cfc4b4",
+    "plaster_worn__d6d2c6",
+    "plaster_worn__d99f5c",
+    "plaster_worn__dcdbd4",
+    "plaster_worn__e3bf7c",
+    "plaster_worn__e6d6a4",
+    "plaster_worn__e9e3d8",
+    "plaster_worn__e9e7e0",
+    "roof_tin__9a9c9a",
+    "roof_tin__a3968b",
+    "roof_tin__b4aba1",
+    "stone_plinth__9d978b",
+    "stone_plinth__a6a093",
+    "stone_plinth__a89c8c",
+    "stone_plinth__aca698",
+    "stone_plinth__b3a797",
+    "wood_planks__1d5548",
+    "wood_planks__4a4334",
+    "wood_planks__5a4a3c",
+    "wood_planks__5f2817",
+    "wood_planks__6b3a22",
+    "wood_planks__7a5a45",
+    "wood_planks__7b4532",
+    "wood_planks__8a3d22"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

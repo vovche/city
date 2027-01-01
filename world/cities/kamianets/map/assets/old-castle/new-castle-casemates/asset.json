@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "new-castle-casemates",
+  "name": "Каземати Нового замку",
+  "osm": {
+    "type": "way",
+    "id": 274737537
+  },
+  "placement": {
+    "x": -1024.2,
+    "y": 0.0,
+    "z": 240.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274737537
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "59fb94f5d1116f57a33daf407908558ff021dd5e3335672d3d4a36d79700520d",
+    "triangles": 743
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "86811f185caf65b58e7123e59305f9717fed3aca63430a7917a2382042de400c",
+    "triangles": 85,
+    "bytes": 6888
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_rubble__6e7a4c",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

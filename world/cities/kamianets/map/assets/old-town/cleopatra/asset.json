@@ -1,0 +1,68 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "cleopatra",
+  "name": "Готель «Клеопатра»",
+  "osm": {
+    "type": "way",
+    "id": 274541273
+  },
+  "placement": {
+    "x": -87.8,
+    "y": 0.0,
+    "z": -51.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274541273
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "104c5be475a0e823d39c4f348e37afe5c839d7a8eeb00ed90392d4a9aa94e7f4",
+    "triangles": 57072
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "60b4f0790c8981cc72d4d169909231fdf00ef4b7ea6f071673f9df001fe12682",
+    "triangles": 5850,
+    "bytes": 326648
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "plain__15130f",
+    "plain__191713",
+    "plain__2b3b1c",
+    "plain__3b4d22",
+    "plain__4a3c2c",
+    "plain__5d6b22",
+    "plain__f1ead0",
+    "plaster_worn__d6d0c2",
+    "plaster_worn__e8d3b6",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__4d4240",
+    "roof_seam__403836",
+    "stone_plinth__8a6a50",
+    "stone_plinth__8d897d",
+    "stone_rubble__514a48",
+    "stone_rubble__7d7a6c",
+    "wood_planks__482c21",
+    "wood_planks__4a2c22",
+    "wood_planks__553428"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

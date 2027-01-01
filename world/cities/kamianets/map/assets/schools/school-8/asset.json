@@ -1,0 +1,57 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-8",
+  "name": "Школа №8",
+  "osm": {
+    "type": "way",
+    "id": 103475055
+  },
+  "placement": {
+    "x": 457.93,
+    "z": -272.66,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "suspended": true,
+  "model": {
+    "file": "model.glb",
+    "sha256": "8d377ecb2139a6fad0a3f4ba69d8c4a8570ed888309698c31147f47d1a38a22a",
+    "triangles": 9491
+  },
+  "materials": [
+    "metal_painted__536471",
+    "metal_painted__e9e9e4",
+    "metal_profiled__8b8f90",
+    "plaster_smooth__e4e0d5",
+    "plaster_smooth__e6cb95",
+    "plaster_worn__c9bb80",
+    "plaster_worn__d2a878",
+    "stone_plinth__817c74",
+    "stone_rubble__8a8982",
+    "window_glass",
+    "wood_planks__6d2724"
+  ],
+  "drive": {
+    "top": 17.0938
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "51638088f75ba7e245ad38e6882fb32e2bcde90e975ec45a0b2d95c01974dc46",
+    "triangles": 546,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 30508
+  }
+}

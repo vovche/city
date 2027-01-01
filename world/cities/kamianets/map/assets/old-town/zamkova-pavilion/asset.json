@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-pavilion",
+  "name": "Замкова, павільйон над казематом",
+  "osm": {
+    "type": "way",
+    "id": 800122658
+  },
+  "placement": {
+    "x": -441.3,
+    "y": 0.0,
+    "z": 352.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800122658
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3fcc6f44bf6c67c594a72e4675a36487e833d68668cbec23d5382c113031a137",
+    "triangles": 1574
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "0185db6ffdea4bf31870b4638cfe51a535cd0d05af506a0f783abecc7aa14aea",
+    "triangles": 582,
+    "bytes": 33776
+  },
+  "materials": [
+    "metal_painted__dad6ca",
+    "roof_clay_tile__9a6248",
+    "stone_plinth__a59d8c",
+    "stone_rubble__968f80",
+    "wood_planks__3a2620",
+    "wood_planks__4a352a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

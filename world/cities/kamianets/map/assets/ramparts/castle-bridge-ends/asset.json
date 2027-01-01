@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-bridge-ends",
+  "name": "Краї Замкового мосту й скелі під ним",
+  "osm": {
+    "type": "way",
+    "id": 274741661
+  },
+  "placement": {
+    "x": -587.2,
+    "y": 0.0,
+    "z": 339.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274741661
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "720eb1339bd4793ceb86960274edd731059d98f561e49096863b3b69406dc6b7",
+    "triangles": 5878
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "cacbc9c9f7919f525f630adc6b19a1b6348c87616a5370cd3006acf91d8b3e18",
+    "triangles": 414,
+    "bytes": 21768
+  },
+  "materials": [
+    "cliff_rock__aaa498",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

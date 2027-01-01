@@ -1,0 +1,47 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-railing-52",
+  "name": "Railing before number 52",
+  "osm": {
+    "type": "way",
+    "id": 274363189
+  },
+  "placement": {
+    "x": -597.7,
+    "y": 0.0,
+    "z": -186.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0d910b1566fcc058d5d04b7fc7e306bb606b9372fa8c46bb8715d485f8872f88",
+    "triangles": 13824
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b40d9db4247faaa7db4112c144edb6fc2b2b8091acd8a8f79529fe3b2df0f573",
+    "triangles": 3216,
+    "bytes": 163636
+  },
+  "materials": [
+    "metal_painted__2f3437",
+    "stone_plinth__a9a59a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-battery",
+  "name": "Мала Західна вежа й каземати",
+  "osm": {
+    "type": "way",
+    "id": 274748057
+  },
+  "placement": {
+    "x": -875.4,
+    "y": 0.0,
+    "z": 307.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274748057
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a79ef42b1ed84b9d75f4cf81ae727e28f074f1563e5a8c4f5f6b458d2dbd673f",
+    "triangles": 2651
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a24cfff2e89e5ed947645c001a097a06000595eac34298a79cb88e3f164b2353",
+    "triangles": 223,
+    "bytes": 15544
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "plaster_worn__d8d2c2",
+    "stone_plinth__8d897d",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_planks__6b5643",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

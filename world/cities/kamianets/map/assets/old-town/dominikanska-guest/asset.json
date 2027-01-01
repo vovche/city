@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dominikanska-guest",
+  "name": "Старобульварна, дерев'яний гостьовий дім і брама",
+  "osm": {
+    "type": "way",
+    "id": 193652299
+  },
+  "placement": {
+    "x": -157.4,
+    "y": 0.0,
+    "z": 239.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652299
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "51d2f627202004895d87fecd1e6fe6a26dfc432f1c99fb277370dca242d23131",
+    "triangles": 3798
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c536aec0795dcd6775041200507fb7c5af9806cf74e1333174da6fac6e9877e2",
+    "triangles": 827,
+    "bytes": 60688
+  },
+  "materials": [
+    "glass__20282e",
+    "glass__9aa7a8",
+    "metal_painted__1d1e20",
+    "metal_painted__262a31",
+    "metal_painted__3a3f48",
+    "metal_painted__a9b2ba",
+    "plain__1c1816",
+    "plain__1d2f2c",
+    "plain__3b3a3c",
+    "plain__3b5a2d",
+    "plain__48692f",
+    "plain__557636",
+    "plain__93306b",
+    "plain__bd5c93",
+    "plain__d9c3cc",
+    "plain__f1ead0",
+    "plaster_worn__c39a3e",
+    "plaster_worn__eceae4",
+    "roof_metal_tile__33363a",
+    "stone_plinth__8c887e",
+    "stone_plinth__9d988c",
+    "stone_rubble__8f8b80",
+    "stone_rubble__a49c8c",
+    "wood_planks__4d2f20",
+    "wood_planks__6d3a22",
+    "wood_planks__a87446"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

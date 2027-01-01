@@ -1,0 +1,58 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lion-stairs",
+  "name": "Сходи з левами",
+  "osm": {
+    "type": "way",
+    "id": 673594808
+  },
+  "placement": {
+    "x": 336.5,
+    "y": 0.0,
+    "z": -99.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f8ab2764b8e18d029905116d3ef54bf4e4e711aca1c2ecf7d39948ae75b973dc",
+    "triangles": 43627
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "bf023a052223512707dfcab3d55be120bd172ee04050ca883ed8ed9cfefd4914",
+    "triangles": 5951,
+    "bytes": 202384
+  },
+  "materials": [
+    "floor_stone_plinth__958f84",
+    "floor_stone_plinth__9d978c",
+    "floor_stone_plinth__a39d91",
+    "floor_stone_rubble__9b968c",
+    "limestone_slab__a7a294",
+    "plain__271f17",
+    "plain__4b3d28",
+    "plain__66563b",
+    "plain__75644a",
+    "plain__7f6e52",
+    "stone_plinth__8b857b",
+    "stone_plinth__8f8a80",
+    "stone_plinth__9f998d"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

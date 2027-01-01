@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-terrace-edge",
+  "name": "Замкова, тераса біля мосту",
+  "osm": {
+    "type": "way",
+    "id": 800122632
+  },
+  "placement": {
+    "x": -503.9,
+    "y": 0.0,
+    "z": 337.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800122632
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7a59856ab3815c2bfecc76cad529f19f19d938fa133ac3661f8a3690764c64af",
+    "triangles": 1040
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "85edbb479831b80233f8bf351f337a6b61b3d278b57780bfb889a866673f2cad",
+    "triangles": 332,
+    "bytes": 20092
+  },
+  "materials": [
+    "roof_seam__4b4f54",
+    "stone_plinth__a59d8c",
+    "stone_rubble__968f80",
+    "wood_planks__3a2620",
+    "wood_planks__4a352a",
+    "wood_planks__5a4636"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

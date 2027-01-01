@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "polish-gate",
+  "name": "Польська брама",
+  "osm": {
+    "type": "way",
+    "id": 234868822
+  },
+  "placement": {
+    "x": -270.3,
+    "y": 0.0,
+    "z": -221.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868822
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0aac7f15fe7a01a3d712cbc7a1375fa5c4ee54f535318e499e2f9ed7c6540977",
+    "triangles": 9615
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c6672fba9f0a88b4c90f01312f307400a18e0275dc091babb4b6643d868fca44",
+    "triangles": 450,
+    "bytes": 29812
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "metal_painted__8d9092",
+    "plain__15130f",
+    "stone_rubble__7f786a",
+    "stone_rubble__878071",
+    "stone_rubble__8f8877",
+    "stone_rubble__968f7e",
+    "stone_rubble__9b9382",
+    "stone_rubble__a39b8a",
+    "stone_rubble__aca493",
+    "stone_rubble__b4ac9b",
+    "stone_rubble__b9b19f",
+    "wood_raw__5b4838",
+    "wood_raw__7a4f2e",
+    "wood_shingle__564e47",
+    "wood_shingle__7b766e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}
