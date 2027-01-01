@@ -24,9 +24,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from world_paths import WORLD_MAP
+from world_paths import shared
 
-SLATE_REF = WORLD_MAP / 'refs/materials/slate.jpeg'
+SLATE_REF = shared('refs/materials/slate.jpeg')
 FENCE_STRIPS = 9                   # see FENCE_STRIP_ORDER below
 STRIP_PX = 128
 FENCE_H = FENCE_STRIPS * STRIP_PX   # 1152 px: 9 strips, 512 px wide

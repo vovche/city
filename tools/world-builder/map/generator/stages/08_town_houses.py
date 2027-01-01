@@ -73,8 +73,11 @@ def add_private_house(poly, seed, tags):
         ux, uz = p2[0] - p1[0], p2[1] - p1[1]
     length = math.hypot(ux, uz) or 1.0
     ux, uz = ux / length, uz / length
-    number = ''.join(ch for ch in str(tags.get('addr:housenumber') or '') if ch.isdigit())
-    if not number:
+    text = str(tags.get('addr:housenumber') or '')
+    number = ''.join(ch for ch in text if ch.isdigit())
+    if city_site.ONLY_KNOWN_NUMBERS:
+        number = number and ''.join(ch for ch in text.upper() if ch in city_site.PLATE_SIGNS)     # 31 Б/2
+    elif not number:
         number = str(seed % 120 + 1)
     # WT-109: the house keeps the OSM outline's own length and width; a fixed 10 x 8 m box drew
     # 105 houses over their carriageways.

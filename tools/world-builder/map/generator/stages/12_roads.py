@@ -2,7 +2,7 @@
 # (221.0, 1246.2), gap 0.000). The surface adds a tie-break below the 1 cm step between classes,
 # so a harder / more important surface always lies above the softer one it crosses.
 ROAD_SURFACE_LIFT = {
-    'path': 0.000, 'road_dirt': 0.002, 'road_gravel': 0.004, 'road_concrete': 0.005,
+    'path': 0.000, 'sidewalk_pavers': 0.001, 'road_sett': 0.007, 'road_dirt': 0.002, 'road_gravel': 0.004, 'road_concrete': 0.005,
     'road_service': 0.006, 'road_minor': 0.008, 'road_major': 0.009,
 }
 
@@ -108,6 +108,11 @@ def road_width(tags, kind, width):
     return min(max(lanes * LANE_M, 5.0), width)
 
 
+import viaducts
+import walkways
+canyon_walks = walkways.read(osm['elements'], xy, RELIEF.get('walks'))
+viaduct_roads = []   # ways on high bridges: nothing of them lies on the ground
+
 import street_class
 
 # Main road, street or lane: `street_class` says it from the name, the length and the room between the
@@ -123,10 +128,10 @@ for _way_id, _choice in STREET_CHOICES.items():
 
 
 def street_surface(element, kind, pts):
-    """`road_material`, except that a lane nobody describes is earth."""
+    """`road_material`, except that a lane nobody describes is earth; an old quarter is paved."""
     tags = element.get('tags') or {}
     lane = street_classes.get(element['id'], {}).get('class') == 'lane'
-    if lane and not tags.get('_material') and not tags.get('surface'):
+    if lane and not in_old_quarter(pts) and not tags.get('_material') and not tags.get('surface'):
         return 'road_dirt'
     return road_material(tags, kind, pts)
 
@@ -141,10 +146,18 @@ for element in osm['elements']:
     kind = tags['highway']
     lift = ROAD_LIFT.get(kind, 0.10)
     layout_width = ROAD_WIDTH.get(kind, 5)   # class width: what infill and drive use
+    if '_widthM' in tags:                    # a city whose houses leave less room than the class
+        layout_width = min(layout_width, tags['_widthM'])
     width = road_width(tags, kind, layout_width)
     pts = [xy(lon, lat) for lon, lat in way_points(element.get('geometry'))]
     material = street_surface(element, kind, pts)
     if len(pts) < 2:
+        continue
+    material = old_quarter_road(material, tags, pts)
+    if element['id'] in viaducts.WAYS:
+        viaduct_roads.append({'kind': kind, 'id': element['id'], 'name': (tags.get('name') or '').strip(),
+                              'pts': pts, 'width': layout_width, 'drawWidth': width})
+        layout_segments.append((kind, pts, layout_width))
         continue
     draw_pts, draw_width = divided_overrides.get(element['id'], (pts, width))
     try:
@@ -164,11 +177,13 @@ for element in osm['elements']:
             coords = [[round(px, 1), round(pz, 1)] for px, pz in named_line.coords]
             if len(coords) >= 2:
                 drive_streets.append([name, coords])
+        if tags.get('_walk'):                # built on its own bed: 31_walkways.py
+            continue
         poly = line.buffer(draw_width / 2, cap_style=2, join_style=2)
         if poly.is_empty:
             continue
         road_uv = (polyline_uv(draw_pts, 4.0, 4.0)
-                   if material in ('road_major', 'road_minor', 'road_service') else None)
+                   if material in ('road_major', 'road_minor', 'road_service', 'road_sett') else None)
         road_pieces.append((material, road_surface_lift(kind, material), poly, road_uv))
         road_ends.append((draw_pts[0], draw_pts[-1], draw_width / 2))
         roads += 1

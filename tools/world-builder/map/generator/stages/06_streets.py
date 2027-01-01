@@ -2,6 +2,7 @@
 # ways (`_material`) and the weighted street-front fence mix of the plots that face them.
 _street_overrides = sources.entries('streets')
 STREET_FENCE_MIX = {}
+STREET_PAVEMENT = {way: street['pavement'] for street in _street_overrides if 'pavement' in street for way in street['wayIds']}
 STREET_CHOICES = {}   # way id → the entry of map/sources/streets that names it
 if _street_overrides:
     _street_way_ids = {}

@@ -1,6 +1,6 @@
 # --- street furniture: crossings, lights, signs, school safety -----------------
 SIGN_ATLAS = ROOT / 'sign-atlas.png'
-ATLAS_COLS, ATLAS_ROWS, ATLAS_CELL = 4, 8, 256
+ATLAS_COLS, ATLAS_ROWS, ATLAS_CELL = 4, 9 if city_site.ONLY_KNOWN_NUMBERS else 8, 256   # the ninth row: letters of number plates
 SIGN_GUTTER_PX = 2
 FONT_PATH = os.environ.get('MAP_SIGN_FONT') or '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 atlas = Image.new('RGBA', (ATLAS_COLS * ATLAS_CELL, ATLAS_ROWS * ATLAS_CELL), (0, 0, 0, 0))
@@ -19,6 +19,9 @@ SIGN_UV = {
 # Plates «direction of the main road»: quarters of the cell (3, 7), column and row.
 PLATE_CELL = (3, 7)
 PLATE_UV = {'turn_ahead': (0, 0), 'turn_right': (1, 0), 'turn_both': (0, 1)}
+
+PLATE_LETTERS = city_site.PLATE_SIGNS[10:] if city_site.ONLY_KNOWN_NUMBERS else ''
+SIGN_UV.update({f'digit{letter}': (k, 8) for k, letter in enumerate(PLATE_LETTERS)})
 
 def _font(size):
     return ImageFont.truetype(FONT_PATH, size)
@@ -222,6 +225,9 @@ for digit in range(10):
     row = 4 + digit // 4
     x0, y0 = _cell(col, row)
     ad.text((x0 + 128, y0 + 128), str(digit), font=_font(210), fill=(248, 246, 240, 255), anchor='mm')
+for letter in PLATE_LETTERS:
+    x0, y0 = _cell(*SIGN_UV[f'digit{letter}'])
+    ad.text((x0 + 128, y0 + 128), letter, font=_font(210), fill=(248, 246, 240, 255), anchor='mm')
 for bars in (1, 2, 3):
     x0, y0 = _cell(*SIGN_UV[f'rail_approach_{bars}'])
     red = (201, 35, 42, 255)

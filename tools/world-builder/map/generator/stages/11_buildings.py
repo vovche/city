@@ -118,6 +118,16 @@ SCHOOL_STYLE = {
 # Unique buildings are standalone assets (docs/assets.md): the model lives in assets/<kind>/<id>/,
 # the generator only records the placement; map/generator/assets.py merge adds it to the world GLB.
 ASSET_RECORDS = {record['osmId']: record for record in assets.load_assets()}
+# Models with a height of their own stand by themselves (27_asset_landmarks.py) in place of the ways
+# they replace.
+SITE_RECORDS = [ASSET_RECORDS.pop(_id) for _id, _record in sorted(ASSET_RECORDS.items())
+                if 'y' in _record['placement']]
+_replaced = {_id for _record in SITE_RECORDS for _id in _record['replaces']}
+# A church may be a point besides its way. A building relation goes with its ways: else the same house is drawn once more over the model.
+osm['elements'] = [e for e in osm['elements'] if not (
+    e['type'] in ('way', 'node') and e['id'] in _replaced
+    or e['type'] == 'relation' and 'building' in e.get('tags', {}) and e['members']
+    and all(m['type'] == 'way' and m['ref'] in _replaced for m in e['members']))]
 LANDMARK_IDS = set(ASSET_RECORDS)  # no bespoke recipe, no generic/kit massing
 # Panel-9 pilot: assets that replace an existing procedural building but keep the
 # same row in buildingIds/buildingAddresses/drive.buildings (byte-identical to the
@@ -203,6 +213,9 @@ for element in osm['elements']:
             poly = polygon_from(ring)
             if poly:
                 polys.append(poly)
+        if polys and element['id'] in ASSET_RECORDS and ASSET_RECORDS[element['id']]['meta'].get('outerRingOnly'):
+            # One model, one collider: the ring of a closed yard would take the place of the house.
+            polys = [max(polys, key=lambda ring: ring.area)]
     kind = tags.get('building') or ('school' if campus else 'yes')
     height = parse_height(tags, kind)
     material = BUILDING_MAT.get(kind, 'building_default')
@@ -278,14 +291,18 @@ for element in osm['elements']:
                 continue
         material = tags.get('_wall') or material
         rect = poly.minimum_rotated_rectangle
-        private = is_private_house(poly, kind, height, tags)
+        plain = '_stone' in tags             # a tower or a gate of old walls: no windows of a house
+        if add_old_house(poly, element, tags, kind):
+            buildings += 1
+            continue
+        private = not plain and is_private_house(poly, kind, height, tags)
         if private:
             # add_private_house/add_simple_house append their own drive collision; a second
             # OBB here would duplicate every private plot in drive.json.
             add_private_house(poly, seed, tags)
             buildings += 1
             continue
-        if KIT_CITY and poly.geom_type == 'Polygon':
+        if KIT_CITY and not plain and poly.geom_type == 'Polygon':
             coords = list(poly.exterior.coords)[:-1]
             if len(coords) >= 3:
                 ring = [[round(x, 2), round(z, 2)] for x, z in coords]
@@ -411,7 +428,9 @@ for element in osm['elements']:
                 side_b = math.hypot(rp[2][0] - rp[1][0], rp[2][1] - rp[1][1])
                 aspect = max(side_a, side_b) / max(min(side_a, side_b), 1e-6)
         roof_mat = tags.get('_roof') or ROOF_MATERIALS[seed % len(ROOF_MATERIALS)]
-        if kind in GABLE_KINDS and fill > 0.82 and aspect > 1.15 and height <= 9:
+        if '_roofWings' in tags:
+            wing_roofs(poly, top_h, roof_mat, material)
+        elif kind in GABLE_KINDS and fill > 0.82 and aspect > 1.15 and height <= 9:
             rise = 1.8 if kind in ('house', 'detached', 'cabin', 'farm', 'barn') else 2.4
             gable_roof(poly, top_h, rise, roof_mat, material, seed)
         elif kind in FLAT_KINDS or fill <= 0.7:
@@ -428,6 +447,8 @@ for element in osm['elements']:
                         * (len(drive_buildings) - first_row))
 
 print('buildings', buildings, 'river setback skipped', river_skipped, flush=True)
+if OLD_QUARTERS:
+    print('old houses', old_houses_built, flush=True)
 if school_yards:
     print('school yards skipped', school_yards, flush=True)
 if KIT_CITY or KIT_STAGE:

@@ -1,3 +1,4 @@
+import city_site
 # Traffic lights from OSM.
 import priority_signs
 import road_furniture
@@ -17,7 +18,13 @@ for point in signal_points:
     for _, dx, dz, width in signal_directions(point[0], point[1]):
         for sign in (1, -1):
             tx, tz = dx * sign, dz * sign
-            sx, sz = signal_sites.roadside(point, tx, tz, width, signal_roads, building_guard, water_union)
+            try:
+                sx, sz = signal_sites.roadside(point, tx, tz, width, signal_roads, building_guard, water_union)
+            except ValueError as error:
+                if city_site.OKHTYRKA:      # there every signal has been given its place
+                    raise
+                print('signal left out:', error, flush=True)
+                continue
             add_traffic_light(sx, sz, -tx, -tz)
 print('signals', stats['lights'], flush=True)
 
@@ -158,7 +165,8 @@ for sx, sz, school_name in schools:
             for distance, kind, size in ((38, 'children', 0.9), (58, '30', 0.8)):
                 # Along the bends of the street, and only while it goes on.
                 place = road_furniture.before(rec['pts'], (px, pz), (dx * sign, dz * sign), distance, sign_side(rec))
-                if place is not None:
+                # Okhtyrka keeps the one it has on another carriageway.
+                if place is not None and (city_site.OKHTYRKA or off_carriageway(*place[:2])):
                     add_sign(*place, kind, size)
             add_speed_bump(px - dx * sign * 7.0, pz - dz * sign * 7.0, dx, dz, width)
 print('school furniture signs', stats['signs'], 'bumps', stats['bumps'], flush=True)

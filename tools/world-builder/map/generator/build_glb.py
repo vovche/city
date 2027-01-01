@@ -548,9 +548,9 @@ def material(name):
         detail_material(mat, bsdf, color, 'ground-detail-meadow.png')
     elif name.startswith(('ground_', 'green_')):
         detail_material(mat, bsdf, color, 'ground-detail.png')
-    elif name in ('road_major', 'road_minor', 'road_service', 'asphalt_plain', 'yard_asphalt'):
+    elif name in ('road_major', 'road_minor', 'road_service', 'road_sett', 'asphalt_plain', 'yard_asphalt'):
         detail_material(mat, bsdf, color, 'ground-asphalt.png')
-    elif name == 'sidewalk':
+    elif name in ('sidewalk', 'sidewalk_pavers'):
         detail_material(mat, bsdf, color, 'ground-paving.png')
     elif name in ('shoulder_dirt', 'road_dirt', 'road_gravel', 'path'):
         detail_material(mat, bsdf, color, 'ground-dirt.png')

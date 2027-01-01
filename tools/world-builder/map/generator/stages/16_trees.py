@@ -47,8 +47,17 @@ def instanced_tree_yaw(x, z):
 # `record_instanced_tree`, and both ask `tree_cleared` (the few non-instanced mesh-only paths
 # at the end of this list ask it too). The river willows/alders (river_valley.py) make their own
 # trees and get `tree_cleared` through the `river_valley.build` input.
-tree_clear_zone = (prep(unary_union([Polygon(ring) for _id, ring in edit_tree_clears]))
-                   if edit_tree_clears else None)
+_tree_clears = [Polygon(ring) for _id, ring in edit_tree_clears]
+for _record in SITE_RECORDS:       # nor in the water, on the floors and stairs of a model that lists them
+    _site = _record['site'] or {}
+    if 'clear' in _site:
+        _tree_clears += [Polygon(zip(row[::2], row[1::2])).buffer(0.4) for row in _site['clear']]
+        _tree_clears += [LineString(zip(row[1::3], row[2::3])).buffer(row[0] + 0.4) for row in _site['decks']]
+import clearings
+
+SITES = {record['id']: record['site'] or {} for record in SITE_RECORDS}
+_tree_clears += clearings.shapes(city_site.CLEARINGS, SITES)
+tree_clear_zone = prep(unary_union(_tree_clears)) if _tree_clears else None
 tree_clear_stats = {'cleared': 0}
 
 
@@ -339,9 +348,9 @@ for kind, pts, width in road_segments:
 # Explicit user data: planted outside every per-tile cap (editor=True), never dropped
 # because an earlier pass filled the tile.
 editor_trees_planted = 0
-for _tx, _tz, _kind in edit_trees:
+for _tx, _tz, _kind, *_scale in edit_trees:
     if add_tree(_tx, _tz, terrain_at(_tx, _tz, heights, cell_x, cell_z),
-                0.85 + ((int(abs(_tx * 13 + _tz * 7)) & 7) / 7) * 0.5, _kind, editor=True):
+                _scale[0] if _scale else 0.85 + ((int(abs(_tx * 13 + _tz * 7)) & 7) / 7) * 0.5, _kind, editor=True):
         trees += 1
         editor_trees_planted += 1
 print('editor trees planted', editor_trees_planted, 'of', len(edit_trees), flush=True)

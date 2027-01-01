@@ -88,6 +88,30 @@ def gable_roof(poly, height, rise, roof_material, wall_material, seed):
     add_triangle(wall_material, ed, ea, r2)
 
 
+def wing_roofs(poly, height, roof_material, wall_material):
+    """A gable roof over every wing of a footprint in the shape of a cross or an L (old_roofs.py)."""
+    from old_roofs import Roof, edges as walls_of, outward, wings
+    flat_roof(poly, height, roof_material)
+    for wing in wings(poly):
+        sides = walls_of(outward(wing))
+        ends = sorted(range(len(sides)), key=lambda i: sides[i][2])[:2] if len(sides) == 4 else ()
+        roof = Roof(wing, WING_ROOF, 0.35, ends)
+        for _, face in roof.faces():
+            p = [(x, height + y + 0.03, z) for x, y, z in face]
+            for b, c in zip(p[1:], p[2:]):
+                add_oriented(roof_material, p[0], b, c)
+        for i in ends:
+            a, b, length, d, _ = roof.sides[i]
+            line = [(a[0] + d[0] * s, height + h, a[1] + d[1] * s) for s, h in roof.gable(i)]
+            for p, q in zip(line, line[1:]):
+                low = [(p[0], height, p[2]), (q[0], height, q[2])]
+                add_triangle(wall_material, low[0], low[1], q)
+                add_triangle(wall_material, low[0], q, p)
+
+
+WING_ROOF = ((0.0, 0.0), (1.0, 0.6))      # 31 degrees
+
+
 def kit_cell(kit_id):
     slot = KIT_SLOTS.get(kit_id)
     if slot is None:

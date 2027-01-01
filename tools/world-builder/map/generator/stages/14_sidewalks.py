@@ -11,7 +11,11 @@ STREET_TREE_KINDS = {'residential', 'secondary', 'tertiary'}
 # A paved widening is open to the street, not another traffic centreline. Keep
 # kerbs, street furniture and trees out of it, and leave road UVs intact.
 paved_squares = [Polygon(zone['poly']) for zone in no_infill_zones if zone.get('surface') == 'asphalt']
-road_union_parts = list(paved_squares)
+gravel_squares = [Polygon(zone['poly']) for zone in no_infill_zones if zone.get('surface') == 'road_gravel']
+# Before a modelled front the photograph shows no shelter, lamp or pole: `"furniture": false`.
+bare_fronts = [Polygon(zone['poly']) for zone in no_infill_zones if zone.get('furniture') is False]
+bare_front = prep(unary_union(bare_fronts)) if bare_fronts else None
+road_union_parts = paved_squares + gravel_squares
 for kind, pts, width in road_segments:
     try:
         road_union_parts.append(LineString(pts).buffer(width / 2 + 1.2, cap_style=2, join_style=2))
@@ -31,6 +35,10 @@ if paved_squares:
     square_ground = unary_union(paved_squares)
     drape_polygon('asphalt_plain', square_ground.difference(asphalt) if asphalt is not None else square_ground, 0.12)
     asphalt = unary_union([*asphalt_parts, square_ground])
+if gravel_squares:
+    square_ground = unary_union(gravel_squares)
+    drape_polygon('road_gravel', square_ground.difference(asphalt) if asphalt is not None else square_ground, 0.12)
+    asphalt = unary_union([square_ground] if asphalt is None else [asphalt, square_ground])
 
 # WT-74: the planted median of a divided road. The two carriageways were offset from the midline
 # above, so a `MEDIAN_M` strip along it is exactly the gap; subtracting the rest of the asphalt
@@ -102,10 +110,11 @@ def street_walk(road_index):
     chosen = STREET_CHOICES.get(record['id'], {}).get('walk')
     if chosen:
         return chosen
-    if record['class'] == 'lane':
+    old = in_old_quarter(record['pts'])   # its lanes are paved from wall to wall
+    if record['class'] == 'lane' and not old and record['id'] not in STREET_PAVEMENT:
         return 'none'
     # «Провулок» in the name of a main road says nothing about its pavement.
-    quiet = record['class'] != 'main' and street_class.is_lane_name(record['name'])
+    quiet = not old and record['class'] != 'main' and street_class.is_lane_name(record['name'])
     return 'dirt' if quiet or road_index in private_road_segments else 'paved'
 
 
@@ -118,12 +127,13 @@ for road_index, (road_kind, road_pts, road_width_m) in enumerate(road_segments):
     if walk == 'none':
         continue
     extra = 2.2 if road_kind in ('motorway', 'trunk', 'primary', 'secondary') else 1.6
-    material = 'shoulder_dirt' if walk == 'dirt' else 'sidewalk'
+    material = 'shoulder_dirt' if walk == 'dirt' else old_quarter_sidewalk(road_pts)
+    material = STREET_PAVEMENT.get(way_records[road_index]['id'], material)
     try:
         poly = LineString(road_pts).buffer(road_width_m / 2 + extra, cap_style=2, join_style=2)
         if asphalt is not None:
             poly = poly.difference(asphalt)
-        if material == 'sidewalk':
+        if material.startswith('sidewalk'):
             paved_sidewalks.append(poly)
         drape_polygon(material, poly, 0.09,
                       polyline_uv(road_pts, 2.4, 2.4, centre_shift=road_width_m / 2))

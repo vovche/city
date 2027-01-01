@@ -3,6 +3,8 @@
 # ground material from open map data: mapped woodland becomes green_forest, farmland gets
 # crop-row field shades and lawns/parks/urban open land get grass shades. No photographic
 # ground is baked: the game ground is procedural everywhere.
+import rock_walls
+
 GROUND_DETAIL_M = 24.0
 FIELD_SHADES = 4
 GRASS_SHADES = 3
@@ -22,6 +24,11 @@ for _k, _rgb in enumerate(FIELD_COLORS):
     material_colors[f'ground_field_{_k}'] = list(_rgb)
 for _k, _rgb in enumerate(GRASS_COLORS):
     material_colors[f'ground_grass_{_k}'] = list(_rgb)
+if RELIEF['walls']:
+    material_colors.update(rock_walls.COLORS)
+for _name, _hex in material_paints.items():
+    _rgb = [int(_hex[_k:_k + 2], 16) / 255 for _k in (0, 2, 4)]
+    material_colors[_name] = [round(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4, 5) for v in _rgb]
 material_colors['green_forest'] = [0.045, 0.078, 0.036]
 material_colors['green_cemetery'] = [0.080, 0.104, 0.070]
 material_colors['green_grass'] = [0.070, 0.100, 0.052]
@@ -74,6 +81,7 @@ klass[n_park >= 5] = 'grass'
 klass[n_field >= 5] = 'field'
 klass[n_cemetery >= 5] = 'cemetery'
 klass[forest_cov >= 0.5] = 'forest'
+bare_rock = rock_walls.steep(tri3, RELIEF['walls'])
 
 
 # 3. Deterministic low-frequency value noise so neighbouring triangles share a shade and
@@ -102,7 +110,9 @@ grass_shade = np.minimum((_value_noise(centroids[:, 0], centroids[:, 1], 115.0, 
                           * GRASS_SHADES).astype(np.int64), GRASS_SHADES - 1)
 material_of = np.full(count, '', dtype=object)
 for m in range(count):
-    if klass[m] == 'forest':
+    if bare_rock[m]:
+        material_of[m] = 'cliff_rock'
+    elif klass[m] == 'forest':
         material_of[m] = 'green_forest'
     elif klass[m] == 'cemetery':
         material_of[m] = 'green_cemetery'

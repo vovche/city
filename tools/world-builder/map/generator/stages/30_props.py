@@ -209,10 +209,15 @@ for _pi, _plot in enumerate(private_plots):
     plot_cell.setdefault((int(_plot['cx'] // 20), int(_plot['cz'] // 20)), []).append(_pi)
 used_drop_plots = set()
 poles = {'concrete': 0, 'wood': 0, 'spans': 0, 'drops': 0}
+# A pole of the street below does not come up through a path of the canyon or a foot bridge.
+walk_guard = prep(unary_union(
+    [walk.strip(0.4) for walk in canyon_walks]
+    + [LineString([p[:2] for p in rec['samples']]).buffer(rec['half_w'] + 0.4) for rec in bridge_records]
+)) if canyon_walks else None
 
 for rec in way_records:
     kind = rec['kind']
-    if kind not in POLE_KINDS or len(rec['pts']) < 2:
+    if kind not in POLE_KINDS or len(rec['pts']) < 2 or in_old_quarter(rec['pts']):
         continue
     main = kind in MAIN_ROAD_KINDS
     side = way_side(rec, 0)
@@ -230,6 +235,10 @@ for rec in way_records:
         elif not fence_clear(x, z, 0.55) or near_tree(x, z, 1.5):
             ok = False
         elif cell_near(pole_cell, x, z, 3.0):
+            ok = False
+        elif walk_guard is not None and walk_guard.contains(Point(x, z)):
+            ok = False
+        elif bare_front is not None and bare_front.contains(Point(x, z)):
             ok = False
         if not ok:
             prev = None

@@ -28,7 +28,7 @@ def gather_lamps(kinds, spacing, height, salt):
         side = way_side(rec, salt)
         offset = side * road_verge_offset(rec)
         for x, z, tx, tz in props_kit.sample_offset_line(rec['pts'], spacing, offset):
-            if blocked(x, z):
+            if blocked(x, z) or bare_front is not None and bare_front.contains(Point(x, z)):
                 continue
             cell = (int(x // 5), int(z // 5))
             if any(math.hypot(x - px, z - pz) < 10.0
@@ -50,6 +50,17 @@ lamps = 0
 lamp_posts = []   # drawn by 29_a_gate_ways.py, once the gates are known
 lamp_candidates = (thin_even(gather_lamps(MAIN_ROAD_KINDS, 100, 6.8, 11), 600)
                    + thin_even(gather_lamps(LOCAL_ROAD_KINDS, 150, 6.0, 23), 300))
+if OLD_QUARTERS:                      # lanterns, closer together, in the old quarters
+    material_paints[old_streets.LANTERN_IRON] = old_streets.LANTERN_IRON.rsplit('__', 1)[1]
+    _inside = lambda x, z: any(quarter.contains(Point(x, z)) for quarter, _ in OLD_QUARTERS)
+    _modelled = [Polygon(place['ring']) for place in city_site.MODELLED_LANTERNS]
+    lamp_candidates = [c for c in lamp_candidates if not _inside(*c[:2])]
+    for x, z, tx, tz, side, height in gather_lamps((*MAIN_ROAD_KINDS, *LOCAL_ROAD_KINDS), OLD_LAMP_SPACING_M, 4.4, 37):
+        if _inside(x, z) and not any(place.contains(Point(x, z)) for place in _modelled):
+            old_streets.lantern(add_triangle, x, z, terrain_at(x, z, heights, cell_x, cell_z), tx, tz)
+            lamp_sites.append((x, z))
+            lamp_site_cells.setdefault((int(x // 5), int(z // 5)), []).append((x, z))
+            lamps += 1
 for x, z, tx, tz, side, height in lamp_candidates:
     lamp_posts.append((x, z, tx, tz, side, height))
     lamp_sites.append((x, z))

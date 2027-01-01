@@ -62,7 +62,7 @@ def crosses_greater_road(record, x, z):
 markings = 0
 lane_dashes = []
 for record, (kind, pts, width) in zip(way_records, road_segments):
-    if kind not in MARKING_KINDS or record['surface'] in ('road_dirt', 'road_gravel'):
+    if kind not in MARKING_KINDS or record['surface'] in ('road_dirt', 'road_gravel') or in_old_quarter(pts):   # no paint on cobbles
         continue
     for i in range(len(pts) - 1):
         ax, az = pts[i]; bx, bz = pts[i + 1]

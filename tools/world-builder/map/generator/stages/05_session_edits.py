@@ -311,7 +311,7 @@ if _edits_bytes is not None:
         _op = _t.get('op')
         if _op not in (('add', 'scatter', 'clear') if _version == 2 else ('add',)):
             edit_fail(f'{_where}: op must be one of ' + ('"add", "scatter", "clear"' if _version == 2 else '"add"'))
-        edit_fields(_t, _tree_fields[_op], _where)
+        edit_fields(_t, _tree_fields[_op] | ({'scale'} if _op == 'add' else set()), _where)
         if not isinstance(_t.get('id'), str) or not _t['id']:
             edit_fail(f'{_where}: {_op} needs an id')
         if _t['id'] in _seen:
@@ -321,7 +321,8 @@ if _edits_bytes is not None:
             if _t.get('kind') not in EDIT_TREES:
                 edit_fail(f'{_where}: kind must be one of {EDIT_TREES}')
             edit_trees.append((edit_number(_t.get('x'), 'x', _where), edit_number(_t.get('z'), 'z', _where),
-                               EDIT_TREES.index(_t['kind'])))
+                               EDIT_TREES.index(_t['kind']),
+                               *([max(0.4, min(3.0, edit_number(_t['scale'], 'scale', _where)))] if 'scale' in _t else [])))
             continue
         _ring = edit_polygon(_t.get('poly'), _where)
         if _op == 'clear':

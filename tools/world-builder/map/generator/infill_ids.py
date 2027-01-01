@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-
+import city_site
 from world_paths import WORLD_MAP
 
 BASE = WORLD_MAP / 'measured/infill-base.json'
@@ -12,6 +12,8 @@ REGISTRY = {'version': 1, 'base': 'M53', 'sha256': BASE_SHA256}
 
 
 def load_base():
+    if not city_site.OKHTYRKA:
+        return []   # numbered ids exist only where houses were numbered before M53
     raw = BASE.read_bytes()
     if hashlib.sha256(raw).hexdigest() != BASE_SHA256:
         raise SystemExit(f'{BASE}: unexpected base, refusing to remap legacy infill ids')
