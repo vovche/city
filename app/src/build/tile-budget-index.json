@@ -1,7 +1,7 @@
 {
   "format": "bell-city.tile-budget-index",
   "version": 1,
-  "world": "osm-okhtyrka-be1363c9db",
+  "world": "osm-okhtyrka-932147ad70",
   "origin": [-4600, -4600],
   "tileSize": 920,
   "grid": 10,
@@ -461,7 +461,7 @@
       "id": "4_5",
       "col": 4,
       "row": 5,
-      "bytes": 1421720,
+      "bytes": 1421724,
       "triangles": 73701,
       "meshes": 222,
       "families": "brf",
@@ -481,8 +481,8 @@
       "id": "4_7",
       "col": 4,
       "row": 7,
-      "bytes": 992232,
-      "triangles": 37767,
+      "bytes": 992376,
+      "triangles": 37781,
       "meshes": 230,
       "families": "brf",
       "bakedBuildingTrianglesPerM2": 0.28145349

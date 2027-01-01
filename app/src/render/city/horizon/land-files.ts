@@ -1,7 +1,7 @@
 // The pictures of the far land and how they lie on the world. Made by tools/horizon.
 export const LAND_ROOT = '/assets/horizon';
 /** The map they were painted from. */
-export const LAND_WORLD = 'osm-okhtyrka-be1363c9db';
+export const LAND_WORLD = 'osm-okhtyrka-932147ad70';
 
 /** Half a side of the two pictures around the middle of the town, m: the region and the town. */
 export const REGION_HALF_M = 15640;
