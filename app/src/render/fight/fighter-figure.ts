@@ -1,6 +1,6 @@
 // The drawn body of a fighter: the finer cut of the player's bodies, a service to the ring only. The
 // joints come from src/fight/body, in the space of the ring; here they get clothes, gloves, a shadow.
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type { Body, Bones } from '../../fight/body/skeleton';
@@ -14,10 +14,7 @@ import { createPlayerArtTexture } from '../avatars/player-art-texture';
 import type { PlayerLook } from '../avatars/player-look';
 import { outfitOf } from '../avatars/player-outfit';
 import { createGloves } from './gloves';
-
-const SHADOW_M = 0.46;
-/** Height of the hips at which the shadow under a flying body is gone, m. */
-const SHADOW_FADE_M = 2.6;
+import { createRingShadow } from './ring-shadow';
 
 /** Where the ring stands in the world. */
 export interface RingPlace {
@@ -76,7 +73,7 @@ export function createFighterFigure(
     if (levels && part !== 'hands') renderer.add(levelOf(levels, 0), 0);
   }
   renderer.endList();
-  renderer.shadows.setRows(1);
+  const shadow = createRingShadow(scene);
   const gloves = createGloves(scene, bones.restPlace, gloveColor);
   const turn = Quaternion.RotationYawPitchRoll(ring.yaw, 0, 0);
   const place: BodyPlace = {
@@ -86,7 +83,6 @@ export function createFighterFigure(
     y: ring.y,
     z: ring.z,
   };
-  const hips = new Vector3();
 
   return {
     bones,
@@ -94,22 +90,17 @@ export function createFighterFigure(
     draw(body) {
       writeBones(bones, place, body.place, body.turn, renderer.rows, 0);
       gloves.place(renderer.rows);
-      Vector3.FromArrayToRef(body.place, BONE.pelvis * 3, hips);
-      const high = hips.y;
-      hips.rotateByQuaternionToRef(turn, hips);
-      const fade = Math.max(0, 1 - Math.max(0, high - bones.hipM) / SHADOW_FADE_M);
-      renderer.setGround(0, ring.x + hips.x, ring.y, ring.z + hips.z, SHADOW_M * fade);
       renderer.uploadRows(0, 1);
-      const eye = scene.activeCamera?.globalPosition;
-      if (eye) renderer.shadows.setEye(eye);
+      shadow.draw(body.place, ring);
     },
     setEnabled(on) {
       renderer.mesh.setEnabled(on);
-      renderer.shadows.setRows(on ? 1 : 0);
+      shadow.setEnabled(on);
       gloves.setEnabled(on);
     },
     dispose() {
       gloves.dispose();
+      shadow.dispose();
       art?.texture.dispose();
       renderer.dispose();
     },

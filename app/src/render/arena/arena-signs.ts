@@ -10,9 +10,10 @@ import { CANVAS_HALF_M, FLOOR_M, LEG_M, sideAt } from '../../fight/place';
 
 const FONT = '"Arial Black", "DejaVu Sans", system-ui, sans-serif';
 const CANVAS_PX = 1024;
-const INK = { deep: '#15294d', mid: '#1f3c6e', gold: '#f2b632', pale: '#f3f1ea', red: '#b9252d', blue: '#2460c4' }; // prettier-ignore
+const INK = { deep: '#0f2c66', mid: '#1b4aa0', gold: '#f2b632', pale: '#f3f1ea', red: '#b9252d', blue: '#2460c4' }; // prettier-ignore
 const BOARD = { longM: 6.4, highM: 1.1, overM: 0.35 };
 const SKIRT_M = 0.5;
+const WORDS_TURN = Math.PI / 2;
 /** Own light: the canvas lies under the lamps, the boards shine. */
 const CANVAS_GLOW = 0.34;
 
@@ -68,14 +69,19 @@ function paintCanvas(c: Ctx, size: number): void {
     stitch(c, -size * 0.3, -size * 0.455, size * 0.6, 8);
     c.restore();
   }
+  c.save();
+  // The words face the eye of a bout.
+  c.translate(mid, mid);
+  c.rotate(WORDS_TURN);
   c.fillStyle = INK.pale;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = `900 ${size * 0.088}px ${FONT}`;
-  c.fillText('ОХТИРКА', mid, mid - size * 0.012, size * 0.36);
+  c.fillText('ОХТИРКА', 0, -size * 0.012, size * 0.36);
   c.fillStyle = INK.gold;
   c.font = `700 ${size * 0.04}px ${FONT}`;
-  c.fillText('АРЕНА', mid, mid + size * 0.065);
+  c.fillText('АРЕНА', 0, size * 0.065);
+  c.restore();
   // Traces of many bouts.
   for (let i = 0; i < 260; i++) {
     const a = i * 2.399;
@@ -148,8 +154,11 @@ export function createArenaSigns(scene: Scene, root: TransformNode, topM: number
     canvas.material,
   );
 
-  const words = sheet('boards', 1024, 320, paintWords);
-  words.material.emissiveTexture = words.texture;
+  const words = sheet('marker-boards', 1024, 320, paintWords);
+  // Drawn as light in both renderers: the one of the pages goes by the name of the material.
+  words.material.diffuseTexture = words.texture;
+  words.material.emissiveColor = Color3.White();
+  words.material.diffuseColor = Color3.Black();
   words.material.disableLighting = true;
   const positions: number[] = [];
   const uvs: number[] = [];

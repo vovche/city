@@ -51,5 +51,5 @@ CUTS = {
     "rise_back": Cut("140_08", 0.95, 5.5, fps=30, face="supine"),
     "rise_front": Cut("140_02", 0.8, 5.3, fps=30, face="prone"),
     "flex": Cut("79_94", 1.6, 5.4, fps=30),
-    "salute": Cut("113_02", 0.1, 3.5, fps=30, stands=True),
+    "salute": Cut("113_02", 0.1, 3.5, fps=30, face="bow", stands=True),
 }

@@ -43,6 +43,7 @@ test('a new player gets the game as it was before the list', () => {
     courier: true,
     drivingSchool: true,
     stadiumKicks: true,
+    arena: true,
     hunger: true,
     stunts: false,
   });

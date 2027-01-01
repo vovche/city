@@ -256,6 +256,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     driving.update(cityDt);
     if (!observing) inspection(dt);
     if (!observing) s.kicks?.update();
+    if (!observing) s.arena?.update(cityDt);
     updateSpeed();
     const slowFlight = !s.walk && !s.driveActive && !s.heliActive && !s.gliding && s.free.isSlow();
     s.hud.setSpeedMode(slowFlight ? 'повільно · C' : null);

@@ -16,7 +16,7 @@ export const LEG_M = 4.75;
 /** Collider numbers of the arena; no other solid of the running game uses them. */
 export const ARENA_SOLIDS = { from: 900_300, count: 9 } as const;
 /** How near the walker comes to be invited, m from the middle. */
-export const INVITE_M = 9.6;
+export const INVITE_M = 12;
 const LEG_HALF_M = 0.22;
 
 const [SIN, COS] = [Math.sin(ARENA_AT.yaw), Math.cos(ARENA_AT.yaw)];

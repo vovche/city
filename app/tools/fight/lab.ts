@@ -16,7 +16,9 @@ import { createBout } from '../../src/fight/bout';
 import { parseFightClips } from '../../src/fight/clips';
 import { NO_ORDERS, type Orders } from '../../src/fight/fighter';
 import { createMind } from '../../src/fight/mind';
-import { HEROES, temperOf } from '../../src/fight/roster';
+import { HEROES, temperOf, type Hero } from '../../src/fight/roster';
+import { normalizeLook, type PlayerLook } from '../../src/render/avatars/player-look';
+import { createSparks, sparkOf } from '../../src/render/arena/sparks';
 import { createFighterFigure, loadFighter } from '../../src/render/fight/fighter-figure';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { ARENA_AT, FLOOR_M } from '../../src/fight/place';
@@ -52,8 +54,12 @@ if (!query.has('arena'))
       tile.material = paint;
     }
 
-const hero = (key: string, usual: number) =>
-  HEROES.find(({ id }) => id === query.get(key)) ?? HEROES[usual]!;
+/** `&wear_a={"top":"tee"}` tries other clothes on. */
+const hero = (key: string, usual: number): Hero => {
+  const found = HEROES.find(({ id }) => id === query.get(key)) ?? HEROES[usual]!;
+  const wear = JSON.parse(query.get(`wear_${key}`) ?? '{}') as Partial<PlayerLook>;
+  return { ...found, look: normalizeLook({ ...found.look, ...wear }) };
+};
 const heroes = [hero('a', 0), hero('b', 1)] as const;
 const clips = parseFightClips(await readPeopleFile('fight.bin'));
 const files = await Promise.all(heroes.map(({ look }) => loadFighter(look.body as 'man')));
@@ -81,6 +87,7 @@ const figures = heroes.map(({ look }, i) =>
 );
 const bout = createBout(clips);
 const bodies = createBodies(clips, [figures[0]!.bones, figures[1]!.bones]);
+const sparks = createSparks(scene);
 const seed = Number(query.get('seed') ?? 1);
 const minds = ([0, 1] as const).map(i =>
   createMind(i, temperOf(heroes[i]!, 'hard'), seed + i * 97),
@@ -108,7 +115,10 @@ const lab = {
         }) as [Orders, Orders],
       );
       const events = bout.events.splice(0);
-      bodies.frame(bout.fighters, bout, events, 1 / 60);
+      // Sparks fly only where the ring is not turned (without `arena`).
+      for (const { event, at, along } of bodies.frame(bout.fighters, bout, events, 1 / 60))
+        sparks.burst(sparkOf(event), at, along);
+      sparks.frame(1 / 60);
     }
     const [a, b] = bout.fighters;
     if (arena) arena.frame(frames / 60);

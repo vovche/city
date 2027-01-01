@@ -1,6 +1,7 @@
 import type { Replays } from '../app/replays';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Scene } from '@babylonjs/core/scene';
+import type { Arena } from '../app/arena';
 import type { TimeChoice } from '../app/day-clock';
 import type { CameraPose } from '../camera/pose';
 import type { AudioDebug } from '../audio/engine';
@@ -87,6 +88,8 @@ export interface BellDebug {
   arrest(): boolean;
   /** The stage of the ambulance call, or null. */
   rescue(): string | null;
+  /** Bouts on the ring of the roundabout. */
+  arena(): Pick<Arena, 'start' | 'state' | 'toggle' | 'advance'> | null;
   /** Where the order on hand leads, or null. */
   order(): { x: number; z: number; label: string } | null;
   renderOnce(): Promise<void>;

@@ -65,6 +65,8 @@ import type { Holiday } from './holiday';
 import type { DrivingExam } from './driving-exam';
 import type { Orders } from './orders';
 import type { StadiumKicks } from './stadium-kicks';
+import type { Arena } from './arena';
+import type { Night } from '../render/city/night/night';
 import type { Emotes } from './emotes';
 import type { Pumps } from './pumps';
 import type { PumpPlace } from './pump-things';
@@ -105,6 +107,7 @@ export type KeyboardOwner =
   | 'orders'
   | 'exam'
   | 'kicks'
+  | 'arena'
   | 'quest'
   | 'quiz'
   | 'replay'
@@ -216,6 +219,10 @@ export class Session {
   exam: DrivingExam | null = null;
   /** Five shots at the goal of the stadium (stadium-kicks.ts). */
   kicks: StadiumKicks | null = null;
+  /** Lights of the evening on the pages of the town; null in the classic renderer. */
+  townLights: Night['lights'] | null = null;
+  /** Bouts on the ring of the roundabout (arena.ts). */
+  arena: Arena | null = null;
   watchingFootball = false;
   get indoors() {
     return !!this.site && !this.boating?.aboard();

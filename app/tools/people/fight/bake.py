@@ -170,6 +170,10 @@ class Baker:
             limb, second = cut.strikes[cut.aim]
             frame = round((second - cut.start) * cut.fps)
             return flat(P[frame, NAMES.index(limb)] - root[0])
+        if cut.face == "bow":
+            # A bow goes where the head goes down to.
+            head = P[:, NAMES.index("head")]
+            return flat(head[np.argmin(head[:, 1])] - head[0])
         return flat(turns[NAMES.index("head")].apply([0, 0, 1.0]).mean(0))
 
     def turned_over(self, cut, turns, root, P):
