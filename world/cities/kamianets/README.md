@@ -1,7 +1,8 @@
 # Kamianets-Podilskyi
 
 The Old Town in the loop of the Smotrych canyon, the New Plan (Новий план) and the districts round them, a square
-of 5.98 km. Ukrainian: [README.uk.md](README.uk.md). Open it with `/drive?city=kamianets`.
+of 5.98 km. Ukrainian: [README.uk.md](README.uk.md). Open it from «Міста» in the main menu or with
+`/drive?city=kamianets`.
 
 ## Build
 

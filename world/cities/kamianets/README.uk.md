@@ -1,7 +1,7 @@
 # Кам'янець-Подільський
 
 Старе місто в петлі каньйону Смотрича, Новий план і райони довкола, квадрат 5,98 км.
-English: [README.md](README.md). Відкрити: `/drive?city=kamianets`.
+English: [README.md](README.md). Відкрити: «Міста» в головному меню або `/drive?city=kamianets`.
 
 ## Збірка
 
