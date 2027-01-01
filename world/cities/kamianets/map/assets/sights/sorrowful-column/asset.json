@@ -1,0 +1,61 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "sorrowful-column",
+  "name": "Колона зі Скорботним Христом",
+  "osm": {
+    "type": "way",
+    "id": 1493938247
+  },
+  "placement": {
+    "x": -154.0,
+    "y": 0.0,
+    "z": -10.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "535650c545a113c0bc02e7012b3251444577c092b25f7c767282cfbbef534130",
+    "triangles": 29436
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1d2d2f9b2e944e236f21dd02d707441da03a2e532f1d1bb6c7f3de2a44d16b25",
+    "triangles": 1020,
+    "bytes": 67724
+  },
+  "materials": [
+    "metal_painted__2f2e2d",
+    "plain__2b4122",
+    "plain__2c4a27",
+    "plain__39562d",
+    "plain__3a5c2e",
+    "plain__426334",
+    "plain__4a6d36",
+    "plain__517a3f",
+    "plain__c2382a",
+    "plain__c23a63",
+    "plain__e9e2d2",
+    "plaster_worn__8d7a6a",
+    "plaster_worn__9a6f62",
+    "plaster_worn__a0927f",
+    "plaster_worn__b7a393",
+    "plaster_worn__b9ab96"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -37,6 +37,9 @@ def cemetery_quad(material, p0, p1, p2, p3):
 
 cemetery_buildings = prep(building_footprints.buffer(CEMETERY_KEEPOUT_M)) if building_footprints is not None else None
 
+no_graves = clearings.grave_free(city_site.CLEARINGS, SITES, [(pts, width) for _kind, pts, width in road_segments])
+no_graves = no_graves and prep(no_graves)
+
 for cemetery_poly in surface_polys['cemetery']:
     if cemetery_poly.is_empty:
         continue
@@ -124,6 +127,8 @@ for cemetery_poly in surface_polys['cemetery']:
                     if (cemetery_buildings.contains(Point(px, pz))
                             or cemetery_buildings.contains(Point(foot_x, foot_z))):
                         ok = False
+                if no_graves is not None and any(no_graves.contains(Point(px + vx * s, pz + vz * s)) for s in (0, 0.8, 1.6)):
+                    ok = False
                 if not ok:
                     col += CEMETERY_PITCH_M
                     continue

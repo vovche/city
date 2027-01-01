@@ -1,0 +1,21 @@
+{
+  "id": "small-streams",
+  "river": [
+    ""
+  ],
+  "mean": {
+    "value": 0.4,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  },
+  "max": {
+    "value": 0.7,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  },
+  "riffle": {
+    "value": 0.2,
+    "kind": "estimate",
+    "source": "оцінка для гри, не виміряно"
+  }
+}

@@ -83,7 +83,7 @@ if MICROSOFT:
 infill_sites = infill_ids.InfillIds(infill_ids.load_base())
 infill_houses = 0
 infill_house_rows = []   # WT-136: drive rows of the infill houses (scatter skips them)
-INFILL_CAP = 16000
+INFILL_CAP = 16000 if city_site.INFILL else 0
 
 
 def infill_roof_material(cx, cz, ux, uz):

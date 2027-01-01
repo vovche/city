@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "bird-monument",
+  "name": "Пам'ятник із птахом на кам'яному стовбурі",
+  "osm": {
+    "type": "way",
+    "id": 1041745191
+  },
+  "placement": {
+    "x": -210.6,
+    "y": 0.0,
+    "z": -36.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "47e59220792543fdc0a1e97e2644c453fec1562ae46dc9af965b698b5a6b53f9",
+    "triangles": 4194
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dc1eafb954f54c5aa91bf5db5fcf2b9ee72182190bf44d4242fa1dc8373d1a5a",
+    "triangles": 344,
+    "bytes": 21952
+  },
+  "materials": [
+    "metal_painted__2e4744",
+    "metal_painted__2f2e2d",
+    "metal_painted__5e4a44",
+    "plain__2b4122",
+    "plain__39562d",
+    "plain__426334",
+    "plain__517a3f",
+    "plaster_worn__4b443f",
+    "plaster_worn__776a60"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

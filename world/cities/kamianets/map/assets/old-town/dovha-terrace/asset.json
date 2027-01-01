@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-terrace",
+  "name": "Довга, цегляна недобудова з терасою над каньйоном",
+  "osm": {
+    "type": "way",
+    "id": 800121975
+  },
+  "placement": {
+    "x": 129.9,
+    "y": 0.0,
+    "z": -48.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800121975
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7171e260a2f928e089ce2aeec4a20429accefb4ab46d850a56850b4e399532ed",
+    "triangles": 490
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ff65706cd19e2cc09db6e87a2b8bdaffd236fc98f74303002d793e37dd7c511b",
+    "triangles": 352,
+    "bytes": 23348
+  },
+  "materials": [
+    "brick_old__b0866a",
+    "brick_old__b98a68",
+    "plain__1c1816",
+    "plain__3a2a22",
+    "roof_clay_tile__a5694c",
+    "stone_plinth__a9a297",
+    "wood_planks__3a2620"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

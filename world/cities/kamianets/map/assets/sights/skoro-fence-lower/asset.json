@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-fence-lower",
+  "name": "Yards of Skoropadskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 513932043
+  },
+  "placement": {
+    "x": -543.5,
+    "y": 0.0,
+    "z": -222.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4c0466b64241de006a03fbfc1c44d2a4cddf41daa8af0187bf3a29a401fb6078",
+    "triangles": 3142
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "54ef614629c8c28a2d07907069855a9901979c6b4090ff27cd45c8fe50edc9e3",
+    "triangles": 1018,
+    "bytes": 56116
+  },
+  "materials": [
+    "brick_red__8d5140",
+    "metal_painted__2f3437",
+    "metal_painted__5b4a3e",
+    "metal_painted__8b9092",
+    "stone_plinth__a9a59a",
+    "wood_planks__4f6b5a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

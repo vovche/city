@@ -11,6 +11,20 @@ def bus_shelter_clear(sx, sz, ux, uz):
         return False
     return True
 
+def sign_beside_front(sx, sz, dx, dz, face_x, face_z):
+    """No shelter before a `furniture: false` front: only the sign, at the nearest end of it."""
+    global bus_stops
+    for k in range(1, 30):
+        for way in (1, -1):
+            x, z = sx + dx * way * k, sz + dz * way * k
+            if (not bare_front.contains(Point(x, z)) and off_asphalt(x, z)
+                    and not (building_guard is not None and building_guard.contains(Point(x, z)))):
+                add_sign(x, z, face_x, face_z, 'bus', 0.8)
+                bus_stop_sites.append((x, z))
+                bus_stops += 1
+                return True
+    return False
+
 def place_bus_stop(qx, qz, dx, dz, side, rec, with_sign=True):
     global bus_stops
     half_road = rec.get('drawWidth', rec['width']) / 2
@@ -20,6 +34,8 @@ def place_bus_stop(qx, qz, dx, dz, side, rec, with_sign=True):
     # The raised highway gets its stops from plan-street, on platforms at its own height.
     if any(math.hypot(sx - n[0], sz - n[1]) < 16.0 for deck in embankment_decks for n in deck):
         return False
+    if bare_front is not None and bare_front.contains(Point(sx, sz)):
+        return sign_beside_front(sx, sz, dx, dz, -rx * side, -rz * side)
     if not bus_shelter_clear(sx, sz, ux, uz):
         return False
     if any(math.hypot(sx - q[0], sz - q[1]) < 14.0 for q in unique_crossings):

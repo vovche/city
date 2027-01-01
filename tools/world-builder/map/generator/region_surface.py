@@ -41,7 +41,7 @@ class CityEdge:
         self.faces = []
         for group in groups:
             if group['material'] not in ('road_major', 'road_minor', 'road_service', 'road_concrete',
-                                         'road_gravel', 'road_dirt'):
+                                         'road_gravel', 'road_dirt', 'road_sett'):
                 continue
             for tri in group['triangles']:
                 if all(max(abs(x), abs(z)) < half - 0.05 for x, _, z in tri):

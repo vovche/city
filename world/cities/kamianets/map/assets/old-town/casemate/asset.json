@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "casemate",
+  "name": "Каземат і цегляний будинок біля бастіону",
+  "osm": {
+    "type": "way",
+    "id": 193661505
+  },
+  "placement": {
+    "x": -346.6,
+    "y": 0.0,
+    "z": 368.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661505,
+    274565502
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0c682282b26742af5c8134442eb99239d35e67d228c7f3dad7c1a6dfc3c1805a",
+    "triangles": 18839
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a2cc12ab3ec37cbeeb38f5921a7e93ee19f1f5191ddb376625a9a900d0d96c75",
+    "triangles": 2083,
+    "bytes": 127212
+  },
+  "materials": [
+    "brick_old__a35c42",
+    "brick_old__a5715c",
+    "brick_old__a98a68",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__8f9698",
+    "plain__191613",
+    "plaster_worn__2d421d",
+    "plaster_worn__324820",
+    "plaster_worn__395024",
+    "plaster_worn__8f897c",
+    "plaster_worn__a59c8c",
+    "plaster_worn__d9d8d0",
+    "roof_seam__5a4a40",
+    "roof_seam__a03a33",
+    "roof_slate__7d7b76",
+    "stone_plinth__b7b0a2",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__a89f8b",
+    "wood_planks__3a2620",
+    "wood_planks__3a2d26",
+    "wood_planks__3f7f84",
+    "wood_planks__4a3428",
+    "wood_planks__e2e0da"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

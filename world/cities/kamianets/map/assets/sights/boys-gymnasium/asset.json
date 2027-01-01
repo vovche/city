@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "boys-gymnasium",
+  "name": "Колишня чоловіча гімназія",
+  "osm": {
+    "type": "way",
+    "id": 218450225
+  },
+  "placement": {
+    "x": -170.4,
+    "y": 0.0,
+    "z": -143.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    218450225,
+    800123177
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c8e1e352db69e4baad444945835e5453f94fb753587e67c403f549b5711f290d",
+    "triangles": 19545
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "61e5d0da3d6899fb358575b50e831647ca87125b9afb0b99a143c1a43b7d97cc",
+    "triangles": 2174,
+    "bytes": 126436
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__2b3338",
+    "glass__3a444c",
+    "metal_painted__8d9092",
+    "metal_painted__9a9ea0",
+    "plain__1b1917",
+    "plain__2a2c2e",
+    "plaster_worn__7d7c78",
+    "plaster_worn__cfc2a2",
+    "plaster_worn__d6b08c",
+    "plaster_worn__e6e3dc",
+    "plaster_worn__e8e6e0",
+    "roof_slate__56554f",
+    "roof_slate__5b5f63",
+    "roof_tin__c4c5c2",
+    "stone_plinth__a19c90",
+    "stone_rubble__9a9282",
+    "stone_rubble__a39b8a",
+    "wood_planks__5a2a22",
+    "wood_planks__a08a5c",
+    "wood_raw__5a3a30"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

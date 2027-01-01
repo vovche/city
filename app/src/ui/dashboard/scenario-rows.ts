@@ -1,13 +1,12 @@
 // The list of scenarios in the menu, straight from scenarios/scenarios.ts.
-import { SCENARIOS, type Scenario } from '../../scenarios/scenarios';
+import { scenariosOf } from '../../scenarios/scenarios';
 import { element, switchRow, type Row } from './controls';
 import type { SettingsPort } from './settings-port';
 
 const NOTE = 'Оберіть, що відбувається в місті. Вмикати й вимикати можна будь-коли.';
 
 export function createScenarioRows(port: SettingsPort['scenarios']): Row[] {
-  const list: readonly Scenario[] = SCENARIOS;
-  const rows = list.map(({ id, title, description, needs }) => {
+  const rows = scenariosOf().map(({ id, title, description, needs }) => {
     const binding = {
       get: port[id].get,
       set(value: boolean) {

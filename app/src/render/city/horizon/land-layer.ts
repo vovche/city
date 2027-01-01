@@ -4,6 +4,7 @@ import type { CityContext, CityLayer } from '../city-layer';
 import { resetUnpacking } from '../gl-program';
 import { UNIT } from '../texture-units';
 import { coverCorners, type Fineness, type HeightGrid, type LandGrid } from './land-grid';
+import { LAND_ROOT } from './land-files';
 import { createLandPrograms } from './land-programs';
 import { ATTRIBUTE } from './land-shaders';
 import type { LandReply, LandRequest } from './land-worker';
@@ -183,7 +184,7 @@ export function createLandLayer(options: LandLayerOptions): LandLayer {
     cancelFrame?.();
   }
   graphicsLost.addEventListener('abort', stop, { once: true });
-  worker.postMessage({ region, city, fineness, size } satisfies LandRequest);
+  worker.postMessage({ region, city, fineness, root: LAND_ROOT, size } satisfies LandRequest);
 
   return {
     ready: () => !disposed && programs.ready() && vertices !== null,

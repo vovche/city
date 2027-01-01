@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "virmenskyi-rynok-6",
+  "name": "Вірменський Ринок, 6",
+  "osm": {
+    "type": "way",
+    "id": 193652306
+  },
+  "placement": {
+    "x": -167.1,
+    "y": 0.0,
+    "z": 365.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652306
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b13afd36a8cd25cf38c08122669eb7fdfea5f8116efeaaedf6d8cdddd4019e02",
+    "triangles": 2845
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "116da5a8704959b9702ec9d6a95d56fe07cf756f8b650447c8f2e079819f5bf9",
+    "triangles": 725,
+    "bytes": 47148
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__8a2f2c",
+    "metal_painted__9a9c9a",
+    "plain__1d1a18",
+    "plaster_worn__c2c2ad",
+    "plaster_worn__d3d3bd",
+    "plaster_worn__e9e5da",
+    "roof_tin__7a463c",
+    "stone_rubble__8f897c",
+    "wood_planks__3a2620",
+    "wood_planks__4a3126",
+    "wood_planks__4d463c",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

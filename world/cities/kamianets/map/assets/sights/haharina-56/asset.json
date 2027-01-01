@@ -1,0 +1,92 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "haharina-56",
+  "name": "Військово-інженерний інститут і пам’ятник героям АТО, Гагаріна, 56",
+  "osm": {
+    "type": "way",
+    "id": 103475141
+  },
+  "placement": {
+    "x": 1075.9,
+    "y": 0.0,
+    "z": 185.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    103475141,
+    800122152
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0e1633bc975ae74dd936ea811f4c71b00af1dfb75b8228ad8b03d7e4fcdca71b",
+    "triangles": 37151
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "abbdc0a56cc7558d0cd9e863b9cdbfd9f542969c7838b9cd4ab5e08137dd5133",
+    "triangles": 5293,
+    "bytes": 288984
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__98938a",
+    "floor_stone_plinth__98938c",
+    "floor_stone_plinth__b3ada6",
+    "floor_stone_plinth__c3bdb5",
+    "floor_stone_plinth__cdc8c1",
+    "glass__2b3439",
+    "glass__6a7478",
+    "metal_painted__17181a",
+    "metal_painted__2b2829",
+    "metal_painted__46525e",
+    "metal_painted__55352e",
+    "metal_painted__564f4a",
+    "metal_painted__6c635c",
+    "metal_painted__878886",
+    "metal_painted__8d989c",
+    "metal_painted__91806f",
+    "metal_painted__a39a8a",
+    "metal_painted__a5745a",
+    "metal_painted__aac6d0",
+    "metal_painted__b4bfc8",
+    "metal_painted__d9dbd8",
+    "plain__191715",
+    "plain__323e20",
+    "plain__42522a",
+    "plain__4b6a30",
+    "plain__4d5f30",
+    "plain__5d7c3a",
+    "plain__5e743b",
+    "plain__e9ebea",
+    "plaster_worn__a6a39d",
+    "plaster_worn__a9d0df",
+    "plaster_worn__d3cdbf",
+    "plaster_worn__d6d4cb",
+    "plaster_worn__e6e3da",
+    "roof_slate__948d86",
+    "roof_slate__a5887c",
+    "stone_plinth__1d1d1f",
+    "stone_plinth__766d63",
+    "stone_plinth__7c776e",
+    "stone_plinth__a89c8d",
+    "stone_rubble__8f877a",
+    "stone_rubble__a69d8e",
+    "wood_raw__5e3a33"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

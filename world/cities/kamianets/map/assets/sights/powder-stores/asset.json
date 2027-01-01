@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "powder-stores",
+  "name": "Порохові склади",
+  "osm": {
+    "type": "way",
+    "id": 446305899
+  },
+  "placement": {
+    "x": 90.5,
+    "y": 0.0,
+    "z": -526.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    446305899
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "07de3754f6f3ab2058f2f83a5f73d05a89c4ad666a7405dd301ae450f2dd2f68",
+    "triangles": 44603
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "eab27f9aebc4b55d1606c7459e497034e357a174ca6dfd2946cdb738f7f770a6",
+    "triangles": 951,
+    "bytes": 57464
+  },
+  "materials": [
+    "brick_red__b0583a",
+    "floor_limestone_slab__9b9689",
+    "floor_stone_rubble__8a7f6c",
+    "grass_lawn__435429",
+    "plain__4c6b34",
+    "plain__5d5140",
+    "plain__5f7a35",
+    "plain__6a6044",
+    "plain__6d675a",
+    "plain__7d8a42",
+    "plain__8f8d4c",
+    "plain__b9b03a",
+    "plaster_worn__b3aea2",
+    "stone_plinth__625c4e",
+    "stone_plinth__9a9582",
+    "stone_plinth__b5b09f",
+    "stone_plinth__c4bfae",
+    "stone_rubble__5a5751",
+    "stone_rubble__857f71",
+    "stone_rubble__9b9890",
+    "stone_rubble__a8a294",
+    "stone_rubble__b0aa9b",
+    "stone_rubble__b9b5a8",
+    "stone_rubble__c2b192",
+    "wood_planks__2f6b50"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

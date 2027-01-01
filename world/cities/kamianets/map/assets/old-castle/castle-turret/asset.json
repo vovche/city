@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-turret",
+  "name": "Мала вежа біля східної казарми",
+  "osm": {
+    "type": "way",
+    "id": 274743144
+  },
+  "placement": {
+    "x": -783.7,
+    "y": 0.0,
+    "z": 345.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743144
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3f634c73c40a44d5e8a7949a06eb3e20df25fa98701303f1e4b705ad58024e25",
+    "triangles": 1042
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9e670cba61a803687ee62d6c8b66faef2b8897a3a2e19482cad464d983900e31",
+    "triangles": 80,
+    "bytes": 7900
+  },
+  "materials": [
+    "brick_old__97604a",
+    "plain__15130f",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

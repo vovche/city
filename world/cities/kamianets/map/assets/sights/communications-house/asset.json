@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "communications-house",
+  "name": "Будинок зв'язку, головне поштове відділення, Соборна, 9",
+  "osm": {
+    "type": "way",
+    "id": 337924033
+  },
+  "placement": {
+    "x": 835.9,
+    "y": 0.0,
+    "z": -332.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    337924033
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e0e60b07d82895a0a141461faa8543a213765759f499bc577bd2ff1529c06083",
+    "triangles": 16714
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "05e3e585c311a540cc5aecc70f594207ecd59035b731980ccaadba613eb6dd1e",
+    "triangles": 948,
+    "bytes": 71996
+  },
+  "materials": [
+    "brick_red__95583f",
+    "brick_red__b0714f",
+    "floor_stone_plinth__8d7567",
+    "glass__39454c",
+    "glass__7c898c",
+    "metal_painted__1f58a8",
+    "metal_painted__6d3a30",
+    "metal_painted__716d67",
+    "metal_painted__7a766f",
+    "metal_painted__8b8d8e",
+    "metal_painted__8d8981",
+    "metal_painted__a58d76",
+    "metal_painted__a9aca9",
+    "metal_painted__c6c7c3",
+    "metal_painted__d9d9d2",
+    "metal_painted__ecd23c",
+    "metal_painted__eceeea",
+    "plain__15130f",
+    "plain__23211c",
+    "plain__2a2520",
+    "plaster_worn__9c968a",
+    "plaster_worn__b5b0a4",
+    "plaster_worn__b7ab98",
+    "plaster_worn__b9ab93",
+    "plaster_worn__d3cbbb",
+    "plaster_worn__d6cbb4",
+    "roof_felt__5d5a55",
+    "stone_plinth__6e453b"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

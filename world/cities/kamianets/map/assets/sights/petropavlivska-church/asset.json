@@ -1,0 +1,76 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "petropavlivska-church",
+  "name": "Петропавлівська церква",
+  "osm": {
+    "type": "way",
+    "id": 274541050
+  },
+  "placement": {
+    "x": -42.6,
+    "y": 0.0,
+    "z": -293.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274541050
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "77bddc6c25c1764a71b23c894c4ca3432a6d766671c572f690d41236c99e18f8",
+    "triangles": 13098
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "7da2789f2e71fbbf7e5061d4cb84cb13e40d36ed7eefad43930649641e9780f2",
+    "triangles": 2215,
+    "bytes": 134700
+  },
+  "materials": [
+    "floor_stone_plinth__8b8980",
+    "floor_stone_plinth__9d8a6a",
+    "floor_stone_rubble__b5ab9b",
+    "glass__20282e",
+    "glass__c9c4ae",
+    "metal_painted__1d1e20",
+    "metal_painted__2a463f",
+    "metal_painted__2c6a3c",
+    "metal_painted__315a50",
+    "metal_painted__47766a",
+    "metal_painted__c99a3a",
+    "metal_painted__dcdad6",
+    "plain__1b1917",
+    "plain__2d4d78",
+    "plain__5d3a2a",
+    "plain__e4e0d4",
+    "plaster_worn__dcc391",
+    "plaster_worn__e0c99b",
+    "plaster_worn__e6d8b8",
+    "plaster_worn__ebe4d3",
+    "roof_tin__2f5a50",
+    "stone_plinth__9d8a6a",
+    "stone_rubble__92836a",
+    "stone_rubble__a08b67",
+    "wood_planks__4a342a",
+    "wood_planks__4b2a1f",
+    "wood_raw__5a2f22",
+    "wood_shingle__4a3d36",
+    "wood_shingle__6f5e52"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

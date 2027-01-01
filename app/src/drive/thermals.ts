@@ -1,5 +1,7 @@
 // Thermal updrafts over the town: one in every square of a grid, shifted by a fixed amount, so the
 // same columns stand in the same places for everybody. Pure.
+import { TOWN } from '../app/town';
+import { byLan } from './strimka-lan';
 
 /** Side of a grid square, m: the next thermal is always a short glide away. */
 export const THERMAL_SPACING_M = 350;
@@ -12,8 +14,15 @@ export const THERMAL_CEILING_M = 130;
 export const THERMAL_LIFT_MPS = 3.8;
 /** The column by the roof of the glider: low enough to reach from there. */
 export const HOME_THERMAL = { x: 722, z: 300 } as const;
-/** No column of the grid this close to the home one, m. */
-const HOME_CLEAR_M = 200;
+/** A column put in its place by hand, and how far from it the grid has none, m. */
+export interface HomeColumn {
+  at: Thermal;
+  clearM: number;
+}
+const OKHTYRKA_COLUMN: HomeColumn = { at: HOME_THERMAL, clearM: 200 };
+/** In Kamianets: in the canyon on the way to the Strimka Lan bridge, the only one of the race. */
+export const LAN_COLUMN: HomeColumn = { at: byLan(238, -150), clearM: 600 };
+const COLUMN = TOWN.id === 'kamianets' ? LAN_COLUMN : OKHTYRKA_COLUMN;
 
 export interface Thermal {
   x: number;
@@ -27,23 +36,23 @@ function hash(i: number, j: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 0xffffffff;
 }
 
-function ofSquare(i: number, j: number): Thermal | null {
+function ofSquare(i: number, j: number, { at, clearM }: HomeColumn): Thermal | null {
   const shift = (salt: number) => (hash(i, j, salt) * 2 - 1) * THERMAL_JITTER_M;
   const x = (i + 0.5) * THERMAL_SPACING_M + shift(1);
   const z = (j + 0.5) * THERMAL_SPACING_M + shift(2);
-  return Math.hypot(x - HOME_THERMAL.x, z - HOME_THERMAL.z) < HOME_CLEAR_M ? null : { x, z };
+  return Math.hypot(x - at.x, z - at.z) < clearM ? null : { x, z };
 }
 
-export function thermalsNear(x: number, z: number, reach: number): Thermal[] {
+export function thermalsNear(x: number, z: number, reach: number, home = COLUMN): Thermal[] {
   const found: Thermal[] = [];
   const low = (v: number) => Math.floor((v - reach - THERMAL_JITTER_M) / THERMAL_SPACING_M);
   const high = (v: number) => Math.floor((v + reach + THERMAL_JITTER_M) / THERMAL_SPACING_M);
   for (let i = low(x); i <= high(x); i++)
     for (let j = low(z); j <= high(z); j++) {
-      const t = ofSquare(i, j);
+      const t = ofSquare(i, j, home);
       if (t && Math.hypot(t.x - x, t.z - z) <= reach) found.push(t);
     }
-  if (Math.hypot(HOME_THERMAL.x - x, HOME_THERMAL.z - z) <= reach) found.push(HOME_THERMAL);
+  if (Math.hypot(home.at.x - x, home.at.z - z) <= reach) found.push(home.at);
   return found;
 }
 
@@ -53,9 +62,10 @@ export function liftAt(
   y: number,
   z: number,
   groundAt: (x: number, z: number) => number,
+  home = COLUMN,
 ): number {
   let lift = 0;
-  for (const t of thermalsNear(x, z, THERMAL_RADIUS_M)) {
+  for (const t of thermalsNear(x, z, THERMAL_RADIUS_M, home)) {
     const share = Math.hypot(t.x - x, t.z - z) / THERMAL_RADIUS_M;
     const top = groundAt(t.x, t.z) + THERMAL_CEILING_M;
     if (y < top)

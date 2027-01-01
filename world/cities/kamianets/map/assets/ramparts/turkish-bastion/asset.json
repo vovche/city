@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "turkish-bastion",
+  "name": "Турецький бастіон",
+  "osm": {
+    "type": "way",
+    "id": 274535779
+  },
+  "placement": {
+    "x": -31.4,
+    "y": 0.0,
+    "z": -400.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274535779,
+    800123665
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "578ec70107246e0d32e5be623c6a2f417450b3eacf833f6d71f1889fd205a3f6",
+    "triangles": 1040
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "52d9c624d65199286f6d429b4bade8fb854167c9395f04e793257c2bfbb340cd",
+    "triangles": 176,
+    "bytes": 10704
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_rubble__7f7869",
+    "stone_rubble__867f71",
+    "stone_rubble__9a9382",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

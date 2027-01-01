@@ -16,9 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
+import city_site
+
 # Keep these constants in lockstep with build_data.py.
-ORIGIN_LAT = 50.3115386
-ORIGIN_LON = 34.8868923
+ORIGIN_LAT, ORIGIN_LON = city_site.LAT0, city_site.LON0
 M_PER_DEG_LAT = 110574.0
 M_PER_DEG_LON = 111320.0 * math.cos(math.radians(ORIGIN_LAT))
 

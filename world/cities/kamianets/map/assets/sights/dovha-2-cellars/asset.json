@@ -1,0 +1,94 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-2-cellars",
+  "name": "Підвали зниклого будинку на вулиці Довгій, 2/2",
+  "osm": {
+    "type": "way",
+    "id": 274565404
+  },
+  "placement": {
+    "x": 44.3,
+    "y": 0.0,
+    "z": 491.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565404
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "bbc35ae4f1c51c2a8b9cb05e1783e7f21b764127851d36b46986333503e96575",
+    "triangles": 40070
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "818a2000f9511aca33bb4a81a5f4c70bfaf8e8c683b7e0832607d22ac39d39e1",
+    "triangles": 1651,
+    "bytes": 109124
+  },
+  "materials": [
+    "brick_old__865137",
+    "brick_old__955a3d",
+    "brick_old__a16142",
+    "brick_old__ac6847",
+    "brick_old__b86f4b",
+    "brick_old__c77952",
+    "brick_old__d48057",
+    "brick_old__e1885c",
+    "floor_stone_plinth__6f6c62",
+    "grass_lawn__435429",
+    "metal_painted__8a5440",
+    "metal_painted__b4b8b0",
+    "plain__364c23",
+    "plain__425826",
+    "plain__4b6a30",
+    "plain__527535",
+    "plain__5c7a35",
+    "plain__606e37",
+    "plain__65863a",
+    "plain__6b5a44",
+    "plain__74903f",
+    "plain__7ca548",
+    "plain__86994c",
+    "plain__93a854",
+    "plain__9dc255",
+    "plain__b5cf67",
+    "stone_plinth__767269",
+    "stone_plinth__8e897e",
+    "stone_plinth__989387",
+    "stone_plinth__9e7f55",
+    "stone_plinth__a6a093",
+    "stone_plinth__b08d5e",
+    "stone_plinth__b2ac9e",
+    "stone_plinth__bdb7a8",
+    "stone_plinth__c7c0b0",
+    "stone_rubble__4c473f",
+    "stone_rubble__57524a",
+    "stone_rubble__6d6a63",
+    "stone_rubble__79756e",
+    "stone_rubble__86827a",
+    "stone_rubble__918d84",
+    "stone_rubble__a19b8b",
+    "stone_rubble__b5ae9c",
+    "stone_rubble__c2baa7",
+    "stone_rubble__d1c9b4",
+    "wood_raw__807a6e",
+    "wood_raw__938c7f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

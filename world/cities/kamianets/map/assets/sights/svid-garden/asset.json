@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-garden",
+  "name": "Houses of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 513932008
+  },
+  "placement": {
+    "x": -664.0,
+    "y": 0.0,
+    "z": -209.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    513932008,
+    800122616
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "61a0e1aac05bab4bdecd67088183049d89e58cd8948e8908883165a8d459d09b",
+    "triangles": 1340
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ff2ffb2e96c7b7693e3650bbd98032cf7c9fde225f994b22c702ba3fc75d9958",
+    "triangles": 398,
+    "bytes": 29188
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__c9c6bd",
+    "plaster_worn__e4dcc8",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__952b42",
+    "roof_seam__85898a",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-road-walls",
+  "name": "Мури вздовж дороги до замку",
+  "osm": {
+    "type": "way",
+    "id": 807922776
+  },
+  "placement": {
+    "x": -440.3,
+    "y": 0.0,
+    "z": 276.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    807922776
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f9776bdb764ee7b8fefe69a7e38631b74701bf254cbd97135dfd9545d1140424",
+    "triangles": 760
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d7eb78484e54dec47d40650822c74d0b43221c6c07c2e3f1a4ad6deec55deb69",
+    "triangles": 226,
+    "bytes": 11204
+  },
+  "materials": [
+    "stone_rubble__867f71",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

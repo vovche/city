@@ -161,3 +161,17 @@ test('a broken list of areas is no area', () => {
   expect(readGrounds({})).toEqual([]);
   expect(readGrounds([null, { kind: 'market' }, { kind: 'market', points: [0, 0] }])).toEqual([]);
 });
+
+test('the railing of a bridge gets no bare strip where the town asks for it', () => {
+  // A piece of the railing of the Strimka Lan bridge, 45 m over the ground.
+  const rail = [60, 118, 62.5, 118, 62.5, 118.2, 60, 118.2, 44.4, 46.1];
+  const cell = (more: Partial<PlannerInput>) =>
+    createYardPlanner(input({ buildings: [rail, house(90, 118)], ...more })).cell(0, 0);
+  const under = ({ patches }: ReturnType<typeof cell>) =>
+    patches.filter(p => Math.hypot(p.x - 61, p.z - 118) < 4).length;
+  expect(under(cell({}))).toBeGreaterThan(0);
+  expect(cell({ skipRails: false })).toEqual(cell({}));
+  const clean = cell({ skipRails: true });
+  expect(under(clean)).toBe(0);
+  expect(clean.patches.length).toBeGreaterThan(0);
+});

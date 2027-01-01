@@ -1,0 +1,99 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lastivka",
+  "name": "Магазин «Ластівка»",
+  "osm": {
+    "type": "way",
+    "id": 795714851
+  },
+  "placement": {
+    "x": -2145.3,
+    "y": 0.0,
+    "z": -341.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    795714851,
+    795714557,
+    795716295,
+    795715282
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4caad88ee7d383bb161df02cc549b2a36fc22dd87a92d5d25d37a42f082c4a0d",
+    "triangles": 3145
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "738f95c637e37baba8e1d20599482323894b6a033586434dcdd96bf5e24186a8",
+    "triangles": 743,
+    "bytes": 62752
+  },
+  "materials": [
+    "brick_old__97604a",
+    "door_oak__5a3a2c",
+    "floor_stone_plinth__6f6d69",
+    "floor_stone_plinth__8f8a80",
+    "glass__20282e",
+    "metal_painted__1f3f5c",
+    "metal_painted__24479a",
+    "metal_painted__2b2f33",
+    "metal_painted__33373b",
+    "metal_painted__3b4046",
+    "metal_painted__3f6f96",
+    "metal_painted__4a3438",
+    "metal_painted__4a4e52",
+    "metal_painted__b9bdc0",
+    "metal_painted__d8b52c",
+    "metal_painted__e4e5e0",
+    "plain__1d1e20",
+    "plain__23262b",
+    "plain__25324a",
+    "plain__2f7fc0",
+    "plain__3f7a55",
+    "plain__77582d",
+    "plain__7f6335",
+    "plain__8b3a68",
+    "plain__9d743b",
+    "plain__9fb7c4",
+    "plain__a78346",
+    "plain__b3262c",
+    "plain__b68644",
+    "plain__c29851",
+    "plain__c9b03a",
+    "plain__cfa04a",
+    "plain__d6cf6a",
+    "plain__dfa554",
+    "plain__eeba64",
+    "plaster_worn__c99aa0",
+    "plaster_worn__cbbfa6",
+    "roof_felt__555356",
+    "roof_slate__7d7e78",
+    "roof_slate__8f8f89",
+    "roof_slate__a7a59d",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__a3a19a",
+    "stone_plinth__bdb6a4",
+    "window_glass",
+    "wood_planks__3d3a35",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

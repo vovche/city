@@ -1,0 +1,76 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "polskyi-rynok-6",
+  "name": "Польський Ринок, 6 і готель",
+  "osm": {
+    "type": "way",
+    "id": 475266435
+  },
+  "placement": {
+    "x": 10.8,
+    "y": 0.0,
+    "z": 157.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    475266435,
+    193652297
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3c73329a1632a3c6709b166452c7f689472cf682e76ba6ac327c5760d48386eb",
+    "triangles": 4886
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "56f59e4896b6fa4075d7e1ed3325097b7b4414897e57b08eb409fefbb012c029",
+    "triangles": 1554,
+    "bytes": 95332
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__2b2726",
+    "metal_painted__7c7f80",
+    "plain__191613",
+    "plaster_old__b9b09a",
+    "plaster_worn__995155",
+    "plaster_worn__d9d3c6",
+    "plaster_worn__e6c9b1",
+    "plaster_worn__e8e0b8",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece3cf",
+    "roof_metal_tile__3d2b2a",
+    "roof_metal_tile__6b2a2a",
+    "roof_metal_tile__a3231c",
+    "roof_tin__8d9496",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__3a3a3c",
+    "stone_rubble__8f897c",
+    "stone_rubble__a89c82",
+    "wood_planks__241d1b",
+    "wood_planks__24262c",
+    "wood_planks__7d3322",
+    "wood_planks__a5682f",
+    "wood_planks__a8622e",
+    "wood_planks__d8c39a",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

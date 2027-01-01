@@ -16,12 +16,13 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, unary_union
 
+import city_site
 import sources
 import water_bed as wb
 
-LAT0, LON0 = 50.3115386, 34.8868923
+LAT0, LON0 = city_site.LAT0, city_site.LON0
 M_PER_LAT, M_PER_LON = 110574.0, 111320.0 * math.cos(math.radians(LAT0))
-INNER_M, OUTER_M = 4600.0, 15640.0
+INNER_M, OUTER_M = city_site.HALF_M, 15640.0
 MARGIN_M = 40.0             # geometry round a tile that its distances to the shore can see
 SHORE_CAP_M = 30.0
 EDGE_M = 3.5                # cells this far outside keep the bed from ending in a pit
@@ -86,7 +87,7 @@ def read_water(path, inner):
             ww = tags.get('waterway')
             if ww in ('river', 'stream', 'canal'):
                 if inner:
-                    width = 15.0 if name == 'Охтирка' else 14.0 if ww == 'river' else 5.0
+                    width = 15.0 if name == 'Охтирка' else city_site.RIVER['widthM'] if ww == 'river' else 5.0
                 else:
                     width = 15.0 if ww == 'river' else 8.0 if ww == 'canal' else 4.5
                 lines.append((LineString(pts), width, tags))
@@ -289,12 +290,12 @@ def rasterise(bodies, courses, points, fords):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--inner', required=True)
-    parser.add_argument('--outer', required=True)
+    parser.add_argument('--outer', help='waters beyond the city square; a town without them ends there')
     parser.add_argument('--out', required=True)
     args = parser.parse_args()
     rules = sources.entries('water-depths')
     polys, lines, fords = read_water(args.inner, True)
-    more_polys, more_lines, more_fords = read_water(args.outer, False)
+    more_polys, more_lines, more_fords = read_water(args.outer, False) if args.outer else ([], [], [])
     bodies, courses = build_bodies(polys + more_polys, lines + more_lines, rules)
     points, report = snap_points(bodies, rules)
     tiles, cells = rasterise(bodies, courses, points, fords + more_fords)

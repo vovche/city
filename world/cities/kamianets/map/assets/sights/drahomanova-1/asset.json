@@ -1,0 +1,74 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "drahomanova-1",
+  "name": "Торговий дім на розі вулиць Драгоманова і Шевченка",
+  "osm": {
+    "type": "way",
+    "id": 348317990
+  },
+  "placement": {
+    "x": 523.1,
+    "y": 0.0,
+    "z": -671.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348317990
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "acfaa3f4dabbae45b3c975fc5bd00917fadffed8b0bb7df4ad683ff5db7f3450",
+    "triangles": 42406
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "575a944f3a14b01ddb538d98f086ca1dcb849e5f5cce0ad1411f561a12050fff",
+    "triangles": 4118,
+    "bytes": 223100
+  },
+  "materials": [
+    "brick_red__6a322b",
+    "floor_limestone_slab__85827a",
+    "glass__262c30",
+    "glass__343d42",
+    "grass_lawn__435429",
+    "metal_painted__1f1f21",
+    "metal_painted__d3a127",
+    "plain__2d4320",
+    "plain__3c582a",
+    "plain__456630",
+    "plain__557e3b",
+    "plain__8b8f90",
+    "plain__e6e7e6",
+    "plaster_worn__5b5a5c",
+    "plaster_worn__cbb39a",
+    "plaster_worn__d3d3d2",
+    "plaster_worn__d8ab94",
+    "plaster_worn__dcbd9d",
+    "plaster_worn__e6e4de",
+    "plaster_worn__e8e7e3",
+    "roof_metal_tile__7a2d2f",
+    "roof_tin__4b4643",
+    "roof_tin__7d8183",
+    "stone_plinth__7d4038",
+    "stone_plinth__8f8b82",
+    "wood_planks__3c2521",
+    "wood_planks__7b6a36"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "suvorova-69",
+  "name": "Цегляний будинок на вулиці Суворова, 69",
+  "osm": {
+    "type": "way",
+    "id": 513932092
+  },
+  "placement": {
+    "x": -615.4,
+    "y": 0.0,
+    "z": 3.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    513932092
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2b950ff7bc4a09be913c4f00632edb6a7ef490c55b21139eee42bfeda43b0dd5",
+    "triangles": 15576
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "e191dd26329f4212feec41bc763f4e4d3204581559cfb6a4ee3b8b36878b6fcc",
+    "triangles": 1830,
+    "bytes": 111764
+  },
+  "materials": [
+    "brick_old__7b4e3a",
+    "brick_old__82533d",
+    "brick_old__8d5a42",
+    "brick_old__9e654b",
+    "brick_old__a76a4f",
+    "brick_old__b07053",
+    "brick_old__b77456",
+    "floor_stone_plinth__6f6c62",
+    "glass__2f3a3c",
+    "metal_painted__4d7f93",
+    "metal_painted__4f7058",
+    "metal_painted__6b6f70",
+    "metal_painted__c49a45",
+    "metal_painted__c9cbc4",
+    "plaster_worn__55534e",
+    "plaster_worn__8a877d",
+    "plaster_worn__908e87",
+    "plaster_worn__aaa69d",
+    "plaster_worn__b9b6ae",
+    "roof_tin__949795",
+    "roof_tin__a19d92",
+    "roof_tin__a5796a",
+    "roof_tin__b9bdba",
+    "roof_tin__c9c4b6",
+    "stone_plinth__8d897d",
+    "stone_rubble__8f897b",
+    "wood_planks__5d4030",
+    "wood_planks__704d3a",
+    "wood_planks__8a5a34",
+    "wood_planks__a86f35"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

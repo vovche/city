@@ -10,20 +10,37 @@ import { findSafeLandingSpot } from '../drive/city-places';
 import { HELI_HALF_LENGTH_M, HELI_HALF_WIDTH_M } from '../drive/helicopter-site';
 import { SWIM_DEPTH_M } from '../drive/swim';
 import type { Session } from './session';
+import { hitsLan } from '../drive/strimka-lan';
+import { START } from '../game/air-race';
+import { AT_HOME, TOWN } from './town';
 
 /** On the roof of the nine-storey block with a fire ladder by the helipad. */
 export const GLIDER_HOME = { x: 845.4, z: 299.9, yaw: Math.PI / 2 } as const;
+const IN_KAMIANETS = TOWN.id === 'kamianets';
+/** In Kamianets it lies on the edge of the cliff from where the race begins. */
+const HOME = IN_KAMIANETS ? START : GLIDER_HOME;
+/** The pilot with the wing over them, and how far from the middle a bridge is felt, m. */
+const TALL_M = 2.5;
+const BRIDGE_REACH_M = 1;
 const REACH_M = 6;
 /** Farther than half the wing, so it does not lie over the pilot, m. */
 const BESIDE_M = 5;
 const ABANDON_M = 150;
 /** Thermals shown this far around, m. */
 const SHOWN_M = 1000;
+/** In the race only its own column: the others would hide the rings. */
+const SHOWN_RACING_M = 400;
 const WALL_PROBE_M = 0.6;
 /** Walls are felt at the height of the pilot's body, so the roof just left is no wall, m. */
 const BODY_M = 1;
 
 export interface GliderPlay {
+  /** The glider in the player's hands or in the air; null while it lies. */
+  flight(): Readonly<GliderState> | null;
+  /** Time of this flight by the steps of the game, s: a slow phone does not hurry it. */
+  clock(): number;
+  /** Puts the player on the cliff of the race with the glider in hand; false while it is not there. */
+  board(): boolean;
   frame(dt: number): void;
   /** True when the glider owns the action button. */
   prompt(hint: HTMLElement | null): boolean;
@@ -32,12 +49,22 @@ export interface GliderPlay {
 }
 
 export function createGliderPlay(s: Session): GliderPlay {
+  if (!AT_HOME && !IN_KAMIANETS)
+    return {
+      flight: () => null,
+      clock: () => 0,
+      board: () => false,
+      frame() {},
+      prompt: () => false,
+      toggle: () => false,
+    };
   let model: HangGliderModel | null = null;
   let columns: ThermalColumns | null = null;
   /** Where it lies; y is found once the town is there. */
-  let parked: { x: number; y: number | null; z: number; yaw: number } = { ...GLIDER_HOME, y: null };
+  let parked: { x: number; y: number | null; z: number; yaw: number } = { ...HOME, y: null };
   let flight: GliderState | null = null;
   let end: GliderEnd = null;
+  let clockS = 0;
   /** The last dry ground flown over: where one comes ashore after deep water. */
   let dry = { x: 0, z: 0 };
   s.onDispose(() => {
@@ -46,8 +73,11 @@ export function createGliderPlay(s: Session): GliderPlay {
   });
 
   const goHome = (): void => {
-    parked = { ...GLIDER_HOME, y: null };
+    parked = { ...HOME, y: null };
   };
+
+  /** The height to ask the ground from: the bridges of Kamianets are flown under. */
+  const level = (y: number): number | undefined => (IN_KAMIANETS ? y : undefined);
 
   const deep = (x: number, z: number): boolean => {
     const surface = s.water?.surfaceAt(x, z) ?? null;
@@ -79,8 +109,10 @@ export function createGliderPlay(s: Session): GliderPlay {
     const state = gliderOn(at.x, at.y, at.z, parked.yaw);
     flight = state;
     end = null;
+    clockS = 0;
     const out = { x: 0, z: 0 };
     walker.mount((input, dt) => {
+      clockS += dt;
       if (!deep(state.x, state.z)) dry = { x: state.x, z: state.z };
       if (!end)
         end = stepGlider(
@@ -88,9 +120,15 @@ export function createGliderPlay(s: Session): GliderPlay {
           input,
           {
             floorAt: (x, z, limit) =>
-              Math.max(walker.groundAt(x, z), world.roofAt(x, z, limit)?.top ?? -Infinity),
+              Math.max(
+                walker.groundAt(x, z, level(limit)),
+                world.roofAt(x, z, limit)?.top ?? -Infinity,
+              ),
             liftAt: (x, y, z) => liftAt(x, y, z, world.groundAt),
+            hills: IN_KAMIANETS,
             hit(x, z, y) {
+              if (IN_KAMIANETS && hitsLan(x, z, y, y + TALL_M, BRIDGE_REACH_M))
+                return { x: state.x, z: state.z };
               const push = world.push(x, z, WALL_PROBE_M, y + BODY_M);
               if (!push.hit) return null;
               out.x = push.x;
@@ -112,29 +150,45 @@ export function createGliderPlay(s: Session): GliderPlay {
     const { world } = helicopter;
     const { x, y, z, yaw } = flight;
     const roof = world.roofAt(x, z, y + 0.4);
-    const onRoof = roof !== null && roof.top > walker.groundAt(x, z) + 0.5;
-    if (result.kind === 'crash' || onRoof) {
+    const onRoof = roof !== null && roof.top > walker.groundAt(x, z, level(y)) + 0.5;
+    // In the race the spare parachute opens, and the next try begins whole.
+    const saved = s.race?.active() === true && result.kind === 'crash';
+    if ((result.kind === 'crash' && !saved) || onRoof) {
       walker.placeAloft(x, y, z, yaw, heights());
       parked = { x, y, z, yaw };
     } else if (deep(x, z)) {
       const spot = findSafeLandingSpot(dry.x, dry.z, collision);
-      walker.place(spot.x, spot.z, yaw);
+      walker.place(spot.x, spot.z, yaw, level(y));
       goHome();
     } else {
-      walker.place(x, z, yaw);
+      walker.place(x, z, yaw, level(y));
       // Laid down beside the pilot, not through them.
       const px = x + Math.cos(yaw) * BESIDE_M;
       const pz = z - Math.sin(yaw) * BESIDE_M;
       parked = world.roofAt(px, pz)
-        ? { x, y: walker.groundAt(x, z), z, yaw }
-        : { x: px, y: walker.groundAt(px, pz), z: pz, yaw };
+        ? { x, y: walker.groundAt(x, z, level(y)), z, yaw }
+        : { x: px, y: walker.groundAt(px, pz, level(y)), z: pz, yaw };
     }
     flight = null;
     s.snapToWalker();
-    s.vitals?.impact(result.kind === 'landed' && deep(x, z) ? 0 : result.drop);
+    s.race?.landed({ crash: result.kind === 'crash', wet: !onRoof && deep(x, z) });
+    s.vitals?.impact(saved || (result.kind === 'landed' && deep(x, z)) ? 0 : result.drop);
   };
 
   return {
+    flight: () => flight,
+    clock: () => clockS,
+    board() {
+      const { walker } = s;
+      const { x, z, yaw } = HOME;
+      if (!IN_KAMIANETS || !walker || !s.helicopter || !s.collision) return false;
+      walker.place(x, z, yaw);
+      parked = { x, y: walker.get().y, z, yaw };
+      s.snapToWalker();
+      take();
+      s.refreshStreaming();
+      return true;
+    },
     frame(dt) {
       const world = s.helicopter?.world;
       if (!world || !s.walker) return;
@@ -145,13 +199,19 @@ export function createGliderPlay(s: Session): GliderPlay {
         goHome();
       }
       if (flight && end) finish(end);
-      parked.y ??= world.roofAt(parked.x, parked.z)?.top ?? null;
+      parked.y ??= IN_KAMIANETS
+        ? s.walker.groundAt(parked.x, parked.z)
+        : (world.roofAt(parked.x, parked.z)?.top ?? null);
       if (flight) {
         const pitch = flight.flying ? (flight.speed - 11.5) * -0.025 : 0;
         model.show(flight.x, flight.y, flight.z, flight.yaw, flight.bank, pitch);
         columns ??= createThermalColumns(s.scene);
-        columns.show(thermalsNear(flight.x, flight.z, SHOWN_M), world.groundAt, dt);
-        const metres = flight.y - s.walker.groundAt(flight.x, flight.z);
+        columns.show(
+          thermalsNear(flight.x, flight.z, s.race?.active() ? SHOWN_RACING_M : SHOWN_M),
+          world.groundAt,
+          dt,
+        );
+        const metres = flight.y - s.walker.groundAt(flight.x, flight.z, level(flight.y));
         s.gliding = { kmh: flight.speed * 3.6, metres };
       } else {
         s.gliding = null;
@@ -167,7 +227,7 @@ export function createGliderPlay(s: Session): GliderPlay {
       if (flight)
         text = flight.flying
           ? 'W — пікірувати · S — гальмувати й сідати · A / D — поворот · жовті стовпи піднімають'
-          : 'W — розбіг до краю даху · A / D — поворот · G — покласти';
+          : `W — розбіг ${IN_KAMIANETS ? 'до краю скелі' : 'до краю даху'} · A / D — поворот · G — покласти`;
       else if (near()) text = 'G — взяти дельтаплан';
       if (!text) return false;
       if (hint.textContent !== text) hint.textContent = text;
@@ -182,7 +242,7 @@ export function createGliderPlay(s: Session): GliderPlay {
         flight = null;
         parked = { x, y, z, yaw };
         if (s.helicopter!.world.roofAt(x, z, y + 0.4)) s.walker.placeAloft(x, y, z, yaw, heights());
-        else s.walker.place(x, z, yaw);
+        else s.walker.place(x, z, yaw, level(y));
         s.snapToWalker();
         return true;
       }

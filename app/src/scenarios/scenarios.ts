@@ -1,5 +1,6 @@
 // The scenarios of the game: the list the player switches in the menu. One entry here is all the
 // menu, the saved choices and the session need (docs/scenarios.md).
+import { TOWN } from '../app/town';
 import type { OrderKind } from '../game/orders';
 
 // The server reads preferences too. Even a type import of Session pulls in the browser UI.
@@ -9,6 +10,7 @@ interface ScenarioControls {
   exam: { cancel(): void } | null;
   kicks: { cancel(): void } | null;
   arena: { cancel(): void } | null;
+  race: { cancel(): void } | null;
 }
 
 interface ScenarioEntry {
@@ -21,6 +23,8 @@ interface ScenarioEntry {
   on: boolean;
   /** Works only together with this scenario. */
   needs?: string;
+  /** The only town where it happens; the menu of another one does not show it. */
+  town?: string;
   /** Ends what is under way; the scenario itself starts nothing new while it is off. */
   stop?(s: ScenarioControls): void;
 }
@@ -116,8 +120,20 @@ export const SCENARIOS = [
     title: 'Арена героїв',
     description: 'Ринг на острівці кільця в центрі. Обери бійця й виходь на бій до двох перемог.',
     on: true,
+    town: 'okhtyrka',
     stop(s) {
       s.arena?.cancel();
+    },
+  },
+  {
+    id: 'airRace',
+    title: 'Гонка під мостом',
+    description:
+      'Дельтаплани над Смотричем: пролетіти під «Стрімкою ланню» швидше за трьох суперників. Кнопка 🪂.',
+    on: true,
+    town: 'kamianets',
+    stop(s) {
+      s.race?.cancel();
     },
   },
   {
@@ -139,6 +155,10 @@ export type ScenarioChoices = Record<ScenarioId, boolean>;
 export type Scenario = ScenarioEntry & { id: ScenarioId; needs?: ScenarioId };
 
 const LIST: readonly Scenario[] = SCENARIOS;
+
+/** What the menu of this town shows. */
+export const scenariosOf = (town: string = TOWN.id): readonly Scenario[] =>
+  LIST.filter(item => !item.town || item.town === town);
 
 export function eachScenario<T>(value: (scenario: Scenario) => T): Record<ScenarioId, T> {
   return Object.fromEntries(LIST.map(item => [item.id, value(item)])) as Record<ScenarioId, T>;

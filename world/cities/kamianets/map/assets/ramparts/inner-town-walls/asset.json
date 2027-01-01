@@ -1,0 +1,48 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "inner-town-walls",
+  "name": "Мури за монастирями",
+  "osm": {
+    "type": "way",
+    "id": 274565518
+  },
+  "placement": {
+    "x": -100.6,
+    "y": 0.0,
+    "z": 486.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565518
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4a30a3f761d3351b3f20622ad3a641846f5793fc0922646f6a5724988c5630ad",
+    "triangles": 1122
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5cf4041cb8f5f6fcaeb7613a3d3ab7fc46adeabbd7a1108806bc6b9637e55b06",
+    "triangles": 358,
+    "bytes": 15864
+  },
+  "materials": [
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

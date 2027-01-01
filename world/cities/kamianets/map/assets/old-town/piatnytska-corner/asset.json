@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-corner",
+  "name": "Ріг П'ятницької біля Домініканського костелу",
+  "osm": {
+    "type": "way",
+    "id": 193652266
+  },
+  "placement": {
+    "x": 0.3,
+    "y": 0.0,
+    "z": 231.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652266
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "46a8b04120f4ad6b667ba1040128c15d0dfaa8d2f6f52acbab8175e3bc70c900",
+    "triangles": 6815
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "819162e0c15a393ca8458b4263967326cde33db6ae4e5350b137aff7c9989214",
+    "triangles": 2029,
+    "bytes": 119084
+  },
+  "materials": [
+    "brick_old__a9735a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__2f3a40",
+    "metal_painted__d9dcd8",
+    "plaster_worn__c9c5b4",
+    "plaster_worn__cfe0c0",
+    "plaster_worn__dcae5c",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__8e3b2e",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__a39a86",
+    "wood_planks__3a2620",
+    "wood_planks__4d3a30",
+    "wood_planks__5a3427",
+    "wood_planks__8a4434",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "trinitarian-church",
+  "name": "Тринітарський костел",
+  "osm": {
+    "type": "way",
+    "id": 170317497
+  },
+  "placement": {
+    "x": -282.9,
+    "y": 0.0,
+    "z": 336.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    170317497,
+    800123004
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "dc60848c2cd7a673d81d5a4c2381c4332ba80a5f1deac6370edebdcb069db498",
+    "triangles": 7931
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "53220597ee9fb99dcbb80c2ba9b98430d24f43ef4bf26eca4034c08f14e4b331",
+    "triangles": 4217,
+    "bytes": 237436
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__2c3f38",
+    "metal_painted__5a4a2c",
+    "metal_painted__8b8d8c",
+    "plaster_worn__d3b5a3",
+    "plaster_worn__d8c3a0",
+    "plaster_worn__e2cfa6",
+    "plaster_worn__e9e5da",
+    "roof_seam__7f8486",
+    "stone_plinth__938c7c",
+    "stone_plinth__a39c8c",
+    "stone_plinth__b9b09a",
+    "stone_plinth__cbb684",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__9a9282",
+    "wood_planks__3b2a22",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6459"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-52",
+  "name": "Житловий будинок на вулиці Лесі Українки, 52",
+  "osm": {
+    "type": "way",
+    "id": 262477047
+  },
+  "placement": {
+    "x": 651.1,
+    "y": 0.0,
+    "z": 406.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    262477047
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e9fdb452bc597d9852e35e46520e84dffd956092078019b0a6ec934e795d9f36",
+    "triangles": 24600
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "9c17543c6202384ccdd4889d03f3c7dc902cade9bb065584191d70ed52f07517",
+    "triangles": 1962,
+    "bytes": 118432
+  },
+  "materials": [
+    "brick_old__35302c",
+    "brick_old__57514a",
+    "brick_old__7f4438",
+    "brick_old__7f7a73",
+    "brick_old__827e76",
+    "brick_old__84443a",
+    "brick_old__8b857e",
+    "brick_old__969088",
+    "brick_old__98928a",
+    "brick_old__9c5b41",
+    "brick_old__a39d94",
+    "brick_old__a8a194",
+    "floor_stone_plinth__6f6c62",
+    "glass__3a4954",
+    "metal_painted__3a3836",
+    "metal_painted__484644",
+    "metal_painted__50585f",
+    "plain__a9adad",
+    "plaster_worn__43403d",
+    "plaster_worn__4d4b49",
+    "plaster_worn__85878b",
+    "plaster_worn__a2a6a8",
+    "plaster_worn__c6cacd",
+    "roof_slate__7f7d79",
+    "roof_tin__4b4c4e",
+    "stone_plinth__6e6962",
+    "stone_plinth__85817a",
+    "wood_planks__3a2823",
+    "wood_planks__3a3230",
+    "wood_planks__433937",
+    "wood_planks__523529",
+    "wood_planks__5e3d2f",
+    "wood_planks__c3c4be"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

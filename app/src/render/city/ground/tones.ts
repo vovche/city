@@ -10,6 +10,9 @@ export const GROUND_TONE = {
   asphaltOld: [0.182, 0.169, 0.149],
   paint: [0.52, 0.51, 0.48],
   slabs: [0.255, 0.243, 0.216],
+  /** Cobbled streets and the reddish pavers beside them, in old quarters. */
+  sett: [0.2, 0.192, 0.172],
+  pavers: [0.3, 0.205, 0.17],
   concrete: [0.3, 0.29, 0.26],
   kerb: [0.36, 0.345, 0.31],
   lawn: [0.057, 0.088, 0.022],

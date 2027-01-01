@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-villa-shed",
+  "name": "Сірий сарай під черепицею біля особняка",
+  "osm": {
+    "type": "way",
+    "id": 800121837
+  },
+  "placement": {
+    "x": 139.7,
+    "y": 0.0,
+    "z": -4.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800121837
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "743d7f2bcf1d957a6134a25547c1824d7f53b2bbe4bdd1ba80ea27340d156398",
+    "triangles": 50
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "7a129bbc0b3b3fca8885090df7ea9439fd16efa58afd9ef406430111e07887db",
+    "triangles": 48,
+    "bytes": 6884
+  },
+  "materials": [
+    "brick_old__8a3a34",
+    "plain__1f1c1a",
+    "plaster_worn__9a9a95",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__7c2f30",
+    "wood_planks__4a2a22"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-6",
+  "name": "Татарська, 6",
+  "osm": {
+    "type": "way",
+    "id": 274540427
+  },
+  "placement": {
+    "x": -70.4,
+    "y": 0.0,
+    "z": -305.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274540427
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ba306732ca947adebadc77996c1ffb1e3c9d62727231ef5457db067df01e5262",
+    "triangles": 9110
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "35a2c9d0bfb4872fad31932403cb193ea30f814d71b53f7547d3d3a41e37b0a2",
+    "triangles": 1244,
+    "bytes": 77972
+  },
+  "materials": [
+    "brick_old__7d6a5c",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__1f4f9a",
+    "plain__191613",
+    "plaster_worn__2d421d",
+    "plaster_worn__324820",
+    "plaster_worn__395024",
+    "plaster_worn__827e76",
+    "plaster_worn__bcc6dc",
+    "plaster_worn__dcdcd2",
+    "plaster_worn__e9e5da",
+    "roof_slate__696661",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8d8573",
+    "stone_rubble__8f897c",
+    "wood_planks__3f8c96",
+    "wood_planks__8f8a7e",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

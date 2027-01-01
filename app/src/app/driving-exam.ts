@@ -13,7 +13,7 @@ import { QUESTIONS, type Place } from '../game/exam-questions';
 import { riderId } from '../render/pedestrian-guests';
 import { carRenderer } from '../traffic/car-renderer';
 import { isTextField } from '../ui/escape';
-import { createExamHud } from '../ui/exam-hud';
+import { createTaskHud } from '../ui/exam-hud';
 import { createExamPanel } from '../ui/exam-panel';
 import type { Waypoint } from '../ui/waypoint';
 import { drivenSize } from './driving';
@@ -28,6 +28,13 @@ const PATIENCE_M = 40;
 const LANDED_M = 5;
 /** Standing before a light that has turned green for so long, s. */
 const DREAMING_S = 4;
+const BUTTON = {
+  id: 'bell-exam',
+  icon: '🚦',
+  word: 'Іспит',
+  name: 'Автошкола',
+  key: 'L',
+};
 const NOT_THERE = 'Авто не доїхало до старту, тож іспит не почався. Спробуй ще раз.';
 
 export interface DrivingExam {
@@ -137,7 +144,7 @@ export function createDrivingExam(s: Session, storage: Storage | null): DrivingE
     }
   };
 
-  const hud = createExamHud(() => toggle());
+  const hud = createTaskHud(BUTTON, () => toggle());
   const panel = createExamPanel({
     onStart: () => void start(),
     onQuit: () => finish('Іспит завершено без оцінки. Повертайся, коли захочеш.'),
@@ -224,7 +231,7 @@ export function createDrivingExam(s: Session, storage: Storage | null): DrivingE
         tell(exam.update(dt, nose, roadRules(s).now()));
         wake(dt, nose.x, nose.z, speed, yaw);
       }
-      if (exam) hud.show({ lights: exam.lights(), of: LIGHTS, mark: examMark(exam.mistakes) });
+      if (exam) hud.show(`${exam.lights()}/${LIGHTS} · оцінка ${examMark(exam.mistakes)}`);
     },
   };
 }

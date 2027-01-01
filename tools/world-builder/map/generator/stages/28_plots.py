@@ -20,7 +20,7 @@ def add_number_plate(x, z, nx, nz, number, y):
     rx, rz = nz, -nx
     # Four times the old plate: 2.24 m wide, 0.76 m high, so numbers read from the street.
     add_obox('plate_blue', x, z, y - 0.38, y + 0.38, rx, rz, 1.12, 0.035, '+')  # w = (nx, nz)
-    digits = [int(ch) for ch in number if ch.isdigit()][-4:]
+    digits = list(number)[:5] if city_site.ONLY_KNOWN_NUMBERS else [int(ch) for ch in number if ch.isdigit()][-4:]
     if not digits:
         digits = [1]
     size = 0.64
@@ -140,8 +140,9 @@ for plot, front in zip(private_plots, plot_fronts):
         else:
             nx, nz = ux, uz
             bx, bz = cx + ux * (HOUSE_L / 2 + 0.15), cz + uz * (HOUSE_L / 2 + 0.15)
-        plate_base = terrain_at(bx, bz, heights, cell_x, cell_z)
-        add_number_plate(bx, bz, nx, nz, plot['number'], plate_base + 1.45)
+        if plot['number']:
+            plate_base = terrain_at(bx, bz, heights, cell_x, cell_z)
+            add_number_plate(bx, bz, nx, nz, plot['number'], plate_base + 1.45)
     if front is None:
         continue
     panel, post, base_h, gate = front['kit']
@@ -179,7 +180,8 @@ for plot, front in zip(private_plots, plot_fronts):
     nx, nz = front['out']
     px, pz = ga if plot.get('simple') else gb
     px, pz = px + nx * 0.14, pz + nz * 0.14
-    plate_base = terrain_at(px, pz, heights, cell_x, cell_z)
-    add_number_plate(px, pz, nx, nz, plot['number'], plate_base + 1.45)
+    if plot['number']:
+        plate_base = terrain_at(px, pz, heights, cell_x, cell_z)
+        add_number_plate(px, pz, nx, nz, plot['number'], plate_base + 1.45)
     fenced_plots += 1
 print('front fences share', len(shared_corners), 'corners', flush=True)

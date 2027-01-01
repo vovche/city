@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-tenchyn",
+  "name": "Тенчинська вежа",
+  "osm": {
+    "type": "way",
+    "id": 274746003
+  },
+  "placement": {
+    "x": -853.6,
+    "y": 0.0,
+    "z": 368.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274746003
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0ddf6bbf83f265093b3bf2fab5aaf88b92004e9adcd59423dca69f3e68eecd0c",
+    "triangles": 2575
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b2829a5c413552b5cb7c3d1a752411bacaf0f51b6248d74686dc0628fc8d4b4d",
+    "triangles": 205,
+    "bytes": 15560
+  },
+  "materials": [
+    "brick_old__97604a",
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968e7c",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "trynitarska-6",
+  "name": "Будинок на Тринітарській, 6",
+  "osm": {
+    "type": "way",
+    "id": 274565337
+  },
+  "placement": {
+    "x": -254.3,
+    "y": 0.0,
+    "z": 494.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565339
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f0e7c948d10e0ddd1b971924ccc1e998a418be632dc6cbcbd2ef7cb456fc0f93",
+    "triangles": 13103
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "459815f71d871bc9c53d1d41fa8bbba1cc00d03364deb9f3bf7b83eb17c3bb7e",
+    "triangles": 1434,
+    "bytes": 94872
+  },
+  "materials": [
+    "brick_old__9a5a42",
+    "floor_stone_plinth__6f6c62",
+    "glass__2f383d",
+    "metal_painted__3b2f2b",
+    "metal_painted__9b9a96",
+    "metal_painted__c2c1bb",
+    "plain__374d25",
+    "plain__394723",
+    "plain__3f5f2a",
+    "plain__486631",
+    "plain__4b5d2f",
+    "plain__4d7030",
+    "plain__547639",
+    "plain__576c36",
+    "plain__5f8438",
+    "plain__679046",
+    "plain__6b8442",
+    "plain__c0702c",
+    "plaster_worn__635d56",
+    "plaster_worn__908b84",
+    "plaster_worn__9d9389",
+    "plaster_worn__a59b90",
+    "plaster_worn__afa499",
+    "plaster_worn__b59d7e",
+    "plaster_worn__b7b2a6",
+    "plaster_worn__b9b09f",
+    "plaster_worn__ddd0b2",
+    "plaster_worn__dfe0e2",
+    "roof_slate__5a5b61",
+    "roof_slate__62636a",
+    "roof_slate__7d736c",
+    "roof_slate__8b8179",
+    "roof_slate__968e86",
+    "stone_plinth__8f897c",
+    "stone_rubble__a09889",
+    "wood_planks__44241c",
+    "wood_planks__4d211c",
+    "wood_planks__5b3026",
+    "wood_planks__6e2f28",
+    "wood_planks__703b22",
+    "wood_planks__8c4a2b",
+    "wood_planks__d9d5c6",
+    "wood_raw__6b5a48"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

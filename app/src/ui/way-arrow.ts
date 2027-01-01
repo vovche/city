@@ -1,5 +1,6 @@
 // «↗ 120 м»: the way to a place from where the camera looks.
 import { formatDistanceKm } from '../drive/city-places';
+import { nearest } from './compass-math';
 
 const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
@@ -21,4 +22,10 @@ export function wayArrow(eye: Flat, look: Flat, to: Flat): string {
   if (far < 5) return 'поруч';
   const away = Math.round(far / 5) * 5;
   return `${arrowTo(eye, look, to)} ${formatDistanceKm(away)}`;
+}
+
+/** The way to the closest of the places; empty in a town that has none. */
+export function wayToNearest(places: readonly Flat[], eye: Flat, look: Flat): string {
+  const place = nearest(places, eye);
+  return place ? wayArrow(eye, look, place) : '';
 }

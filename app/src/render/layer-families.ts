@@ -57,7 +57,7 @@ const MATERIAL_RULES: readonly NamedRule[] = [
   ['ground', /^(ground_|green_|terrain|horizon)/],
   [
     'roads',
-    /^(road_|region_road|sidewalk$|asphalt_plain|yard_asphalt|path($|_)|house_path|shoulder_|bridge_|bump_)/,
+    /^(road_|region_road|sidewalk$|sidewalk_pavers$|asphalt_plain|yard_asphalt|path($|_)|house_path|shoulder_|bridge_|bump_)/,
   ],
   ['fences', /^(fence_|gate_)/],
   [

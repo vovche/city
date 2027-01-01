@@ -1,4 +1,6 @@
 import type { Replays } from '../app/replays';
+import type { BungeePlay } from '../app/bungee-play';
+import type { CastleGate } from '../app/castle-gate';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../app/arena';
@@ -135,12 +137,14 @@ export interface BellDebug {
   audio: AudioDebug;
   /** Okhtyrka level crossings and the city train; absent elsewhere and until loaded. */
   crossings?: CrossingDebug;
+  castleGate?: CastleGate['debug'];
+  bungee?: BungeePlay['debug'];
   /** Lazy hero switch state (panel-9 full vs tile LOD); empty when the package has no heroes. */
   heroes?(): HeroState[];
   /** Okhtyrka free-drive car; present once the car exists. */
   drive?: {
     pose(): { x: number; y: number; z: number; yaw: number; speed: number };
-    place(x: number, z: number, yaw: number): void;
+    place(x: number, z: number, yaw: number, from?: number): void;
     /** One simulation step without the render loop (deterministic probes). */
     update(dt: number, throttle: number, steer: number, boost: boolean, handbrake?: boolean): void;
     /** Tyres: travel speed, angle between nose and travel, drift share, front wheels. */

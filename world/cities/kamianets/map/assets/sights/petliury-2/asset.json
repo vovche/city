@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "petliury-2",
+  "name": "Будинок на вулиці Симона Петлюри, 2",
+  "osm": {
+    "type": "way",
+    "id": 1507514824
+  },
+  "placement": {
+    "x": 535.9,
+    "y": 0.0,
+    "z": -17.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    1507514824
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b36927c4ca1d88959cb011e9564bbef438bdada2e99b9c7ba60542b5d32999b4",
+    "triangles": 8310
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "040c1caad51739ae70caf32c3e9a7fad687a7ebe371e8f04de0f1d78d048183b",
+    "triangles": 1028,
+    "bytes": 67932
+  },
+  "materials": [
+    "brick_old__9a6a50",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__8b8a86",
+    "glass__46525a",
+    "metal_painted__222022",
+    "metal_painted__2b2a28",
+    "metal_painted__9aa1a5",
+    "metal_painted__9b9a94",
+    "plaster_worn__4c4c4f",
+    "plaster_worn__665c4d",
+    "plaster_worn__827f75",
+    "plaster_worn__918d82",
+    "plaster_worn__b97c52",
+    "plaster_worn__bf9b74",
+    "plaster_worn__c3b093",
+    "plaster_worn__cb8a5b",
+    "plaster_worn__d9cdb6",
+    "plaster_worn__e0845b",
+    "plaster_worn__e9e5dc",
+    "roof_tin__747b7e",
+    "stone_plinth__97948d",
+    "stone_plinth__a9a69e",
+    "stone_rubble__c48d63",
+    "stone_rubble__cfa08c",
+    "wood_planks__2c110e",
+    "wood_planks__3b1613",
+    "wood_planks__4a1c18",
+    "wood_planks__5a5048",
+    "wood_planks__5c231e",
+    "wood_planks__68402b",
+    "wood_planks__70291f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

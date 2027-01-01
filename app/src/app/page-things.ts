@@ -20,6 +20,7 @@ import { createPumpThings } from './pump-things';
 import { isStall, startFair } from './fair';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
+import { AT_HOME } from './town';
 import type { WorldJson } from './world-json';
 
 const LIBRARY = {
@@ -100,13 +101,15 @@ async function loadThings(
 ): Promise<void> {
   const { renderer } = city;
   const file = (s.world!.json as WorldJson & { things?: string }).things;
-  const listUrl = file ? `${s.cityRoot}/${file}` : publicUrl(STREET_URL);
+  const listUrl = file ? `${s.cityRoot}/${file}` : AT_HOME ? publicUrl(STREET_URL) : null;
   const [library, list] = await Promise.all([
     loadLibrary(),
-    fetch(listUrl).then(answer => {
-      if (!answer.ok) throw new Error(`${listUrl}: ${answer.status}`);
-      return answer.json() as Promise<ThingsJson>;
-    }),
+    listUrl
+      ? fetch(listUrl).then(answer => {
+          if (!answer.ok) throw new Error(`${listUrl}: ${answer.status}`);
+          return answer.json() as Promise<ThingsJson>;
+        })
+      : ({ version: 1, things: {} } as ThingsJson),
   ]);
   const { lean } = renderer.context;
   const layer = createThingLayer(renderer.context, library, {

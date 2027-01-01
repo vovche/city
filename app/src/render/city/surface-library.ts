@@ -1,6 +1,7 @@
 // The scanned surfaces of the town as two texture arrays, one layer per surface. One small file
 // shows all of them blurred before the first frame; the sharp ones follow while the game runs, the
-// ones that lie in front of the player first.
+// ones that lie in front of the player first. A town may bring a set of its own on top of the common
+// one: a surface of the same name takes the place of the common one, the others are added.
 import type { LayerArray } from './blocks/layer-press';
 import type { RawGl } from './city-layer';
 import type { LayerDecoder } from './layer-decoder';
@@ -25,6 +26,24 @@ interface SurfaceFacts {
 
 export const SURFACES_ROOT = '/assets/surfaces';
 const FALLBACK = 'plaster_smooth';
+
+/** A surface and the folder its pictures lie in. */
+export interface LaidSurface extends SurfaceFacts {
+  root: string;
+}
+
+/** The layers of a town: the common surfaces with those of the town put over them by name. */
+export function layTownSurfaces(
+  common: readonly LaidSurface[],
+  own: readonly LaidSurface[],
+): LaidSurface[] {
+  const named = new Map(own.map(surface => [surface.name, surface]));
+  const known = new Set(common.map(({ name }) => name));
+  return [
+    ...common.map(surface => named.get(surface.name) ?? surface),
+    ...own.filter(({ name }) => !known.has(name)),
+  ];
+}
 /** Decoded pictures that wait for the press; each takes up to 5 MB. */
 const DECODED_AHEAD = 2;
 
@@ -62,21 +81,41 @@ export async function loadSurfaces(
   /** What the workshop was asked for. */
   sides: LayerSides,
   onProblem: (message: string) => void,
+  /** Folder of the surfaces only this town has, below `SURFACES_ROOT`. */
+  town?: string,
 ): Promise<SurfaceLibrary> {
-  const response = await fetch(`${SURFACES_ROOT}/surfaces.json`);
-  if (!response.ok) throw new Error(`${response.status} ${SURFACES_ROOT}/surfaces.json`);
-  const { surfaces, previewSide, smallSide } = (await response.json()) as SurfaceManifest;
+  const openSet = async (root: string) => {
+    const response = await fetch(`${root}/surfaces.json`);
+    if (!response.ok) throw new Error(`${response.status} ${root}/surfaces.json`);
+    const manifest = (await response.json()) as SurfaceManifest;
+    const pictures = await decoder.decode({
+      kind: 'previews',
+      colours: `${root}/previews.webp`,
+      side: manifest.previewSide,
+      count: manifest.surfaces.length,
+    });
+    const laid = manifest.surfaces.map((facts): LaidSurface => ({ ...facts, root }));
+    return { ...manifest, laid, preview: new Map(laid.map((one, i) => [one, pictures[i]!])) };
+  };
+  const [common, own] = await Promise.all([
+    openSet(SURFACES_ROOT),
+    // Without its own set a town still has walls: names it does not know become plaster.
+    town
+      ? openSet(`${SURFACES_ROOT}/${town}`).catch((error: unknown) => {
+          onProblem(`Поверхні міста «${town}»: ${String(error)}`);
+          return null;
+        })
+      : null,
+  ]);
+  const { previewSide, smallSide } = common;
+  const surfaces = layTownSurfaces(common.laid, own?.laid ?? []);
   const entries = new Map<string, SurfaceEntry>(
     surfaces.map(({ name, sizeM, mean, rough }, layer) => [name, { layer, sizeM, mean, rough }]),
   );
-  const previews = (
-    await decoder.decode({
-      kind: 'previews',
-      colours: `${SURFACES_ROOT}/previews.webp`,
-      side: previewSide,
-      count: surfaces.length,
-    })
-  ).map(({ colours, reliefs }) => ({ colours: colours as Uint8Array, reliefs: reliefs! }));
+  const previews = surfaces.map(surface => {
+    const { colours, reliefs } = (common.preview.get(surface) ?? own?.preview.get(surface))!;
+    return { colours: colours as Uint8Array, reliefs: reliefs! };
+  });
 
   const asked = new Set<number>();
   let disposed = false;
@@ -152,12 +191,12 @@ export async function loadSurfaces(
     const [colours, reliefs] = layers;
     const small = made.colour <= smallSide ? '-small' : '';
     for (let layer; !disposed && !queue.closed && (layer = takeNext(left, asked)) !== undefined;) {
-      const { name } = surfaces[layer]!;
+      const { name, root } = surfaces[layer]!;
       try {
         const [sharp] = await decoder.decode({
           kind: 'surface',
-          colours: `${SURFACES_ROOT}/${name}${small}.webp`,
-          relief: `${SURFACES_ROOT}/${name}-r.webp`,
+          colours: `${root}/${name}${small}.webp`,
+          relief: `${root}/${name}-r.webp`,
           side: made.colour,
           reliefSide: made.pair,
         });

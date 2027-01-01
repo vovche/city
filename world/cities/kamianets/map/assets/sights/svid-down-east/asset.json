@@ -1,0 +1,85 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-down-east",
+  "name": "Houses of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 513932102
+  },
+  "placement": {
+    "x": -646.0,
+    "y": 0.0,
+    "z": -55.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    513932102,
+    513932100,
+    800122824,
+    513932103,
+    800787219,
+    513932105,
+    800121388,
+    800122614,
+    800122548,
+    513932097,
+    800122046
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "eb8555c8e1c12bf1cf2ad53a0bbf856df4542fec4c94b4af00ff90bc25df3e29",
+    "triangles": 7495
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "51f5ecb444302a4cf531c6a17088c0cece9dc280fbe53f6dc74c3d3f9bd04af2",
+    "triangles": 2025,
+    "bytes": 120860
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__b4c2cc",
+    "plaster_worn__c9c6bd",
+    "plaster_worn__d9c49b",
+    "plaster_worn__e4dcc8",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ebe9e2",
+    "plaster_worn__ece2c8",
+    "roof_metal_tile__3f5a48",
+    "roof_metal_tile__6b2b2d",
+    "roof_metal_tile__952b42",
+    "roof_seam__6d7274",
+    "roof_slate__7d7e78",
+    "roof_slate__8d8373",
+    "roof_slate__8f8f89",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__8f897c",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

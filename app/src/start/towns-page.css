@@ -1,0 +1,158 @@
+/* A comic page: paper between the panels, ink round them, the road instead of a gutter. */
+.towns {
+  --gap: clamp(8px, 1.5vmin, 18px);
+  --ink: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
+    max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+  border: none;
+  overflow: auto;
+  background: #fffaf0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.towns__page {
+  display: grid;
+  grid-auto-columns: minmax(max(240px, 31%), 1fr);
+  grid-auto-flow: column;
+  gap: var(--gap);
+  height: 100%;
+}
+.towns__town {
+  --rise: 3cqw;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.towns__panel {
+  position: relative;
+  display: block;
+  min-height: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.towns__panel--town {
+  --shape: polygon(0 0, 100% 0, calc(100% - 3cqw) 100%, 0 100%);
+  flex: 1;
+}
+.towns__town:not(:first-child) .towns__panel--town {
+  --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+.towns__panel--town:not(:last-child) {
+  --shape: polygon(0 0, 100% 0, calc(100% - 3cqw) calc(100% - 3cqw), 0 100%);
+}
+/* The neighbour leans into the slanted side. */
+.towns__town + .towns__town .towns__panel--town {
+  --shape: polygon(0 0, 100% 0, 100% 100%, -3cqw 100%);
+}
+.towns__frame {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--shape);
+  background: var(--city-ink);
+}
+.towns__picture {
+  position: absolute;
+  inset: var(--ink);
+  width: calc(100% - 2 * var(--ink));
+  height: calc(100% - 2 * var(--ink));
+  object-fit: cover;
+  clip-path: var(--shape);
+}
+.towns__panel:focus .towns__frame {
+  background: var(--city-pink);
+}
+.towns__panel:focus {
+  --ink: 9px;
+}
+.towns__sign {
+  position: absolute;
+  top: 3.5cqw;
+  left: 4cqw;
+  width: min(52cqw, 60vh);
+  height: min(22cqw, 26vh);
+  object-fit: contain;
+  object-position: 0 0;
+}
+.towns__road {
+  flex: none;
+  height: clamp(16px, 4cqw, 30px);
+  margin: calc(var(--gap) - 1.5cqw) calc(-1 * var(--gap)) var(--gap);
+  border-block: 4px solid var(--city-ink);
+  background: repeating-linear-gradient(90deg, var(--city-paper) 0 20px, #57505f 0 35px) center /
+    100% 3px no-repeat #57505f;
+  transform: skewY(-1.72deg);
+}
+.towns__roads {
+  flex: 0 0 29%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--gap);
+  min-height: 0;
+  margin-top: -1.5cqw;
+}
+.towns__panel--road {
+  --shape: polygon(0 1.5cqw, 100% 0, calc(100% - 2cqw) 100%, 0 100%);
+}
+.towns__panel--road + .towns__panel--road {
+  --shape: polygon(0 1.5cqw, 100% 0, calc(100% - 2cqw) 100%, -2cqw 100%);
+}
+.towns__panel .road-sign {
+  position: absolute;
+  left: 4cqw;
+  bottom: 3.5cqw;
+  font-size: clamp(13px, 3.2cqw, 24px);
+}
+.towns__back {
+  position: fixed;
+  right: max(3vw, env(safe-area-inset-right));
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  border-color: var(--city-paper);
+  background: var(--city-ink);
+  color: var(--city-paper);
+}
+.towns__back:is(:hover, :focus-visible) {
+  background: var(--city-pink);
+  color: var(--city-ink);
+  outline: none;
+}
+@media (orientation: portrait) {
+  .towns__page {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: minmax(230px, 1fr);
+    height: auto;
+    min-height: calc(100% - 44px - var(--gap));
+  }
+  .towns__town:has(.towns__roads) {
+    min-height: 350px;
+  }
+  .towns__town .towns__panel--town,
+  .towns__town + .towns__town .towns__panel--town {
+    --shape: polygon(0 3cqw, 100% 0, 100% 100%, 0 100%);
+  }
+  .towns__town .towns__panel--town:not(:last-child) {
+    --shape: polygon(0 0, 100% 0, 100% calc(100% - 3cqw), 0 100%);
+  }
+  .towns__panel--road {
+    --shape: polygon(0 1.5cqw, 100% 0, calc(100% - 2cqw) 100%, 0 100%);
+  }
+  .towns__back {
+    position: static;
+    margin-top: var(--gap);
+  }
+}
+@media (forced-colors: active) {
+  .towns__panel:focus {
+    outline: 4px solid Highlight;
+  }
+}

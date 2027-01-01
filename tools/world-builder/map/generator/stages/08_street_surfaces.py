@@ -1,6 +1,7 @@
 # WT-129: no building of any source within RIVER_SETBACK_M of a river (operator's decision,
 # 2026-12-11). Ponds are not rivers; fences, trees and grounds are not buildings.
-RIVER_SETBACK_M = 50.0
+import city_site
+RIVER_SETBACK_M = city_site.RIVER['setbackM']
 river_union = unary_union([body['poly'] for body in water_bodies if body['kind'] == 'river'])
 river_limit = river_union.buffer(RIVER_SETBACK_M)
 river_skipped = {}
@@ -16,6 +17,7 @@ AUTO_UV_TILE_M = {
     'road_major': 4.0, 'road_minor': 4.0, 'road_service': 4.0, 'asphalt_plain': 4.0,
     'yard_asphalt': 4.0, 'sidewalk': 2.4, 'shoulder_dirt': 2.4,
     'road_dirt': 2.4, 'road_gravel': 2.4, 'path': 2.4, 'road_marking': 4.0,
+    'road_sett': 4.0, 'sidewalk_pavers': 2.4,
 }
 
 def auto_uv_tile(material):

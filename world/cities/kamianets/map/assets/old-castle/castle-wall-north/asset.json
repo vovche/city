@@ -1,0 +1,51 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-wall-north",
+  "name": "Північний мур і тераса",
+  "osm": {
+    "type": "way",
+    "id": 274743152
+  },
+  "placement": {
+    "x": -804.1,
+    "y": 0.0,
+    "z": 319.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743152
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4a26df9154c2fc4ce0a360b20fce01c6cb09a66a965ea8539036a182d44f2657",
+    "triangles": 1338
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5c6b6199daa88d915b58aaf7ac6ee757f41e220c3c91950468cfdac1a60a0a27",
+    "triangles": 130,
+    "bytes": 8904
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__8d897d",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

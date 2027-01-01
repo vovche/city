@@ -7,6 +7,7 @@
 // Two programs share this text, so that neither has to keep room for the other: ONLY_SEALED draws
 // asphalt, markings and pavements, ONLY_SOIL all the rest (the vertex shader drops what is not its own).
 import { WINTER_SEALED_GLSL, WINTER_SOIL_GLSL } from './ground/winter-glsl';
+import { underDeckGlsl } from '../ground/high-decks';
 import { ROAD_UV_M, WALK, WALK_UV_M, WIDTH_STEPS } from '../ground/ribbons';
 import { GROUND_MAP_GLSL } from '../ground-map/ground-map-glsl';
 import { LAY_COVER_GLSL } from '../ground-map/lay-cover-glsl';
@@ -24,6 +25,8 @@ import { EARTH_GLSL, WALKED_GLSL } from './ground/walked-glsl';
 /** Side of a slab of the scan `paving_slabs`, m. */
 const SLAB_M = 0.5;
 const SLABS_PER_SCAN = 5;
+/** Metres of a picture of setts, as in the set of the town that has them. */
+const SETTS_M = 3;
 
 export const GROUND_FRAGMENT = `${FRAGMENT_HEAD}
 ${GROUND_KIT_GLSL}
@@ -108,13 +111,19 @@ void main() {
   bool laid = isPaving && !isVerge && ribbon > ${WALK.slabs / 2}.0;
   // Metres along the street and from its middle (roads) or from its edge (pavements).
   vec2 street = vec2(vUv.x, 1.0 - vUv.y) * (isPaving ? ${WALK_UV_M} : ${ROAD_UV_M.toFixed(1)});
-  vec2 scanAt = laid ? street / ${(SLAB_M * SLABS_PER_SCAN).toFixed(1)} : vScan;
+  // Setts lie in rows across the street; a square without a street of its own keeps the axes of the map.
+  bool rows = kind == ${LOOK_KIND.cobbles} && ribbon > 0.5;
+  vec2 scanAt = laid ? street / ${(SLAB_M * SLABS_PER_SCAN).toFixed(1)}
+    : rows ? vec2(-street.y, street.x) / ${SETTS_M.toFixed(1)} : vScan;
   vec2 closeAt = P.zx / (isPaving ? ${closeScale(false)} : ${closeScale(true)});
   bool dense = !isVerge;
   ${GROUND_NOISE_GLSL}
   if (isVerge) verge(g, street.y, e, slow, wide, close, pixel);
   else if (isPaving)
     slabs(g, scanAt * ${SLABS_PER_SCAN}.0, laid ? street.y : 9.0, pixel, e, slow, wide, close, tilt);
+  else if (kind == ${LOOK_KIND.cobbles})
+    // Stones polished by wheels, dust between them.
+    g.tint *= 1.0 + 0.3 * (wide.r - 0.5) + 0.2 * (close.r - 0.5) + 0.16 * (slow - 0.5);
   else {
     float halfWidth = isRoad ? ribbon / ${WIDTH_STEPS}.0 : 0.0;
     asphalt(g, street, halfWidth, pixel, e, slow, wide, close, isMain || halfWidth > 5.0);
@@ -129,10 +138,11 @@ void main() {
 #else
   const bool dense = false;
   const bool laid = false;
+  const bool rows = false;
   vec2 scanAt = vScan;
   vec2 closeAt = P.zx / ${closeScale(false)};
   ${GROUND_NOISE_GLSL}
-  bool kept = kind == ${LOOK_KIND.lawn};
+  bool kept = kind == ${LOOK_KIND.lawn};${underDeckGlsl()}
   if (kept || kind == ${LOOK_KIND.meadow})
     green(g, e, slow, wide, close, pixel, kept ? 1.0 : 0.0);
   else if (kind == ${LOOK_KIND.earth}) earth(g, e, slow, wide, close, pixel);
@@ -156,7 +166,7 @@ void main() {
 #endif
   Surface s = Surface(albedo, g.rough, normalize(vNormal), vMore.x * g.shade * scan.a, vec3(0.04));
 #ifndef LEAN
-  bend(s, scanAt, g.layer, g.bump * (1.0 - 0.5 * g.film.a), tilt, laid, distance);
+  bend(s, scanAt, g.layer, g.bump * (1.0 - 0.5 * g.film.a), tilt, laid || rows, distance);
 #endif
 #ifdef ONLY_SOIL
   // Far away and outside the town open ground wears the far land (horizon/land-glsl.ts).

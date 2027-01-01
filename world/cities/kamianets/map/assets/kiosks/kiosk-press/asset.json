@@ -1,0 +1,42 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kiosk-press",
+  "name": "Кіоск преси на розі Героїв Небесної Сотні",
+  "osm": {
+    "type": "node",
+    "id": 5097084521
+  },
+  "placement": {
+    "x": 669.1,
+    "y": 0.0,
+    "z": -1092.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 1000,
+    "bytesMax": 100000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "060d49d10683a6c5dd149cc3813ba2d0ea26db0758a97070a66e5c93b1efdb09",
+    "triangles": 208
+  },
+  "materials": [
+    "metal_painted__2f5f86",
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "A plain kiosk: the map says what is sold here, no open photograph was found.",
+    "notes": "../notes.md"
+  }
+}

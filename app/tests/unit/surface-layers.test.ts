@@ -1,6 +1,6 @@
 // The parts of the texture layers that need no GPU: formats, the run of blocks, the queue, order.
 import { describe, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   arrayBytes,
@@ -13,13 +13,21 @@ import { meanError, testPicture } from '../../src/render/city/blocks/press-test'
 import { createLayerQueue } from '../../src/render/city/layer-queue';
 import { openLayerWorkshop } from '../../src/render/city/layer-workshop';
 import { lookFloats } from '../../src/render/city/look-table';
-import { takeNext, type SurfaceManifest } from '../../src/render/city/surface-library';
+import {
+  layTownSurfaces,
+  takeNext,
+  type LaidSurface,
+  type SurfaceManifest,
+} from '../../src/render/city/surface-library';
 import { GROUND_RULES } from '../../src/render/city/look-rules-ground';
 import { WALL_RULES } from '../../src/render/city/look-rules-walls';
+import kamianets from '../../public/assets/surfaces/kamianets/surfaces.json';
 import manifest from '../../public/assets/surfaces/surfaces.json';
 import { fakeGl } from './city-fake-gl';
 
 const MB = 1024 * 1024;
+const TOWN_BYTES = 6 * MB;
+const SMALL_TOWN_BYTES = 3.5 * MB;
 const FOLDER = join(import.meta.dir, '../../public/assets/surfaces');
 const { surfaces, previewSide, smallSide } = manifest as unknown as SurfaceManifest;
 
@@ -144,6 +152,16 @@ describe('layer queue', () => {
   });
 });
 
+function checkPictures(folder: string, pictures: SurfaceManifest['surfaces']): void {
+  expect(existsSync(join(folder, 'previews.webp'))).toBe(true);
+  for (const { name, sizeM, mean, rough } of pictures) {
+    for (const end of ['', '-small', '-r'])
+      expect(existsSync(join(folder, `${name}${end}.webp`))).toBe(true);
+    expect(sizeM).toBeGreaterThan(0.5);
+    for (const v of [...mean, rough]) expect(v).toBeWithin(0.02, 1);
+  }
+}
+
 describe('surface library', () => {
   test('surfaces in front of the player are loaded first', () => {
     const left = [0, 1, 2, 3];
@@ -152,16 +170,10 @@ describe('surface library', () => {
   });
   test('every surface has its pictures and believable numbers', () => {
     expect([previewSide, smallSide]).toEqual([64, 512]);
-    expect(existsSync(join(FOLDER, 'previews.webp'))).toBe(true);
-    for (const { name, sizeM, mean, rough } of surfaces) {
-      for (const end of ['', '-small', '-r'])
-        expect(existsSync(join(FOLDER, `${name}${end}.webp`))).toBe(true);
-      expect(sizeM).toBeGreaterThan(0.5);
-      for (const v of [...mean, rough]) expect(v).toBeWithin(0.02, 1);
-    }
+    checkPictures(FOLDER, surfaces);
   });
   test('the look rules name only surfaces that exist', () => {
-    const known = new Set(surfaces.map(({ name }) => name));
+    const known = new Set([...surfaces, ...kamianets.surfaces].map(({ name }) => name));
     for (const [, surface] of [...GROUND_RULES, ...WALL_RULES]) expect(known).toContain(surface);
   });
   test('a painted surface keeps the roughness of its scan', () => {
@@ -172,5 +184,50 @@ describe('surface library', () => {
     >[0];
     expect(lookFloats({ ...look, name: 'plaster_smooth__ff0000' }, sources)[5]).toBe(0.4);
     expect(lookFloats({ ...look, name: 'road_major' }, sources)[5]).toBeCloseTo(0.538, 3);
+  });
+});
+
+describe('surfaces of a town', () => {
+  const common = ['road', 'stone', 'roof'].map((name): LaidSurface => ({
+    name,
+    root: 'common',
+    sizeM: 2,
+    mean: [0.5, 0.5, 0.5],
+    rough: 0.6,
+  }));
+
+  test('a replacement keeps its layer and new surfaces follow in town order', () => {
+    const replacement = { ...common[1]!, root: 'town' };
+    const wall = { ...replacement, name: 'town_wall' };
+    const door = { ...replacement, name: 'town_door' };
+    const expected = [common[0]!, replacement, common[2]!, wall, door];
+    expect(layTownSurfaces(common, [wall, replacement, door])).toEqual(expected);
+  });
+
+  test('an empty town set leaves the common layers alone', () => {
+    expect(layTownSurfaces(common, [])).toEqual(common);
+  });
+
+  test('each town has compatible pictures, credits and fits both budgets', () => {
+    for (const entry of readdirSync(FOLDER, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const folder = join(FOLDER, entry.name);
+      const file = join(folder, 'surfaces.json');
+      if (!existsSync(file)) continue;
+      const town: SurfaceManifest = JSON.parse(readFileSync(file, 'utf8'));
+      expect([town.previewSide, town.smallSide]).toEqual([previewSide, smallSide]);
+      checkPictures(folder, town.surfaces);
+      const credits = readFileSync(join(folder, 'CREDITS.txt'), 'utf8').split('\n');
+      let full = 0;
+      let small = 0;
+      for (const { name } of town.surfaces) {
+        expect(credits.some(line => line.startsWith(`${name}: `))).toBe(true);
+        const relief = statSync(join(folder, `${name}-r.webp`)).size;
+        full += statSync(join(folder, `${name}.webp`)).size + relief;
+        small += statSync(join(folder, `${name}-small.webp`)).size + relief;
+      }
+      expect(full).toBeLessThanOrEqual(TOWN_BYTES);
+      expect(small).toBeLessThanOrEqual(SMALL_TOWN_BYTES);
+    }
   });
 });

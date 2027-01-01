@@ -46,6 +46,10 @@ export const MAX_FALL_SPEED_MPS = 20;
 export const EXIT_MAX_WATER_DEPTH_M = 0.25;
 /** A walker this far below a bridge deck is under the bridge, not on it, m. */
 const UNDER_DECK_M = 0.7;
+/** The way itself does not rise more than this over the reach of a gradient, m. */
+const DECK_RISE_M = 1.5;
+/** Drawn ground this far over the terrain is a floor of its own, m. */
+const BUILT_FLOOR_M = 0.6;
 /** No bank is too steep this close to where one was last in the water, m: nobody is trapped. */
 const BANK_REACH_M = 6;
 /** Slopes steeper than this slide the walker downhill (about 32°). */
@@ -156,9 +160,10 @@ export interface CityWalker {
   /** Current state copy (what the camera, streamer and debug API read). */
   get(): PlayerState;
   /** Ground height with the walker's lift at (x, z). */
-  groundAt(x: number, z: number): number;
-  /** Places the walker standing on the terrain at (x, z). */
-  place(x: number, z: number, yaw: number): void;
+  /** `from`, the height of who asks, leaves out a deck that passes overhead. */
+  groundAt(x: number, z: number, from?: number): number;
+  /** Places the walker standing on the terrain at (x, z); `from` keeps them under a deck. */
+  place(x: number, z: number, yaw: number, from?: number): void;
   /** Debug teleport: y near the terrain snaps to the ground, higher y keeps the fall. */
   teleport(x: number, y: number, z: number, yaw: number): void;
   /** Advances one fixed tick; returns a fresh state object (previous states stay intact). */
@@ -170,17 +175,29 @@ function walkGradient(
   collision: CityCollision,
   x: number,
   z: number,
+  feet: number,
 ): { gx: number; gz: number; slope: number } {
   const step = 1.5;
-  const gx = (collision.walkHeight(x + step, z) - collision.walkHeight(x - step, z)) / (2 * step);
-  const gz = (collision.walkHeight(x, z + step) - collision.walkHeight(x, z - step)) / (2 * step);
+  const deck = collision.deckAt(x, z);
+  const onDeck = deck !== null && feet >= deck - UNDER_DECK_M;
+  // A floor of a building stands clear of the hill under it.
+  if (!onDeck && feet > collision.heightAt(x, z) + BUILT_FLOOR_M) return { gx: 0, gz: 0, slope: 0 };
+  const at = (px: number, pz: number): number => {
+    const ground = collision.heightAt(px, pz);
+    const next = collision.deckAt(px, pz);
+    // Another storey does not tilt this one, nor does the drop beside a deck.
+    if (next !== null && next <= feet + DECK_RISE_M) return Math.max(next, ground);
+    return onDeck ? deck : ground;
+  };
+  const gx = (at(x + step, z) - at(x - step, z)) / (2 * step);
+  const gz = (at(x, z + step) - at(x, z - step)) / (2 * step);
   return { gx, gz, slope: Math.hypot(gx, gz) };
 }
 
 export function createCityWalker(
   collision: CityCollision,
   water: WaterField,
-  surfaceYAt?: (x: number, z: number) => number | null,
+  surfaceYAt?: (x: number, z: number, limit?: number) => number | null,
   bodyScale: () => number = () => 1,
   surveyHeight?: (x: number, z: number) => number | null,
   /** null forbids it, such as to somebody the police hold. */
@@ -225,6 +242,8 @@ export function createCityWalker(
     const bed = deck !== null && y >= deck - UNDER_DECK_M ? deck : bedAt(x, z, deck !== null);
     return Math.max(0, surface - bed);
   };
+  const pushOut = (x: number, z: number) =>
+    collision.collideCircle(x, z, WALKER_RADIUS_M, undefined, undefined, undefined, state.y);
   /** What is under the water: the drawn ground, which the bed grid has lowered where it knows. */
   const bedAt = (x: number, z: number, underDeck = false): number => {
     // Under a bridge the highest drawn ground is its deck: ask the bed grid directly.
@@ -238,7 +257,7 @@ export function createCityWalker(
   const streetAt = (x: number, z: number, feet: number) => {
     const deck = collision.deckAt(x, z);
     if (deck === null || feet >= deck - UNDER_DECK_M) return groundAt(x, z);
-    const drawn = surfaceYAt?.(x, z);
+    const drawn = surfaceYAt?.(x, z, deck - UNDER_DECK_M);
     if (drawn != null && drawn < deck - UNDER_DECK_M) return drawn + SOLE_SURFACE_LIFT_M;
     return bedAt(x, z, true) + SOLE_SURFACE_LIFT_M;
   };
@@ -295,12 +314,12 @@ export function createCityWalker(
     plan?.cancel(true);
     plan = null;
   };
-  const placeWalker = (x: number, z: number, yaw: number): void => {
+  const placeWalker = (x: number, z: number, yaw: number, from = Infinity): void => {
     resetPlan();
     state.x = x;
     state.z = z;
-    state.swimming = swims(false, depthAt(x, z, Infinity));
-    state.y = state.swimming ? floatAt(x, z) : groundAt(x, z);
+    state.swimming = swims(false, depthAt(x, z, from));
+    state.y = state.swimming ? floatAt(x, z) : streetAt(x, z, from);
     state.yaw = yaw;
     state.pitch = 0;
     state.vy = 0;
@@ -358,7 +377,7 @@ export function createCityWalker(
   };
 
   return {
-    groundAt,
+    groundAt: (x, z, from) => (from === undefined ? groundAt(x, z) : streetAt(x, z, from)),
     get: () => ({ ...state }),
     sit() {
       if (plan || ladder || ride || !state.grounded || state.swimming || state.windup) return false;
@@ -435,9 +454,9 @@ export function createCityWalker(
       return landed;
     },
     teleport(x, y, z, yaw) {
-      placeWalker(x, z, yaw);
+      placeWalker(x, z, yaw, Number.isFinite(y) ? y : Infinity);
       if (Number.isFinite(y)) {
-        const ground = groundAt(x, z);
+        const ground = streetAt(x, z, y);
         if (y > ground + SNAP_GROUND_M) {
           state.y = y;
           leftAt = y;
@@ -488,7 +507,7 @@ export function createCityWalker(
 
       // Slopes: cancel the uphill part of a step that is too steep to climb, and let steeper
       // bank slopes slide the walker downhill while grounded.
-      const gradient = walkGradient(collision, state.x, state.z);
+      const gradient = walkGradient(collision, state.x, state.z, state.y);
       if (!above && !byWater && state.grounded && gradient.slope > 1e-4) {
         if (gradient.slope > MAX_CLIMB_TAN) {
           const uphill = dx * gradient.gx + dz * gradient.gz;
@@ -633,7 +652,7 @@ export function createCityWalker(
         }
       }
       let resolved: { x: number; z: number };
-      if (!above) resolved = collision.collideCircle(nx, nz, WALKER_RADIUS_M);
+      if (!above) resolved = pushOut(nx, nz);
       else {
         resolved = above.push(nx, nz, WALKER_RADIUS_M, state.y);
       }
@@ -642,7 +661,7 @@ export function createCityWalker(
         !above ||
         (state.y - groundAt(resolved.x, resolved.z) < STREET_REACH_M &&
           above.floorAt(resolved.x, resolved.z, state.y + ROOF_STEP_M) === null);
-      if (above && low) resolved = collision.collideCircle(resolved.x, resolved.z, WALKER_RADIUS_M);
+      if (above && low) resolved = pushOut(resolved.x, resolved.z);
       if (low) {
         resolved = collision.collideVehicles(resolved.x, state.y, resolved.z, WALKER_RADIUS_M);
       }
@@ -781,7 +800,7 @@ export function findExitPlacement(
     if (x < bounds.minX + 2 || x > bounds.maxX - 2 || z < bounds.minZ + 2 || z > bounds.maxZ - 2)
       continue;
     if (boxDistance(carBox, x, z) < radius) continue;
-    const gradient = walkGradient(collision, x, z);
+    const gradient = walkGradient(collision, x, z, collision.walkHeight(x, z));
     if (!afloat && gradient.slope > MAX_EXIT_SLOPE_TAN) continue;
     // Out of a car in deep water one swims: the bed and the water round it are no matter.
     if (water && !afloat) {

@@ -6,6 +6,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { loadDriveData } from '../drive/drive-data';
+import { withHeights } from '../drive/terrain-file';
 import { classicParkTrees } from '../site/knezha-park/planting';
 import { extractLegacyTrees, hideLegacyTrees } from '../render/legacy-trees';
 import type { Quality } from '../render/quality-levels';
@@ -19,6 +20,7 @@ import {
 import type { LoadedWorld, WorldSource } from '../render/world';
 import { planYardTrees, type YardTreeInput } from '../render/yard-trees';
 import { takeEarlyJson } from './city-downloads';
+import { AT_HOME, TOWN } from './town';
 
 /** Mapped trees within this half-size around the origin keep yard trees at a distance, m. */
 const YARD_EXISTING_HALF_M = 5000;
@@ -28,7 +30,7 @@ async function readDriveData(root: string, staged: boolean): Promise<unknown> {
   const url = root + '/drive.json';
   if (!staged) return loadDriveData(url);
   const response = await fetch(url);
-  return response.ok ? response.json() : null;
+  return response.ok ? withHeights(url, await response.json()) : null;
 }
 
 async function loadYardTrees(
@@ -46,7 +48,7 @@ async function loadYardTrees(
       roads: drive.roads,
       existing,
     });
-    return [...yard, ...classicParkTrees()];
+    return [...yard, ...(AT_HOME ? classicParkTrees() : [])];
   } catch {
     return [];
   }
@@ -162,7 +164,7 @@ export function createZpTreeManager(options: { scene: Scene }): ZpTreeManager {
   const manager: ZpTreeManager = {
     async loadInitial(world, source, staged = false): Promise<void> {
       if (disposed) return;
-      const root = source?.cityRoot ?? '/okhtyrka';
+      const root = source?.cityRoot ?? TOWN.root;
       const manifest = await loadTreeSystem(scene, root + '/trees.json');
       if (staged && !manifest) throw Error('Не вдалося завантажити дерева нової карти.');
       if (manifest) {

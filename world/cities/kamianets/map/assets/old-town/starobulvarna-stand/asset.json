@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-stand",
+  "name": "Старобульварна, дерев’яна ятка під черепицею",
+  "osm": {
+    "type": "way",
+    "id": 800122587
+  },
+  "placement": {
+    "x": -179.8,
+    "y": 0.0,
+    "z": 243.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800122587
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4b87ef67e93a1a0367e125a420ac96def0bdc33c85fba074e95203f3ed9b9457",
+    "triangles": 1533
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "4e87a84cfcc4598a3d3cfaa4b6db5c056c71a22845be8120b0e82bb2120749d8",
+    "triangles": 319,
+    "bytes": 22284
+  },
+  "materials": [
+    "brick_old__a0694c",
+    "roof_clay_tile__7c4d40",
+    "roof_clay_tile__a9714f",
+    "stone_plinth__a59d8c",
+    "stone_rubble__a8987a",
+    "wood_planks__241c19",
+    "wood_planks__3a2620",
+    "wood_planks__3a2c25",
+    "wood_planks__5d4636"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,12 +1,13 @@
 // Shared 2D collision and terrain queries for the Okhtyrka city: the driving car, the walker
 // and the exit placement search all read the same building OBBs, tight convex parts,
 // parked-car rows and terrain grid.
+import { AT_HOME } from '../app/town';
 import { fitHandrail, footbridges, fitsDeck, HANDRAIL_M } from './footbridges';
 import { boxContact, createContact } from '../destruction/box-contact';
 import { CONTACT_EPS_M, resolveBodyQuad } from './body-contact';
 import { PERSON_HEIGHT, type ImpactPose } from './impact-geometry';
 import { iceAt } from '../season/ice';
-import { readBridges } from '../traffic/bridge-height';
+import { OVERHEAD_M, readBridges } from '../traffic/bridge-height';
 import { carDimensions, type CarKind } from '../traffic/car-model';
 import { indexSupports, type Support } from './context/support';
 import { createFences, type FenceSource, type ThingSource } from './fences';
@@ -32,6 +33,7 @@ export interface CollisionSurface {
   terrain: TerrainGrid;
   /** Outer 15.6 km region DEM; outside the inner terrain rectangle it replaces `terrain`. */
   regionTerrain?: TerrainGrid;
+  /** Four corners, foot, top; an eleventh value of 1 lets who is above or below it pass. */
   buildings: number[][];
   /** Low-detail outer-region building OBBs, appended after the city buildings. */
   regionBuildings?: number[][];
@@ -143,6 +145,10 @@ const RAIL_HOLE_M = 0.6;
 const RAIL_CONTACT_M = 0.3;
 /** Allow for the end of the car when searching beyond the padded cells, m. */
 const PARKED_MARGIN_M = 5;
+/** A railing whose top is this far over the feet stands on a deck overhead, m: a person and it. */
+const RAIL_OVER_WALKER_M = PERSON_HEIGHT + 1.05;
+/** Lower than this under the top of a wall one still runs into it, m. */
+const OVER_WALL_M = 0.3;
 const MIN_PARKED_CAR_LENGTH = 2;
 const MIN_PARKED_CAR_WIDTH = 1;
 
@@ -219,8 +225,11 @@ export interface CityCollision {
   heightAt(x: number, z: number): number;
   /** Bridge deck height over (x, z), or null off the decks; used for walking across bridges. */
   deckAt(x: number, z: number): number | null;
-  /** Walkable surface height: the DEM or the bridge deck above it, m. */
-  walkHeight(x: number, z: number): number;
+  /**
+   * Walkable surface height: the DEM or the bridge deck above it, m. `from`, the height of who
+   * asks, leaves out the decks that pass overhead.
+   */
+  walkHeight(x: number, z: number, from?: number): number;
   bounds(): { minX: number; maxX: number; minZ: number; maxZ: number };
   setNearProbe(probe: NearProbe | null): void;
   /** Live vehicle bodies are obstacles to walkers without changing driving contacts. */
@@ -244,12 +253,15 @@ export interface CityCollision {
     buildingsOnly?: boolean,
     /** Bridge railing counts: not for sight and cameras, which look over it. */
     rails?: boolean,
+    /** Height of the feet or wheels: the railing of a deck overhead does not count. */
+    level?: number,
   ): { x: number; z: number; hit: boolean };
   /** Resolve the whole oriented vehicle, ignoring shoveable cars when handled separately. */
   collideBody(
     box: GroundBox,
     buildingsOnly?: boolean,
     footbridgeWidth?: number,
+    level?: number,
   ): { x: number; z: number; hit: boolean };
   /** True when a fence that still stands is within `radius` of (x, z). */
   fenced(x: number, z: number, radius: number): boolean;
@@ -292,7 +304,7 @@ export interface CityCollision {
   removeRuntime(id: number): void;
   runtime(id: number): RuntimeBox | null;
   /** Takes away the railing the body meets with at least the breaking speed. */
-  breakRails(body: GroundBox, vx: number, vz: number): RailBreak[];
+  breakRails(body: GroundBox, vx: number, vz: number, level?: number): RailBreak[];
   mendRail(id: number): void;
   /** True just outside a piece of railing that is broken: no deck carries a car there. */
   beyondBrokenRail(x: number, z: number): boolean;
@@ -386,6 +398,7 @@ export function createCityCollision(
       box.rail = true;
       box.railTop = railTops.get(rowIndex)!;
     }
+    if (row[10] === 1) box.span = { bottom: row[8]!, top: row[9]! };
     grid.add(box);
     buildingCount++;
   }
@@ -443,15 +456,15 @@ export function createCityCollision(
   const solidBoxes = new Map<number, GroundBox>();
   const walkingBuckets = new Map<number, { box: GroundBox; bottom: number; top: number }[]>();
   const bridges = readBridges(surface.bridges);
-  const deckAt = (x: number, z: number): number | null => {
+  const deckAt = (x: number, z: number, from?: number): number | null => {
     // Ice carries the walker where it rises above a ramp.
     const ice = iceAt(x, z),
-      deck = bridges.heightAt(x, z);
+      deck = bridges.heightAt(x, z, from);
     return ice === null ? deck : deck === null ? ice : Math.max(ice, deck);
   };
-  const walkHeight = (x: number, z: number): number => {
+  const walkHeight = (x: number, z: number, from?: number): number => {
     const ground = heightAt(x, z);
-    const deck = deckAt(x, z);
+    const deck = deckAt(x, z, from);
     return deck !== null && deck > ground ? deck : ground;
   };
 
@@ -509,6 +522,7 @@ export function createCityCollision(
     feetY = -Infinity,
     footbridgeWidth?: number,
     asideM?: number,
+    level = Infinity,
   ): { x: number; z: number; hit: boolean } => {
     let x = startX;
     let z = startZ;
@@ -546,7 +560,11 @@ export function createCityCollision(
           continue;
         }
         if (
-          (entry.rail && (!withRails || entry.broken || feetY >= entry.railTop!)) ||
+          (entry.rail &&
+            (!withRails ||
+              entry.broken ||
+              feetY >= entry.railTop! ||
+              entry.railTop! > level + (body ? OVERHEAD_M : RAIL_OVER_WALKER_M))) ||
           (buildingsOnly && entry.parked)
         )
           continue;
@@ -555,6 +573,12 @@ export function createCityCollision(
           (!body ||
             (footbridgeWidth !== undefined &&
               fitsDeck(entry, atCenter(body), spans, footbridgeWidth)))
+        )
+          continue;
+        if (
+          entry.span &&
+          level < Infinity &&
+          (level > entry.span.top - OVER_WALL_M || level + PERSON_HEIGHT < entry.span.bottom)
         )
           continue;
         if (entry === crossing && (fixedRails.has(entry) || ledges.has(entry))) continue;
@@ -604,7 +628,21 @@ export function createCityCollision(
     return { x, z, hit: hitAny };
   };
 
-  const collideCircle: CityCollision['collideCircle'] = resolve;
+  const collideCircle: CityCollision['collideCircle'] = (x, z, radius, skip, only, rails, level) =>
+    resolve(
+      x,
+      z,
+      radius,
+      skip,
+      only,
+      rails,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      level,
+    );
 
   const collideVehicles: CityCollision['collideVehicles'] = (startX, y, startZ, radius) => {
     let x = startX;
@@ -644,7 +682,8 @@ export function createCityCollision(
     deckAt,
     walkHeight,
     bounds() {
-      const dem = regionTerrain ?? terrain;
+      // Another town ends where its streets do: its country is only a view.
+      const dem = (AT_HOME && regionTerrain) || terrain;
       const size = dem.n * dem.cell;
       return {
         minX: dem.x0,
@@ -681,7 +720,7 @@ export function createCityCollision(
           }
       }
     },
-    collideBody: (box, buildingsOnly = false, footbridgeWidth) =>
+    collideBody: (box, buildingsOnly = false, footbridgeWidth, level) =>
       resolve(
         box.cx,
         box.cz,
@@ -695,6 +734,8 @@ export function createCityCollision(
         undefined,
         undefined,
         footbridgeWidth,
+        undefined,
+        level,
       ),
     visitFences: (x, z, r, visit) => fences.forEach(x, z, r, false, true, visit),
     fenced(x, z, radius) {
@@ -736,7 +777,7 @@ export function createCityCollision(
     setThings: fences.setThings,
     openGap: fences.openGap,
     closeGap: fences.closeGap,
-    breakRails(body, vx, vz) {
+    breakRails(body, vx, vz, level = Infinity) {
       const found: RailBreak[] = [];
       const reach = Math.hypot(body.hu, body.hv);
       const candidates = grid.nearbyRails(body.cx, body.cz, reach + RAIL_CONTACT_M);
@@ -745,6 +786,7 @@ export function createCityCollision(
       for (const index of candidates) {
         const entry = colliders[index]!;
         if (entry.kind !== 'box' || !entry.rail || entry.broken) continue;
+        if (entry.railTop! > level + OVERHEAD_M) continue;
         if (!boxContact(probe, entry, vx, vz, contact)) continue;
         const { nx, nz, x, z } = contact;
         if (-(vx * nx + vz * nz) < RAIL_BREAK_MPS) continue;

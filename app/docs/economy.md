@@ -1,6 +1,6 @@
 # Money, food and the English test
 
-All numbers are named constants in `src/game/economy.ts` and `src/game/quiz.ts`. The state (money,
+The main rates are in `src/game/economy.ts` and `src/game/quiz.ts`. The state (money,
 hunger, bag, tests of the day) is one `localStorage` record, `bell.economy`.
 
 | Thing        | Now                                                                                                                                                                                       |
@@ -16,11 +16,18 @@ hunger, bag, tests of the day) is one `localStorage` record, `bell.economy`.
 | Food         | `FOODS` in `economy.ts`; 8 slots in the bag (I)                                                                                                                                           |
 | Garage       | 1 ₴ per hundredth of the suspension, 100 ₴ at most; money that runs out repairs a part                                                                                                    |
 
+At the [Old Castle](castle-gate.md) in Kamianets-Podilskyi, admission costs 100 ₴ on foot or 200 ₴ with
+a vehicle. The vehicle ticket includes walking. Upgrading on the same local day costs 100 ₴.
+`src/game/castle-ticket.ts` sets the fares. The ticket is saved separately in `bell.castle-gate`.
+
 ## Vending machines
 
 `src/drive/vending-spots.json` (377 machines, about one per 500 m of built-up land, one 44 m from the
 start), written by `bun tools/vending/place.ts` from the built map. Run it again after a map rebuild.
 They are drawn within 150 m as thin instances and are not solid.
+
+Kamianets-Podilskyi has its own eight in `src/drive/vending-spots-kamianets.json`, chosen by hand.
+`src/drive/machines.ts` gives the list of the town that is played; other towns have none yet.
 
 ## Work for hire
 

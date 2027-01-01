@@ -1,0 +1,68 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "town-monuments",
+  "name": "Пам'ятник Папі Римському в саду кафедрального костелу",
+  "osm": {
+    "type": "way",
+    "id": 1298155482
+  },
+  "placement": {
+    "x": -227.8,
+    "y": 0.0,
+    "z": -71.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "750e2168024780932e24539fad20cb5f1554d9850b4114fbd8395453df0f67f7",
+    "triangles": 15880
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f023c3aa973d745b2ca4bc309308c83926b080c26871251efaccbb51e17987be",
+    "triangles": 934,
+    "bytes": 61340
+  },
+  "materials": [
+    "floor_plain__5b5038",
+    "metal_painted__54443a",
+    "metal_painted__7a6248",
+    "plain__2b2b2d",
+    "plain__2c4a27",
+    "plain__3a5c2e",
+    "plain__465f38",
+    "plain__4a6d36",
+    "plain__55733f",
+    "plain__57753a",
+    "plain__688548",
+    "plain__6a4640",
+    "plain__6b4034",
+    "plain__7c544c",
+    "plain__8aa463",
+    "plain__a3b57e",
+    "plain__a8553a",
+    "plain__c2382a",
+    "plain__c23a63",
+    "plain__e9e2d2",
+    "stone_plinth__bcb7ab",
+    "stone_rubble__b3aea2",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

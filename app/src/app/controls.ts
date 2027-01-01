@@ -19,6 +19,7 @@ import { createEmotes } from './emotes';
 import { createGameDashboard } from './game-dashboard';
 import { createGameSettings, dropLaunchOption } from './game-settings';
 import { createCompassFeed } from './compass';
+import { createAirRace } from './air-race';
 import { createHoliday } from './holiday';
 import { createDrivingExam } from './driving-exam';
 import { createOrders } from './orders';
@@ -30,6 +31,7 @@ import { createPanels, type Panels } from './panels';
 import { createReplays } from './replays';
 import { installImpacts } from './player-impacts';
 import type { Session } from './session';
+import { AT_HOME, TOWN } from './town';
 
 export interface ControlsOptions {
   storage: Storage | null;
@@ -137,16 +139,18 @@ export function installControls(
   });
   s.economy = createEconomy(s, storage);
   s.holiday = createHoliday(s, storage);
-  if (s.params.mode !== 'build') {
+  if (AT_HOME && s.params.mode !== 'build') {
     s.orders = createOrders(s);
     s.exam = createDrivingExam(s, storage);
     s.kicks = createStadiumKicks(s, storage);
     s.arena = createArena(s, storage);
   }
+  if (TOWN.id === 'kamianets' && s.params.mode !== 'build') s.race = createAirRace(s, storage);
   const driving = createDriving(s, { onCar: carRadio.setCar, storage });
   s.emotes = createEmotes(s);
   s.brawl = createBrawl(s);
-  s.law = createLaw(s, () => driving);
+  // The police live in the station of Okhtyrka.
+  if (AT_HOME) s.law = createLaw(s, () => driving);
   if (s.params.mode !== 'build') createCompassFeed(s);
   s.replays = createReplays(s);
   s.rescue = createRescue(s);

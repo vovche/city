@@ -16,7 +16,7 @@ for element in osm['elements']:
     island = Point(cx, cz).buffer(inner)
     roundabout_islands.append(island)
     apron = Point(cx, cz).buffer(outer).difference(island)
-    material = 'asphalt_plain'
+    material = 'road_sett' if any(cobbled and square.contains(Point(cx, cz)) for square, cobbled in old_squares) else 'asphalt_plain'
     # 6 mm above the road surface (0.209 for a major road) keeps the apron stable at distance.
     drape_polygon(material, apron, 0.215)
 roundabout_island_mask = unary_union(roundabout_islands)

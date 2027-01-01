@@ -19,6 +19,7 @@ sound are settings, not scenarios.
 | `description` | One or two short sentences a child understands; the menu search finds them too         |
 | `on`          | Whether it is on until the player chooses                                              |
 | `needs`       | Another scenario it cannot work without. While that one is off, this one waits with it |
+| `town`        | The only town that has it: the menu of another one does not show it                    |
 | `stop(s)`     | Called once when it goes off in a running game, also when the one it `needs` goes off  |
 
 The row, the saved choice, «Скинути всі налаштування» and `s.scenarios` follow from the entry. There is no

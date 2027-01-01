@@ -4,9 +4,10 @@
 # ///
 """Packs the scanned materials for the game (app/public/assets/surfaces).
 
-usage: uv run app/tools/surfaces/pack.py <materials dir> [out dir] [role ...]
+usage: uv run app/tools/surfaces/pack.py [--town <id>] <materials dir> [out dir] [role ...]
 
-<materials dir> has one folder per role of recipe.json: albedo.png, normal.png (OpenGL), rough.png,
+--town reads <id>.json beside this script instead of recipe.json and defaults to surfaces/<id>.
+<materials dir> has one folder per role of the recipe: albedo.png, normal.png (OpenGL), rough.png,
 ao.png, all square and tiling, and meta.json (sizeM, source, page, author, licence). Written are
   <role>.webp        1024 px colour, sRGB
   <role>-small.webp   512 px colour for phones
@@ -24,10 +25,13 @@ recipe.json, per role in the order of importance (the game loads them in this or
             which show the repeat
   colourful 0..1: share of the scan's differences in hue that stays, default 1
   relief    factor on the slopes of the normals, default 1
+  open      how open the pores picture shows the face of a stone: from there up it counts as fully
+            open, so that only the joints stay dark, default 1
   rough     mean roughness instead of the scan's
   sizeM     metres per repeat instead of the scan's
 """
 
+import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -130,7 +134,8 @@ def pack(source: Path, out: Path | None, role: str, recipe: dict) -> tuple[dict,
     normal = treat_normal(
         read(here / "normal.png", 3, 0.5), recipe.get("relief", 1), recipe.get("even", 0))
     rough = read(here / "rough.png", 1, 0.9)
-    pores = np.clip(evened(read(here / "ao.png", 1, 1), recipe.get("even", 0)), 0, 1)
+    pores = evened(read(here / "ao.png", 1, 1), recipe.get("even", 0))
+    pores = np.clip(pores / recipe.get("open", 1), 0, 1)
     relief = [np.round(shrink(v, RELIEF_SIDE)[..., 0] * 255).astype(np.uint8) for v in
               (normal[..., :1], normal[..., 1:], pores)]
     if out:
@@ -149,25 +154,35 @@ def pack(source: Path, out: Path | None, role: str, recipe: dict) -> tuple[dict,
     return facts, preview, meta
 
 
-def credits(metas: list[tuple[str, dict]]) -> str:
+def credits(metas: list[tuple[str, dict]], recipe: str) -> str:
     lines = [
         "Scanned surfaces of the game: source, author, licence. Changed by us: size, tone, blotches,",
-        "strength of the relief (app/tools/surfaces/recipe.json).",
+        f"strength of the relief (app/tools/surfaces/{recipe}).",
         "",
     ]
     for role, meta in metas:
-        lines.append(f"{role}: {meta['source']} by {meta['author']}, {meta['licence']}, {meta['page']}")
+        line = f"{role}: {meta['source']} by {meta['author']}, {meta['licence']}, {meta['page']}"
+        if "changed" in meta:
+            line += f"; changed: {meta['changed']}"
+        lines.append(line)
     return "\n".join(lines) + "\n"
 
 
 def main() -> None:
-    recipes: dict[str, dict] = json.loads((HERE / "recipe.json").read_text("utf-8"))
-    args = sys.argv[1:]
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--town")
+    options, args = parser.parse_known_args()
+    town = options.town
+    if town is not None and (not town or Path(town).name != town or town == ".."):
+        parser.error("expected a town id")
+    recipe = f"{town}.json" if town else "recipe.json"
+    recipes: dict[str, dict] = json.loads((HERE / recipe).read_text("utf-8"))
     source = Path(args.pop(0))
-    out = Path(args.pop(0)) if args and args[0] not in recipes else OUT
+    default = OUT / town if town else OUT
+    out = Path(args.pop(0)) if args and args[0] not in recipes else default
     out.mkdir(parents=True, exist_ok=True)
     if unknown := [role for role in args if role not in recipes]:
-        sys.exit(f"not in recipe.json: {', '.join(unknown)}")
+        sys.exit(f"not in {recipe}: {', '.join(unknown)}")
     with ThreadPoolExecutor(6) as pool:
         packed = list(pool.map(
             lambda item: pack(source, out if not args or item[0] in args else None, *item), recipes.items()))
@@ -179,7 +194,7 @@ def main() -> None:
     }
     (out / "surfaces.json").write_text(json.dumps(manifest, indent=1) + "\n", "utf-8", newline="\n")
     (out / "CREDITS.txt").write_text(
-        credits([(facts["name"], meta) for facts, _, meta in packed]), "utf-8", newline="\n")
+        credits([(facts["name"], meta) for facts, _, meta in packed], recipe), "utf-8", newline="\n")
     print(f"{len(packed)} surfaces, {sum(p.stat().st_size for p in out.iterdir()) // 1024} kB")
 
 

@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "svid-fence-bend-east",
+  "name": "Yards of Svidnytskoho Street",
+  "osm": {
+    "type": "way",
+    "id": 800123090
+  },
+  "placement": {
+    "x": -717.9,
+    "y": 0.0,
+    "z": -238.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "498352b7c68088ae0668895c8be77722930ef59ee384b5109118a7eec25a3851",
+    "triangles": 1136
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "17d95453b893f81f9ea1a035aac63196043ba6ec48307e79ee90f0ce28e09964",
+    "triangles": 500,
+    "bytes": 33320
+  },
+  "materials": [
+    "brick_old__cdbb9a",
+    "metal_painted__2f3437",
+    "metal_painted__3f7a5c",
+    "metal_painted__4f9e45",
+    "metal_painted__8b9092",
+    "metal_painted__d9dad6",
+    "stone_plinth__a9a59a",
+    "wood_planks__5f7d64",
+    "wood_planks__7c4a35",
+    "wood_planks__8c8374"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

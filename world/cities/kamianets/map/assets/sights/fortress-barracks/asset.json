@@ -1,0 +1,68 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "fortress-barracks",
+  "name": "Казарми фортеці",
+  "osm": {
+    "type": "way",
+    "id": 274565317
+  },
+  "placement": {
+    "x": -143.2,
+    "y": 0.0,
+    "z": 697.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565317
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "970f84a2e1b1b359dad955414049f5b21369c358e06506a0d1651390af0f3787",
+    "triangles": 24602
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c5153576acaf387559f39fd451848be4055c7b052bfdc5696dbf4961554d0fd1",
+    "triangles": 2834,
+    "bytes": 152244
+  },
+  "materials": [
+    "brick_old__8c7e6e",
+    "brick_red__a5674f",
+    "floor_stone_plinth__9d978c",
+    "glass__4a5558",
+    "metal_painted__3a3330",
+    "plain__15130f",
+    "plaster_worn__8f8674",
+    "plaster_worn__b3aa95",
+    "plaster_worn__bfb8a6",
+    "plaster_worn__cbb78f",
+    "plaster_worn__cbb98f",
+    "plaster_worn__d8bd8a",
+    "roof_slate__8b887f",
+    "roof_tin__7a4f43",
+    "roof_tin__8a5a45",
+    "stone_plinth__c2b9a3",
+    "stone_rubble__9d9480",
+    "stone_rubble__a89f8a",
+    "wood_planks__6b3a2e",
+    "wood_planks__7d7468",
+    "wood_raw__5a3a2e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

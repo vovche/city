@@ -3,6 +3,7 @@
 import { GROUND_RULES } from './look-rules-ground';
 import {
   LIMED_POLE,
+  ROCK,
   TRAIT_OF,
   WALL_RULES,
   drawnWall,
@@ -26,11 +27,19 @@ const REPAINTED = /^(roof|house_brick|brick_|panel_gray|glass|window_glass)/;
 /** Models since the renderer of 2026 name their paint: `<surface>__<rrggbb>`. */
 const PAINTED = /^(.+)__([0-9a-f]{6})$/;
 const UNPAINTED = 0xffffff;
+/**
+ * Paint without coordinates of its own: floors that people walk on, `floor_<surface>__<rrggbb>`
+ * (drive/surface-arrays.ts), and light models seen from afar, `far_<surface>__<rrggbb>`.
+ */
+const UNLAID = /^(floor|far)_/;
 /** Names of the model kit that are no scans: what they are made of here. */
 const STAND_IN: Readonly<Record<string, string>> = {
   plain: 'metal_painted',
+  cliff_rock: 'limestone_rock',
   gold: 'metal_painted',
 };
+/** Walls that nobody lays flat: under one's feet the same stone is a trodden court. */
+const UNDERFOOT: Readonly<Record<string, string>> = { stone_rubble: 'cobble_field' };
 /** Mirrors of new models: smooth enough to show the sky, too old to show it sharply. */
 const LEAF_GOLD_ROUGH = 0.24;
 
@@ -66,12 +75,20 @@ function paintedRule(surface: string, rgb: number, rough: number): LookRule {
 
 function baseRule({ name, image, rough = 0.88 }: Named): LookRule {
   const painted = PAINTED.exec(name);
-  if (painted) return paintedRule(painted[1]!, Number.parseInt(painted[2]!, 16), rough);
+  if (painted) {
+    const surface = painted[1]!.replace(UNLAID, '');
+    const rule = paintedRule(surface, Number.parseInt(painted[2]!, 16), rough);
+    // They lie in the tile, which keeps no coordinates for them: the scan follows the map.
+    if (surface === painted[1]) return rule;
+    const walked = name.startsWith('floor_') ? UNDERFOOT[surface] : undefined;
+    return { ...rule, surface: walked ?? rule.surface, ownUv: false };
+  }
   const lying = find(GROUND_RULES, name);
   if (lying) return lying;
   const drawn = drawnWall(name);
   if (drawn) return drawn;
-  if (image === SHOP_SHEET)
+  // Boards of the game, and those a map brings along: both are lit after dark.
+  if (image === SHOP_SHEET || (image && name === 'shop_sign'))
     return { ...PLAIN, kind: LOOK_KIND.picture, rough, trait: SURFACE_TRAIT.shop };
   if (image && !REPAINTED.test(name))
     return {
@@ -91,6 +108,7 @@ export function lookRule(look: Named): LookRule {
     ...rule,
     trait:
       rule.trait ??
+      (ROCK.test(look.name) ? SURFACE_TRAIT.rock : undefined) ??
       (rule.kind === LOOK_KIND.surface && !tended ? (TRAIT_OF[rule.surface] ?? 0) : 0),
     relief: rule.relief ?? (rule.kind === LOOK_KIND.glass ? paneFrame(look.name) : 1),
   };

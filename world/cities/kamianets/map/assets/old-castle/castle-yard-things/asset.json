@@ -1,0 +1,73 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-yard-things",
+  "name": "Криниця, гармати, сцена, каса",
+  "osm": {
+    "type": "way",
+    "id": 585396827
+  },
+  "placement": {
+    "x": -810.1,
+    "y": 0.0,
+    "z": 350.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    585396827
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "e56df1154b72006c29f06a49a1787fe2c6acdcead33e36bab722e247d14b6727",
+    "triangles": 3448
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ac58c2d07b3d1321bcc57946b47662f5bd726537453291b9d059246a1a339567",
+    "triangles": 1604,
+    "bytes": 100128
+  },
+  "materials": [
+    "metal_painted__1b1b1d",
+    "metal_painted__413833",
+    "plain__15130f",
+    "plain__354449",
+    "plain__6b7957",
+    "plain__70838a",
+    "plain__895336",
+    "plain__932f26",
+    "plain__968671",
+    "plain__ab8055",
+    "plain__eae1c9",
+    "plain__ebdfbf",
+    "plain__eee9db",
+    "stone_plinth__8d897d",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_planks__563729",
+    "wood_planks__6b5643",
+    "wood_raw__422f23",
+    "wood_raw__482c21",
+    "wood_raw__5b4838",
+    "wood_raw__a8683a",
+    "wood_shingle__3f332c",
+    "wood_shingle__564e47",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

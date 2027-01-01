@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "kalyna",
+  "name": "Kalyna",
+  "osm": {
+    "type": "way",
+    "id": 350428239
+  },
+  "placement": {
+    "x": -437.5,
+    "y": 0.0,
+    "z": -499.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    350428239,
+    800119472
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c1548242ded67cd800ea526547275972da1d3dffc311709079962592690e8803",
+    "triangles": 2382
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5b626a14e0031d1887cf96779122885684805f7c46c7437821e7fc2881bdf900",
+    "triangles": 686,
+    "bytes": 50592
+  },
+  "materials": [
+    "brick_red__b4633f",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__7c7b79",
+    "glass__3a444d",
+    "metal_painted__33363a",
+    "metal_painted__5b2226",
+    "metal_painted__5c6164",
+    "metal_painted__7a1f24",
+    "metal_painted__7a7d80",
+    "metal_painted__8e1f24",
+    "metal_painted__8e3a3a",
+    "metal_painted__a3262b",
+    "metal_painted__b3202c",
+    "metal_painted__b9bcbe",
+    "metal_painted__f1f0ec",
+    "plain__3a2326",
+    "plain__b3221f",
+    "plain__d23a33",
+    "plain__fbf4ea",
+    "plaster_worn__e6dcc6",
+    "plaster_worn__e8e6df",
+    "plaster_worn__e9e4d8",
+    "plaster_worn__ecdcb8",
+    "roof_metal_tile__74232c",
+    "stone_plinth__9a948b",
+    "stone_plinth__9d978b",
+    "stone_plinth__aaa79e",
+    "stone_plinth__b9b3a6",
+    "stone_plinth__c59a8a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

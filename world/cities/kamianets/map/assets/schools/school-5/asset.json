@@ -1,0 +1,55 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-5",
+  "name": "Школа №5",
+  "osm": {
+    "type": "way",
+    "id": 347993370
+  },
+  "placement": {
+    "x": 704.57,
+    "z": 461.35,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "Shape after open photographs listed in the notes; none is bundled.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7fe1eb191d6b45a72de0ecd9d861908174d5d5220c5707539a0fdffd90209177",
+    "triangles": 13948
+  },
+  "materials": [
+    "brick_red__b06f4c",
+    "brick_silicate__d3a07e",
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "plaster_smooth__e8e8e4",
+    "plaster_worn__7f8590",
+    "roof_felt__555356",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 14.6938
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "a19f7ff7bdf62f8ec03533af406069ae0ed17230c1d88886c4453a5b5aa91c26",
+    "triangles": 618,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 35656
+  }
+}

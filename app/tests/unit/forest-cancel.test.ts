@@ -105,6 +105,7 @@ async function start(during: 'worker' | 'upload' | 'link' | 'picture' | 'failure
       signal: closing.signal,
       root: '/town',
       world: 'summer',
+      conifers: false,
       quality: 'low',
       onTops() {},
     });

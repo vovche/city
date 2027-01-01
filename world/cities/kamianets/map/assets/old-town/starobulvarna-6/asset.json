@@ -1,0 +1,57 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-6",
+  "name": "Цегляна будівля за Старобульварною, 6 і 8",
+  "osm": {
+    "type": "way",
+    "id": 82674957
+  },
+  "placement": {
+    "x": -250.3,
+    "y": 0.0,
+    "z": 237.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674957
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2f0c7087afcf8214c88410108de5038073b9b100b9e19046026597cc49580c88",
+    "triangles": 5528
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f8d778963a62076904da785437a7910f9545a57c3912841ce463c7a54f8ab120",
+    "triangles": 2568,
+    "bytes": 138364
+  },
+  "materials": [
+    "brick_old__a4563c",
+    "plain__1c1816",
+    "plaster_worn__b7b1a4",
+    "plaster_worn__d8cfba",
+    "plaster_worn__ecebe6",
+    "plaster_worn__efece6",
+    "roof_metal_tile__6e3330",
+    "stone_rubble__9f9685",
+    "wood_planks__3a2620",
+    "wood_planks__b98f5a"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

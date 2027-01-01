@@ -1,0 +1,83 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospitalna-houses",
+  "name": "Будинок турецького намісника",
+  "osm": {
+    "type": "way",
+    "id": 274565318
+  },
+  "placement": {
+    "x": -155.2,
+    "y": 0.0,
+    "z": 477.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565318
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c3c80ff692182f8e366924aa699061c8b4aae700a82c7f87839842483ae188a3",
+    "triangles": 18196
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "04a0080097118b865e594c3489285699a64dec72a79063b9b185f50e473aa07f",
+    "triangles": 493,
+    "bytes": 38236
+  },
+  "materials": [
+    "glass__262f36",
+    "limestone_slab__8a806f",
+    "limestone_slab__9a8f7d",
+    "limestone_slab__a59a86",
+    "limestone_slab__a9a48c",
+    "metal_painted__25241f",
+    "metal_painted__2b2624",
+    "metal_painted__34332f",
+    "metal_painted__5b4438",
+    "metal_painted__c59a2c",
+    "metal_painted__e6e6e2",
+    "plain__435b2a",
+    "plain__56534d",
+    "plain__587937",
+    "plain__5f7f45",
+    "plain__668c40",
+    "plain__6d8a4c",
+    "plain__7b766e",
+    "plain__7eab4e",
+    "plaster_worn__8f8272",
+    "plaster_worn__988b7a",
+    "plaster_worn__a6a8a8",
+    "plaster_worn__a9a9a6",
+    "plaster_worn__c5bcab",
+    "plaster_worn__c6c2b8",
+    "plaster_worn__cfd1d2",
+    "plaster_worn__d3d9e5",
+    "plaster_worn__dcdee2",
+    "plaster_worn__e6e6e4",
+    "stone_plinth__9c9688",
+    "stone_rubble__7c6b58",
+    "wood_planks__35705f",
+    "wood_planks__3a302a",
+    "wood_planks__3f2c25",
+    "wood_planks__4a3a30",
+    "wood_raw__4a3d33"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

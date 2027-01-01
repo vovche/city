@@ -8,8 +8,11 @@ import { pushEscapeLayer } from '../escape';
 import { loadPreferences } from '../preferences';
 import { isMobileOrCoarse } from '../minimal-setting';
 import { roomPanel } from './panel';
+import type { Town } from '../../app/town';
+import { availableTowns, townHref } from '../../app/town-choice';
 
-export function lobby(href: string) {
+/** `href` starts the game in `town`, the town of the menu; a room in another one leads there. */
+export function lobby(href: string, town: Town) {
   if (document.querySelector('.room-dialog')) return;
   const dialog = element('dialog', 'room-dialog');
   const box = element('div', 'room-card');
@@ -98,35 +101,53 @@ export function lobby(href: string) {
     error.textContent = 'З’єднуємося…';
     try {
       const made = make
-        ? await createRoom({
-            time: time.value,
-            weather: weather.value,
-            season: season.value,
-          } as RoomChoice)
+        ? await createRoom(
+            {
+              time: time.value,
+              weather: weather.value,
+              season: season.value,
+            } as RoomChoice,
+            town,
+          )
         : null;
       if (!dialog.open) return;
       let look = loadLook(null);
       try {
         look = loadLook(localStorage);
       } catch {}
-      link = new RoomLink({
+      const ticket = {
         nick: player,
         slug: made?.slug ?? room!.slug,
         look: lookForRoom(look),
         ...(made || invited ? { key: made?.key ?? invite![2] } : { code: code.value }),
-      });
-      await link.connect();
-      if (!dialog.open) return;
+      };
+      // Name and code do not tell the town, and the server only says that the map is another one.
+      const towns = [town, ...(made ? [] : availableTowns().filter(other => other !== town))];
+      for (const place of towns) {
+        link = new RoomLink(ticket, place);
+        try {
+          await link.connect();
+          break;
+        } catch (error) {
+          if (!dialog.open) return;
+          if (!(error instanceof Error && error.cause === 'map') || place === towns.at(-1))
+            throw error;
+        }
+      }
+      if (!dialog.open) return link!.close();
+      const there = link!.town;
       try {
         localStorage.setItem('city.nick', player);
       } catch {}
       const play = element('button', 'city-button city-button--on', 'До міста');
       play.onclick = () => {
         link!.close(false);
-        location.assign(href + '#play=' + link!.room.slug);
+        location.assign(
+          (there === town ? href : townHref(href, there)) + '#play=' + link!.room.slug,
+        );
       };
       box.classList.remove('room-setup');
-      box.replaceChildren(roomPanel(link), play);
+      box.replaceChildren(roomPanel(link!, there), play);
       play.focus();
     } catch (e) {
       link?.close();

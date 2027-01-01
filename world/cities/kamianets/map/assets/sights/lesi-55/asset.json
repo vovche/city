@@ -1,0 +1,95 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "lesi-55",
+  "name": "Особняк на вулиці Лесі Українки, 55",
+  "osm": {
+    "type": "way",
+    "id": 262477048
+  },
+  "placement": {
+    "x": 693.8,
+    "y": 0.0,
+    "z": 352.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    262477048
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f89a174801a304794f0f962d06bd2aa974f98b5db8ea83578f70517b420030cc",
+    "triangles": 26910
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ba952f3fcd8181d2339676d316ecb0db788f44073d71e043b4fde81393117b3d",
+    "triangles": 2938,
+    "bytes": 169188
+  },
+  "materials": [
+    "floor_cobble_setts__b0a49b",
+    "floor_stone_plinth__6f6c62",
+    "glass__2a3238",
+    "glass__2c353a",
+    "metal_painted__1f2224",
+    "metal_painted__5e686d",
+    "metal_painted__616a6f",
+    "metal_painted__687276",
+    "metal_painted__6f7a80",
+    "metal_painted__7a868d",
+    "metal_painted__7d827f",
+    "metal_painted__85929a",
+    "metal_painted__8b989e",
+    "metal_painted__8e9088",
+    "metal_painted__a7aaa0",
+    "metal_painted__b09a5a",
+    "plain__2d4120",
+    "plain__3c562a",
+    "plain__403e39",
+    "plain__456330",
+    "plain__557a3b",
+    "plain__c9bfa6",
+    "plaster_worn__99927f",
+    "plaster_worn__aaa699",
+    "plaster_worn__b2aea0",
+    "plaster_worn__b9ae9c",
+    "plaster_worn__bab6aa",
+    "plaster_worn__bd715f",
+    "plaster_worn__bdb9aa",
+    "plaster_worn__c3bfb3",
+    "plaster_worn__cc8576",
+    "plaster_worn__d1ccc0",
+    "plaster_worn__d5d1c4",
+    "plaster_worn__e8e3d5",
+    "plaster_worn__efeadb",
+    "roof_slate__565450",
+    "roof_slate__72706b",
+    "roof_slate__8f8c86",
+    "roof_slate__95928b",
+    "roof_tin__71858c",
+    "roof_tin__8f9a9f",
+    "stone_plinth__a19f99",
+    "stone_plinth__c9c7bf",
+    "wood_planks__4b2c1d",
+    "wood_planks__563222",
+    "wood_planks__5b3624",
+    "wood_planks__6b3f2a",
+    "wood_planks__7e4a32"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

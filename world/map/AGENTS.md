@@ -28,8 +28,8 @@
 | `areas`           | parking or square polygon with OSM `tags`                                   |
 | `parking`         | row of parked cars                                                          |
 | `canopies`        | canopy over a polygon                                                       |
-| `streets`         | choices for OSM ways `wayIds`: `surface`, `fences`, `class` (`street`, `lane`), `walk` (`none`, `dirt`, `paved`), `gateBenches` (share 0–1) |
-| `no-infill`       | polygon where no private houses are invented, with `reason`; `everyHouse`: found ones go too |
+| `streets`         | choices for OSM ways `wayIds`: `surface`, `fences`, `class` (`street`, `lane`), `walk` (`none`, `dirt`, `paved`), `gateBenches` (share 0–1), `pavement` (ground beside the lane instead of slabs) |
+| `no-infill`       | polygon where no private houses are invented, with `reason`; `everyHouse`: found ones go too; `surface`: `asphalt` or `road_gravel`; `furniture: false`: no shelter, lamp, pole |
 | `sports-grounds`  | pitch: size, turn, surface                                                  |
 | `road-exceptions` | building that may touch a carriageway: `x`, `z`, `radius`, `reason`         |
 | `water-depths` | bed of rivers and lakes: `mean`, `max`, measured `points`; every value says `measured` or `estimate` |

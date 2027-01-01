@@ -1,0 +1,91 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hospital-cellar",
+  "name": "Старий льох лікарні на вулиці Огієнка",
+  "osm": {
+    "type": "way",
+    "id": 348283985
+  },
+  "placement": {
+    "x": 781.6,
+    "y": 0.0,
+    "z": -969.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    348283985
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4214b9cc10c3fe781a73a8e85444109d63df011d2c05372454779dbf9f079df1",
+    "triangles": 6973
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "b8c48767f0141306072a0169d523b0ca8063bd4cc7a634ec20a8b89b468e2756",
+    "triangles": 532,
+    "bytes": 42176
+  },
+  "materials": [
+    "brick_old__8a5f4c",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__7b7e71",
+    "glass__33404a",
+    "grass_lawn__435429",
+    "limestone_rock__b3a287",
+    "limestone_slab__615f54",
+    "limestone_slab__67665a",
+    "limestone_slab__6e6c5f",
+    "limestone_slab__797769",
+    "limestone_slab__838172",
+    "limestone_slab__8a8878",
+    "limestone_slab__939180",
+    "limestone_slab__9e9c8a",
+    "limestone_slab__a5a390",
+    "metal_painted__3a3c3a",
+    "plain__15161a",
+    "plain__435828",
+    "plain__56702f",
+    "plain__6b8640",
+    "plain__7ea54c",
+    "plaster_worn__99796a",
+    "plaster_worn__a9ab9b",
+    "plaster_worn__d3c7c2",
+    "roof_slate__7b7872",
+    "stone_plinth__888c84",
+    "stone_plinth__a4a89e",
+    "stone_plinth__b1b5aa",
+    "stone_plinth__babfb3",
+    "stone_plinth__c3c8bc",
+    "stone_plinth__cbd0c3",
+    "stone_rubble__57564b",
+    "stone_rubble__696859",
+    "stone_rubble__767564",
+    "stone_rubble__7d7c6a",
+    "stone_rubble__848370",
+    "stone_rubble__8b8a76",
+    "stone_rubble__93927d",
+    "stone_rubble__9a9983",
+    "stone_rubble__a1a088",
+    "wood_planks__5d3a2a",
+    "wood_planks__6a4336",
+    "wood_planks__6d5f50",
+    "wood_planks__8d8c80"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

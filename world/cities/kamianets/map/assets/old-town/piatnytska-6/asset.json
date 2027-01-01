@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "piatnytska-6",
+  "name": "П'ятницька, 6 і 8",
+  "osm": {
+    "type": "way",
+    "id": 193652283
+  },
+  "placement": {
+    "x": -25.1,
+    "y": 0.0,
+    "z": 319.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652283,
+    193652286
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "792caa0e8fb683e94f79b9582c670ece207bd206cf843b26ecc6b1cf552b20e9",
+    "triangles": 5894
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ba456926d2529115427975ad3e8abdaf1903cdc8ac385c3eea33c819b006e2a1",
+    "triangles": 2182,
+    "bytes": 125028
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_old__a9735a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3a2c28",
+    "plaster_worn__e0b19e",
+    "plaster_worn__e39266",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ecdfae",
+    "plaster_worn__eed9d2",
+    "roof_clay_tile__a0583c",
+    "roof_metal_tile__572a23",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f8879",
+    "stone_rubble__8f897c",
+    "stone_rubble__a8946f",
+    "wood_planks__3a2620",
+    "wood_planks__4a2420",
+    "wood_planks__5a3427",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

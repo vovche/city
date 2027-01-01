@@ -4,6 +4,7 @@ import { resolveCitySource } from '../app/world-source';
 import type { CityStreamer } from '../app/city-streamer';
 import type { ZpLook } from '../app/zp-look';
 import { parseDriveSurface, type DriveSurface } from '../drive/drive';
+import { withHeights } from '../drive/terrain-file';
 import {
   chooseCrossingRoutes,
   createCrossingDynamics,
@@ -70,7 +71,7 @@ async function openPackage(job: BakeJob, signal: AbortSignal): Promise<Package> 
   const issue = readProblem(world);
   if (issue) throw Error(issue);
   const ids = world.buildingIds as Base['ids'];
-  const drive = parseDriveSurface(JSON.parse(driveText));
+  const drive = parseDriveSurface(await withHeights(driveUrl, JSON.parse(driveText)));
   if (
     ids.length !== drive.buildings.length ||
     !Array.isArray(drive.roadIds) ||

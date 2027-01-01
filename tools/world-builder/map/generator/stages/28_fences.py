@@ -237,7 +237,13 @@ for _fence in edit_fences:
 # houses drawn as a plain box, which may stand out of their outline.
 _boxes = [Polygon([(row[i], row[i + 1]) for i in (0, 2, 4, 6)])
           for row in drive_buildings if id(row) not in drive_row_footprints]
-fence_obstacles = fence_runs.Obstacles(building_polys + asphalt_parts + [box for box in _boxes if box.is_valid])
+# Nor does a fence cross a path of the canyon or run under a foot bridge: whoever walks up there would
+# stop at it, the game knows no height of a fence.
+_walks_room = [LineString([p[:2] for p in rec['samples']]).buffer(rec['half_w'] + 0.4)
+               for rec in bridge_records if rec['half_w'] < 2] if canyon_walks else []
+_walks_room += [walk.strip(0.4) for walk in canyon_walks]
+fence_obstacles = fence_runs.Obstacles(
+    building_polys + asphalt_parts + [box for box in _boxes if box.is_valid] + _walks_room)
 
 
 def add_fence_run(ground, a, b, *kit, **options):

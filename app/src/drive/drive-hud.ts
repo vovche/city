@@ -13,7 +13,7 @@ import { drawWaypoint, minimapOffset, type Waypoint } from '../ui/waypoint';
 import { paintPursuit, type Pursuit } from '../ui/pursuit-map';
 import { drawFoodPin, GARAGE_ICON } from '../ui/food-pin';
 import { GARAGES } from './garages';
-import MACHINES from './vending-spots.json';
+import { MACHINES } from './machines';
 
 export interface DriveHud {
   update(x: number, z: number, yaw: number): void;

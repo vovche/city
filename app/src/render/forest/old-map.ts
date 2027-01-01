@@ -8,8 +8,6 @@ export interface DriveMap {
   roads: [string, number[][]][];
 }
 
-/** Half side of the town, whose ground has the finer grid, m. */
-const TOWN_HALF_M = 4600;
 /** Buildings larger than this are blocks of flats, m2, and their yards reach this far, m. */
 const BLOCK_M2 = 300;
 const BLOCK_YARD_M = 16;
@@ -31,8 +29,10 @@ export function groundOn(grid: TerrainGrid, x: number, z: number): number {
 }
 
 export function groundReader({ terrain, regionTerrain }: DriveMap) {
+  // The town, whose ground has the finer grid, lies round the origin.
+  const half = -terrain.x0;
   return (x: number, z: number): number => {
-    const inTown = Math.max(Math.abs(x), Math.abs(z)) <= TOWN_HALF_M;
+    const inTown = Math.max(Math.abs(x), Math.abs(z)) <= half;
     return groundOn(inTown || !regionTerrain ? terrain : regionTerrain, x, z);
   };
 }

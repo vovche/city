@@ -60,6 +60,8 @@ export interface DestructionOptions {
   town?: PropTown | undefined;
   treesInBox: TreesInBox;
   surfaceAt(x: number, z: number): number | null;
+  /** Height of the player, on foot or at the wheel. */
+  level?(): number;
   /** True next to the hinge of a level-crossing arm. */
   atCrossing(x: number, z: number, reach: number): boolean;
   drawShoved(car: ShovedCar): void;
@@ -155,6 +157,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
   const shoved = createShovedCars({
     collision,
     draw: options.drawShoved,
+    level: options.level,
     onSlide: car => solids.sweep(car),
     damageOfCar: options.damageOfCar,
     meetTraffic: car => cars.slideInto(car),
@@ -167,6 +170,7 @@ export function createDestruction(options: DestructionOptions): Destruction {
     collision,
     shoved,
     traffic,
+    level: options.level,
     onHit({ x, z, closing, damage: amount }: CarHit) {
       if (closing < LOUD_KNOCK_MPS || knockIn > 0) return;
       knockIn = KNOCK_PAUSE_S;

@@ -16,6 +16,8 @@ from shapely.geometry import Polygon
 
 # A footprint filling less of its rotated rectangle than this needs tight parts.
 FILL_RATIO = 0.85
+# In an old town the empty corner of a rectangle is half of the lane beside it.
+TIGHT_RATIO = 0.98
 # A polygon this close to its convex hull is still treated as convex.
 CONVEX_RATIO = 0.999
 AREA_EPS = 1e-6
@@ -23,7 +25,7 @@ SNAP_EPS = 1e-4
 COORD_DIGITS = 2
 
 
-def needs_parts(poly):
+def needs_parts(poly, fill=FILL_RATIO):
     """True when the rotated rectangle is a poor collider for this footprint."""
     if poly is None or poly.is_empty or poly.geom_type != 'Polygon':
         return False
@@ -32,7 +34,7 @@ def needs_parts(poly):
     rect = poly.minimum_rotated_rectangle
     if rect.geom_type != 'Polygon' or rect.area < AREA_EPS:
         return False
-    if poly.area / rect.area < FILL_RATIO:
+    if poly.area / rect.area < fill:
         return True
     hull = poly.convex_hull
     return hull.area > AREA_EPS and poly.area / hull.area < CONVEX_RATIO
@@ -200,9 +202,9 @@ def _decompose_polygon(poly):
     return parts
 
 
-def decompose_footprint(poly):
+def decompose_footprint(poly, fill=FILL_RATIO):
     """Tight convex quad parts of a building footprint, or [] when one rect fits."""
-    if not needs_parts(poly):
+    if not needs_parts(poly, fill):
         return []
     poly = poly.buffer(0)
     if poly.is_empty:

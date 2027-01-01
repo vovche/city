@@ -87,7 +87,7 @@ def _dead_end_extensions():
     return found
 
 virtual_bridge_roads = []
-virtual_bridge_roads = _dead_end_extensions()
+virtual_bridge_roads = _dead_end_extensions() if not viaducts.WAYS else []
 print('dead-end water approaches', len(virtual_bridge_roads),
       [(v['name'], v['kind'], [round(c) for c in v['pts'][-1]]) for v in virtual_bridge_roads], flush=True)
 
@@ -178,7 +178,7 @@ def bridge_face(material, ax, az, ay, bx, bz, by, top_a, top_b):
     add_triangle(material, (ax, ay, az), (bx, by, bz), (bx, top_b, bz))
     add_triangle(material, (ax, ay, az), (bx, top_b, bz), (ax, top_a, az))
 
-for rec in way_records + virtual_bridge_roads:
+for rec in way_records + virtual_bridge_roads if not viaducts.WAYS else ():
     if rec['kind'] not in BRIDGE_KINDS or rec['width'] < 3 or rec.get('id') in embanked_ids:
         continue
     pts = rec['pts']
@@ -293,20 +293,35 @@ for rec in way_records + virtual_bridge_roads:
         crossing_centers.append((cp.x, cp.y))
         bridge_records.append({
             'samples': samples, 'width': width, 'half_w': half_w, 'span': span,
-            'carriage': carriage, 'drivable': drivable,
+            'carriage': carriage, 'walk': bridge_deck.PAVEMENT_W_M, 'drivable': drivable,
             'body': body, 'hydro': hydro, 'deck': deck, 'lift': lift,
             'kind': rec['kind'], 'rec': rec, 'center': (cp.x, cp.y),
             'corridor': corridor, 'ext_line': ext_line, 's_center': s_center,
         })
         bridge_count += 1
 
+if viaducts.WAYS:
+    material_colors.update(viaducts.COLORS)
+BRIDGE_END_M = 12
+if canyon_walks:
+    walk_streets = [LineString(rec['pts']).buffer(rec['drawWidth'] / 2, cap_style=2) for rec in way_records
+                    if rec['kind'] in road_trees.DRIVABLE and rec['kind'] != 'track' and len(rec['pts']) > 1]
+    for road in viaduct_roads:                 # a bridge meets paths only at its ends; the others run under it
+        if road['kind'] in road_trees.DRIVABLE:
+            ends = unary_union([Point(road['pts'][k]).buffer(BRIDGE_END_M) for k in (0, -1)])
+            walk_streets.append(LineString(road['pts']).buffer(road['drawWidth'] / 2, cap_style=2).intersection(ends))
+    walk_streets = unary_union(walk_streets)
+    shapely.prepare(walk_streets)
+    walkways.settle(canyon_walks, mesh_height, viaducts.known_ends(viaduct_roads), walk_streets)
+bridge_records += viaducts.records(viaduct_roads, mesh_height, road_surface_lift, ROAD_MAT, canyon_walks)
+
 # Remove the old road/sidewalk/markings under every deck and ramp. The bridge
 # below is the only drivable surface there; no asphalt may remain on the riverbed.
 import bridge_cut
 
-bridge_surface = bridge_cut.footprint(bridge_records)
+bridge_surface = bridge_cut.footprint([r for r in bridge_records if not r.get('viaduct')])
 for material in ('road_major', 'road_minor', 'road_service', 'road_concrete', 'road_gravel', 'road_dirt',
-                 'path', 'sidewalk', 'road_marking'):
+                 'road_sett', 'path', 'sidewalk', 'sidewalk_pavers', 'road_marking'):
     if material in groups:
         groups[material], clipped_uvs = bridge_cut.subtract(bridge_surface, groups[material], group_uvs.get(material))
         if clipped_uvs is not None:
@@ -321,7 +336,14 @@ for record in bridge_records:
     samples = record['samples']
     span = record['span']
     half_w = record['half_w']
-    deck_mat = ROAD_MAT.get(record['kind'], 'road_minor')
+    on_planks = record.get('style') in viaducts.foot_bridges.STYLES       # with a railing of their own
+    deck_mat = viaducts.foot_bridges.deck_material(record) if on_planks else ROAD_MAT.get(record['kind'], 'road_minor')
+    dress = record.get('item') or {}       # site.json: a deck of setts, iron that a model draws, lanterns
+    cobbled = dress.get('deck') == 'sett'
+    curb_high = bridge_deck.CURB_LOW_M if cobbled else bridge_deck.CURB_H_M
+    if cobbled:
+        deck_mat = 'road_sett'
+        material_paints.update(OLD_PAINTS)
     deck_uv = polyline_uv([(sample[0], sample[1]) for sample in samples], 4.0, 4.0)
     for i in range(len(samples) - 1):
         ax, az, ah, arx, arz, at = samples[i]
@@ -335,39 +357,56 @@ for record in bridge_records:
         deck_tris = groups[deck_mat][-2:]
         du, dv = deck_uv(np.array([[pt[0] for pt in tri] for tri in deck_tris]),
                          np.array([[pt[2] for pt in tri] for tri in deck_tris]))
-        group_uvs[deck_mat][-2:] = [[(float(du[j, k]), float(dv[j, k])) for k in range(3)]
-                                    for j in range(2)]
+        if not on_planks:
+            group_uvs[deck_mat][-2:] = [[(float(du[j, k]), float(dv[j, k])) for k in range(3)]
+                                        for j in range(2)]
         for side in (1, -1):
             ex0, ez0 = ax + arx * side * half_w, az + arz * side * half_w
             ex1, ez1 = bx + brx * side * half_w, bz + brz * side * half_w
             ground0 = terrain_at(ex0, ez0, heights, cell_x, cell_z)
             ground1 = terrain_at(ex1, ez1, heights, cell_x, cell_z)
             over_water = at <= span / 2 + 2.0 or bt <= span / 2 + 2.0
-            bottom0 = ah - 0.55 if over_water else min(ground0 + 0.05, ah - 0.2)
-            bottom1 = bh - 0.55 if over_water else min(ground1 + 0.05, bh - 0.2)
-            if ah - bottom0 > 0.12 or bh - bottom1 > 0.12:
-                bridge_face('bridge_concrete', ex0, ez0, bottom0, ex1, ez1, bottom1, ah, bh)
+            over_water = over_water or bool(record.get('viaduct'))
+            thick = 0.12 if on_planks else 0.55
+            bottom0 = ah - thick if over_water else min(ground0 + 0.05, ah - 0.2)
+            bottom1 = bh - thick if over_water else min(ground1 + 0.05, bh - 0.2)
+            if on_planks or ah - bottom0 > 0.12 or bh - bottom1 > 0.12:
+                bridge_face(viaducts.foot_bridges.WOOD if on_planks else 'bridge_concrete', ex0, ez0, bottom0, ex1, ez1, bottom1, ah, bh)
             # pavement, curb and railing; a side road that joins the ramp goes through them
             sa, sb = samples[i], samples[i + 1]
             joins = not over_water and any(
                 road_through(*[(s[0] + s[3] * side * off, s[1] + s[4] * side * off)
                                for s in (sa, sb)])
                 for off in ((record['carriage'], half_w) if record['drivable'] else (half_w,)))
+            joins = joins or walkways.joins(canyon_walks, [(s[0] + s[3] * side * half_w, s[1] + s[4] * side * half_w, s[2])
+                                                           for s in (sa, sb)], mesh_height)
+            joins = joins or not record.get('item', {}).get('rails', True)
+            # A foot bridge mapped up to the middle of a street; one that passes high over it keeps its railing.
+            joins = joins or (city_site.RAILS_OFF_STREETS and on_planks
+                              and min(s[2] - mesh_height(s[0], s[1]) for s in (sa, sb)) < 1.0
+                              and road_through(*[(s[0] + s[3] * side * half_w, s[1] + s[4] * side * half_w) for s in (sa, sb)]))
+            # A bridge mapped up to the middle of the street it leaves: no curb across that street.
+            joins = joins or (city_site.RAILS_OFF_STREETS and record['drivable'] and bool(record.get('viaduct'))
+                              and min(s[2] - mesh_height(s[0], s[1]) for s in (sa, sb)) < 1.0
+                              and road_through(*[(s[0] + s[3] * side * record['carriage'], s[1] + s[4] * side * record['carriage'])
+                                                 for s in (sa, sb)]))
+            joins = joins or viaducts.rail_gap(record, i, side)
             if record['drivable']:
-                for tri in bridge_deck.pavement(sa, sb, side, record['carriage'], flush=joins):
-                    add_oriented('sidewalk', *tri)
+                for tri in bridge_deck.pavement(sa, sb, side, record['carriage'], joins, record['walk']):
+                    add_oriented('sidewalk_pavers' if cobbled else 'sidewalk', *tri)
             if joins:
                 bridge_openings[(id(record), side)].add(i)
                 continue
             carriage = record['carriage'] if record['drivable'] else (
-                half_w - bridge_deck.CURB_W_M - bridge_deck.PAVEMENT_W_M)
-            embankment_rails.append(bridge_deck.rail_box(sa, sb, side, carriage))
+                half_w - bridge_deck.CURB_W_M - record['walk'])
+            embankment_rails.append(viaducts.foot_bridges.rail_box(sa, sb, side, half_w) if on_planks
+                                    else bridge_deck.rail_box(sa, sb, side, carriage, record['walk']))
             if record['drivable']:
-                triangles, barrier = bridge_deck.curb(sa, sb, side, carriage)
+                triangles, barrier = bridge_deck.curb(sa, sb, side, carriage, curb_high)
                 for tri in triangles:
                     add_triangle('bridge_concrete', *tri)
                 embankment_rails.append(barrier)
-        if record['kind'] in MARKING_KINDS and at <= span / 2:
+        if record['kind'] in MARKING_KINDS and at <= span / 2 and not cobbled:
             if int((at / 9.0) * 2) % 2 == 0:
                 for hw in (-0.08, 0.08):
                     tx, tz = unit(bx - ax, bz - az)
@@ -375,11 +414,19 @@ for record in bridge_records:
                     p1 = (bx + brx * hw - tx * 1.0, bh + 0.05, bz + brz * hw - tz * 1.0)
                     p2 = (bx + brx * hw - tx * 1.0 + brx * 0.16, bh + 0.05, bz + brz * hw - tz * 1.0 + brz * 0.16)
                     add_oriented('road_marking', p0, p1, p2)
-    if span > 5:
+    if record.get('viaduct'):
+        record['open'] = {side: bridge_openings[(id(record), side)] for side in (1, -1)}
+        for material, triangle in viaducts.structure(record, mesh_height):
+            add_triangle(material, *triangle)
+    elif span > 5:
         for f in (0.25, 0.75):
             p = record['ext_line'].interpolate(record['s_center'] - span / 2 + span * f)
             add_box('bridge_pier', p.x, record['hydro'] - 1.2, p.y, 1.0,
                     max(0.5, record['deck'] - (record['hydro'] - 1.2) - 0.4), 1.2)
+    for x, z, y, tx, tz, side in bridge_deck.lamp_places(samples, half_w, dress.get('lampsAtM', ()), record['walk']):
+        old_streets.arm_lantern(add_triangle, x, z, y, tx, tz, side)
+        lamp_sites.append((x, z))
+        lamps += 1
     profile = []
     for p in samples:
         profile.extend([round(p[0], 2), round(p[1], 2), round(p[2] + 0.03, 2)])
@@ -387,23 +434,24 @@ for record in bridge_records:
     drive_bridges.append([round(half_w, 2), *profile])
     for side in (1, -1):
         carriage = record['carriage'] if record['drivable'] else (
-            record['half_w'] - bridge_deck.CURB_W_M - bridge_deck.PAVEMENT_W_M)
+            record['half_w'] - bridge_deck.CURB_W_M - record['walk'])
         run = []
         for i, sample in enumerate(samples):
             if i < len(samples) - 1 and i not in bridge_openings[(id(record), side)]:
                 run.append(sample)
                 continue
             if run:
-                drive_railings.append(bridge_deck.rail_line(run + [sample], side, carriage))
+                if not on_planks and dress.get('iron') != 'model':
+                    drive_railings.append(bridge_deck.rail_line(run + [sample], side, carriage, record['walk']))
                 if record['drivable']:
                     drive_bridges.append(
-                        bridge_deck.walk_row(run + [sample], side, record['carriage']))
+                        bridge_deck.walk_row(run + [sample], side, record['carriage'], record['walk']))
                 run = []
 
 # Deterministic bridge checks: ramp ends meet the road, no steep steps, every
 # water crossing has a bridge, the deck clears the water and sits on a road.
 errors = []
-for record in bridge_records:
+for record in [r for r in bridge_records if not r.get('viaduct')]:
     samples = record['samples']
     for end in (samples[0], samples[-1]):
         edge = mesh_height(end[0], end[1]) + record['lift']

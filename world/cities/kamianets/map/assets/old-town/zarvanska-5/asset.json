@@ -1,0 +1,100 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-5",
+  "name": "Зарванська, 5, 5А і 5Б",
+  "osm": {
+    "type": "way",
+    "id": 82674970
+  },
+  "placement": {
+    "x": 86.9,
+    "y": 0.0,
+    "z": -224.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674970,
+    1561147529,
+    274541145
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4c267c8f928ed6dd505bbfe3cea516d4e680cf46872833ff4e69d56cdece9163",
+    "triangles": 31225
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "05ed78fafb59b7448acc6773d6d260a7756231a1a2564b91893c49b06bdb1b4d",
+    "triangles": 4919,
+    "bytes": 286488
+  },
+  "materials": [
+    "brick_old__8a5f4c",
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__4a2c28",
+    "metal_painted__57514a",
+    "metal_painted__743528",
+    "metal_painted__7c8a94",
+    "metal_painted__8d9090",
+    "metal_painted__c79a45",
+    "metal_painted__c9c9c4",
+    "metal_painted__cfcfca",
+    "plain__15130f",
+    "plaster_worn__6f6a64",
+    "plaster_worn__7d5a49",
+    "plaster_worn__8a6450",
+    "plaster_worn__8d8478",
+    "plaster_worn__948b80",
+    "plaster_worn__9e5a42",
+    "plaster_worn__a24a35",
+    "plaster_worn__a5694b",
+    "plaster_worn__b0694a",
+    "plaster_worn__b9b0a2",
+    "plaster_worn__cd8f5e",
+    "plaster_worn__d9a44e",
+    "plaster_worn__e6bd88",
+    "plaster_worn__e6e1da",
+    "plaster_worn__e8dfc6",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ecdcb0",
+    "plaster_worn__f0e2ba",
+    "roof_metal_tile__5c3532",
+    "roof_slate__6f6a62",
+    "roof_slate__77756f",
+    "roof_slate__8a867c",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "wood_planks__2a1815",
+    "wood_planks__3d211c",
+    "wood_planks__4f2f24",
+    "wood_planks__5b2420",
+    "wood_planks__60372b",
+    "wood_planks__6d2f29",
+    "wood_planks__6d3820",
+    "wood_planks__7a4a2a",
+    "wood_planks__8a5030",
+    "wood_planks__96502c",
+    "wood_planks__a9a498",
+    "wood_planks__e6e2d8"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

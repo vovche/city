@@ -1,0 +1,63 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "seminary",
+  "name": "Колишня католицька семінарія",
+  "osm": {
+    "type": "way",
+    "id": 82674987
+  },
+  "placement": {
+    "x": -142.1,
+    "y": 0.0,
+    "z": 21.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674987
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c06ee5bf10eeadb457300883fc6784b43558b289be6aff52019187e74e983613",
+    "triangles": 3914
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a2dce7a9409c30fee3b4e334df4e64b21160ba5bbc1ee29ee5f26855d732aa2b",
+    "triangles": 1270,
+    "bytes": 74624
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__7c7f80",
+    "plaster_worn__8a4038",
+    "plaster_worn__a8735d",
+    "plaster_worn__c98a63",
+    "plaster_worn__d9bfa6",
+    "plaster_worn__e2e1d3",
+    "plaster_worn__e6e2d6",
+    "plaster_worn__e9e5da",
+    "roof_tin__878b8c",
+    "stone_plinth__8d857c",
+    "stone_plinth__8f8b82",
+    "stone_plinth__bdb6a4",
+    "wood_planks__2e2623",
+    "wood_planks__4a3a33",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

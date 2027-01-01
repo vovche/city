@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-laska",
+  "name": "Ляцька вежа",
+  "osm": {
+    "type": "way",
+    "id": 274745997
+  },
+  "placement": {
+    "x": -880.3,
+    "y": 0.0,
+    "z": 346.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274745997
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "f1a1fe59257345869ba1a67af28772b4b8554181e620c08ac4674091a719c8cb",
+    "triangles": 1278
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "08b1662fcc71dc5957d7296b7862a2b809331f1fb968b5d0be028f2a05ea0591",
+    "triangles": 167,
+    "bytes": 12556
+  },
+  "materials": [
+    "brick_old__97604a",
+    "plain__15130f",
+    "plaster_worn__d8d2c2",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968e7c",
+    "wood_raw__5b4838",
+    "wood_shingle__564e47"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

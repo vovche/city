@@ -1,0 +1,96 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-41",
+  "name": "Будинок з портиком на вулиці Шевченка, 41",
+  "osm": {
+    "type": "way",
+    "id": 347269486
+  },
+  "placement": {
+    "x": 508.2,
+    "y": 0.0,
+    "z": 131.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    347269486,
+    800123012,
+    800120160
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "eb6ba250504e55a73e044326d6c430693aad3eb9f83ae469a5c90543e43b3a61",
+    "triangles": 18492
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a72a200ce0cf019b402d6963f6539bfaf63e3b1d998b8c03043b25fde482d3ad",
+    "triangles": 3249,
+    "bytes": 190164
+  },
+  "materials": [
+    "brick_old__a9755a",
+    "brick_old__d39270",
+    "cobble_field__8d887d",
+    "floor_stone_plinth__6e6c69",
+    "floor_stone_plinth__6f6c62",
+    "floor_stone_plinth__8b8a86",
+    "floor_stone_plinth__8f8c86",
+    "glass__2a3238",
+    "glass__2c353a",
+    "grass_lawn__435429",
+    "metal_painted__2b2a29",
+    "metal_painted__913d24",
+    "metal_painted__a19e95",
+    "metal_painted__a9a49a",
+    "metal_painted__b14a2c",
+    "metal_painted__c9c5ba",
+    "plaster_old__8f826c",
+    "plaster_old__a8997f",
+    "plaster_worn__644c46",
+    "plaster_worn__74403d",
+    "plaster_worn__7d7a74",
+    "plaster_worn__84645c",
+    "plaster_worn__8b6961",
+    "plaster_worn__8f856d",
+    "plaster_worn__967169",
+    "plaster_worn__b3a688",
+    "plaster_worn__bdbbb6",
+    "plaster_worn__e4cc97",
+    "plaster_worn__eceae3",
+    "roof_tin__4f4a48",
+    "roof_tin__5c6060",
+    "roof_tin__6c7070",
+    "roof_tin__737979",
+    "roof_tin__7d8484",
+    "roof_tin__838888",
+    "roof_tin__858c8c",
+    "roof_tin__8e9393",
+    "roof_tin__8f9595",
+    "roof_tin__8f9696",
+    "roof_tin__9aa0a0",
+    "stone_plinth__8b8a86",
+    "stone_plinth__96938b",
+    "stone_plinth__97948d",
+    "wood_planks__443328",
+    "wood_planks__4d3a2e",
+    "wood_planks__5b4436",
+    "wood_planks__86604c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

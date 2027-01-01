@@ -13,6 +13,7 @@ import { createHolidayThings, type HolidayThings, type Placed } from '../render/
 import { createCard, createHolidayUi, type Card, type QuestLine } from '../ui/holiday-ui';
 import { wayArrow } from '../ui/way-arrow';
 import type { Session } from './session';
+import { AT_HOME } from './town';
 
 const KEY = 'bell.calendar';
 const DRAW_M = 160;
@@ -47,10 +48,12 @@ export function createHoliday(s: Session, storage: Storage | null): Holiday {
       .filter(([, progress]) => progress.done.length > 0 || progress.paid)
       .map(([key, progress]) => [key, progress.template ?? key.slice(5)]),
   );
-  const now = today(new Date(), s.params.date, s.operations.quests, started);
+  // The quests stand at places of Okhtyrka.
+  const now = AT_HOME ? today(new Date(), s.params.date, s.operations.quests, started) : null;
   const currentDay = () => availableDay(now, seasonNow.winter);
   const progress = now ? progressOf(book, now.key) : { done: [], paid: false };
-  const trees = s.params.pages && s.params.mode !== 'build' ? treeWalk(s, storage) : null;
+  const trees =
+    AT_HOME && s.params.pages && s.params.mode !== 'build' ? treeWalk(s, storage) : null;
   const botanical = !!trees && !!now && isTreeWalk(now.day.steps);
   let checkHints = 0;
   let spots: PoolSpot[] | null = null;

@@ -1,0 +1,85 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "protection-church",
+  "name": "Церква Покрови Пресвятої Богородиці на Руських фільварках",
+  "osm": {
+    "type": "way",
+    "id": 121822280
+  },
+  "placement": {
+    "x": -213.7,
+    "y": 0.0,
+    "z": 973.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    121822280
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "af65210f53b7baef8d5cac6b8470f48c3697f6f09e5cb7c495ce7eddd960d79f",
+    "triangles": 43558
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "4732ab021173a2ef2e92287a386fe1fd4890e1f7da5da3c278110b5a43674d7a",
+    "triangles": 5839,
+    "bytes": 344460
+  },
+  "materials": [
+    "floor_stone_plinth__94918a",
+    "floor_stone_plinth__a19d94",
+    "glass__23272c",
+    "glass__2c58a8",
+    "metal_painted__26282a",
+    "metal_painted__26292b",
+    "metal_painted__4f7a66",
+    "metal_painted__5a5d60",
+    "metal_painted__6a5630",
+    "metal_painted__7f8a84",
+    "metal_painted__b79c4e",
+    "metal_painted__c8ae5c",
+    "metal_painted__d0ac48",
+    "metal_painted__d3bd72",
+    "plain__2f4a96",
+    "plain__702d2b",
+    "plain__7fb0dc",
+    "plain__943c39",
+    "plain__9c2f34",
+    "plain__ac4542",
+    "plain__d2a583",
+    "plain__d35551",
+    "plain__d8b45a",
+    "plain__ece8e0",
+    "plaster_worn__777d84",
+    "plaster_worn__a9a59b",
+    "plaster_worn__bdb8ad",
+    "plaster_worn__cbccce",
+    "plaster_worn__e8e4dc",
+    "plaster_worn__f3f2ef",
+    "roof_metal_tile__8a2a3c",
+    "roof_tin__8a2436",
+    "roof_tin__8d9091",
+    "wood_planks__3a2620",
+    "wood_planks__6b5643",
+    "wood_planks__7a5a3c",
+    "wood_raw__5b4838",
+    "wood_raw__7a5238"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "armenian-belltower",
+  "name": "Вірменська дзвіниця",
+  "osm": {
+    "type": "way",
+    "id": 193661520
+  },
+  "placement": {
+    "x": -43.0,
+    "y": 0.0,
+    "z": 453.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661520
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fdb96bb72a390e658914dea14fa59cb8f4d32241d1a0bcfb0f1111d291b2484e",
+    "triangles": 13034
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "34870463ad2f71594f35fa24965419aef74b1e841266ff01cdbaa422983c95dc",
+    "triangles": 2228,
+    "bytes": 137460
+  },
+  "materials": [
+    "door_oak__4d3f31",
+    "floor_cobble_setts__8a857a",
+    "floor_stone_plinth__8b8980",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__4c625a",
+    "metal_painted__7a5238",
+    "plain__15130f",
+    "plain__2a2926",
+    "plain__f1ead0",
+    "plaster_worn__b9aa90",
+    "plaster_worn__d9c9ac",
+    "plaster_worn__e6e2d8",
+    "roof_clay_tile__9a5e48",
+    "stone_plinth__9c8f76",
+    "stone_plinth__9d9a90",
+    "stone_plinth__c9c2b0",
+    "stone_plinth__d3c19b",
+    "stone_plinth__d8d4c8",
+    "stone_rubble__6b6557",
+    "stone_rubble__7f7564",
+    "stone_rubble__8f8775",
+    "stone_rubble__a0947c",
+    "stone_rubble__a2967f",
+    "wood_planks__6b5643",
+    "wood_raw__4a3426",
+    "wood_raw__4b3a2e",
+    "wood_shingle__51473d"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

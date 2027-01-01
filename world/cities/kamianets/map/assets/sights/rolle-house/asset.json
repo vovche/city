@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "rolle-house",
+  "name": "Будинок Юзефа Антонія Роллє",
+  "osm": {
+    "type": "way",
+    "id": 274540425
+  },
+  "placement": {
+    "x": -55.3,
+    "y": 0.0,
+    "z": -318.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274540425
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "361e5bb4f94d20dfc8fca2785ae5631332bfbacac984d7ef4b83db2dbaf67617",
+    "triangles": 31148
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "bbab7693ff5181504329e40afb983f522cd7b03f9c0e26f943f7a75e462713a6",
+    "triangles": 1435,
+    "bytes": 86280
+  },
+  "materials": [
+    "floor_cobble_setts__7c7a76",
+    "floor_limestone_slab__8f8b80",
+    "glass__333b40",
+    "glass__6d7678",
+    "grass_lawn__435429",
+    "metal_painted__1f2022",
+    "metal_painted__35231f",
+    "metal_painted__4e2d27",
+    "metal_painted__b98d2a",
+    "plain__4f6630",
+    "plain__5d7038",
+    "plain__6d7a42",
+    "plain__e9eae8",
+    "plaster_worn__6b655c",
+    "plaster_worn__908a80",
+    "plaster_worn__a39a88",
+    "plaster_worn__c9bca0",
+    "plaster_worn__cdc3ad",
+    "plaster_worn__d3c9b2",
+    "plaster_worn__d9d2c2",
+    "plaster_worn__e6e3dc",
+    "roof_tin__5f6663",
+    "roof_tin__a9adae",
+    "stone_plinth__6f6259",
+    "stone_plinth__8d8678",
+    "wood_planks__3c2521",
+    "wood_planks__452f20",
+    "wood_planks__6e3428"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

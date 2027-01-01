@@ -1,6 +1,6 @@
 // City map packages live outside git, in GitHub Releases. map.lock.json pins the version.
 //   bun scripts/map.ts pull      download and unpack whatever differs from map.lock.json
-//   bun scripts/map.ts publish [poltava sumy]   upload changed parts of Okhtyrka or named packages
+//   bun scripts/map.ts publish [names]   upload changed parts of Okhtyrka or named packages (poltava, sumy, kamianets)
 //   bun scripts/map.ts status    say whether the local map matches map.lock.json
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -14,8 +14,12 @@ const CACHE = join(ROOT, '.cache/map');
 const PARTS: Record<string, string> = {
   tiles: 'app/public/okhtyrka',
   art: 'app/public/assets/okh-nb3',
+  kamianets: 'app/public/kamianets',
   ...Object.fromEntries(Object.keys(surveyPackages).map(name => [name, `app/public/${name}`])),
 };
+
+// Parts of Okhtyrka; every other package is a place of its own and names its archive itself.
+const OKHTYRKA = ['tiles', 'art'];
 
 type Lock = Record<string, { release: string; archive: string; sha256: string; content: string }>;
 const SURVEY_RULES = ['land', 'roads', 'buildings', 'vegetation', 'fields', 'street', 'railways'];
@@ -94,7 +98,7 @@ async function pull(): Promise<void> {
 }
 
 function publish(names: string[]): void {
-  const selected = names.length ? [...new Set(names)] : ['tiles', 'art'];
+  const selected = names.length ? [...new Set(names)] : OKHTYRKA;
   for (const name of selected) {
     if (!Object.hasOwn(PARTS, name)) throw new Error(`unknown map package: ${name}`);
   }
@@ -110,7 +114,7 @@ function publish(names: string[]): void {
     if (content === null) throw new Error(`${path} is missing`);
     if (lock[name]?.content === content) continue;
     if (Object.hasOwn(surveyPackages, name)) requireSurveyArtwork(name, dir);
-    const prefix = Object.hasOwn(surveyPackages, name) ? name : `okhtyrka-${name}`;
+    const prefix = OKHTYRKA.includes(name) ? `okhtyrka-${name}` : name;
     const archive = `${prefix}-${content.slice(0, 12)}.tar`;
     run(['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-cf', portable(relative(ROOT, join(CACHE, archive))), '-C', portable(relative(ROOT, dir)), '.']);
     lock[name] = { release, archive, sha256: sha(readFileSync(join(CACHE, archive))), content };
@@ -120,13 +124,14 @@ function publish(names: string[]): void {
   // Validate the exact combination that the new lock will install. Never let an
   // unpublished neighbour hide a broken seam when publishing just one package.
   for (const [name, path] of Object.entries(PARTS)) {
-    if (name !== 'art' && contentHash(join(ROOT, path)) !== lock[name]?.content)
+    // A package that was never published has no version to agree with.
+    if (name !== 'art' && lock[name] && contentHash(join(ROOT, path)) !== lock[name].content)
       throw new Error(`${path} differs from the proposed lock; include ${name} in map:publish`);
   }
   run(['bun', 'run', 'map:quality']);
   const surveyOnly = selected.every(name => Object.hasOwn(surveyPackages, name));
   const notes = surveyOnly ? 'Survey map packages.' : 'City map packages.';
-  const releaseOptions = surveyOnly ? ['--latest=false'] : [];
+  const releaseOptions = !selected.some(name => OKHTYRKA.includes(name)) ? ['--latest=false'] : [];
   run([
     'gh', 'release', 'create', release, '-R', REPO, '--title', release, '--notes', notes,
     ...releaseOptions, ...changed,
@@ -139,7 +144,8 @@ function status(): void {
   const lock = readLock();
   for (const [name, path] of Object.entries(PARTS)) {
     const current = contentHash(join(ROOT, path));
-    const state = current === null ? 'missing' : current === lock[name]?.content ? 'ok' : 'differs from map.lock.json';
+    // Not a word that stops a deploy: the game without this package is still whole.
+    const state = current === null && !lock[name] ? 'not published yet' : current === null ? 'missing' : current === lock[name]?.content ? 'ok' : 'differs from map.lock.json';
     console.log(`map: ${name} ${state}`);
   }
 }

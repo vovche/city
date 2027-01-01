@@ -5,6 +5,7 @@ import { startForest } from '../render/forest/start-forest';
 import { schoolPlanting } from '../site/school-planting';
 import type { PageCity } from './page-city';
 import type { Session } from './session';
+import { AT_HOME } from './town';
 import type { WorldChunkManifest } from './world-chunks';
 
 /** `?zpOff=forest` leaves the trees out, for measurements. */
@@ -36,7 +37,8 @@ export function growForest(
       vegetation,
       quality: s.quality.get(),
       signal: closing.signal,
-      planted: [...schoolPlanting(), ...parkPlanting()],
+      planted: AT_HOME ? [...schoolPlanting(), ...parkPlanting()] : [],
+      conifers: AT_HOME,
     }).then(
       forest => {
         resolve(null); // A file without the list of species sent no crowns.

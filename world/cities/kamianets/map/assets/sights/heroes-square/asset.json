@@ -1,0 +1,85 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "heroes-square",
+  "name": "Сквер Героїв",
+  "osm": {
+    "type": "way",
+    "id": 1443681841
+  },
+  "placement": {
+    "x": 808.1,
+    "y": 0.0,
+    "z": -94.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "faa7b9549ae19fd719d1e8090e7b45c31770bba65590fa815f8d9e2f462cb456",
+    "triangles": 44507
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "4fd7b93e3a3508cc67df31ca8788a6ce8c9541d5b363982b395182e9e5c2cc9f",
+    "triangles": 5945,
+    "bytes": 339672
+  },
+  "materials": [
+    "floor_cobble_setts__bab5a9",
+    "floor_cobble_setts__bd8478",
+    "floor_stone_plinth__737576",
+    "floor_stone_plinth__77797a",
+    "floor_stone_plinth__b1ada2",
+    "floor_stone_plinth__d2cdc0",
+    "metal_painted__17191b",
+    "metal_painted__1c1f22",
+    "metal_painted__24282b",
+    "metal_painted__26282a",
+    "metal_painted__2a4a4a",
+    "metal_painted__4a4b4b",
+    "metal_painted__8f9496",
+    "plain__2f80b8",
+    "plain__33502a",
+    "plain__3c5a2f",
+    "plain__426326",
+    "plain__4a7a30",
+    "plain__578332",
+    "plain__5f9a3c",
+    "plain__65983a",
+    "plain__6ba645",
+    "plain__7cba48",
+    "plain__a8a8a5",
+    "plain__b3202b",
+    "plain__c4161c",
+    "plain__d3222a",
+    "plain__f0cd1e",
+    "plain__f1f0ea",
+    "plain__f7f7f4",
+    "plain__fbfbf8",
+    "stone_plinth__3c3f42",
+    "stone_plinth__696c6e",
+    "stone_plinth__7d7b74",
+    "stone_plinth__8c8a83",
+    "stone_plinth__a39f94",
+    "stone_plinth__a7a294",
+    "stone_plinth__a8a498",
+    "stone_rubble__a09a8c",
+    "wood_planks__7a5a3c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -11,6 +11,7 @@ import { mountStatus, heading } from '../ui/player-status';
 import { createPlaceInfo, type Interior } from '../ui/context-hud';
 import { symbol } from '../ui/hud-symbol';
 import type { Session } from './session';
+import { AT_HOME, TOWN } from './town';
 import {
   CORRIDOR_BOUNDS,
   corridorPlaces,
@@ -21,7 +22,7 @@ import {
 import { corridorStreets } from './corridor-streets';
 import { cityPose, travelTo } from './travel';
 
-const CITY_NAME = 'Охтирка';
+const CITY_NAME = TOWN.name;
 const PLACE_CHECK_MS = 250;
 
 export interface Panels {
@@ -65,7 +66,7 @@ function createPlaceName(s: Session): () => void {
     const { x, z } = pose;
     void corridorStreets.preload(x, z);
     const cityStreet = s.streetLocator.nearest(x, z);
-    let name = squareName(x, z) ?? cityStreet ?? CITY_NAME;
+    let name = (AT_HOME ? squareName(x, z) : null) ?? cityStreet ?? CITY_NAME;
     if (!inOkhtyrkaMap(x, z)) {
       const settlement = corridorSettlement(x, z);
       const street = cityStreet ?? corridorStreets.nearest(x, z);
@@ -82,7 +83,8 @@ function createPlaceName(s: Session): () => void {
 
 export function createPanels(s: Session, closeRadio: () => void): Panels {
   let map: CityMapUi | null = null;
-  const waypoint = () => s.exam?.target() ?? s.orders?.target() ?? map?.waypoint() ?? null;
+  const waypoint = () =>
+    s.race?.target() ?? s.exam?.target() ?? s.orders?.target() ?? map?.waypoint() ?? null;
   const getPose = () => cityPose(s);
   const getLook = () => s.scene.activeCamera?.getForwardRay().direction;
   const guide = s.params.mode === 'build' ? null : createWaypointHud(getPose, getLook);
@@ -113,11 +115,13 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
       const cityMap = createCityMapUi({
         canPin: !!guide,
         places,
-        corridor: { bounds: CORRIDOR_BOUNDS, places: remote },
-        editor: s.params.mode === 'build',
-        ...(s.params.mode !== 'build' && {
-          snapPoint: (x, z) => mapRoadSpot(s.surface, x, z),
+        ...(AT_HOME && {
+          corridor: { bounds: CORRIDOR_BOUNDS, places: remote },
+          ...(s.params.mode !== 'build' && {
+            snapPoint: (x, z) => mapRoadSpot(s.surface, x, z),
+          }),
         }),
+        editor: s.params.mode === 'build',
         bounds: readCityMapBounds(source.json, s.surface?.map),
         questPins: () => {
           const ball = s.kicks?.pin();
@@ -126,6 +130,9 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
           const bouts = ring && { ...ring, label: 'Арена героїв', done: false, icon: '🥊' };
           return [...(s.holiday?.pins() ?? []), ...(mark ? [mark] : []), ...(bouts ? [bouts] : [])];
         },
+        leaving: () =>
+          s.friends ? 'Вийти з кімнати?' : s.orders?.busy() ? 'Покинути замовлення?' : null,
+        left: () => s.friends?.quit(),
         toggleParent: s.hudTop,
         getPose: () => {
           const pose = s.editor ? { ...s.editor.position(), yaw: 0 } : cityPose(s);

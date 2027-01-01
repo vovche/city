@@ -1,0 +1,58 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "dovha-villa",
+  "name": "Особняк із червоним дахом над каньйоном",
+  "osm": {
+    "type": "way",
+    "id": 274565491
+  },
+  "placement": {
+    "x": 134.3,
+    "y": 0.0,
+    "z": 10.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565491
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b1409780e665c1f553628ee663cee65f3588cd8d7bc50e42c638115f4b8e74c6",
+    "triangles": 1207
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "02c8634bd1454da14648782ab10533a3b31ff98575c7798f87deb420b5639535",
+    "triangles": 883,
+    "bytes": 55632
+  },
+  "materials": [
+    "brick_old__8a3a34",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "plain__4a2024",
+    "plaster_worn__9a9a95",
+    "plaster_worn__c98a4e",
+    "plaster_worn__cf7f4c",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__7c2f30",
+    "wood_planks__4a2a22",
+    "wood_planks__5a3a2c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

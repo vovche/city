@@ -15,9 +15,10 @@ from hashlib import sha256
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-from world_paths import WORLD_MAP
+import city_site
+from world_paths import shared
 
-KITS_PATH = WORLD_MAP / 'sources/kits.json'
+KITS_PATH = shared('sources/kits.json')
 ROOT = Path(os.environ.get('OKHTYRKA_WORK', '/tmp/okhtyrka'))
 
 APARTMENT_KINDS = {'apartments'}
@@ -332,8 +333,7 @@ def run_check():
 
 # --- optional: serialize records for manual inspection ------------------------
 
-LAT0 = 50.3115386
-LON0 = 34.8868923
+LAT0, LON0 = city_site.LAT0, city_site.LON0
 M_PER_DEG_LAT = 110574.0
 M_PER_DEG_LON = 111320.0 * math.cos(math.radians(LAT0))
 

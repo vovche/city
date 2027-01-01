@@ -1,5 +1,6 @@
 // The driven car against other cars: momentum goes both ways, the other car is shoved and spins.
 // Slow touches of a traffic car only block, as a wall that moves with it.
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import { boxFromPose, type CityCollision, type GroundBox } from '../drive/city-collision';
 import type { MovingBody } from '../drive/impact-geometry';
 import { boxContact, createContact } from './box-contact';
@@ -63,6 +64,8 @@ export interface CarContactsOptions {
   collision: CityCollision;
   shoved: ShovedCars;
   traffic(): CrashTraffic | null;
+  /** Height of the driven car: the traffic of a bridge overhead does not touch it. */
+  level?(): number;
   onHit(hit: CarHit): void;
 }
 
@@ -138,7 +141,9 @@ export function createCarContacts(options: CarContactsOptions): CarContacts {
   const givesWay = (index: number, wrecked: boolean | undefined, closing: number): boolean =>
     closing > (wrecked ? WRECK_SHOVE_MPS : TRAFFIC_CRASH_MPS) || (closing > 0 && loose.has(index));
   const addTraffic = (car: MovingBody): void => {
-    if (car.index !== undefined) targets.push(readTraffic(car, car.index));
+    const level = options.level?.() ?? car.to.y;
+    if (car.index !== undefined && Math.abs(car.to.y - level) < OVERHEAD_M)
+      targets.push(readTraffic(car, car.index));
   };
 
   let sliding: ShovedCar | null = null;
@@ -146,6 +151,7 @@ export function createCarContacts(options: CarContactsOptions): CarContacts {
   const slideIntoOne = (car: MovingBody): void => {
     const { index, to, length } = car;
     if (!sliding || index === undefined) return;
+    if (Math.abs(to.y - sliding.sweep.to.y) >= OVERHEAD_M) return;
     if (Math.hypot(to.x - sliding.x, to.z - sliding.z) > sliding.length + length) return;
     const { body, box } = readTraffic(car, index);
     const { vx, vz } = body;

@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-wall-south",
+  "name": "Південний мур з галереєю",
+  "osm": {
+    "type": "way",
+    "id": 274748060
+  },
+  "placement": {
+    "x": -816.5,
+    "y": 0.0,
+    "z": 372.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274748060
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "ceb13e7778e6b9ab9a4b73bd18eb8154b8965d7e99a756e647fa4d3c002f078d",
+    "triangles": 6048
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "f0c35184aa5226dcd50f946b146411ec92893f60d022e8d812fa756e04a3e26c",
+    "triangles": 560,
+    "bytes": 33800
+  },
+  "materials": [
+    "plain__15130f",
+    "stone_plinth__8d897d",
+    "stone_rubble__968e7c",
+    "wood_planks__6b5643",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "farengolts-stairs",
+  "name": "Сходи Фаренгольца",
+  "osm": {
+    "type": "way",
+    "id": 108158811
+  },
+  "placement": {
+    "x": -244.7,
+    "y": 0.0,
+    "z": -215.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "984c4c08a6f3ce2476736d7d6d18940cc04585102eb5ae9a54fe5a3c8d3f5ac3",
+    "triangles": 10564
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "57fff13a8aff38bf22a160a2356c425bdb2654e366d7590bb10d2284957304b8",
+    "triangles": 1570,
+    "bytes": 77752
+  },
+  "materials": [
+    "plain__646d43",
+    "stone_plinth__969490",
+    "stone_plinth__9c9a95",
+    "stone_plinth__a09e99",
+    "stone_rubble__807d79",
+    "stone_rubble__928f8a",
+    "wood_raw__857d70"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

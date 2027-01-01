@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-15",
+  "name": "Татарська, 15, міська лазня",
+  "osm": {
+    "type": "way",
+    "id": 218450223
+  },
+  "placement": {
+    "x": -62.9,
+    "y": 0.0,
+    "z": -199.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    218450223
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "aeea3f5390b41ab03c5cbc24106b8e5a13058ce2fc46b9ac2d9e8452b1ed9d0e",
+    "triangles": 5081
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8787f9da95bec7c106c5dfb2e15471659b50ce41b7d9e4b194939563198c2d03",
+    "triangles": 2041,
+    "bytes": 119528
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__262525",
+    "metal_painted__5e2c2a",
+    "metal_painted__8e3f38",
+    "plaster_worn__bdb5a8",
+    "plaster_worn__d3b9b4",
+    "plaster_worn__ddd2b2",
+    "plaster_worn__e4e1da",
+    "plaster_worn__e9e5da",
+    "roof_slate__6c6a66",
+    "roof_slate__8a8883",
+    "stone_rubble__9a958e",
+    "stone_rubble__a09b95",
+    "wood_planks__3a2620",
+    "wood_planks__3c2a26",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

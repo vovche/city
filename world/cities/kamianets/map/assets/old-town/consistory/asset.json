@@ -1,0 +1,83 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "consistory",
+  "name": "Духовна консисторія",
+  "osm": {
+    "type": "way",
+    "id": 193652309
+  },
+  "placement": {
+    "x": -207.1,
+    "y": 0.0,
+    "z": 359.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193652309,
+    193661524
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "93bc4e4ad2bd9138baefbc5972b471b1445ab12a897226da778d4852d1330ade",
+    "triangles": 11470
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5e7a20bb6ad636797047e929878dfde88a1b5b62f856f5047d0377d0d5d0720a",
+    "triangles": 1796,
+    "bytes": 105164
+  },
+  "materials": [
+    "brick_old__8a7466",
+    "brick_old__97604a",
+    "brick_old__a0705a",
+    "brick_red__7a3a30",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__767c80",
+    "metal_painted__7c7f80",
+    "metal_painted__7fa3b4",
+    "metal_painted__9a9c98",
+    "plaster_worn__c3a25c",
+    "plaster_worn__d8d0b6",
+    "plaster_worn__d9d3c4",
+    "plaster_worn__dccfa6",
+    "plaster_worn__dcd8cc",
+    "plaster_worn__e2d8b8",
+    "plaster_worn__e2ded2",
+    "plaster_worn__e6c67c",
+    "plaster_worn__e9e5da",
+    "plaster_worn__ece8dc",
+    "roof_tin__5a4438",
+    "roof_tin__a3a7a7",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__6e6a66",
+    "stone_rubble__8f897c",
+    "wood_planks__3a2a22",
+    "wood_planks__4a3026",
+    "wood_planks__4c382c",
+    "wood_planks__5a3a28",
+    "wood_planks__5a4c3e",
+    "wood_planks__8a5a34",
+    "wood_planks__d8d4c8",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

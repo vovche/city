@@ -1,0 +1,54 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-outworks",
+  "name": "Зовнішні мури над дорогою й Карвасарами",
+  "osm": {
+    "type": "way",
+    "id": 807922777
+  },
+  "placement": {
+    "x": -779.2,
+    "y": 0.0,
+    "z": 347.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    807922777
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "0083625995dd744180f8b5caa93599f6a6d68088cecc7c9a44f62032fc1508eb",
+    "triangles": 3089
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "789335d538d23e1d0fdc2e246c4e78d5db5ce850b66fa1a8dd1f9f587c3f06b9",
+    "triangles": 803,
+    "bytes": 45944
+  },
+  "materials": [
+    "grass_lawn__435429",
+    "plain__15130f",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

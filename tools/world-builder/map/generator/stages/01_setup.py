@@ -17,6 +17,7 @@ import props as props_kit
 import building_parts
 import building_grade
 import house_textures
+import city_site
 import edits
 import infill_ids
 import near_segments
@@ -28,6 +29,8 @@ from sources import MEASURED
 import nb3_sites
 import river_valley
 import bridge_deck
+import hidden_floor
+import traffic_ways
 import road_openings
 import road_trees
 import fetch_meta_canopy
@@ -38,7 +41,7 @@ house_textures.write(ROOT)
 KIT_STAGE = os.environ.get('OKHTYRKA_KIT_STAGE')
 KIT_CITY = os.environ.get('OKHTYRKA_CITY_KITS') == '1'
 # Houses from the Microsoft building footprints; 0 builds the city without them.
-MICROSOFT = os.environ.get('OKHTYRKA_MICROSOFT', '1') != '0'
+MICROSOFT = city_site.MICROSOFT and os.environ.get('OKHTYRKA_MICROSOFT', '1') != '0'
 KIT_RECORDS = {}
 KIT_ITEMS = {}
 if KIT_CITY:
@@ -56,13 +59,11 @@ if KIT_STAGE or KIT_CITY:
 KIT_SLOTS = {kit: item.get('atlas_slot') for kit, item in KIT_ITEMS.items() if item.get('atlas_slot') is not None}
 OSM = ROOT / 'osm.json'
 DEM = ROOT / 'dem30'
-LAT0 = 50.3115386
-LON0 = 34.8868923
+LAT0, LON0 = city_site.LAT0, city_site.LON0
 M_PER_DEG_LAT = 110574.0
 M_PER_DEG_LON = 111320.0 * math.cos(math.radians(LAT0))
-HALF_X = 4600.0
-HALF_Z = 4600.0
-GRID = 280
+HALF_X = HALF_Z = city_site.HALF_M
+GRID = city_site.GRID
 
 def xy(lon, lat):
     return ((lon - LON0) * M_PER_DEG_LON, (LAT0 - lat) * M_PER_DEG_LAT)

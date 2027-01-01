@@ -1,0 +1,39 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "rampart-turf",
+  "name": "Дерен на валах",
+  "osm": {
+    "type": "way",
+    "id": 274547744
+  },
+  "placement": {
+    "x": -551.3,
+    "y": 0.0,
+    "z": -33.7,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274547744
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "2f80c7a9b86d190ead7ee0e1f588f3bf081e6b80c4fd5091e3b451b62837b562",
+    "triangles": 679
+  },
+  "materials": [
+    "green_lawn"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

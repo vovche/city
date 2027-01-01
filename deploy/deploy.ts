@@ -141,10 +141,19 @@ ${switchTo('"releases/$previous"')}`,
   const target = `${REMOTE}/releases/${version}`;
 
   remote('prepare', `${SUDO}install -d ${ci ? '' : `-o ${DEPLOY_USER} -g ${DEPLOY_USER} `}${REMOTE}/releases ${target}.new`);
+  // An upload that was cut off leaves <version>.new. Its finished files are linked like those of the live
+  // release, so the next deploy sends only the rest; rsync still compares their content.
+  const unfinished = dryRun
+    ? []
+    : output(['ssh', '-o', 'BatchMode=yes', host, `ls ${REMOTE}/releases | grep -E '^[0-9]{14}\\.new$' | grep -vx '${version}.new' | sort | tail -n 10 || true`])
+        .split('\n')
+        .filter(Boolean);
+  if (unfinished.length) console.log(`continues ${unfinished.join(', ')}`);
   const rsync = [
     // No times: a fresh build in CI has new ones, and unchanged files must still hard-link.
-    'rsync', '-ac', '--no-times', '--delete', '--info=stats1', '--exclude=*.map', '--exclude=*.map.br', '--exclude=*.map.gz',
+    'rsync', '-ac', '--no-times', '--delete', '--info=stats1,progress2', '--exclude=*.map', '--exclude=*.map.br', '--exclude=*.map.gz',
     '--chmod=D755,F644', ...(ci ? [] : [`--chown=${DEPLOY_USER}:${DEPLOY_USER}`, '--rsync-path=sudo -n rsync']), `--link-dest=${REMOTE}/current/`,
+    ...unfinished.map(name => `--link-dest=${REMOTE}/releases/${name}/`),
     '-e', 'ssh -o BatchMode=yes', `${DIST}/`, `${host}:${target}.new/`,
   ];
   console.log('\n▸ upload');

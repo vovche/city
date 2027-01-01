@@ -1,0 +1,56 @@
+{
+ "id": "svidnytskoho-bend",
+ "reason": "A screenshot of Google Street View of June 2015, sent by a player for reference and not in the repository: the gravel lane widens to a yard before the gates; the poles are in the model.",
+ "surface": "road_gravel",
+ "furniture": false,
+ "poly": [
+  [
+   -712,
+   -222
+  ],
+  [
+   -708.6,
+   -221.6
+  ],
+  [
+   -704.4,
+   -215.9
+  ],
+  [
+   -694,
+   -205
+  ],
+  [
+   -687.5,
+   -201.7
+  ],
+  [
+   -686.5,
+   -198.9
+  ],
+  [
+   -692,
+   -199.5
+  ],
+  [
+   -697.6,
+   -200.4
+  ],
+  [
+   -713.8,
+   -203.6
+  ],
+  [
+   -721.3,
+   -204.4
+  ],
+  [
+   -721.3,
+   -212
+  ],
+  [
+   -720.3,
+   -222.5
+  ]
+ ]
+}

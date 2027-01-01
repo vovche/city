@@ -16,9 +16,9 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-from world_paths import WORLD_MAP
+from world_paths import shared
 
-DEFAULT_PHOTO = WORLD_MAP / 'refs' / 'ground' / 'asphalt.jpg'
+DEFAULT_PHOTO = shared('refs/ground/asphalt.jpg')
 MEAN = 0.86 * 255.0
 TILE = 512
 

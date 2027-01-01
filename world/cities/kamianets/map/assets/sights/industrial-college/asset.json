@@ -1,0 +1,72 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "industrial-college",
+  "name": "Кам'янець-Подільський індустріальний коледж",
+  "osm": {
+    "type": "way",
+    "id": 274497156
+  },
+  "placement": {
+    "x": -236.2,
+    "y": 0.0,
+    "z": -1043.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274497156
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "14ece565ad7d0f70b1f2c0ca938ed4ba09630c5b008c31646fc4de9531f94167",
+    "triangles": 21505
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "305f44e36b262deba1b9526831e0f9829e5483a2437aca4a5c28df4aaac869c2",
+    "triangles": 2330,
+    "bytes": 130496
+  },
+  "materials": [
+    "brick_old__c8a784",
+    "floor_stone_plinth__97938b",
+    "glass__3a444d",
+    "metal_painted__2e2826",
+    "metal_painted__2f5fae",
+    "metal_painted__3b3230",
+    "metal_painted__6f7477",
+    "metal_painted__9ba0a3",
+    "metal_painted__d9d2b4",
+    "metal_painted__e8c13a",
+    "plain__2a3f23",
+    "plain__2f4527",
+    "plain__3a5530",
+    "plain__4c5a33",
+    "plain__4c6b34",
+    "plain__5d7a3c",
+    "plain__9a5a78",
+    "plaster_worn__cbb193",
+    "plaster_worn__e8e6df",
+    "roof_tin__8b8c8a",
+    "stone_plinth__2b2c30",
+    "stone_plinth__8a867d",
+    "stone_rubble__8f8b84",
+    "stone_rubble__a19a8b",
+    "wood_planks__6b4429"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

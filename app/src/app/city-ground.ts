@@ -44,6 +44,7 @@ import { cityWaterBed } from './city-downloads';
 import { pageCars } from './page-cars';
 import type { Session } from './session';
 import { createStandTops } from './stand-tops';
+import { AT_HOME, homeOnly } from './town';
 import { isTileRegistered, rememberTile } from './tile-registry';
 
 /** Tile id whose published centre is nearest to (x, z): regular city grid Voronoi cell. */
@@ -66,9 +67,10 @@ const railed = new WeakSet<Session>();
 export async function ensureCityGround(
   s: Session,
 ): Promise<{ surface: DriveSurface; walker: CityWalker }> {
-  const surface = (s.surface ??= withFootbridge(
-    parseDriveSurface(await loadDriveData(s.cityRoot + '/drive.json')),
-  ));
+  const drive = await loadDriveData(s.cityRoot + '/drive.json');
+  const surface = (s.surface ??= AT_HOME
+    ? withFootbridge(parseDriveSurface(drive))
+    : parseDriveSurface(drive));
   const collision = (s.collision ??= createCityCollision(surface, s.nearProbe, (x, z, r, visit) =>
     s.survey?.visitFences(x, z, r, visit),
   ));
@@ -115,7 +117,7 @@ export async function ensureCityGround(
   registerLoadedTiles(s);
   if (!railed.has(s)) {
     railed.add(s);
-    s.onDispose(createKnezhaPark(s.scene, s.surfaceIndex));
+    if (AT_HOME) s.onDispose(createKnezhaPark(s.scene, s.surfaceIndex));
     if (!s.editor && s.params.mode !== 'build')
       s.onDispose(
         drawCrossings(
@@ -158,13 +160,15 @@ export async function ensureCityGround(
     });
   }
   if (!s.ladders) {
-    s.ladders = createLadders(LADDERS, s.helicopter?.world);
+    s.ladders = createLadders(homeOnly(LADDERS), s.helicopter?.world);
     const ladders = createFireLadders(s.scene, s.ladders.all, (x, z) => collision.heightAt(x, z));
     s.onDispose(() => {
       ladders.dispose();
       s.ladders = null;
     });
   }
+  // The detailed sites stand in Okhtyrka.
+  if (!AT_HOME) return { surface, walker };
   if (!s.school && s.params.mode !== 'build') {
     const school = createSchoolSite({
       scene: s.scene,

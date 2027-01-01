@@ -1,0 +1,78 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "old-brewery",
+  "name": "Старий пивоварний завод на Руській",
+  "osm": {
+    "type": "way",
+    "id": 274557455
+  },
+  "placement": {
+    "x": -151.5,
+    "y": 0.0,
+    "z": -446.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274557455
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8fa9eeec2a2e0aaa1d08f84cab24a893165de9c7afe9aef4c22f2d150cced161",
+    "triangles": 16600
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "ceb8b858735941b50bc2182a80c8745a3c7e1ff33adb690b0b99189b63802b0c",
+    "triangles": 1982,
+    "bytes": 111140
+  },
+  "materials": [
+    "brick_old__7f6757",
+    "brick_old__85594a",
+    "brick_red__85705f",
+    "brick_red__96604a",
+    "glass__20282b",
+    "glass__5d6b6c",
+    "metal_painted__3b302a",
+    "plain__15130f",
+    "plain__44582a",
+    "plain__5a7437",
+    "plain__698640",
+    "plain__80a54e",
+    "plaster_worn__8a8073",
+    "plaster_worn__a59d8e",
+    "plaster_worn__a89a80",
+    "plaster_worn__a89d8d",
+    "plaster_worn__aaa295",
+    "plaster_worn__aca497",
+    "plaster_worn__b8afa0",
+    "roof_clay_tile__7b7469",
+    "roof_slate__74757a",
+    "roof_slate__85807a",
+    "roof_slate__928d86",
+    "roof_slate__a8a49b",
+    "stone_plinth__7b7469",
+    "stone_plinth__a0967f",
+    "stone_rubble__858079",
+    "wood_planks__231e1a",
+    "wood_planks__5f5247",
+    "wood_raw__4b3f35",
+    "wood_raw__8a7f70"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

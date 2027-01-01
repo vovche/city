@@ -8,7 +8,8 @@ import { ROOM_TRAIT_BASE } from './shop-sheet';
 /** Texels per look, and looks per line of the texture. */
 export const LOOK_TEXELS = 3;
 export const LOOKS_PER_LINE = 64;
-const LINES = 128;
+/** Rows for a town whose landmarks bring thousands of materials; the texture takes 768 KB. */
+const LINES = 256;
 const CAPACITY = LOOKS_PER_LINE * LINES;
 const FLOATS = LOOK_TEXELS * 4;
 

@@ -3,20 +3,22 @@
 // land packed into alpha.
 import { buildLand, type Fineness, type HeightGrid, type LandGrid } from './land-grid';
 import { publicUrl } from '../../public-url';
-import { LAND_ROOT, landAlpha } from './land-files';
+import { landAlpha } from './land-files';
 
 export interface LandRequest {
   region: HeightGrid;
   city: HeightGrid | null;
   fineness: Fineness;
+  /** Folder of the pictures: the worker does not know the town. */
+  root: string;
   /** Side of the pictures on the GPU, pixels. */
   size: number;
 }
 export type LandReply =
   { grid: LandGrid } | { layer: number; pixels: Uint8Array } | { error: string };
 
-async function picture(name: string, width: number, height: number, from?: number) {
-  const response = await fetch(publicUrl(`${LAND_ROOT}/${name}.webp`));
+async function picture(root: string, name: string, width: number, height: number, from?: number) {
+  const response = await fetch(publicUrl(`${root}/${name}.webp`));
   if (!response.ok) throw new Error(`${response.status} ${name}.webp`);
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   const canvas = new OffscreenCanvas(width, height);
@@ -49,11 +51,11 @@ self.onmessage = async ({ data }: MessageEvent<LandRequest>) => {
       grid.normals.buffer,
       grid.indices.buffer,
     ]);
-    const { size } = data;
+    const { root, size } = data;
     for (const [layer, name] of ['land-region', 'land-town'].entries()) {
       const [colours, kinds] = await Promise.all([
-        picture(name, size, size),
-        picture('land-kinds', size, size, layer),
+        picture(root, name, size, size),
+        picture(root, 'land-kinds', size, size, layer),
       ]);
       const pixels = new Uint8Array(colours.buffer);
       for (let i = 0; i < pixels.length; i += 4)

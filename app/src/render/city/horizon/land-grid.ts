@@ -1,6 +1,5 @@
 // The far land as one fixed grid of triangles: heights of the country, one row of hills after the
 // other out to the horizon. Pure, runs in a worker.
-import { CITY_HALF_M, REGION_HALF_M } from './land-files';
 
 /** Square grid of heights: rows from north to south, each from west to east. */
 export interface HeightGrid {
@@ -28,7 +27,7 @@ const OUTSKIRTS_M = {
   coarse: [1200, 4000, 10000, 30000, 120000],
 } as const;
 /** Lines beyond this belong to the eye and travel with it (land-shaders.ts), m. */
-export const LAST_LINE_M = REGION_HALF_M + 100000;
+export const LAST_LINE_M = 115640;
 /** The step the far land is laid out in, m; the region grid may be finer than this. */
 const STEP_M = 920 / 7;
 /** Lines per side near the town and farther out, change between them, in `STEP_M`. */
@@ -68,6 +67,9 @@ export function gridLines({ n, cell }: HeightGrid, fineness: Fineness): Float32A
   return Float32Array.from([...out.map(v => -v).reverse(), 0, ...out]);
 }
 
+/** Half a side of the square a grid covers, m. */
+const halfOf = ({ x0, cell, n }: HeightGrid): number => Math.max(-x0, x0 + n * cell);
+
 function heightIn({ x0, z0, cell, n, heights }: HeightGrid, x: number, z: number): number {
   const gx = Math.min(n - 1e-4, Math.max(0, (x - x0) / cell));
   const gz = Math.min(n - 1e-4, Math.max(0, (z - z0) / cell));
@@ -83,13 +85,14 @@ function heightIn({ x0, z0, cell, n, heights }: HeightGrid, x: number, z: number
 
 /** Height of the ground; beyond the region the heights of its rim fade into hills. */
 export function createLandHeight(region: HeightGrid, city: HeightGrid | null) {
-  const { heights, x0, cell, n } = region;
+  const { heights } = region;
   let mean = 0;
   for (const h of heights) mean += h / heights.length;
-  const half = Math.max(-x0, x0 + n * cell);
+  const half = halfOf(region);
+  const cityHalf = city ? halfOf(city) : 0;
   return (x: number, z: number): number => {
     const wide = Math.max(Math.abs(x), Math.abs(z));
-    if (city && wide < CITY_HALF_M) return heightIn(city, x, z);
+    if (city && wide < cityHalf) return heightIn(city, x, z);
     const known = heightIn(region, x, z);
     if (wide <= half) return known;
     const t = Math.min(1, (wide - half) / RELAX_M);
@@ -107,6 +110,8 @@ export function buildLand(
 ): LandGrid {
   const height = createLandHeight(region, city);
   const lines = gridLines(region, fineness);
+  const known = halfOf(region);
+  const cityHalf = city ? halfOf(city) : 0;
   const side = lines.length;
   const corners = new Float32Array(side * side * 4);
   const normals = new Int8Array(side * side * 4);
@@ -140,11 +145,11 @@ export function buildLand(
       o += 6;
       const [x0, z0, x1, z1] = [lines[i]!, lines[j]!, lines[i + 1]!, lines[j + 1]!];
       let out = 0;
-      if (Math.max(Math.abs(x0 + x1), Math.abs(z0 + z1)) / 2 < REGION_HALF_M) {
+      if (Math.max(Math.abs(x0 + x1), Math.abs(z0 + z1)) / 2 < known) {
         const inTown =
           city &&
-          Math.min(Math.abs(x0), Math.abs(x1)) < CITY_HALF_M &&
-          Math.min(Math.abs(z0), Math.abs(z1)) < CITY_HALF_M;
+          Math.min(Math.abs(x0), Math.abs(x1)) < cityHalf &&
+          Math.min(Math.abs(z0), Math.abs(z1)) < cityHalf;
         const samples = inTown ? SAMPLES.town : SAMPLES.country;
         const steps = Math.round((Math.max(x1 - x0, z1 - z0) / region.cell) * samples);
         for (let q = 0; q <= steps; q++)

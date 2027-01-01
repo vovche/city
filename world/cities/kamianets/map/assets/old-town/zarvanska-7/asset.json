@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zarvanska-7",
+  "name": "Зарванська, 7 і кам’яниця біля церкви",
+  "osm": {
+    "type": "way",
+    "id": 82675003
+  },
+  "placement": {
+    "x": 81.4,
+    "y": 0.0,
+    "z": -111.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82675003,
+    343681928
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "91cd7f5e5a700a151d209d25f3fb5d5711376011af5208d218c340fc43bd7ca3",
+    "triangles": 6024
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "dcb0b6bfe4b87e67732055fb6bdced8057e0209bf59234ca57e71eb66f0b9c4d",
+    "triangles": 1366,
+    "bytes": 77764
+  },
+  "materials": [
+    "brick_old__97604a",
+    "glass__20282e",
+    "metal_painted__7c7f80",
+    "plaster_worn__bb8f68",
+    "plaster_worn__c79f6c",
+    "plaster_worn__ddceb0",
+    "plaster_worn__e9e5da",
+    "roof_slate__838582",
+    "roof_tin__85898a",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "stone_rubble__b1a08a",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -4,6 +4,7 @@ import type { FriendsCombat } from './combat';
 import type { RoomRoadCar } from './road-cars';
 import type { AppParams } from '../app/params';
 import type { Session } from '../app/session';
+import { AT_HOME, TOWN } from '../app/town';
 import { setBusClock } from '../bus/network';
 import { findSafeLandingSpot } from '../drive/city-places';
 import { roomTime } from '../net/room-time';
@@ -39,20 +40,25 @@ export async function enter(params: AppParams) {
     });
     link.motion = () => {};
   }
-  const panel = roomPanel(link);
+  const panel = roomPanel(link, TOWN);
   const leave = document.createElement('button');
   leave.className = 'city-button';
   leave.textContent = 'Вийти з кімнати';
-  leave.onclick = () => {
+  /** Frees the place in the room at once; the page is left right after. */
+  const quit = (): void => {
     setBusClock(null);
     link.close();
     sessionStorage.removeItem('city.room');
+  };
+  leave.onclick = () => {
+    quit();
     location.replace('/');
   };
   let racePanel: HTMLElement | null = null;
   panel.append(leave);
   return {
     panel,
+    quit,
     breaks: link.breaks,
     clock: roomTime(link),
     cars: null as FriendsCars | null,
@@ -93,7 +99,8 @@ export async function enter(params: AppParams) {
       this.frame = runtime.frame;
       racePanel?.remove();
       racePanel = runtime.race.panel;
-      panel.append(racePanel);
+      // The tracks are streets of Okhtyrka.
+      if (AT_HOME) panel.append(racePanel);
     },
     close: () => {
       setBusClock(null);

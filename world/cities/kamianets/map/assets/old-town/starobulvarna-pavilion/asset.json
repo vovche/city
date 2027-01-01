@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-pavilion",
+  "name": "Старобульварна, дерев'яний павільйон",
+  "osm": {
+    "type": "way",
+    "id": 800123525
+  },
+  "placement": {
+    "x": -211.8,
+    "y": 0.0,
+    "z": 239.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800123525
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "9a0c78cad0c61ecdb606a7356b3326632979f192dc06713db93fec891aa86b9a",
+    "triangles": 1242
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "31034fd558d1618521d3e59d58ec53331ebec9ee46a032b96b1182b251077a2c",
+    "triangles": 578,
+    "bytes": 35752
+  },
+  "materials": [
+    "glass__20282e",
+    "plaster_worn__e6e2d8",
+    "roof_clay_tile__702c30",
+    "roof_metal_tile__4a3b37",
+    "stone_rubble__a49a88",
+    "wood_planks__3a2620",
+    "wood_planks__5a3826",
+    "wood_planks__6b4029",
+    "wood_planks__a5703f"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

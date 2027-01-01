@@ -1,0 +1,85 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "memory-square",
+  "name": "Сквер Пам'яті: фонтан, сходи й пам'ятник",
+  "osm": {
+    "type": "way",
+    "id": 439646252
+  },
+  "placement": {
+    "x": 461.1,
+    "y": 0.0,
+    "z": -181.8,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    439646252
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "a05b38da987192a96d37926df46fca53817dccadb5bb7c19c5b887e47767d2c9",
+    "triangles": 27336
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "cc1141ad2c32fffd08072799d7ad9aac86774dba6289cf65772e17d54e207e3b",
+    "triangles": 5342,
+    "bytes": 300012
+  },
+  "materials": [
+    "brick_red__c58d7f",
+    "floor_cobble_setts__a9a297",
+    "floor_cobble_setts__b3aba0",
+    "floor_cobble_setts__b98579",
+    "floor_cobble_setts__c0978a",
+    "grass_lawn__435429",
+    "metal_painted__1d1e20",
+    "metal_painted__c39a3c",
+    "plain__1c1d20",
+    "plain__2f4630",
+    "plain__374d25",
+    "plain__486631",
+    "plain__547639",
+    "plain__679046",
+    "plain__b0468f",
+    "plain__c23a35",
+    "plain__e08a3c",
+    "plain__e9e2d6",
+    "plain__eef4f6",
+    "plain__f1ead0",
+    "plain__f6f4ee",
+    "plaster_old__cfccc2",
+    "plaster_worn__6f737b",
+    "plaster_worn__8b8f98",
+    "plaster_worn__a9cdca",
+    "plaster_worn__cdc6b6",
+    "plaster_worn__d6d1c5",
+    "plaster_worn__dfdace",
+    "plaster_worn__eeece6",
+    "stone_plinth__5b3b35",
+    "stone_plinth__80858f",
+    "stone_plinth__8f8f92",
+    "stone_plinth__9b958a",
+    "stone_plinth__a39c8c",
+    "stone_plinth__bdb6a6",
+    "stone_rubble__b8b09f",
+    "water__4f7f86",
+    "wood_planks__6a4a34"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

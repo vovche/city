@@ -1,0 +1,88 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "basilian-cells",
+  "name": "Келії василіян, Зарванська, 10А",
+  "osm": {
+    "type": "way",
+    "id": 82674997
+  },
+  "placement": {
+    "x": 26.6,
+    "y": 0.0,
+    "z": -107.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82674997,
+    82675005
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "125faa4ac7e1e66e0bb6084586e457fcaa9b9d5e413e30d8651c550cdf51c605",
+    "triangles": 25576
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "40ebab90bcb4623993e6ff53c055ce4803aab3ae0fa092ac32623a636777ba37",
+    "triangles": 2676,
+    "bytes": 156160
+  },
+  "materials": [
+    "brick_old__7d5546",
+    "brick_old__8f7a62",
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__26282a",
+    "metal_painted__2b2b2c",
+    "metal_painted__7c7f80",
+    "plain__3f5a24",
+    "plain__4f6b2b",
+    "plain__647f38",
+    "plaster_worn__8d6e55",
+    "plaster_worn__a3896d",
+    "plaster_worn__aca595",
+    "plaster_worn__b8965e",
+    "plaster_worn__b9b1a2",
+    "plaster_worn__bd8f8a",
+    "plaster_worn__c4b194",
+    "plaster_worn__d2c4a8",
+    "plaster_worn__dacfb9",
+    "plaster_worn__dcd8cc",
+    "plaster_worn__dedacf",
+    "plaster_worn__e6e2d8",
+    "plaster_worn__e9e5da",
+    "plaster_worn__efece4",
+    "roof_slate__77736c",
+    "roof_slate__a3a29c",
+    "stone_plinth__8f8270",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__9a8a72",
+    "wood_planks__241d1b",
+    "wood_planks__452a20",
+    "wood_planks__4a3226",
+    "wood_planks__4b3a30",
+    "wood_planks__60372b",
+    "wood_planks__6b2f2c",
+    "wood_planks__6b5643",
+    "wood_planks__7d3a36",
+    "wood_planks__7d6238",
+    "wood_planks__8c7044",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

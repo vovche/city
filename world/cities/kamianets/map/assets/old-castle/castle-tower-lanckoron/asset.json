@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-lanckoron",
+  "name": "Лянцкоронська вежа",
+  "osm": {
+    "type": "way",
+    "id": 274743138
+  },
+  "placement": {
+    "x": -809.3,
+    "y": 0.0,
+    "z": 329.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274743138
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "45e3cdf5681c6e87848f55111b83bcc67883af118b2b49da8d80a9e10265908f",
+    "triangles": 3197
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "98bd19b622e1a2fe40e1461289b391f471219f2564e6a9bd3a6349456a379f99",
+    "triangles": 245,
+    "bytes": 18432
+  },
+  "materials": [
+    "brick_old__97604a",
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_planks__6b5643",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

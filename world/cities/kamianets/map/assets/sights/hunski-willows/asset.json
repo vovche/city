@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "hunski-willows",
+  "name": "Плакучі верби біля Гунських криниць",
+  "osm": {
+    "type": "way",
+    "id": 1257412006
+  },
+  "placement": {
+    "x": 614.5,
+    "y": 0.0,
+    "z": -99.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "52044c8b4b664e16ecbb8a03a7bec90523920cc27cf091c1993af3f45777d1e3",
+    "triangles": 57102
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "38f0375c46f93b922bd8dd4dd088e369b5edc79525d0118e890afd637b3d0064",
+    "triangles": 5140,
+    "bytes": 222900
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "plain__333f1a",
+    "plain__46561f",
+    "plain__626f27",
+    "plain__888f32",
+    "plain__a8ab4a",
+    "wood_raw__5d4c3c"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

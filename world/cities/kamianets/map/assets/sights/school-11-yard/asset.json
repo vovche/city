@@ -1,0 +1,91 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-11-yard",
+  "name": "Подвір’я школи №11",
+  "osm": {
+    "type": "way",
+    "id": 805076385
+  },
+  "placement": {
+    "x": -1886.5,
+    "y": 0.0,
+    "z": -70.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    805076383,
+    795716242
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "4f640d06ffcfde6b3f7e46a5cc35c0d4be559024ae47f2472a37a38d689f29f0",
+    "triangles": 42582
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d763aa0691e232e94805e0eb2753416e73566290e38bb9dc01e81cdbf7726e3a",
+    "triangles": 2486,
+    "bytes": 131088
+  },
+  "materials": [
+    "brick_silicate__b3805c",
+    "floor_cobble_setts__8d8180",
+    "floor_plain__5b4636",
+    "floor_stone_plinth__6f6d69",
+    "floor_stone_plinth__a3917f",
+    "grass_lawn__435429",
+    "metal_painted__2a2c2e",
+    "metal_painted__2f5a45",
+    "metal_painted__5b6b62",
+    "metal_painted__5d6a70",
+    "metal_painted__8b9092",
+    "metal_painted__c9a93a",
+    "metal_painted__d9d9d6",
+    "metal_painted__e8e6e0",
+    "metal_profiled__8aa3b3",
+    "metal_profiled__9fb9c9",
+    "plain__1f2022",
+    "plain__2e381c",
+    "plain__304522",
+    "plain__3e532a",
+    "plain__405b2d",
+    "plain__43602f",
+    "plain__4a5a2d",
+    "plain__4a6a34",
+    "plain__4d6332",
+    "plain__526d37",
+    "plain__536532",
+    "plain__56733a",
+    "plain__5a823f",
+    "plain__5c7038",
+    "plain__5f7f40",
+    "plain__63793c",
+    "plain__668342",
+    "plain__6b8a45",
+    "plain__6e8643",
+    "plain__6f7f6a",
+    "plain__749b4e",
+    "plain__76984c",
+    "plain__90ba5d",
+    "plain__a8232b",
+    "plaster_smooth__e6e6e2",
+    "stone_plinth__a9a59b",
+    "wood_raw__5b4838"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

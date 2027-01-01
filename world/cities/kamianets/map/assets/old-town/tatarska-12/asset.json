@@ -1,0 +1,64 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "tatarska-12",
+  "name": "Татарська, 12",
+  "osm": {
+    "type": "way",
+    "id": 218450230
+  },
+  "placement": {
+    "x": -95.1,
+    "y": 0.0,
+    "z": -212.9,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    218450230
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "6eee67ea3414656190ed9c31593aa66f2b723185d431f95ccf373482c235a66c",
+    "triangles": 1431
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "be682098e1d0aceaa504d3b5aca968d1bd0e88ec26c550d33fe603195559f022",
+    "triangles": 469,
+    "bytes": 32536
+  },
+  "materials": [
+    "glass__20282e",
+    "plaster_worn__77766f",
+    "plaster_worn__a6917f",
+    "plaster_worn__bca488",
+    "plaster_worn__bf9474",
+    "plaster_worn__c8baa2",
+    "plaster_worn__c9c2b2",
+    "plaster_worn__d2b79c",
+    "plaster_worn__e9e5da",
+    "roof_slate__7f7e79",
+    "roof_slate__a3a29b",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__b5a78c",
+    "wood_planks__3a2620",
+    "wood_planks__5a3427",
+    "wood_planks__e2ddd0",
+    "wood_planks__e6e4de"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

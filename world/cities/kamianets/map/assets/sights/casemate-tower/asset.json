@@ -1,0 +1,61 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "casemate-tower",
+  "name": "Казематна башта (башта гауптвахти)",
+  "osm": {
+    "type": "way",
+    "id": 193661531
+  },
+  "placement": {
+    "x": -178.2,
+    "y": 0.0,
+    "z": 385.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    193661531
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "529c051480f05bed6830061e0efaad0ba96115405d6109429305030f9943c2dd",
+    "triangles": 4276
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "1670afa528f51a87c7f0893662a9dd98d37d8fb40a0bb33578b5ccee33dfa49a",
+    "triangles": 1030,
+    "bytes": 65188
+  },
+  "materials": [
+    "brick_old__97503c",
+    "door_oak__4d3f31",
+    "glass__20282e",
+    "metal_painted__26262a",
+    "plain__15130f",
+    "roof_tin__8a6a50",
+    "stone_plinth__8d897d",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__9a9282",
+    "stone_rubble__a59d8c",
+    "wood_planks__a8703e",
+    "wood_raw__5b4838",
+    "wood_raw__8a4a2c",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "school-3",
+  "name": "Школа №3",
+  "osm": {
+    "type": "way",
+    "id": 348920527
+  },
+  "placement": {
+    "x": 940.91,
+    "z": 1059.25,
+    "yaw": 0,
+    "anchor": "site"
+  },
+  "collider": "osm-mrr",
+  "budget": {
+    "trianglesMax": 25000,
+    "bytesMax": 4000000
+  },
+  "source": {
+    "refs": null,
+    "noRefs": "OSM footprint and a typical school: no open photograph was found.",
+    "notes": "../notes.md"
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "fce8f6dbc6b315f960e3c232affda6cc075cf68308b1a301b7393381c4cda630",
+    "triangles": 7132
+  },
+  "materials": [
+    "brick_silicate__d2cbb9",
+    "metal_painted__536471",
+    "metal_painted__575d60",
+    "metal_painted__e9e9e4",
+    "roof_felt__555356",
+    "stone_plinth__817c74",
+    "window_glass"
+  ],
+  "drive": {
+    "top": 11.3239
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "sha256": "946cd6802e254cc1ffe71ec5e304afa0d346fae5b2bb9b8797b78c627aca8318",
+    "triangles": 500,
+    "flat": true,
+    "trianglesMax": 1500,
+    "bytesMax": 450000,
+    "bytes": 28088
+  }
+}

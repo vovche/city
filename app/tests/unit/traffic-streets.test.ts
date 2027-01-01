@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { ONE_WAY_IDS } from '../../src/traffic/street-facts';
-import { buildTrafficGraph, shiftRoom, type TrafficGraph } from '../../src/traffic/traffic-graph';
+import {
+  buildTrafficGraph,
+  LANE_OFFSET_M,
+  shiftRoom,
+  type TrafficGraph,
+} from '../../src/traffic/traffic-graph';
 import { createPen } from '../../src/traffic/traffic-pen';
 import { RIBBON_STEP_M, Ribbon } from '../../src/traffic/traffic-ribbon';
 import { createRoute, junctionAt } from '../../src/traffic/traffic-route';
@@ -95,6 +100,74 @@ describe('traffic graph', () => {
     expect(Math.min(...round.map(edge => edge.rank))).toBeGreaterThan(
       edges.find(edge => edge.kind === 'primary')!.rank,
     );
+  });
+
+  test('the map names its one-way streets and the pieces of a ring cut into open ways', () => {
+    const half = (sign: number): Row => [
+      'tertiary',
+      [
+        [20 * sign, 0],
+        [0, 20 * sign],
+        [-20 * sign, 0],
+      ],
+    ];
+    const arm: Row = [
+      'primary',
+      [
+        [20, 0],
+        [220, 0],
+      ],
+    ];
+    const roads = [half(1), half(-1), arm];
+    const roadIds = ['osm/1', 'osm/2', 'osm/3'];
+    const kinds = (flow: object) =>
+      buildTrafficGraph({ roads, roadIds, ...flow }).edges.map(e => [e.oneWay, e.roundabout]);
+    const ring = ['osm/1', 'osm/2'];
+    expect(kinds({ oneWay: ring, roundabouts: ring })).toEqual([
+      [true, true],
+      [true, true],
+      [false, false],
+    ]);
+    expect(kinds({ oneWay: ['osm/3'] })).toEqual([
+      [false, false],
+      [false, false],
+      [true, false],
+    ]);
+  });
+
+  test('cars stay between the kerbs of a bridge narrower than its class', () => {
+    const roads: Row[] = [
+      [
+        'secondary',
+        [
+          [0, 0],
+          [200, 0],
+        ],
+      ],
+    ];
+    const source = { roads, roadIds: ['osm/1'] };
+    const minibus = 2.332 / 2;
+    const [usual] = buildTrafficGraph(source).edges;
+    expect(usual!.laneM).toBe(LANE_OFFSET_M);
+    for (const half of [2.5, 3, 3.2, 3.5]) {
+      const [bridge] = buildTrafficGraph({ ...source, carriageways: { 'osm/1': half } }).edges;
+      expect(bridge!.laneM + minibus).toBeLessThan(half);
+      expect(bridge!.laneM + shiftRoom(bridge!) + 0.95).toBeLessThanOrEqual(half);
+    }
+  });
+
+  test('a map without a list, Okhtyrka, keeps exactly its known one-way streets', () => {
+    const roadIds = [...ONE_WAY_IDS, 'osm/1'];
+    const roads = roadIds.map((_, i): Row => [
+      'primary',
+      [
+        [0, i * 50],
+        [200, i * 50],
+      ],
+    ]);
+    const oneWay = graphOf(roads, roadIds).edges.map(edge => edge.oneWay);
+    expect(oneWay).toEqual(roadIds.map(id => ONE_WAY_IDS.has(id)));
+    expect(graphOf(roads, roadIds).edges.some(edge => edge.roundabout)).toBe(false);
   });
 
   test('junctions without room for a waiting car between them share the right of way', () => {

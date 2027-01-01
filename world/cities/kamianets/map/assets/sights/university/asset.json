@@ -1,0 +1,75 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "university",
+  "name": "Кам'янець-Подільський національний університет",
+  "osm": {
+    "type": "way",
+    "id": 103475145
+  },
+  "placement": {
+    "x": 936.8,
+    "y": 0.0,
+    "z": 155.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    103475145
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "b2f3618dd6cb2fe15425330a765f06aa137ad2bcd84a7d8f853aa8b3a1777c86",
+    "triangles": 44819
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a60dad949dada0507c87258c729eda3ace558a390bcc6e01a743edadb3a14a0b",
+    "triangles": 5879,
+    "bytes": 307728
+  },
+  "materials": [
+    "brick_old__b79c62",
+    "floor_stone_plinth__8f8b86",
+    "floor_stone_plinth__9c5f50",
+    "glass__3a444d",
+    "grass_lawn__435429",
+    "metal_painted__1d1e20",
+    "metal_painted__26282a",
+    "metal_painted__74787b",
+    "metal_painted__a3a7a9",
+    "metal_painted__c3c7c9",
+    "plain__1b1614",
+    "plain__4a6832",
+    "plain__57753a",
+    "plain__68863f",
+    "plain__f1ead0",
+    "plaster_worn__b04d31",
+    "plaster_worn__b9b8b4",
+    "plaster_worn__c26a52",
+    "plaster_worn__e4e3df",
+    "roof_tin__4a3230",
+    "roof_tin__7d8082",
+    "stone_plinth__6d6a66",
+    "stone_plinth__aaa69c",
+    "wood_planks__2a1a11",
+    "wood_planks__3a2519",
+    "wood_planks__7c3a2c",
+    "wood_raw__6e4129",
+    "wood_raw__8d8574"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

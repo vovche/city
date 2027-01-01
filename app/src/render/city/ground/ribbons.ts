@@ -12,8 +12,9 @@ export const WIDTH_STEPS = 10;
 /** The byte of a pavement. */
 export const WALK = { unknown: 0, slabs: 100, verge: 200 } as const;
 
-const ROAD = /^(region_)?road_(major|minor|service)$/;
-const PAVEMENT = /^sidewalk$/;
+const ROAD = /^(region_)?road_(major|minor|service|sett)$/;
+const SETTS = /road_sett$/;
+const PAVEMENT = /^sidewalk(_pavers)?$/;
 /** Future packages write a code of 8 whole units into v; it means nothing to the picture. */
 const CODE_UNITS = 8;
 const WIDTHS_M = { least: 1.2, most: 15 } as const;
@@ -158,6 +159,9 @@ function pavementBytes(
   tall: ReadonlySet<number>,
 ): Uint8Array {
   const { ribbons, width } = widths(part, WALK_UV_M);
+  // An old town paves even its narrowest lanes.
+  if (part.material === 'sidewalk_pavers')
+    return new Uint8Array(ribbons.of.length).fill(WALK.slabs);
   const p = part.positions;
   const votes = Array.from({ length: ribbons.count }, () => ({
     local: 0,
@@ -189,7 +193,12 @@ export function markRibbons(
 ): void {
   const streets: StreetIndex = new Map();
   for (const part of parts) {
-    if (!ROAD.test(part.material) || !part.uv || isWorldUv(part, ROAD_UV_M)) continue;
+    if (!ROAD.test(part.material)) continue;
+    if (!part.uv || isWorldUv(part, ROAD_UV_M)) {
+      // Setts without a street of their own lie by the axes of the map.
+      if (SETTS.test(part.material)) part.ribbon = new Uint8Array(part.positions.length / 3);
+      continue;
+    }
     const { ribbons, width } = widths(part, ROAD_UV_M);
     part.ribbon = Uint8Array.from(ribbons.of, ribbon => Math.round(width[ribbon]! * WIDTH_STEPS));
     indexStreet(streets, part, part.ribbon);

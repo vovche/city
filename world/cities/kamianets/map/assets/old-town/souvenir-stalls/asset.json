@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "souvenir-stalls",
+  "name": "Сувенірний ринок",
+  "osm": {
+    "type": "way",
+    "id": 304697720
+  },
+  "placement": {
+    "x": -80.4,
+    "y": 0.0,
+    "z": 127.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    304697720
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "1e5171fedba782872d1626b7cbce14157fb9199359b9fc431174f38cdd9d2ff6",
+    "triangles": 924
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "8f6b86286713b93988c0f173bb8f20facc94d97e618c2f6286064e2d2dc04b39",
+    "triangles": 792,
+    "bytes": 50224
+  },
+  "materials": [
+    "plaster_smooth__3f7fa8",
+    "plaster_smooth__4f8f5b",
+    "plaster_smooth__b9b04a",
+    "plaster_smooth__c9503f",
+    "plaster_smooth__d9793a",
+    "plaster_smooth__e0b13c",
+    "roof_metal_tile__7a3a2e",
+    "wood_planks__5a3a28",
+    "wood_planks__8a6544"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

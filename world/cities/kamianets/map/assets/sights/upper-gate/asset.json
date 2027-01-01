@@ -1,0 +1,68 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "upper-gate",
+  "name": "Верхня Руська брама",
+  "osm": {
+    "type": "way",
+    "id": 274565373
+  },
+  "placement": {
+    "x": -270.2,
+    "y": 0.0,
+    "z": 514.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565373
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "20e03fef109df9e1d873ab7bbd807f95092e6f2ba1ed286cc0bb6cfd2ac01a05",
+    "triangles": 7974
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "5bec6d7b962a5df9d825bdfbecdc7d0a1f5bea1c26af2d2fc778516eb312aeb6",
+    "triangles": 588,
+    "bytes": 36828
+  },
+  "materials": [
+    "metal_painted__6f7274",
+    "plain__3d512a",
+    "plain__516a37",
+    "plain__5e7b40",
+    "plain__5f7a3e",
+    "plain__73974e",
+    "plain__7b8148",
+    "plain__d9d8cf",
+    "stone_plinth__c4baa4",
+    "stone_rubble__8d8574",
+    "stone_rubble__8f8775",
+    "stone_rubble__989080",
+    "stone_rubble__a39a86",
+    "stone_rubble__aaa392",
+    "stone_rubble__aea591",
+    "stone_rubble__bfb6a2",
+    "stone_rubble__c8bb9b",
+    "wood_planks__75624f",
+    "wood_raw__4a3d32",
+    "wood_raw__665343",
+    "wood_shingle__8d877e"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

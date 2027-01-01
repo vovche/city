@@ -1,0 +1,77 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "watch-tower",
+  "name": "Наскельна (Вартова) башта",
+  "osm": {
+    "type": "way",
+    "id": 274565508
+  },
+  "placement": {
+    "x": -360.4,
+    "y": 0.0,
+    "z": 457.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565508
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "3d19bf1518b13f56af9db34812100df0be190233a6be5c2b4d40cba3cece0cba",
+    "triangles": 27815
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c6246742c46db364fb0cc33881c1aafae05f2b76ac539f1e4425105239d62b05",
+    "triangles": 1058,
+    "bytes": 83032
+  },
+  "materials": [
+    "cliff_rock__aaa395",
+    "grass_lawn__435429",
+    "limestone_slab__a7a294",
+    "limestone_slab__b0a690",
+    "metal_painted__5a4540",
+    "plain__15130f",
+    "plain__2a2926",
+    "plain__2e3e20",
+    "plain__374d25",
+    "plain__3d5122",
+    "plain__3d522a",
+    "plain__40492a",
+    "plain__465f30",
+    "plain__486631",
+    "plain__516a2d",
+    "plain__547639",
+    "plain__556037",
+    "plain__56743b",
+    "plain__5e7b34",
+    "plain__626f40",
+    "plain__679046",
+    "plain__73973f",
+    "plain__78884e",
+    "stone_rubble__9c9586",
+    "stone_rubble__a8a192",
+    "stone_rubble__b7ad99",
+    "wood_planks__5f4f3f",
+    "wood_raw__5b4838",
+    "wood_raw__7d766c",
+    "wood_shingle__6f6a65"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -3,6 +3,7 @@
 // Baked generator boxes in the tiles are hidden through parked-mask.ts.
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import { createCarBatch, type CarBatch, type CarInstance } from '../traffic/car-batch';
 import { hashIndex, type CarModelSpec } from '../traffic/car-catalog';
 import type { CarLibrary } from '../traffic/car-library';
@@ -90,7 +91,8 @@ export function createParkedCars(
   options: ParkedCarsOptions,
 ): ParkedCars {
   const surfaceAt = options.surface
-    ? (x: number, z: number) => options.surface!.heightAt(x, z)
+    ? (x: number, z: number) =>
+        options.surface!.heightAt(x, z, options.baseHeight(x, z) + OVERHEAD_M)
     : null;
   const placements = placeParkedCars(surface.cars, library.specs, options.baseHeight, surfaceAt);
   const byIndex = new Map<number, ParkedCar>();

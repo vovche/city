@@ -1,0 +1,69 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "cathedral-belfry",
+  "name": "Дзвіниця кафедрального костелу, Татарська, 20",
+  "osm": {
+    "type": "way",
+    "id": 665970587
+  },
+  "placement": {
+    "x": -135.5,
+    "y": 0.0,
+    "z": -57.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    665970587
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "8236020e39b713154be7aba1c7498d79101dc1df5047b6ac866fa89b288a86ac",
+    "triangles": 16097
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "c2a7e9262a20de7b9364f70cf52af879b2729b8863241b29180ede948f8f0970",
+    "triangles": 1141,
+    "bytes": 71272
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__3a2a22",
+    "metal_painted__7e2f28",
+    "plaster_smooth__8b8172",
+    "plaster_smooth__9a8a74",
+    "plaster_smooth__9f937f",
+    "plaster_smooth__a89c88",
+    "plaster_smooth__afa38f",
+    "plaster_smooth__b8ad99",
+    "plaster_worn__cbb67e",
+    "plaster_worn__d6bf85",
+    "plaster_worn__d9c795",
+    "plaster_worn__e2d5b2",
+    "plaster_worn__e8e5dc",
+    "roof_seam__8c3c31",
+    "roof_slate__5d6064",
+    "stone_rubble__a59c88",
+    "wood_planks__3b211c",
+    "wood_planks__4a2c25",
+    "wood_planks__5a3226",
+    "wood_planks__7a5136"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "george-cathedral",
+  "name": "Собор Святого Георгія",
+  "osm": {
+    "type": "way",
+    "id": 274499184
+  },
+  "placement": {
+    "x": -634.6,
+    "y": 0.0,
+    "z": -99.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274499184,
+    800787218,
+    274499193
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "5538a74ac4268a8d96e06507b4c8b682105c8db1e5d1740ced175cc004dc44fb",
+    "triangles": 44097
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "2fb4ea4ad50016d6c22c756554057c61266a8193c9fb1a8b226fcf8c51c3c93c",
+    "triangles": 5976,
+    "bytes": 334328
+  },
+  "materials": [
+    "door_oak__5b4431",
+    "floor_stone_plinth__b9b4a8",
+    "glass__2a2f36",
+    "metal_painted__26272a",
+    "metal_painted__3a78d2",
+    "metal_painted__c89c3a",
+    "metal_painted__eceae4",
+    "plain__241f1d",
+    "plaster_worn__e6e5e1",
+    "plaster_worn__f3f2ee",
+    "roof_metal_tile__2f6fd6",
+    "roof_tin__2f70d8",
+    "wood_planks__6b4a33"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

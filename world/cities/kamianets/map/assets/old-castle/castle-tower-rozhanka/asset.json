@@ -1,0 +1,56 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "castle-tower-rozhanka",
+  "name": "Рожанка",
+  "osm": {
+    "type": "way",
+    "id": 274741660
+  },
+  "placement": {
+    "x": -857.4,
+    "y": 0.0,
+    "z": 298.0,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274741660
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "76353777d47c7234fe2fe26faaa3d45c7a1212c3065bbfc99204c4b049462ad4",
+    "triangles": 3202
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "d9ced50016a4109c71343fed0f2032e9b3752bad461c5a12743eb31108d4e535",
+    "triangles": 235,
+    "bytes": 17684
+  },
+  "materials": [
+    "brick_old__97604a",
+    "metal_painted__1b1b1d",
+    "plain__15130f",
+    "plaster_worn__d8d2c2",
+    "stone_plinth__bdb6a4",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_raw__5b4838",
+    "wood_shingle__6d6862"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

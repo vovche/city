@@ -108,8 +108,9 @@ function playerOnRoad(s: Session): RoadBody | null {
     player.length = length;
     player.width = width;
   }
-  const { x, z, yaw, speed } = s.drive.pose();
+  const { x, y, z, yaw, speed } = s.drive.pose();
   player.x = x;
+  player.y = y;
   player.z = z;
   player.yaw = yaw;
   player.vx = -Math.sin(yaw) * speed;

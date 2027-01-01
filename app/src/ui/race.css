@@ -1,0 +1,44 @@
+/* The race under the bridge (race-panel.ts); the window itself is in exam.css. */
+.bell-race__table {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+  counter-reset: place;
+}
+.bell-race__table li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  counter-increment: place;
+}
+.bell-race__table li::before {
+  content: counter(place) '.';
+}
+.bell-race__table li span {
+  flex: 1;
+}
+.bell-race__table li[data-me] {
+  background: var(--hud-gold);
+  color: #1c2a22;
+  font-weight: 700;
+}
+/* The keys do nothing now, and their hints would cover the last button. */
+body:not(.bell--touch):has(#bell-race-sheet:not([hidden])) .bell-hud__region--bottom {
+  display: none;
+}
+@media (max-height: 700px) {
+  body:has(#bell-race-sheet:not([hidden])) .bell-hud__top {
+    display: none;
+  }
+  #bell-race-sheet {
+    max-height: calc(100dvh - 16px);
+  }
+}
+@media (max-height: 340px) {
+  #bell-race-sheet .bell-exam-sheet__text {
+    margin-block: 3px;
+  }
+}

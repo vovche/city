@@ -1,0 +1,84 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "commandant-manor",
+  "name": "Садиба коменданта на Вірменській вулиці, 2а",
+  "osm": {
+    "type": "way",
+    "id": 274565353
+  },
+  "placement": {
+    "x": -96.0,
+    "y": 0.0,
+    "z": 503.1,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274565353,
+    274565464
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "c226bf999df3a05ece8f753cfde30c49312b2456ea86f86a7a47cf2cbc2da9c8",
+    "triangles": 23387
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "efaa6bd052d9907b5af99ccb02574f7244a0977f8dc75728d5e8532fb013a8b9",
+    "triangles": 566,
+    "bytes": 41396
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "glass__20282e",
+    "metal_painted__2a2826",
+    "plain__15130f",
+    "plain__344922",
+    "plain__374f27",
+    "plain__43582a",
+    "plain__44612d",
+    "plain__48662f",
+    "plain__4f7034",
+    "plain__587437",
+    "plain__5d7a3a",
+    "plain__618a3f",
+    "plain__668640",
+    "plain__7ea54e",
+    "plaster_worn__dcc88a",
+    "plaster_worn__ddceab",
+    "plaster_worn__ebe6da",
+    "roof_slate__4f5b5b",
+    "roof_slate__76817f",
+    "roof_tin__5b6c68",
+    "roof_tin__85898a",
+    "roof_tin__a4a7a3",
+    "stone_plinth__a59d8b",
+    "stone_plinth__a9a292",
+    "stone_rubble__7f7869",
+    "stone_rubble__968e7c",
+    "stone_rubble__aaa392",
+    "wood_planks__4a3527",
+    "wood_planks__4b372b",
+    "wood_planks__5a4a3a",
+    "wood_planks__a8946a",
+    "wood_raw__4a3d32",
+    "wood_raw__54402f",
+    "wood_shingle__3a342f",
+    "wood_shingle__564e47"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

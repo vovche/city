@@ -63,7 +63,7 @@ export const HF_FULL_SUN_INTENSITY = 0.9;
 /** Not city surfaces: sky, water, glass and other see-through or self-lit things. */
 const SKIPPED = /sky|cloud|water|glass|horizon|star|moon/i;
 /** Flat ground materials that take the baked wet band and ground sky visibility (B/A channels). */
-const GROUND = /^(ground_|green_|road_|sidewalk$|path$|terrain)/i;
+const GROUND = /^(ground_|green_|road_|sidewalk$|sidewalk_pavers$|path$|terrain)/i;
 
 const vec3 = (rgb: readonly number[]): string =>
   `vec3(${rgb.map(channel => channel.toFixed(2)).join(', ')})`;

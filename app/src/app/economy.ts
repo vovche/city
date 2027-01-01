@@ -25,8 +25,7 @@ import { hungerText } from '../ui/hunger-text';
 import { isTextField } from '../ui/escape';
 import { createEating, mealMode, type Meal } from './eating';
 import type { Session } from './session';
-import { wayArrow } from '../ui/way-arrow';
-import { nearest } from '../ui/compass-math';
+import { wayToNearest } from '../ui/way-arrow';
 import { MACHINES } from './vending';
 
 const KEY = 'bell.economy';
@@ -170,7 +169,7 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
   });
   redraw();
 
-  /** The warning of hunger, with the way to the nearest food machine. */
+  /** The warning of hunger, with the way to the nearest food machine, if the town has one. */
   const warn = (): void => {
     const playing = s.scenarios.hunger && s.walk && !s.editor && !s.law?.inCell();
     const text = playing
@@ -181,11 +180,8 @@ export function createEconomy(s: Session, storage: Storage | null): Economy {
       : null;
     const camera = s.scene.activeCamera;
     let way = '';
-    if (text && camera) {
-      const eye = camera.globalPosition;
-      const machine = nearest(MACHINES, eye)!;
-      way = wayArrow(eye, camera.getForwardRay().direction, machine);
-    }
+    if (text && camera)
+      way = wayToNearest(MACHINES, camera.globalPosition, camera.getForwardRay().direction);
     alert.show(text, way, state.bag.length > 0);
   };
 

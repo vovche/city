@@ -1,0 +1,53 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "zamkova-terrace-west",
+  "name": "Замкова, тераса біля каземату, західна",
+  "osm": {
+    "type": "way",
+    "id": 800122642
+  },
+  "placement": {
+    "x": -491.9,
+    "y": 0.0,
+    "z": 340.5,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800122642
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "37139c884d9d4fc2c973fe49675535c3bc0e565f53b132d3879e17eb4572305e",
+    "triangles": 1040
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "02a05c8ccbb37cb49eb76fa3814449b2978768cc6f5d3093435d29b60ece498e",
+    "triangles": 332,
+    "bytes": 20000
+  },
+  "materials": [
+    "roof_seam__4b4f54",
+    "stone_plinth__a59d8c",
+    "stone_rubble__968f80",
+    "wood_planks__3a2620",
+    "wood_planks__4a352a",
+    "wood_planks__5a4636"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

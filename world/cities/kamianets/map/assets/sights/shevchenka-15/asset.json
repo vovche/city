@@ -1,0 +1,80 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "shevchenka-15",
+  "name": "Житловий будинок на вулиці Шевченка, 15",
+  "osm": {
+    "type": "way",
+    "id": 124495870
+  },
+  "placement": {
+    "x": 523.1,
+    "y": 0.0,
+    "z": -788.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    124495870
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d65e920399db5622785f2c52b434d5d566b83dcfeaa3e0daaa436b1291b036a1",
+    "triangles": 40744
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "a560761b10da52b9c5417854f1a17de0b6ed7429cdfd510be4ba823b89eff2d3",
+    "triangles": 4478,
+    "bytes": 256388
+  },
+  "materials": [
+    "floor_stone_plinth__6f6c62",
+    "glass__3d4a55",
+    "metal_painted__3a3230",
+    "metal_painted__3b3232",
+    "metal_painted__5b3a30",
+    "metal_painted__5d8a83",
+    "metal_painted__63403c",
+    "metal_painted__6f7375",
+    "metal_painted__c9ced1",
+    "metal_painted__cdd5d1",
+    "metal_painted__cfd2d2",
+    "metal_painted__d6dadc",
+    "metal_painted__ffffff",
+    "plain__e6e8e8",
+    "plaster_worn__8f897d",
+    "plaster_worn__9a5a5b",
+    "plaster_worn__b87d77",
+    "plaster_worn__bdb6a6",
+    "plaster_worn__d6918a",
+    "plaster_worn__e2e0dc",
+    "roof_tin__4c4a4a",
+    "roof_tin__7c8486",
+    "roof_tin__7d2531",
+    "roof_tin__7f8688",
+    "roof_tin__8d303b",
+    "roof_tin__9aa1a4",
+    "roof_tin__aab2b6",
+    "stone_plinth__8b867c",
+    "stone_plinth__8f8b82",
+    "stone_plinth__969186",
+    "stone_plinth__9c978c",
+    "wood_planks__54261f",
+    "wood_planks__693027"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

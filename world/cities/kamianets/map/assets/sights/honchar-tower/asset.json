@@ -1,0 +1,66 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "honchar-tower",
+  "name": "Гончарська башта",
+  "osm": {
+    "type": "way",
+    "id": 234868869
+  },
+  "placement": {
+    "x": 169.1,
+    "y": 0.0,
+    "z": 155.3,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    234868869
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "d26e61cdbbbe85ebd165bed687da54888a93f335105e49285b3e4f3b0bd82d4f",
+    "triangles": 14123
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "7de427ff4ea2f6065632c623e0c0da39385a653abf4d64e7402778e4fd266530",
+    "triangles": 1749,
+    "bytes": 90400
+  },
+  "materials": [
+    "door_oak__4d3f31",
+    "floor_cobble_setts__98958d",
+    "floor_cobble_setts__a06b5e",
+    "floor_stone_plinth__8f8a7e",
+    "metal_painted__26272a",
+    "metal_painted__7d8286",
+    "plain__15130f",
+    "plain__5b6147",
+    "plain__6d6c4b",
+    "stone_plinth__aa9e86",
+    "stone_plinth__b9ad96",
+    "stone_rubble__5b564b",
+    "stone_rubble__8d8575",
+    "stone_rubble__9b9383",
+    "stone_rubble__a9997d",
+    "wood_planks__7d6e5e",
+    "wood_raw__735549",
+    "wood_raw__9a7049",
+    "wood_shingle__6f6b69"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

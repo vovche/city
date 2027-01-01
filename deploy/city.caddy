@@ -16,16 +16,16 @@ city.lyshenko.com {
 
 	# The client asks for map files with ?v=<map version>. The minimap has a fixed ?v, so it is checked.
 	@map_versioned {
-		path /okhtyrka/*
+		path /okhtyrka/* /kamianets/*
 		not path /okhtyrka/minimap.jpg
 		query v=*
 	}
 	header @map_versioned Cache-Control "public, max-age=31536000, immutable"
 
 	@map_unversioned {
-		path /okhtyrka/* /assets/okh-nb3/catalog.json
+		path /okhtyrka/* /kamianets/* /assets/okh-nb3/catalog.json
 		not {
-			path /okhtyrka/*
+			path /okhtyrka/* /kamianets/*
 			not path /okhtyrka/minimap.jpg
 			query v=*
 		}

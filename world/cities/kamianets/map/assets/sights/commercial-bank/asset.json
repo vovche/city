@@ -1,0 +1,79 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "commercial-bank",
+  "name": "Будинок комерційного банку, коледж культури і мистецтв",
+  "osm": {
+    "type": "way",
+    "id": 274533217
+  },
+  "placement": {
+    "x": 60.0,
+    "y": 0.0,
+    "z": -306.2,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    274533217
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "7c16f52de305f2e5da004ff43a4206bd9e7de4e13820540b99c429e98d07abaa",
+    "triangles": 41491
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "be6629fe049b40d1f4dad7de961719334a201fe59b31abe06e083462f8558d3a",
+    "triangles": 5902,
+    "bytes": 334712
+  },
+  "materials": [
+    "brick_red__85604f",
+    "glass__38434a",
+    "glass__a9b3b4",
+    "metal_painted__1f2022",
+    "metal_painted__54504c",
+    "metal_painted__77818a",
+    "metal_painted__7b7f82",
+    "metal_painted__7f8992",
+    "metal_painted__87919a",
+    "metal_painted__8a9297",
+    "metal_painted__8d9092",
+    "metal_painted__a4adb4",
+    "metal_painted__b1bac0",
+    "metal_painted__b9c3c8",
+    "plain__1b1a18",
+    "plain__374d25",
+    "plain__486631",
+    "plain__547639",
+    "plain__679046",
+    "plaster_worn__9a523b",
+    "plaster_worn__b9ab95",
+    "plaster_worn__cfc7b6",
+    "plaster_worn__dccdb0",
+    "plaster_worn__e2cf9f",
+    "plaster_worn__e3c1a4",
+    "plaster_worn__e8b581",
+    "plaster_worn__e9e3d8",
+    "roof_tin__8f9499",
+    "stone_plinth__8d897d",
+    "stone_rubble__a39c8c",
+    "wood_planks__3a2620",
+    "wood_planks__6a3b26"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

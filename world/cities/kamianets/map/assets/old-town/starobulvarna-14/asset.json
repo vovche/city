@@ -1,0 +1,67 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "starobulvarna-14",
+  "name": "Польський Ринок, 14 і 16",
+  "osm": {
+    "type": "way",
+    "id": 82591708
+  },
+  "placement": {
+    "x": -164.0,
+    "y": 0.0,
+    "z": 97.4,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    82591708
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "002a1810caebb599af3538a925d8bcc72d8c03319d0ae74582d54bab49d088e2",
+    "triangles": 33861
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "602c1a806dc9f1cca0b7388c77cca7be7870b9f5b07e6e094ec39195395518cc",
+    "triangles": 5533,
+    "bytes": 299324
+  },
+  "materials": [
+    "glass__20282e",
+    "metal_painted__1d1e20",
+    "metal_painted__7c7f80",
+    "plain__191613",
+    "plaster_worn__a98748",
+    "plaster_worn__c9ccc9",
+    "plaster_worn__cfc6ae",
+    "plaster_worn__d9a585",
+    "plaster_worn__dbb87f",
+    "plaster_worn__e0c99d",
+    "plaster_worn__e9e5da",
+    "roof_tin__5c6266",
+    "stone_plinth__8f8b82",
+    "stone_plinth__bdb6a4",
+    "stone_plinth__cdc7b7",
+    "stone_rubble__8f897c",
+    "wood_planks__5a2f26",
+    "wood_planks__6a302b",
+    "wood_planks__7a3a34",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}

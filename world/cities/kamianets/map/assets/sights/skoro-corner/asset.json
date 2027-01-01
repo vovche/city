@@ -1,0 +1,70 @@
+{
+  "format": "bell-okhtyrka.asset",
+  "version": 1,
+  "id": "skoro-corner",
+  "name": "Houses at the crossing",
+  "osm": {
+    "type": "way",
+    "id": 800119565
+  },
+  "placement": {
+    "x": -509.3,
+    "y": 0.0,
+    "z": -402.6,
+    "yaw": 0.0,
+    "anchor": "site"
+  },
+  "collider": "none",
+  "replaces": [
+    800119565,
+    800121945,
+    800121707,
+    800121505,
+    800120052
+  ],
+  "site": "site.json",
+  "budget": {
+    "trianglesMax": 60000,
+    "bytesMax": 4000000
+  },
+  "model": {
+    "file": "model.glb",
+    "sha256": "73f9a1685b9102e88e20778fa7de538d5b93bfaa860d727dfb81616142edad32",
+    "triangles": 2107
+  },
+  "lod": {
+    "file": "model_lod.glb",
+    "flat": true,
+    "trianglesMax": 6000,
+    "bytesMax": 450000,
+    "sha256": "447e501d24cb6423aa7888e83c61c6d2fdc392fcdf1c9e247d015e7f116f076b",
+    "triangles": 637,
+    "bytes": 44048
+  },
+  "materials": [
+    "brick_old__97604a",
+    "brick_red__99583f",
+    "brick_silicate__cfcabd",
+    "glass__20282e",
+    "glass__3a444d",
+    "metal_painted__3a3d40",
+    "metal_painted__7c7f80",
+    "metal_painted__c9cac4",
+    "metal_painted__d3a92f",
+    "plaster_worn__d9c49b",
+    "plaster_worn__e9e5da",
+    "roof_metal_tile__8d4031",
+    "roof_seam__6d7274",
+    "roof_slate__7d7e78",
+    "stone_plinth__8d897d",
+    "stone_plinth__9c988e",
+    "stone_plinth__bdb6a4",
+    "wood_planks__5a3a28",
+    "wood_planks__e2ddd0"
+  ],
+  "source": {
+    "refs": null,
+    "noRefs": "Photographs were used for reference only and carry different licences: listed with links in ../notes.md.",
+    "notes": "../notes.md"
+  }
+}
