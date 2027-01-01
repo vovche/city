@@ -21,6 +21,7 @@ import {
   type Spot,
 } from '../game/goal-shot';
 import { createShotsRecord } from '../game/shots-record';
+import { seasonNow } from '../season/state';
 import { lockPointer } from '../input/pointer-lock';
 import { createStadiumBall, type StadiumBall } from '../render/stadium-ball';
 import { pushEscapeLayer } from '../ui/escape';
@@ -263,6 +264,8 @@ export function createStadiumKicks(s: Session, storage: Storage | null): Stadium
       const at = s.current;
       const wanted =
         s.scenarios.stadiumKicks &&
+        // By winter the ice rink lies where the ball would.
+        !seasonNow.winter &&
         s.walk &&
         !s.site &&
         !!at &&
@@ -296,7 +299,7 @@ export function createStadiumKicks(s: Session, storage: Storage | null): Stadium
       return true;
     },
     pin() {
-      const g = s.scenarios.stadiumKicks ? findIt() : null;
+      const g = s.scenarios.stadiumKicks && !seasonNow.winter ? findIt() : null;
       return g && toWorld(g, { along: -ATTEMPTS[0]!.ahead, across: 0, up: 0 });
     },
     state: () =>

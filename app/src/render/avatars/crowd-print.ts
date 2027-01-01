@@ -106,25 +106,49 @@ float bellPicture(int kind, vec2 q) {
   return bellDisc(min(six, seven), 0.13);
 }
 // A jersey number in the rest coordinates of the cloth. Two digits share the same strokes.
-float bellDigit(int digit, vec2 q) {
+float bellDigit(int digit, vec2 q, float bold) {
   int mask = digit==0?63:digit==1?6:digit==2?91:digit==3?79:digit==4?102:digit==5?109:digit==6?125:digit==7?7:digit==8?127:111;
   vec2 a = abs(q);
   float lane = abs(a.y-0.5);
   float bar = a.y<0.5?64.0:q.y>0.0?1.0:8.0;
   float edge = q.x>0.0?(q.y>0.0?2.0:4.0):(q.y>0.0?32.0:16.0);
-  float h = mod(floor(float(mask)/bar),2.0)*bellDisc(max(a.x-0.52,abs(lane-0.5)-0.11),0.0);
-  float v = mod(floor(float(mask)/edge),2.0)*bellDisc(max(abs(a.x-0.5)-0.1,lane-0.5),0.0);
+  float h = mod(floor(float(mask)/bar),2.0)*bellDisc(max(a.x-0.52,abs(lane-0.5)-0.11),bold);
+  float v = mod(floor(float(mask)/edge),2.0)*bellDisc(max(abs(a.x-0.5)-0.1,lane-0.5),bold);
   return max(h,v);
+}
+float bellNumber(int number, vec2 q, float bold) {
+  return number<10 ? bellDigit(number, q, bold)
+    : q.x<0.0 ? bellDigit(number/10, q+vec2(0.69,0.0), bold) : bellDigit(number-number/10*10, q-vec2(0.69,0.0), bold);
+}
+/** A snowflake for the home team and a bullfinch for the guests; q spans -1 … 1. */
+float bellCrest(bool home, vec2 q) {
+  if (home) {
+    float a = mod(atan(q.x, q.y) + 0.5236, 1.0472) - 0.5236;
+    vec2 h = length(q) * vec2(abs(sin(a)), cos(a));
+    float d = bellSegment(h, vec2(0.0), vec2(0.0, 0.95));
+    d = min(d, min(bellSegment(h, vec2(0.0, 0.5), vec2(0.27, 0.78)), bellSegment(h, vec2(0.0, 0.24), vec2(0.15, 0.4))));
+    return bellDisc(d, 0.065);
+  }
+  float d = min(length((q - vec2(-0.05, -0.18)) * vec2(0.92, 1.0)) - 0.56, length(q - vec2(0.3, 0.44)) - 0.32);
+  d = min(d, min(bellSegment(q, vec2(-0.45, -0.4), vec2(-0.98, -0.78)) - 0.1, bellSegment(q, vec2(0.58, 0.42), vec2(0.76, 0.36)) - 0.05));
+  float cut = min(length(q - vec2(0.37, 0.53)) - 0.055, bellSegment(q, vec2(0.05, 0.0), vec2(-0.5, -0.46)) - 0.045);
+  return bellDisc(max(d, -cut), 0.0);
+}
+/** Kinds from 200 on are the sweaters of the ice: number behind, crest before, or stripes. */
+float bellHockey(int kind, vec3 p) {
+  if (kind >= ${PATTERN.official}) return bellStripe(p.x * 15.0, 0.25);
+  if (p.z < 0.0) return bellNumber(kind - kind / 100 * 100, vec2(-p.x, p.y - 0.71) / 0.07, 0.05);
+  return bellCrest(kind < ${PATTERN.hockeyAway}, vec2(p.x, p.y - 0.712) / 0.062);
 }
 /** Cover of the print; p is the rest place in body heights with the chest at 0.735. */
 float bellPrint(int kind, vec3 p) {
+  if (kind >= ${PATTERN.hockeyHome}) return bellHockey(kind, p);
   if (kind>=100) {
     int number=kind-100;
     vec2 local=vec2(-p.x,p.y-0.71)/0.072;
     if(p.z>0.0) local=vec2(p.x+0.034,p.y-0.735)/0.025;
     float trim=bellDisc(abs(abs(p.x)-0.092),0.004)*step(0.59,p.y);
-    float mark=number<10?bellDigit(number,local):local.x<0.0?bellDigit(number/10,local+vec2(0.69,0.0)):bellDigit(number-number/10*10,local-vec2(0.69,0.0));
-    return max(trim,mark);
+    return max(trim,bellNumber(number,local,0.0));
   }
   if (kind == ${PATTERN.stripes}) return bellStripe(p.y * 34.0, 0.24);
   if (kind == ${PATTERN.plaid})

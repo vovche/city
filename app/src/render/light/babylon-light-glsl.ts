@@ -12,6 +12,7 @@ export const LIGHT_DEFINES = {
   crowd: 'BELL_CROWD',
   dust: 'BELL_LIT_DUST',
   glow: 'BELL_LIT_GLOW',
+  own: 'BELL_LIT_OWN',
   rough: 'BELL_LIT_ROUGH',
   f0: 'BELL_LIT_F0',
 } as const;
@@ -87,6 +88,8 @@ export const STANDARD_END = `
       pageV, normalW, ambientLight(normalW), pageSite, mix(0.3, 1.0, fold * fold));
     // Lamps of a house the page light knows nothing of: black unless an interior sets it.
     color.rgb += reflectance(bellCrowdAlbedo) * emissiveColor;
+#elif defined(${LIGHT_DEFINES.own})
+    vec3 ownPlate = reflectance(baseColor.rgb * diffuseColor);${solidEnd('color', 'ownPlate', ROUGH, 'ownPlate * emissiveColor')}
 #else${solidEnd('color', 'reflectance(baseColor.rgb * diffuseColor)', ROUGH, 'vec3(0.0)')}
 #endif
     color.rgb = display(throughAir(color.rgb, pageV));
