@@ -29,5 +29,7 @@ the kerb (`PAVEMENT` in `src/app/fair.ts`). After a change of the map run
 `bun tools/things/plan-street.ts`: it fails when a stall no longer fits.
 
 The day of the game has three hours; the fair is closed at its night. To see it on any day, add
-`?date=07-15` (or any other fair day) to the address. An automated browser gets no fair without
-`?date=`, so that screenshots do not depend on the day they are taken.
+`?date=MM-DD` to the address, a fair day of the current year. A date falls on another weekday every
+year, but any three days in a row include a fair day: try `?date=07-15`, and if there is no fair,
+`07-16` or `07-17`. An automated browser gets no fair without `?date=`, so that screenshots do not
+depend on the day they are taken.
