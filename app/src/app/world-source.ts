@@ -9,7 +9,7 @@ import {
 } from './world-chunks';
 import type { HeroEntry } from '../render/hero-lod';
 
-import { TOWN } from './town';
+import { TOWN, TOWNS } from './town';
 import { fetchCachedText, pruneWorldCache } from './world-cache';
 
 /** Okhtyrka tile manifest; null (single-GLB fallback) when absent or invalid so old packages keep working. */
@@ -46,14 +46,14 @@ export async function worldHash(text: string): Promise<string | null> {
 
 // A preview uses a pinned URL for every file. Never mix it with an offline copy of the public map.
 export async function resolveCitySource(root = TOWN.root) {
-  const preview = root !== '/okhtyrka';
+  const preview = !TOWNS.some(town => town.root === root);
   const [text, versionText] = await Promise.all([
     preview
       ? fetch(root + '/world.json', { cache: 'no-store' }).then(r => (r.ok ? r.text() : null))
-      : fetchCachedText('/okhtyrka/world.json'),
+      : fetchCachedText(`${root}/world.json`),
     preview
       ? ''
-      : fetch('/okhtyrka/world.version', { cache: 'no-cache', priority: 'high' })
+      : fetch(`${root}/world.version`, { cache: 'no-cache', priority: 'high' })
           .then(res => (res.ok ? res.text() : ''))
           .catch(() => ''),
   ]);
@@ -63,7 +63,9 @@ export async function resolveCitySource(root = TOWN.root) {
   const version = assetVersion && hash ? `${hash}-${assetVersion}` : hash;
   const versioned = (path: string): string => (!preview && version ? `${path}?v=${version}` : path);
   // Tiles are cached per version; drop the previous release's tiles so the device does not keep ~100 MB twice.
-  if (!preview && version) void pruneWorldCache(version);
+  // The other town keeps its own: its version is not this one.
+  const others = TOWNS.filter(town => town.root !== root).map(town => `${town.root}/`);
+  if (!preview && version) void pruneWorldCache(version, others);
   const [manifest, heroes] = await Promise.all([
     fetchChunkManifest(versioned(root + '/chunks.json')),
     fetchHeroes(versioned(root + '/heroes.json'), versioned, root),

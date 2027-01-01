@@ -33,7 +33,11 @@ export function isCacheStorageAvailable(): boolean {
  * Removes cached assets whose version query parameter (`?v=...`) does not match the active world hash.
  * This ensures stale 18 MB models from previous releases are evicted from device storage.
  */
-export async function pruneWorldCache(activeHash: string): Promise<number> {
+export async function pruneWorldCache(
+  activeHash: string,
+  /** Folders whose files have versions of their own. */
+  keep: readonly string[] = [],
+): Promise<number> {
   if (!isCacheStorageAvailable()) return 0;
   try {
     const cache = await globalThis.caches.open(BELL_WORLD_CACHE);
@@ -43,6 +47,7 @@ export async function pruneWorldCache(activeHash: string): Promise<number> {
       try {
         const parsed = new URL(req.url, globalThis.location?.origin ?? 'http://localhost');
         const v = parsed.searchParams.get('v');
+        if (keep.some(folder => parsed.pathname.startsWith(folder))) continue;
         if (v !== null && v !== activeHash) {
           await cache.delete(req);
           pruned++;

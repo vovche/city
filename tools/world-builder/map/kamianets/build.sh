@@ -51,6 +51,12 @@ tiles() {
 plants() { bun "$HERE/pack_plants.mjs" "$CITY"; }
 # The last step: the other ones read the heights in drive.json. The whole file stays in $B for `build.py --ground`.
 heights() { bun "$HERE/pack_heights.mjs" "$CITY" --keep "$B/drive.json"; }
+# The address of every file of the package carries this, so a new build is downloaded anew.
+version() {
+  (cd "$CITY" && find . -type f ! -name world.version -print0 | LC_ALL=C sort -z |
+    xargs -0 sha256sum | sha256sum | cut -c1-24) >"$B/world.version"
+  cp "$B/world.version" "$CITY/"
+}
 heroes() {
   py "$G/build_heroes.py" --work "$B" --package "$CITY"
   bun "$HERE/pack_heroes.mjs" "$CITY"
@@ -61,7 +67,7 @@ fields() {
 }
 
 mkdir -p "$WORK"
-for step in ${*:-inputs textures relief data glb assets signs world tiles plants heroes fields heights}; do
+for step in ${*:-inputs textures relief data glb assets signs world tiles plants heroes fields heights version}; do
   started=$SECONDS
   echo "== $step"
   "$step" >"$WORK/$step.log" 2>&1 || { tail -n 30 "$WORK/$step.log"; exit 1; }
