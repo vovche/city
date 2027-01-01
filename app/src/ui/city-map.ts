@@ -1,10 +1,11 @@
 // Interactive Okhtyrka city & surrounding settlements fast-travel map + searchable menu.
 import { country, countryZoom, overviewCities, paintUkraine } from './ukraine-map';
 import { symbol } from './hud-symbol';
-import MACHINES from '../drive/vending-spots.json';
+import { MACHINES } from '../drive/machines';
 import { drawFoodPin, FOOD_ICON, GARAGE_ICON, MACHINE_RADIUS_PX, showFoodPins } from './food-pin';
 import { drawQuestPins, type QuestMapPin } from './quest-pin';
 import { localToLatLon } from '../app/geo';
+import { AT_HOME, TOWN } from '../app/town';
 import { inOkhtyrkaMap, paintCorridorRoads } from '../app/corridor-navigation';
 import {
   DEFAULT_CITY_MAP_BOUNDS,
@@ -66,9 +67,10 @@ export function playerMarkerAngleRad(yaw: number): number {
   return -yaw;
 }
 
+const MAP_TITLE = `Карта ${TOWN.nameOf}${AT_HOME ? ' та району' : ''}`;
 const MIN_ZOOM = 0.95;
 const MAX_ZOOM = 28;
-const CITY_VIEW = { x: 450, z: 450, zoom: 5.5 };
+const CITY_VIEW = AT_HOME ? { x: 450, z: 450, zoom: 5.5 } : { x: 0, z: 0, zoom: 7 };
 const REGION_VIEW = { x: 0, z: 0, zoom: 1.02 };
 const DRAG_THRESHOLD_PX = 6;
 const PIN_HIT_RADIUS_PX = 16;
@@ -197,7 +199,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   modal.className = 'bell-map__modal';
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-label', options.corridor ? 'Карта України' : 'Карта Охтирки та району');
+  modal.setAttribute('aria-label', options.corridor ? 'Карта України' : MAP_TITLE);
 
   // --- header ---------------------------------------------------------------
   const header = document.createElement('div');
@@ -205,7 +207,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const titleWrap = document.createElement('div');
   titleWrap.className = 'bell-map__title-wrap';
   const heading = document.createElement('h2');
-  heading.textContent = options.corridor ? 'Карта України' : 'Карта Охтирки та району';
+  heading.textContent = options.corridor ? 'Карта України' : MAP_TITLE;
   const hintTop = document.createElement('span');
   hintTop.className = 'bell-map__shortcut';
   hintTop.textContent = 'M';
@@ -216,7 +218,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   const btnCity = document.createElement('button');
   btnCity.type = 'button';
   btnCity.className = 'bell-map__chip';
-  btnCity.textContent = 'Охтирка';
+  btnCity.textContent = TOWN.name;
   const btnRegion = document.createElement('button');
   btnRegion.type = 'button';
   btnRegion.className = 'bell-map__chip';
@@ -246,7 +248,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
   stage.className = 'bell-map__stage';
   const canvas = document.createElement('canvas');
   canvas.className = 'bell-map__canvas';
-  canvas.setAttribute('aria-label', 'Інтерактивна карта');
+  canvas.setAttribute('aria-label', `Інтерактивна карта ${TOWN.nameOf}`);
   // The player and the destination move over a finished map.
   const marks = document.createElement('canvas');
   marks.className = 'bell-map__marks';
@@ -726,7 +728,7 @@ export function createCityMapUi(options: CityMapOptions): CityMapUi {
         continue;
       const text =
         options.corridor && view.zoom < 1 && place.id === 'okhtyrka-center'
-          ? 'Охтирка'
+          ? TOWN.name
           : place.name;
       const tw = ctx.measureText(text).width;
       const boxW = tw + 10;

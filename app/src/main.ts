@@ -57,8 +57,8 @@ if (location.pathname === '/fly' && params.has('corridor')) {
     // Reuse the ground loader's single in-flight request. Preview roots and invitations
     // must be resolved first; the editor reads its own mutable drive surface.
     if (earlyWorld && (location.pathname === '/drive' || location.pathname === '/fly')) {
-      void import('./drive/drive-data')
-        .then(({ loadDriveData }) => loadDriveData('/okhtyrka/drive.json'))
+      void Promise.all([import('./drive/drive-data'), import('./app/town')])
+        .then(([{ loadDriveData }, { TOWN }]) => loadDriveData(`${TOWN.root}/drive.json`))
         .catch(() => undefined);
     }
     const [{ startApp }] = await Promise.all([import('./app/app'), styles]);

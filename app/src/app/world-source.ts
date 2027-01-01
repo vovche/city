@@ -9,6 +9,7 @@ import {
 } from './world-chunks';
 import type { HeroEntry } from '../render/hero-lod';
 
+import { TOWN } from './town';
 import { fetchCachedText, pruneWorldCache } from './world-cache';
 
 /** Okhtyrka tile manifest; null (single-GLB fallback) when absent or invalid so old packages keep working. */
@@ -44,7 +45,7 @@ export async function worldHash(text: string): Promise<string | null> {
 }
 
 // A preview uses a pinned URL for every file. Never mix it with an offline copy of the public map.
-export async function resolveCitySource(root = '/okhtyrka') {
+export async function resolveCitySource(root = TOWN.root) {
   const preview = root !== '/okhtyrka';
   const [text, versionText] = await Promise.all([
     preview
@@ -56,7 +57,7 @@ export async function resolveCitySource(root = '/okhtyrka') {
           .then(res => (res.ok ? res.text() : ''))
           .catch(() => ''),
   ]);
-  if (!text) throw new Error('Не вдалося прочитати world.json Охтирки');
+  if (!text) throw new Error(`Не вдалося прочитати ${root}/world.json`);
   const hash = await worldHash(text);
   const assetVersion = versionText.trim().slice(0, 24);
   const version = assetVersion && hash ? `${hash}-${assetVersion}` : hash;
@@ -68,8 +69,7 @@ export async function resolveCitySource(root = '/okhtyrka') {
     fetchHeroes(versioned(root + '/heroes.json'), versioned, root),
   ]);
   // No manifest means the 255 MB single GLB would be the only way left: fail loudly instead.
-  if (!manifest)
-    throw new Error('Немає або пошкоджено /okhtyrka/chunks.json: світ Охтирки не зібрано');
+  if (!manifest) throw new Error(`Немає або пошкоджено ${root}/chunks.json: світ не зібрано`);
   const budgetIndex = preview
     ? await fetch(root + '/tile-budget-index.json', { cache: 'no-store' })
         .then(res => (res.ok ? res.json() : null))

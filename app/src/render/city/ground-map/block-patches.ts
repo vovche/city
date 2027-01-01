@@ -3,7 +3,7 @@
 import { CHANNEL, CROP, EARTH, HARD, type Channel } from './cover-kinds';
 import { chance } from './plan-math';
 import type { Patch, SpotKind, YardPlan } from './plan-types';
-import type { House, TownIndex } from './town-index';
+import { isLandmarkBox, type House, type TownIndex } from './town-index';
 
 const LOWEST_M = 8.5;
 const SMALLEST_M2 = 260;
@@ -20,7 +20,10 @@ const SHARE_M = 48;
 const FOOT_HALF_M = 0.6;
 
 export const isBlock = (house: House): boolean =>
-  house.heightM > LOWEST_M && house.areaM2 >= SMALLEST_M2 && house.halfLong * 2 >= SHORTEST_M;
+  house.heightM > LOWEST_M &&
+  house.areaM2 >= SMALLEST_M2 &&
+  house.halfLong * 2 >= SHORTEST_M &&
+  !isLandmarkBox(house);
 
 export interface Playground {
   x: number;

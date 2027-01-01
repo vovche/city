@@ -13,7 +13,8 @@ export const EDGE_BLUR_M = BLUR_TEXELS * EDGE_TEXEL_M;
 /** Drawn again when the player is this far from its middle, m. */
 const STALE_M = 16;
 const SAMPLES = 4;
-const ABOVE_M = 300;
+/** The map looks from this far above the player's eye, m. */
+export const EDGE_ABOVE_M = 300;
 
 /** Nine weights, two at a time through the filter of the sampler. */
 const BLUR = `#version 300 es
@@ -42,6 +43,8 @@ export interface EdgeMap {
   readonly texture: WebGLTexture;
   /** x0, z0, 1 / size, 1 once it is drawn. */
   readonly window: Float32Array;
+  /** Height of the player's eye when it was drawn, m. */
+  readonly eyeM: number;
   /** Half of the side of the square around the player that is always inside, m. */
   readonly reachM: number;
   /** Draws it if it is stale; `draw` renders what lies on the ground in its colours. */
@@ -119,6 +122,9 @@ export function createEdgeMap(gl: WebGL2RenderingContext, size: number): EdgeMap
   return {
     texture,
     window,
+    get eyeM() {
+      return view.eye[1]! - EDGE_ABOVE_M;
+    },
     reachM: side / 2 - STALE_M - 4 * EDGE_TEXEL_M,
     update(eye, revision, draw) {
       const off = Math.hypot(eye[0]! - view.eye[0]!, eye[2]! - view.eye[2]!);
@@ -127,7 +133,7 @@ export function createEdgeMap(gl: WebGL2RenderingContext, size: number): EdgeMap
       // Whole pixels: a stripe on the road falls on the same samples whenever it is drawn.
       for (const k of [0, 2])
         view.eye[k] = Math.round(eye[k]! / (EDGE_TEXEL_M * 8)) * EDGE_TEXEL_M * 8;
-      view.eye[1] = eye[1]! + ABOVE_M;
+      view.eye[1] = eye[1]! + EDGE_ABOVE_M;
       sidePlanes(view.projection, view.eye, view.planes);
       window.set([view.eye[0]! - side / 2, view.eye[2]! - side / 2, 1 / side, 1]);
 

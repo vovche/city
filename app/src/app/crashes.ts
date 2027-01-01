@@ -3,6 +3,7 @@ import { createDestruction, type Destruction } from '../destruction/destruction'
 import type { ShovedCar } from '../destruction/shoved-cars';
 import { hasPageLight } from '../render/light/page-light-state';
 import { setLampDown } from '../render/lamps/lamp-sites';
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import type { Session } from './session';
 
 /** Daylight on chips, dust and tyre smoke, which no lamp lights. */
@@ -20,13 +21,15 @@ function drawShoved(s: Session, { source, id, x, z, yaw, damage, dent }: ShovedC
   }
   const car = s.fleet?.list().find(known => known.id === id);
   if (!car) return;
-  const y = s.surfaceIndex.heightAt(x, z) ?? car.y;
+  const y = s.surfaceIndex.heightAt(x, z, car.y + OVERHEAD_M) ?? car.y;
   Object.assign(car, { x, y, z, yaw });
   s.fleet!.setPose(car.mesh, x, y, z, yaw);
   s.fleet!.setDamage(car.mesh, damage, dent.x, dent.z);
 }
 
 export function createCrashes(s: Session): Destruction {
+  const level = (): number =>
+    (s.driveActive ? s.drive?.pose().y : s.current?.y) ?? Number.POSITIVE_INFINITY;
   return createDestruction({
     breaks: s.friends?.breaks,
     scene: s.scene,
@@ -39,7 +42,8 @@ export function createCrashes(s: Session): Destruction {
     railings: () => s.railings,
     town: s.breakables ?? undefined,
     treesInBox: (minX, minZ, maxX, maxZ) => s.zp.treesInBox(minX, minZ, maxX, maxZ),
-    surfaceAt: (x, z) => s.surfaceIndex.heightAt(x, z),
+    surfaceAt: (x, z) => s.surfaceIndex.heightAt(x, z, level() + OVERHEAD_M),
+    level,
     atCrossing(x, z, reach) {
       let found = false;
       s.crossings?.obstacles.forEachArm(x - reach, z - reach, x + reach, z + reach, () => {

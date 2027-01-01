@@ -20,13 +20,15 @@ const LEVELS: readonly (readonly [RegExp, (typeof GROUND_LAYERS)[number]])[] = [
   // The black bands of a speed bump lie 5 mm over its yellow top, less than one step of a height.
   [/^(road_marking|bump_black)/, 'marking'],
   [/^((region_)?road_major|bump_yellow)$/, 'major'],
-  [/^(region_)?road_minor$/, 'minor'],
+  [/^((region_)?road_minor|road_sett)$/, 'minor'],
   [/^((region_)?road_service|road_concrete)$/, 'service'],
   [/^(path|road_dirt|road_gravel|rail_ballast$|region_rail$)/, 'path'],
-  [/^sidewalk$/, 'sidewalk'],
+  [/^sidewalk(_pavers)?$/, 'sidewalk'],
   [/^(yard_|asphalt_plain|house_path|shoulder_)/, 'yard'],
 ];
 const TERRAIN = /^(ground_|green_|terrain)/;
+/** Floors of models carry people, but they are masonry: no soil, no weeds, no yard on them. */
+const MODEL_FLOOR = /^floor_/;
 
 export const isBakedCar = (material: string): boolean => BAKED_CAR.test(material);
 export const isBakedReed = (material: string): boolean => BAKED_REED.test(material);
@@ -35,6 +37,7 @@ export const isBakedReed = (material: string): boolean => BAKED_REED.test(materi
 export function groundLevel(material: string): number {
   for (const [names, layer] of LEVELS)
     if (names.test(material)) return GROUND_LAYERS.indexOf(layer);
+  if (MODEL_FLOOR.test(material)) return -1;
   return TERRAIN.test(material) || isGroundSurface(material) ? 0 : -1;
 }
 

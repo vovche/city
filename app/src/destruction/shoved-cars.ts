@@ -60,6 +60,8 @@ export function hurt(car: ShovedCar, closing: number, x: number, z: number): voi
 export interface ShovedCarsOptions {
   collision: CityCollision;
   draw(car: ShovedCar): void;
+  /** Height of whoever is near: a bridge far above is not where the car stands. */
+  level?(): number;
   /** The car slid a little further. */
   onSlide?(car: ShovedCar): void;
   /** Two cars met, or a car met a wall, at (x, z). */
@@ -106,7 +108,12 @@ export function createShovedCars(options: ShovedCarsOptions): ShovedCars {
       const yaw = Math.atan2(-box.ux, -box.uz);
       const length = box.hu * 2;
       const width = box.hv * 2;
-      const pose = { x: box.cx, y: collision.walkHeight(box.cx, box.cz), z: box.cz, yaw };
+      const pose = {
+        x: box.cx,
+        y: collision.walkHeight(box.cx, box.cz, options.level?.()),
+        z: box.cz,
+        yaw,
+      };
       const before = source === 'left' ? options.damageOfCar?.(id) : null;
       car = {
         source,
@@ -237,7 +244,7 @@ export function createShovedCars(options: ShovedCarsOptions): ShovedCars {
         Object.assign(from, to);
         if (car.moving) {
           slide(car, dt);
-          to.y = collision.walkHeight(car.x, car.z);
+          to.y = collision.walkHeight(car.x, car.z, from.y);
         } else car.rested += dt;
         to.x = car.x;
         to.z = car.z;

@@ -10,6 +10,7 @@ import {
   type OldFiles,
 } from './forest-data';
 import type { CrownMapFrame } from './crown-map';
+import { withHeights } from '../../drive/terrain-file';
 import { townConifers } from '../../site/town-conifers';
 import { groundReader, type DriveMap } from './old-map';
 import type { PlantRow } from './plants';
@@ -25,6 +26,8 @@ export interface ForestRequest {
   sun: readonly [number, number, number];
   /** Trees the map package does not know: those of a place the game builds itself. */
   planted?: readonly PlantRow[];
+  /** With the single conifers of Okhtyrka. */
+  conifers: boolean;
 }
 export type ForestReply = { data: ForestData } | { tops: TreeTops } | { error: string };
 
@@ -45,11 +48,13 @@ async function build({
   frame,
   sun,
   planted = [],
+  conifers,
 }: ForestRequest): Promise<ForestData> {
-  const drive = load(`${root}/drive.json`).then(r => r.json() as Promise<DriveMap>);
+  const url = `${root}/drive.json`;
+  const drive = load(url).then(async r => (await withHeights(url, await r.json())) as DriveMap);
   const finish = (rows: PlantRow[], map: DriveMap) =>
     buildForest(
-      [...markTended(rows, map), ...townConifers(groundReader(map)), ...planted],
+      [...markTended(rows, map), ...(conifers ? townConifers(groundReader(map)) : []), ...planted],
       frame,
       sun,
     );

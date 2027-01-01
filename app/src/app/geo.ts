@@ -1,4 +1,5 @@
-/** WGS84 conversion for the Okhtyrka world (local metres: x east, z south). */
+/** WGS84 conversion for the world of the town (local metres: x east, z south). */
+import { OKHTYRKA, TOWN } from './town';
 
 export interface LatLon {
   lat: number;
@@ -6,22 +7,24 @@ export interface LatLon {
 }
 
 /** The origin used by map/generator (stages/01_setup.py). */
-export const OKHTYRKA_ORIGIN: LatLon = { lat: 50.3115386, lon: 34.8868923 };
+export const TOWN_ORIGIN: LatLon = TOWN.origin;
+/** For places that exist in Okhtyrka only. */
+export const OKHTYRKA_ORIGIN: LatLon = OKHTYRKA.origin;
 
 const M_PER_DEG_LAT = 110574.0;
-const M_PER_DEG_LON = 111320.0 * Math.cos((OKHTYRKA_ORIGIN.lat * Math.PI) / 180);
+const M_PER_DEG_LON = 111320.0 * Math.cos((TOWN_ORIGIN.lat * Math.PI) / 180);
 
 export function localToLatLon(x: number, z: number): LatLon {
   return {
-    lat: OKHTYRKA_ORIGIN.lat - z / M_PER_DEG_LAT,
-    lon: OKHTYRKA_ORIGIN.lon + x / M_PER_DEG_LON,
+    lat: TOWN_ORIGIN.lat - z / M_PER_DEG_LAT,
+    lon: TOWN_ORIGIN.lon + x / M_PER_DEG_LON,
   };
 }
 
 export function latLonToLocal(lat: number, lon: number): { x: number; z: number } {
   return {
-    x: (lon - OKHTYRKA_ORIGIN.lon) * M_PER_DEG_LON,
-    z: (OKHTYRKA_ORIGIN.lat - lat) * M_PER_DEG_LAT,
+    x: (lon - TOWN_ORIGIN.lon) * M_PER_DEG_LON,
+    z: (TOWN_ORIGIN.lat - lat) * M_PER_DEG_LAT,
   };
 }
 

@@ -32,15 +32,29 @@ const centre: RibbonSample = { x: 0, y: 0, z: 0, hx: 0, hz: -1, bank: 0 };
 
 const clamp = (value: number, limit: number): number => Math.min(Math.max(value, -limit), limit);
 
-/** Reads the road under one ribbon point. */
-export function probeRibbon(ribbon: Ribbon, index: number, heightAt: RoadHeight): void {
+/** Reads the road under one ribbon point; `from` is the height of the road next to it. */
+export function probeRibbon(
+  ribbon: Ribbon,
+  index: number,
+  heightAt: RoadHeight,
+  from?: number,
+): void {
   const sideX = -ribbon.hz(index) * HALF_TRACK_M;
   const sideZ = ribbon.hx(index) * HALF_TRACK_M;
   const x = ribbon.x(index);
   const z = ribbon.z(index);
-  const right = heightAt(x + sideX, z + sideZ);
-  const left = heightAt(x - sideX, z - sideZ);
+  const right = heightAt(x + sideX, z + sideZ, from);
+  const left = heightAt(x - sideX, z - sideZ, from);
   ribbon.setHeight(index, (left + right) / 2, (right - left) / (2 * HALF_TRACK_M));
+}
+
+/** Reads a new ribbon from its far end back: only that end can take a deck overhead for its road. */
+export function probeWhole(ribbon: Ribbon, heightAt: RoadHeight): void {
+  let from: number | undefined;
+  for (let k = ribbon.end - 1; k >= ribbon.first; k--) {
+    probeRibbon(ribbon, k, heightAt, from);
+    from = ribbon.y(k);
+  }
 }
 
 /** Writes the pose at `car.travel`; the wheels follow the ribbon, the body follows the wheels. */
@@ -108,7 +122,7 @@ export function settleOnRibbon(car: TrafficCar, dt: number, heightAt: RoadHeight
   const axle = car.length * AXLE_SHARE + RIBBON_STEP_M;
   const first = Math.max(Math.floor((travel - axle) / RIBBON_STEP_M), ribbon.first);
   const last = Math.min(Math.ceil((travel + axle) / RIBBON_STEP_M), ribbon.end - 1);
-  for (let k = first; k <= last; k++) probeRibbon(ribbon, k, heightAt);
+  for (let k = first; k <= last; k++) probeRibbon(ribbon, k, heightAt, ribbon.y(k));
 }
 
 /** Puts a wreck on the ground where it slid to. */
@@ -122,10 +136,10 @@ export function settleWreck(
   const hx = -Math.sin(car.yaw);
   const hz = -Math.cos(car.yaw);
   const axle = car.length * AXLE_SHARE;
-  const ahead = heightAt(car.x + hx * axle, car.z + hz * axle);
-  const behind = heightAt(car.x - hx * axle, car.z - hz * axle);
-  const right = heightAt(car.x - hz * HALF_TRACK_M, car.z + hx * HALF_TRACK_M);
-  const left = heightAt(car.x + hz * HALF_TRACK_M, car.z - hx * HALF_TRACK_M);
+  const ahead = heightAt(car.x + hx * axle, car.z + hz * axle, car.y);
+  const behind = heightAt(car.x - hx * axle, car.z - hz * axle, car.y);
+  const right = heightAt(car.x - hz * HALF_TRACK_M, car.z + hx * HALF_TRACK_M, car.y);
+  const left = heightAt(car.x + hz * HALF_TRACK_M, car.z - hx * HALF_TRACK_M, car.y);
   car.y = (ahead + behind) / 2;
   car.pitch = clamp(Math.atan((behind - ahead) / (2 * axle)), MAX_TILT_RAD);
   car.roll = clamp(Math.atan((right - left) / (2 * HALF_TRACK_M)), MAX_TILT_RAD);

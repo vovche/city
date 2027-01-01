@@ -23,6 +23,7 @@ import {
   moveBody,
   poseOnRibbon,
   probeRibbon,
+  probeWhole,
   settleOnRibbon,
   settleWreck,
   steerAside,
@@ -74,6 +75,10 @@ export interface TrafficSurface {
   /** [kind, [[x,z], …]][] from the package and the OSM way of each row; absent in older ones. */
   roads?: unknown;
   roadIds?: unknown;
+  /** One-way streets and roundabouts, see StreetFlow. */
+  oneWay?: string[];
+  roundabouts?: string[];
+  carriageways?: Record<string, number>;
   /** Transverse vehicle barriers at pedestrian crossings. */
   carStops?: number[][];
   /** Low-detail outer-region roads, same shape as `roads`. */
@@ -166,7 +171,7 @@ export function createTrafficPath(
     route.pace = 1 - nextRandom(route) * PACE_SPREAD;
     route.npc = route.bus ? undefined : driverTrip(index, graph, edge, direction, distance);
     car.travel = pen.place(route, ribbon, edge, distance, direction, BEHIND_M);
-    for (let k = ribbon.first; k < ribbon.end; k++) probeRibbon(ribbon, k, heightAt);
+    probeWhole(ribbon, heightAt);
     car.speed = ribbon.limitAt(car.travel);
     car.currentSpeed = startSpeed(car);
     poseOnRibbon(car);
@@ -203,7 +208,7 @@ export function createTrafficPath(
     }
     while ((ribbon.end - 1) * RIBBON_STEP_M < car.travel + RIBBON_AHEAD * RIBBON_STEP_M) {
       pen.extend(route, ribbon);
-      probeRibbon(ribbon, ribbon.end - 1, heightAt);
+      probeRibbon(ribbon, ribbon.end - 1, heightAt, ribbon.y(ribbon.end - 2));
     }
   };
 
@@ -275,7 +280,7 @@ export function createTrafficPath(
     route.pace = pace;
     pen.place(route, ribbon, edge, along, dir, 0);
     car.travel = travel;
-    for (let k = ribbon.first; k < ribbon.end; k++) probeRibbon(ribbon, k, heightAt);
+    probeWhole(ribbon, heightAt);
     extend(car);
     car.speed = ribbon.limitAt(travel);
   });

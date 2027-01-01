@@ -1,0 +1,25 @@
+body.bell--touch .bell-castle-ticket {
+  justify-self: start;
+}
+.bell-castle-tickets::backdrop {
+  background: rgb(6 13 9 / 48%);
+}
+.bell-castle-tickets .bell-exam-sheet__answer {
+  min-height: 52px;
+}
+.bell-castle-tickets strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #ffdd90;
+  font-size: 16px;
+}
+.bell-castle-tickets button:disabled strong {
+  color: #98e3b1;
+}
+.bell-castle-tickets button:focus-visible {
+  outline: 2px solid #ffdd90;
+  outline-offset: -3px;
+}
+.bell-castle-tickets [role='status'] {
+  color: #ffb49f;
+}

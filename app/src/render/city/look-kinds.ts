@@ -27,6 +27,8 @@ export const LOOK_KIND = {
   mainRoad: 22,
   gravel: 23,
   raisedCrossing: 24,
+  /** Cobbled streets of old quarters. */
+  cobbles: 25,
 } as const;
 export type LookKind = (typeof LOOK_KIND)[keyof typeof LOOK_KIND];
 
@@ -37,6 +39,7 @@ export const SEALED_KINDS: readonly LookKind[] = [
   LOOK_KIND.marking,
   LOOK_KIND.raisedCrossing,
   LOOK_KIND.paving,
+  LOOK_KIND.cobbles,
 ];
 
 /** How a standing surface ages. Roofs first, then walls: the shader compares ranges. */
@@ -53,6 +56,10 @@ export const SURFACE_TRAIT = {
   shop: 9,
   /** Concrete whose foot gets a coat of lime in spring: poles along the streets. */
   limed: 10,
+  /** Old walls of field stone: patches, stains under the crest, moss (shaders/stone-wear.ts). */
+  masonry: 11,
+  /** A natural face of bedded limestone. */
+  rock: 12,
 } as const;
 export type SurfaceTrait = (typeof SURFACE_TRAIT)[keyof typeof SURFACE_TRAIT];
 

@@ -1,7 +1,9 @@
 // Where the parked helicopter waits for the player and how close one must stand to board it.
 // Pure constants: the model, the flight code and the city map all read the same place.
 
-export const HELIPAD = { x: 643, z: 356, yaw: 1.05 } as const;
+import { TOWN } from '../app/town';
+
+export const HELIPAD = TOWN.helipad;
 
 /** Nothing of the yards stands this close to the middle of the pad, m. */
 export const HELIPAD_CLEAR_M = 9;

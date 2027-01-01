@@ -35,7 +35,8 @@ function bridge(level: number | null, height = 10, bed = 0) {
   });
   const water = createWaterField();
   water.surfaceAt = (x, z) => (x >= 0 && z < 0 ? level : null);
-  return createCityWalker(c, water, (_, z) => (z >= -1 ? height : bed));
+  // The deck is 2.3 m wide: behind it the drawn ground lies at the bed again, as in the town.
+  return createCityWalker(c, water, (_, z) => (z >= -1 && z <= 1.15 ? height : bed));
 }
 
 for (const x of [-1, 0, 1])
@@ -65,6 +66,14 @@ for (const water of [null, 0.3, 2])
       expect(s.y).toBeLessThan(1.6);
     }
   });
+
+test('the railing of a low deck overhead does not stop a walker below it', () => {
+  const hero = bridge(null, 2.5);
+  hero.place(1, -4, Math.PI);
+  for (let i = 0; i < 120; i++) hero.step({ ...input, forward: 1, yaw: Math.PI }, 1 / 60);
+  expect(hero.get().z).toBeGreaterThan(2);
+  expect(hero.get().y).toBeLessThan(0.1);
+});
 
 test('water damage is based on the drop to the surface, not to submerged feet', () => {
   for (const [drop, damage] of [

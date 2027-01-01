@@ -5,6 +5,7 @@ import {
   DEFAULT_SCENARIOS,
   runningScenarios,
   SCENARIOS,
+  scenariosOf,
   type Scenario,
   type ScenarioChoices,
 } from '../../src/scenarios/scenarios';
@@ -43,6 +44,7 @@ test('a new player gets the game as it was before the list', () => {
     courier: true,
     drivingSchool: true,
     stadiumKicks: true,
+    airRace: true,
     hunger: true,
     stunts: false,
   });
@@ -81,4 +83,11 @@ test('switching off ends only what was running, once', () => {
   expect(ended).toEqual(['taxi', 'tourist', 'tck']);
   applyScenarios(s, { ...s.scenarios, police: true, taxi: true });
   expect(ended).toEqual(['taxi', 'tourist', 'tck']);
+});
+
+test('a scenario of one town is in the menu of that town only', () => {
+  const ids = (town: string) => scenariosOf(town).map(item => item.id);
+  expect(ids('kamianets')).toContain('airRace');
+  expect(ids('okhtyrka')).not.toContain('airRace');
+  expect(ids('okhtyrka')).toContain('stadiumKicks');
 });

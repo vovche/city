@@ -22,8 +22,8 @@ const FARTHEST = 1 - 2 ** -20;
 const kind = (value: number): string => value.toFixed(3);
 
 /** Capacity of the local survey window passed to the far-land shader. */
-/** One cutout per tile in the 5 × 5 aerial survey window. */
-export const LAND_CUTOUT_LIMIT = 25;
+/** One cutout per tile: 5 × 5 of an aerial survey window, 6 × 6 of a small town. */
+export const LAND_CUTOUT_LIMIT = 36;
 
 export const ATTRIBUTE = { corner: 0, normal: 1, covered: 2 } as const;
 

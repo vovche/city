@@ -9,6 +9,7 @@ import type { EnterCandidate } from '../drive/city-enter';
 import { createDriftEffects } from '../drive/drift-effects';
 import { createDriveMode, type DriveMode, type DriveMotion } from '../drive/drive';
 import { createCockpit } from '../drive/cockpit';
+import { OVERHEAD_M } from '../traffic/bridge-height';
 import { carRenderer } from '../traffic/car-renderer';
 import { frontWheelAngle } from '../drive/hero/hero-car';
 import type { ImpactPose } from '../drive/impact-geometry';
@@ -57,6 +58,9 @@ import { roadBoardingTarget } from './road-boarding-target';
 import { createPumps } from './pumps';
 import { createSchoolTest } from './school-test';
 import { createVending } from './vending';
+import { createCastleGate } from './castle-gate';
+import { createStreetGirls } from './street-girls';
+import { createBungeePlay } from './bungee-play';
 import { createGliderPlay } from './glider-play';
 import { createRoof } from './roof';
 import { createSuspension } from './suspension';
@@ -242,6 +246,9 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   const ladderClimb = createLadderClimb(s);
   const climbHint = createClimbHint(s);
   const gliderPlay = createGliderPlay(s);
+  s.glider = gliderPlay;
+  const bungee = createBungeePlay(s);
+  s.bungee = bungee;
   const rides = createRides(s);
   s.rides = rides;
   const buses = createBuses(s);
@@ -250,6 +257,9 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
   s.localCarPassenger = passenger.riding;
   s.localPassengerModel = passenger.model;
   const vending = createVending(s);
+  const castleGate = createCastleGate(s, options.storage);
+  s.castleGate = castleGate;
+  const streetGirls = createStreetGirls(s);
   const pumps = createPumps(s);
   s.pumps = pumps;
   const schoolTest = createSchoolTest(s);
@@ -266,7 +276,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.collision ?? undefined,
       undefined,
       {
-        heightAt: (x, z) => s.surfaceIndex.heightAt(x, z) ?? s.survey?.heightAt(x, z) ?? null,
+        heightAt: (x, z, limit) =>
+          s.surfaceIndex.heightAt(x, z, limit) ?? s.survey?.heightAt(x, z) ?? null,
         kindAt: s.surfaceIndex.kindAt,
       },
       {
@@ -338,7 +349,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
           halfLength,
           halfWidth,
         }) ?? { x, z, yaw };
-        walker.place(placement.x, placement.z, placement.yaw);
+        walker.place(placement.x, placement.z, placement.yaw, y);
         s.snapToWalker();
         s.pitch = s.input.getLook().pitch;
         s.input.setLook(placement.yaw, s.pitch);
@@ -373,7 +384,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
         : undefined;
     car.setBody(size.length, size.width, bridgeWidth);
     car.setFloat(floats(driven.model) ? (wx, wz) => s.water?.surfaceAt(wx, wz) ?? null : null);
-    car.place(x, z, yaw);
+    car.place(x, z, yaw, s.current?.y);
     car.setActive(true);
     s.fleet!.setPose(driven.mesh, x, car.pose().y, z, yaw);
     s.driveActive = true;
@@ -513,7 +524,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     const { x, z, yaw, y, speed, npc, ...driven } = claimed;
     const { kind, paint, model, mesh } = driven;
     const door = doorOf(model ?? `hero/${kind}`) ?? doorOf(`hero/${kind}`)!;
-    const height = y ?? s.surfaceIndex.heightAt(x, z) ?? s.walker!.groundAt(x, z);
+    const height =
+      y ??
+      s.surfaceIndex.heightAt(x, z, (s.current?.y ?? Infinity) + OVERHEAD_M) ??
+      s.walker!.groundAt(x, z);
     const car = s.fleet!.park({
       kind,
       paint,
@@ -643,7 +657,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     options.onCar(null);
     s.friends?.cars?.onPark({ x, y, z, yaw }, mesh);
     drive.setActive(false);
-    walker.place(placement.x, placement.z, placement.yaw);
+    walker.place(placement.x, placement.z, placement.yaw, y);
     s.snapToWalker();
     s.playerCamera.setBodyVisible(true);
     if (exit && Math.hypot(placement.x - exit.landing.x, placement.z - exit.landing.z) < 0.01)
@@ -691,6 +705,7 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     aftermath.step(dt);
     heliBoarding.frame();
     gliderPlay.frame(dt);
+    bungee.frame(dt);
     vitals.update(dt);
     suspension.update(dt);
     roof.update(dt);
@@ -701,6 +716,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     climbHint.frame(dt);
     rides.frame();
     passenger.frame();
+    castleGate.frame(dt);
+    streetGirls.frame(dt);
     vending.frame();
     pumps.frame(dt);
     s.holiday?.frame();
@@ -732,7 +749,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
       s.heliCandidate = null;
       s.enterCandidate = null;
       hint.classList.remove('bell-chip--ladder');
-      if (passenger.riding()) passenger.prompt(hint);
+      if (bungee.busy()) bungee.prompt(hint);
+      else if (passenger.riding()) passenger.prompt(hint);
       else if (rides.riding()) rides.prompt(hint);
       else if (buses.aboard()) buses.prompt(hint);
       else if (s.friends?.passenger?.riding()) s.friends.passenger.prompt(hint);
@@ -759,7 +777,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     hint.classList.remove('bell-chip--ladder');
     // Match toggle(): a timetable or a nearby bike must not hide an available shop.
     if (s.heliCandidate) vehicleHint(hint, s.touchControls, 'G — сісти в гелікоптер');
-    else if (gliderPlay.prompt(hint)) return;
+    else if (bungee.prompt(hint) || gliderPlay.prompt(hint)) return;
+    else if (!target && castleGate.prompt(hint)) return;
     else if (!target && (vending.prompt(hint) || pumps.prompt(hint) || s.kicks?.prompt(hint)))
       return;
     else if (!target) vehicleHint(hint, s.touchControls, climbHint.text(), false);
@@ -848,7 +867,8 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
         const target = boardingTarget();
         const reach = rides.reach();
         if (s.onFoot() && s.heliCandidate) heliBoarding.board();
-        else if (s.onFoot() && gliderPlay.toggle()) return;
+        else if (s.onFoot() && (bungee.toggle() || gliderPlay.toggle())) return;
+        else if (!target && castleGate.toggle()) return;
         else if (!target && (vending.toggle() || pumps.toggle() || s.kicks?.toggle())) return;
         else if (!target && s.holiday?.toggle()) return;
         else if (s.onFoot() && reach !== null && (!target || reach < target.dist)) rides.mount();

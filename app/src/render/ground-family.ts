@@ -14,7 +14,7 @@ export function groundFamily(materialName: string, textureLabel: string): Ground
   if (TRACKED_ROAD.test(name)) return 'asphalt-road';
   if (/^(asphalt_plain|yard_asphalt)$/.test(name)) return 'asphalt-plain';
   if (ROAD_ASPHALT.test(name)) return 'asphalt-plain';
-  if (name === 'sidewalk') return 'paving';
+  if (name === 'sidewalk' || name === 'sidewalk_pavers') return 'paving';
   if (/^(shoulder_dirt|road_dirt|road_gravel|path)$/.test(name)) return 'dirt';
   if (name === 'road_marking') return 'marking';
   if (/^(ground_|green_|terrain)/.test(name)) return 'zone';

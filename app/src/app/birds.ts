@@ -8,6 +8,7 @@ import type { Threat } from '../nature/birds/danger';
 import { coopOf, createHenYard, type Coop, type HenYard } from '../nature/birds/hens';
 import { createFlock, type Flock } from '../nature/birds/pigeons';
 import { USPENSKA } from '../nature/birds/squares';
+import { AT_HOME } from './town';
 import { clatter, cluck, coo, crow } from '../nature/birds/voices';
 import { SHELTERS } from '../nature/mix';
 import { MORNING_S } from '../nature/sound';
@@ -125,7 +126,7 @@ export function startBirds(s: Session, city: PageCity, groundMap: GroundMap): vo
       const age = sinceArrival - (knownAt.get(plot) ?? Infinity);
       return loading && age >= 0 && age < ARRIVAL_S;
     };
-    const toSquare = Math.hypot(USPENSKA.x - eye.x, USPENSKA.z - eye.z);
+    const toSquare = AT_HOME ? Math.hypot(USPENSKA.x - eye.x, USPENSKA.z - eye.z) : Infinity;
     if (flock && (toSquare > level.reach + 45 || (night && fresh) || flock.gone())) flock = null;
     else if (!flock && !night && toSquare < level.reach + 40) {
       const arriving = !fresh && !USPENSKA.spots.every(unseen);

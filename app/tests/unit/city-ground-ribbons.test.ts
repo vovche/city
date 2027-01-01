@@ -85,3 +85,17 @@ test('pavements: slabs on wide streets and beside tall houses, else a trodden ve
   expect(kindOf(5.5, 1.6, 4)).toBe(WALK.slabs);
   expect(kindOf(3.5, 2.2, 4)).toBe(WALK.slabs);
 });
+
+test('the pavers of an old town are slabs even on its narrowest lanes', () => {
+  const pavers = { ...walk(103, 1.2), material: 'sidewalk_pavers' };
+  markRibbons([road('road_sett', 100, 3), pavers, house(125, 4)], isHouse);
+  expect(new Set(pavers.ribbon)).toEqual(new Set([WALK.slabs]));
+});
+
+test('setts: a street has its width, a square without one lies by the axes of the map', () => {
+  const street = road('road_sett', 40, 3.5);
+  const bare: SourcePart = { ...road('road_sett', 90, 3.5), uv: null };
+  markRibbons([street, bare], isHouse);
+  expect(new Set(street.ribbon)).toEqual(new Set([3.5 * WIDTH_STEPS]));
+  expect(new Set(bare.ribbon)).toEqual(new Set([0]));
+});

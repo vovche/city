@@ -1,6 +1,6 @@
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { createCameraArm, clearOfObstacles } from './camera-arm';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, type Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { PlayerState } from '../game/state';
 import { forwardFromYawPitch, yawPitchFromForward } from './pose';
@@ -38,6 +38,14 @@ const EYE_M = 1.5,
   /** Time the camera takes to the place of a scene and back, s. */
   SCENE_VIEW_IN_S = 0.45,
   FOV = (70 * Math.PI) / 180;
+
+/** A body that hangs on a cord: its middle and how it is turned. */
+export interface HangingBody {
+  x: number;
+  y: number;
+  z: number;
+  rotation: Quaternion;
+}
 
 /** Where a scene is watched from. */
 export interface SceneView {
@@ -87,6 +95,7 @@ export function createPlayerCamera(scene: Scene) {
   /** A scene has put the body somewhere unseen, such as inside a car. */
   let hidden = false;
   let passenger = false;
+  let hanging: HangingBody | null = null;
   let viewYaw = 0;
   let viewPitch = 0;
   let bodyHeight = BODY_HEIGHT_M;
@@ -150,6 +159,10 @@ export function createPlayerCamera(scene: Scene) {
     feet.z = z;
     bodyYaw = yaw;
     if (!passenger) thrown.pose(feet, yaw, bodyHeight, fallen);
+    if (hanging) {
+      body.root.position.set(hanging.x, hanging.y, hanging.z);
+      body.root.rotationQuaternion = hanging.rotation;
+    }
     if (b.grounded || y < groundY) groundY = y;
     // A teleport is no step.
     const metres = distance > LONGEST_STEP_M ? 0 : distance;
@@ -174,7 +187,8 @@ export function createPlayerCamera(scene: Scene) {
           vy: b.vy,
           swim: b.swimming === true,
         },
-        groundY,
+        // No shadow hangs in the air with the body.
+        hanging ? -Infinity : groundY,
       );
     // In both external views the body turns independently of the mouse.
     const orbit = mode === 'orbit';
@@ -319,6 +333,12 @@ export function createPlayerCamera(scene: Scene) {
       cuff: body.setCuffs,
       raise: body.setRaised,
     },
+    /** Hangs the body in the air instead of standing it on its feet, until null. */
+    setHang(at: HangingBody | null) {
+      hanging = at;
+      if (!at) body.root.rotationQuaternion = null;
+    },
+    height: () => bodyHeight,
     /** Keeps the body unseen whatever the camera, until false. */
     setHidden(on: boolean) {
       hidden = on;

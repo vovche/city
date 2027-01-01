@@ -54,7 +54,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
       }
       function finish() {
         clear();
-        walker.place(landing.x, landing.z, yaw - Math.PI / 2);
+        walker.place(landing.x, landing.z, yaw - Math.PI / 2, parked.y);
         s.snapToWalker();
       }
       s.stage = {
@@ -90,7 +90,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
           if (grown) {
             const seat = busEntry(parked, body, origin, 'car_enter', t);
             body.hold({ clip, timeS: t, seat, target: handleTarget(door, scale, 'car_enter', t) });
-            walker.place(seat?.x ?? origin.x, seat?.z ?? origin.z, yaw);
+            walker.place(seat?.x ?? origin.x, seat?.z ?? origin.z, yaw, parked.y);
           } else {
             const u = easeProgress((t - 1.1) / 1.7);
             const seat = toWorld(car, doorway(door, { x: -0.42, z: 0 }));
@@ -98,6 +98,7 @@ export function exitScene(s: Session, door: CarDoor, car: CarPose) {
               landing.x + (seat.x - landing.x) * u,
               landing.z + (seat.z - landing.z) * u,
               yaw - Math.PI / 2,
+              parked.y,
             );
           }
           expected = walker.get();

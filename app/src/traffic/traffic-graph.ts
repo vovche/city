@@ -52,6 +52,8 @@ const CLASSES: Readonly<Record<string, StreetClass>> = {
   living_street: { rank: 0, speedMps: 20 / 3.6, halfWidthM: 3.5, laneM: NARROW, carsPerKm: 2 },
 };
 const TWO_LANE_HALF_WIDTH_M = 3.5;
+/** On a measured carriageway the lane centre stays this far from the kerb: half a minibus and a bit, m. */
+const LANE_KERB_M = 1.3;
 /** Cars on a roundabout go before everyone who enters it. */
 const ROUNDABOUT_RANK = 5;
 
@@ -96,7 +98,8 @@ interface Way {
   road: Road;
   street: StreetClass;
   oneWay: boolean;
-  closed: boolean;
+  /** A roundabout: one closed way, or a listed piece of a ring cut into several. */
+  ring: boolean;
   access: boolean;
 }
 
@@ -111,23 +114,30 @@ function keyOf(point: TrafficPoint): number | string {
     : `${x},${z}`;
 }
 
-function readWays(roads: unknown, ids: unknown): Way[] {
+function readWays(roads: unknown, ids: unknown, flow: StreetFlow = {}): Way[] {
+  const oneWays = flow.oneWay ? new Set(flow.oneWay) : ONE_WAY_IDS;
+  const rings = new Set(flow.roundabouts);
   const known = Array.isArray(ids) ? ids : [];
   const ways: Way[] = [];
   readRoadRows(roads).forEach((road, index) => {
     const usual = road && streetClass(road.kind);
     if (!usual) return;
     const twoLane = TWO_LANE_IDS.has(String(known[index]));
-    const street = twoLane ? { ...usual, halfWidthM: TWO_LANE_HALF_WIDTH_M, laneM: NARROW } : usual;
+    const halfWidthM = flow.carriageways?.[String(known[index])];
+    const street = twoLane
+      ? { ...usual, halfWidthM: TWO_LANE_HALF_WIDTH_M, laneM: NARROW }
+      : halfWidthM
+        ? { ...usual, halfWidthM, laneM: Math.min(usual.laneM, halfWidthM - LANE_KERB_M) }
+        : usual;
     const first = road.points[0]!;
     const last = road.points[road.points.length - 1]!;
-    const oneWay = ONE_WAY_IDS.has(String(known[index]));
+    const oneWay = oneWays.has(String(known[index]));
     ways.push({
       road,
       street,
       oneWay,
       access: STATION_LOOP_IDS.has(String(known[index])),
-      closed: keyOf(first) === keyOf(last),
+      ring: oneWay && (keyOf(first) === keyOf(last) || rings.has(String(known[index]))),
     });
   });
   return ways;
@@ -197,7 +207,16 @@ function trimAt(node: RoadNode, own: number, edges: readonly RoadEdge[]): number
   return Math.min(trim, MAX_JUNCTION_TRIM_M);
 }
 
-export interface GraphSource {
+/** Way ids driven only in their drawn direction; without a list the ways of Okhtyrka count. */
+export interface StreetFlow {
+  oneWay?: string[];
+  /** Those of them that belong to a roundabout. */
+  roundabouts?: string[];
+  /** Half the room between the kerbs of a bridge by way id, where the class would be too wide, m. */
+  carriageways?: Record<string, number>;
+}
+
+export interface GraphSource extends StreetFlow {
   /** [kind, [[x,z], …]][] of the package and the way id of each row. */
   roads?: unknown;
   roadIds?: unknown;
@@ -208,7 +227,10 @@ export interface GraphSource {
 }
 
 export function buildTrafficGraph(source: GraphSource): TrafficGraph {
-  const ways = [...readWays(source.roads, source.roadIds), ...readWays(source.regionRoads, null)];
+  const ways = [
+    ...readWays(source.roads, source.roadIds, source),
+    ...readWays(source.regionRoads, null),
+  ];
   /** How many edge ends meet at a vertex if every way were cut there. */
   const meeting = new Map<number | string, number>();
   for (const { road } of ways) {
@@ -231,7 +253,7 @@ export function buildTrafficGraph(source: GraphSource): TrafficGraph {
     }
     return index;
   };
-  for (const { road, street, oneWay, closed, access } of ways) {
+  for (const { road, street, oneWay, ring, access } of ways) {
     const { points } = road;
     const last = points.length - 1;
     const isolated =
@@ -251,15 +273,14 @@ export function buildTrafficGraph(source: GraphSource): TrafficGraph {
       const index = edges.length;
       const from = nodeAt(segment[0]!);
       const to = nodeAt(segment.at(-1)!);
-      const roundabout = oneWay && closed;
       edges.push({
         ...piece,
         ...street,
-        rank: roundabout ? ROUNDABOUT_RANK : street.rank,
+        rank: ring ? ROUNDABOUT_RANK : street.rank,
         from,
         to,
         oneWay,
-        roundabout,
+        roundabout: ring,
         quiet: access,
         trimStart: 0,
         trimEnd: 0,

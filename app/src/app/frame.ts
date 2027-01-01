@@ -17,6 +17,7 @@ import { createStuntMode } from './stunt-mode';
 import { createWeatherDirector } from '../weather/director';
 import { createStreetSound } from './street-sound';
 import { createStation } from './station';
+import { AT_HOME } from './town';
 import { createTrainSound } from './train-sound';
 import { createFootprints } from './footprints';
 import { createInspection } from './inspection';
@@ -63,7 +64,8 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
   const inspection = createInspection(s);
   const streetSound = createStreetSound(s);
   const trainSound = createTrainSound(s);
-  const station = createStation(s);
+  // The passengers wait at the station of Okhtyrka.
+  const station = AT_HOME ? createStation(s) : () => {};
   const ticks = createTickLoop(() => {
     const sample = s.input.sampleInput(++s.sequence);
     lastSample = sample;
@@ -269,6 +271,7 @@ export function createFrame(s: Session, driving: Driving, panels: Panels): Frame
     panels.update();
     s.economy?.update(dt);
     if (!observing) {
+      s.race?.update(dt);
       s.orders?.update(dt);
       s.exam?.update(dt);
     }

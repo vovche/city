@@ -265,6 +265,14 @@ describe('the package before vegetation.bin', () => {
     const plants = plantsOfOldPackage({ ...source, yards: [], world: 'another', trees, sites });
     const leafy = plants.map(({ species }) => [5, 10, 4, 17].includes(species));
     expect(leafy).toEqual([false, false, true, true, true, false]);
+    const thicket = plantsOfOldPackage({
+      ...source,
+      yards: [],
+      world: 'another',
+      trees: trees.map(([x]) => [x!, 0, 0, 0.5, 0, 0]),
+      sites: { ...sites, river: nothing, region: 6, bush: [0, 6] },
+    });
+    expect(thicket.every(({ height }) => height > 1 && height < 4.5)).toBe(true);
   });
 });
 

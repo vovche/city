@@ -21,6 +21,9 @@ export const GLIDER = {
 const G = 9.81;
 /** A roof or the ground this far under the feet is air to fly in, m. */
 const EDGE_M = 0.8;
+/** A hill that falls away steeper than this under a full run lets the glider go; the run for it, m/s. */
+const STEEP = 0.45;
+const STEEP_RUN_MPS = 6;
 
 export interface GliderState {
   x: number;
@@ -42,6 +45,8 @@ export interface GliderAir {
   liftAt(x: number, y: number, z: number): number;
   /** A wall or a tree in the way at this height, and where one ends up in front of it. */
   hit(x: number, z: number, y: number): { x: number; z: number } | null;
+  /** A steep hillside is a place to start from too, not only the edge of a roof. */
+  hills?: boolean;
 }
 
 export interface GliderInput {
@@ -105,7 +110,9 @@ export function stepGlider(
   s.z = z;
   const floor = air.floorAt(x, z, s.y + 0.4);
   if (!s.flying) {
-    if (s.y - floor <= EDGE_M) {
+    const steep =
+      air.hills && s.speed > STEEP_RUN_MPS && forward > 0 && s.y - floor > STEEP * s.speed * dt;
+    if (!steep && s.y - floor <= EDGE_M) {
       s.y = floor;
       s.climb = 0;
       return null;

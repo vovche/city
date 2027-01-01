@@ -4,7 +4,7 @@ import { correctGoalRows } from '../game/naftovyk';
 // or vehicle colliders, so the car samples the DEM height grid and pushes out of building and
 // parked-car OBBs through the shared city collision index (city-collision.ts).
 import { iceAt } from '../season/ice';
-import { readBridges } from '../traffic/bridge-height';
+import { OVERHEAD_M, readBridges } from '../traffic/bridge-height';
 import type { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Scene } from '@babylonjs/core/scene';
 import { createDriveHud, type DriveHudOptions } from './drive-hud';
@@ -47,6 +47,7 @@ import type { Handling } from './handling';
 import type { RealCar } from './realistic';
 import { createBumpRide, type Bump } from './speed-bumps';
 import { createHoleRide, holeBlow } from './hole-ride';
+import { withHeights } from './terrain-file';
 import { DEEPEST_HOLE_M, type RoadHoles } from './potholes';
 import { createRoughRide } from './rough-ride';
 import { weave } from './suspension';
@@ -72,6 +73,11 @@ export interface DriveSurface {
   /** City centrelines and their optional parallel B1 way identifiers. */
   roads?: [string, number[][]][];
   roadIds?: (string | null)[];
+  /** Way ids of one-way streets and of roundabouts among them; absent in the map of Okhtyrka. */
+  oneWay?: string[];
+  roundabouts?: string[];
+  /** Half the room between the kerbs of measured bridges by way id, m. */
+  carriageways?: Record<string, number>;
   /** [street name, [[x,z], …]] for the HUD street label; absent in older packages. */
   streets?: [string, number[][]][];
   /** [cx, cz, halfLength, halfWidth, angle] of speed bumps; absent in older packages. */
@@ -166,7 +172,8 @@ export interface DriveMode {
   /** A car that floats rides on this water (null = dry); null for every other car. */
   setFloat(water: ((x: number, z: number) => number | null) | null): void;
   /** Puts the car on the ground at an arbitrary point (boarded car pose). */
-  place(x: number, z: number, yaw: number): void;
+  /** `from`: height to come down from; without it a bridge at (x, z) carries the car. */
+  place(x: number, z: number, yaw: number, from?: number): void;
   /** Shakes the chase camera after a knock: trauma 0…1, upward kick in radians. */
   jolt(trauma: number, kickRad: number): void;
   setActive(active: boolean): void;
@@ -227,7 +234,7 @@ const ROAD_LIFT = 0.2;
 export async function loadDriveSurface(url: string): Promise<DriveSurface> {
   const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`drive.json: HTTP ${response.status}`);
-  return parseDriveSurface(await response.json());
+  return parseDriveSurface(await withHeights(url, await response.json()));
 }
 
 export function parseDriveSurface(raw: unknown): DriveSurface {
@@ -300,11 +307,13 @@ export function createDriveMode(
 ): DriveMode {
   const collision = sharedCollision ?? createCityCollision(surface);
   const heightAt = (x: number, z: number): number => collision.heightAt(x, z);
+  /** Height of the wheels; a deck far above it is a roof, not the road. */
+  let y = Infinity;
   /** Rendered road/track surface under the car, falling back to DEM + ROAD_LIFT. */
   const supportAt = (x: number, z: number, deck: number | null = null): number =>
     wheelSupport(
       deck,
-      groundSurface?.heightAt(x, z) ?? null,
+      groundSurface?.heightAt(x, z, y + OVERHEAD_M) ?? null,
       deck !== null ? groundSurface?.kindAt?.(x, z) : null,
     ) ?? Math.max(heightAt(x, z) + ROAD_LIFT, iceAt(x, z) ?? -Infinity);
   const holeRide = holes ? createHoleRide(holes) : null;
@@ -315,7 +324,7 @@ export function createDriveMode(
   const bridgeHeightAt = readBridges(surface.bridges).heightAt;
   // A fresh pose is visible before the suspension has taken its first step.
   const deckAt = (x: number, z: number, beyond = collision.beyondBrokenRail(x, z)) =>
-    beyond ? null : bridgeHeightAt(x, z);
+    beyond ? null : bridgeHeightAt(x, z, y);
   const restAt = (x: number, z: number, deck = deckAt(x, z)) => supportAt(x, z, deck);
   const bumps = createBumpRide(surface.bumps ?? [], tables);
 
@@ -334,7 +343,7 @@ export function createDriveMode(
   );
   const shake = createCameraShake();
   const at = { x: 0, z: 0 };
-  let y = restAt(x, z);
+  y = restAt(x, z);
   let active = false;
   let hop: Hop | null = null;
   let onBump = false;
@@ -377,14 +386,14 @@ export function createDriveMode(
     const spot = ride.stuck ? nearestRoadSpot(roads, x, z) : null;
     if (!spot) return;
     onStuck?.('tow', x, z);
-    mode.place(spot.x, spot.z, spot.yaw);
+    mode.place(spot.x, spot.z, spot.yaw, y);
   };
 
   /** One substep with every collision; false when `canMove` refused it. */
   const move = (dt: number): boolean => {
     const yaw = car.yaw;
     const { throttle, boost, handbrake, nitro } = input;
-    const paved = !!hop?.airborne || bridgeHeightAt(x, z) !== null;
+    const paved = !!hop?.airborne || bridgeHeightAt(x, z, y) !== null;
     const event = ride.step(x, z, car, input, paved, dt);
     if (event === 'stuck' && ride.stuck) onStuck?.(ride.stuck, x, z);
     if (event === 'jolt' || event === 'stuck') shake.addTrauma(0.35);
@@ -409,14 +418,14 @@ export function createDriveMode(
     const toZ = z + velocity.z * dt;
     const body = bodyAt(toX, toZ, car.yaw);
     if (contacts) {
-      const broken = collision.breakRails(body, velocity.x, velocity.z);
+      const broken = collision.breakRails(body, velocity.x, velocity.z, y);
       if (broken.length) {
         contacts.rails(broken, velocity.x, velocity.z);
         scaleVelocity(car, RAIL_KEEP);
         crashed = true;
       }
     }
-    const pushed = collision.collideBody(body, !!contacts, bridgeWidth);
+    const pushed = collision.collideBody(body, !!contacts, bridgeWidth, y);
     if (pushed.hit) {
       const depth = Math.hypot(pushed.x - toX, pushed.z - toZ);
       if (depth > 1e-9) {
@@ -555,7 +564,7 @@ export function createDriveMode(
         const nx = x + dx * t,
           nz = z + dz * t;
         if (
-          collision.collideBody(bodyAt(nx, nz, car.yaw + turn * t), false, bridgeWidth).hit ||
+          collision.collideBody(bodyAt(nx, nz, car.yaw + turn * t), false, bridgeWidth, y).hit ||
           arm.collide(px, pz, nx, nz, car.yaw + turn * t).stopped
         ) {
           stopVehicle(car);
@@ -672,7 +681,7 @@ export function createDriveMode(
       floatOn = water;
       floating = false;
     },
-    place(nextX, nextZ, nextYaw) {
+    place(nextX, nextZ, nextYaw, from = Infinity) {
       x = nextX;
       z = nextZ;
       stopVehicle(car);
@@ -688,6 +697,7 @@ export function createDriveMode(
       onBump = false;
       // A move by hand ends whatever trick was running.
       crashed = true;
+      y = from;
       const groundY = restAt(x, z);
       y = rideHeight(groundY, floatOn?.(x, z) ?? null);
       floating = y > groundY;

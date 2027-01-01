@@ -7,8 +7,9 @@ import { createBoatMesh, type BoatMesh } from '../render/boat-mesh';
 import { createBoatSite, type BoatSite, type Launch } from '../site/boat/boat-site';
 import { mountHud, unmountHud } from '../ui/hud-regions';
 import type { Session } from './session';
+import { homeOnly } from './town';
 
-const SPOTS: readonly BoatSpot[] = rows;
+const SPOTS: readonly BoatSpot[] = homeOnly(rows);
 const DRAW_M = 260;
 const FORGET_M = 340;
 /** Reach from the keel line, and how far that line goes from the middle to either end, m. */

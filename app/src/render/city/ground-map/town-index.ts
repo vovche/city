@@ -83,6 +83,9 @@ export function readHouse(row: HouseRow, id: number): House {
   };
 }
 
+/** A wall or tower of a landmark model: it stands in the way, but nobody keeps a yard around it. */
+export const isLandmarkBox = (house: House): boolean => house.row[10] === 1;
+
 /** Metres from the walls of a house, negative inside. */
 export function houseDistance(house: House, x: number, z: number): number {
   const dx = x - house.x;

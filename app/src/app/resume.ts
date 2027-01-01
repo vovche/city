@@ -5,6 +5,7 @@ import type { ChaseState } from '../drive/chase-camera';
 import { MAX_HEAT } from '../police/wanted';
 import { CAR_PAINTS } from '../traffic/car-model';
 import type { DrivenCar } from './session';
+import { AT_HOME, TOWN } from './town';
 import { isQuality, type Quality } from '../render/quality-levels';
 
 export type PageStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
@@ -37,7 +38,8 @@ export interface Resume {
   asleep?: boolean;
 }
 
-const RESUME_KEY = 'bell.resume';
+/** A place in one town means nothing in another. */
+const RESUME_KEY = AT_HOME ? 'bell.resume' : `bell.resume.${TOWN.id}`;
 const STARTS_KEY = 'bell.restarts';
 /** A place older than this is forgotten: the player has come for a new game, ms. */
 const FRESH_MS = 30 * 60_000;

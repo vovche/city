@@ -132,3 +132,20 @@ test('look-ahead includes the other car’s half length and excludes the exact r
     expect(slotAt(radius - 0.001, 1)).toBe(-1);
   }
 });
+
+test('a car on a bridge overhead does not stop the street below, a car up a slope does', () => {
+  const table = new BodyTable(2);
+  const car = { x: 0, y: 0, z: 0, yaw: -Math.PI / 2, length: 4.5, width: 1.9 };
+  const ribbon = new Ribbon();
+  for (let k = 0; k < 40; k++) ribbon.push(k * RIBBON_STEP_M, 0, 1, 0, 10, 0);
+  table.count = 2;
+  table.set(0, car);
+  const out = { slot: -1, gap: Infinity, speed: 0, shift: 0 };
+  const slotAt = (y: number) => {
+    table.set(1, { ...car, x: 20, y });
+    table.ahead(0, ribbon, car.length / 2, 0, out);
+    return out.slot;
+  };
+  expect(slotAt(25)).toBe(-1);
+  expect(slotAt(3)).toBe(1);
+});

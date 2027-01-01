@@ -1,15 +1,17 @@
 // The pictures of the far land and how they lie on the world. Made by tools/horizon.
-export const LAND_ROOT = '/assets/horizon';
+import { TOWN } from '../../../app/town';
+
+export const LAND_ROOT = TOWN.land;
 /** The map they were painted from. */
 export const LAND_WORLD = 'osm-okhtyrka-be1363c9db';
 
 /** Half a side of the two pictures around the middle of the town, m: the region and the town. */
-export const REGION_HALF_M = 15640;
-export const TOWN_HALF_M = 5120;
+export const REGION_HALF_M = TOWN.regionHalfM;
+export const TOWN_HALF_M = TOWN.pictureHalfM;
 /** The finer picture ends a little before its edge, where its blur would read beyond it, m. */
-export const TOWN_USED_M = 5060;
+export const TOWN_USED_M = TOWN.pictureUsedM;
 /** Half a side of the square with streets and houses in detail, m. */
-export const CITY_HALF_M = 4600;
+export const CITY_HALF_M = TOWN.halfM;
 
 /** Layers of the texture. */
 export const LAND_LAYER = { region: 0, town: 1 } as const;

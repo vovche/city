@@ -16,9 +16,9 @@
   box-shadow: var(--hud-shadow);
 }
 /* Keyboard hints are desktop chrome; the minimal HUD and the settings drop more of it. */
-body.bell--touch .bell-chip:not(.bell-chip--ladder),
+body.bell--touch .bell-chip:not(.bell-chip--ladder, .bell-chip--bungee),
 body.bell--touch .bell-drive-map,
-body.bell--minimal .bell-chip:not(.bell-chip--ladder),
+body.bell--minimal .bell-chip:not(.bell-chip--ladder, .bell-chip--bungee),
 body.bell--minimal .bell-drive-map,
 body.bell--no-minimap .bell-drive-map {
   display: none !important;

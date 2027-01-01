@@ -7,7 +7,7 @@ import { OLD_HEIGHT_M, SPECIES_NUMBER, type Species } from './species';
 export type OldRow = readonly number[];
 
 /** What a tree stands for, which decides what may really grow there. */
-type Site = 'town' | 'wood' | 'edge' | 'belt' | 'river' | 'yard' | 'region';
+type Site = 'town' | 'wood' | 'edge' | 'belt' | 'river' | 'yard' | 'region' | 'bush';
 
 /**
  * Rows of `trees.json` in the order the generator wrote them. The edge of the woods, the field belts
@@ -19,6 +19,8 @@ export interface TreeSites {
   readonly belt: readonly [number, number];
   readonly wood: readonly [number, number];
   readonly region: number;
+  /** Thickets of a slope, low crowns of the canopy map. */
+  readonly bush?: readonly [number, number];
 }
 /** Maps from before the generator wrote the `sites` into the file itself. */
 const LEDGERS: Readonly<Record<string, TreeSites>> = {
@@ -74,6 +76,12 @@ const MIXES: Readonly<Record<Exclude<Site, 'town'>, Mix>> = {
     ['pine', 0.45, 8, 20],
     ['oak', 0.35, 8, 20],
     ['birch', 0.2, 8, 18],
+  ],
+  bush: [
+    ['shrub', 0.4, 1.3, 4.2],
+    ['lilac', 0.22, 1.3, 3.8],
+    ['willow_bush', 0.18, 1.5, 4],
+    ['fruit', 0.2, 1.8, 4.2],
   ],
   yard: [
     ['fruit', 0.62, 3, 5.5],
@@ -135,6 +143,7 @@ function siteOf(ledger: TreeSites | undefined, i: number, x: number, z: number):
     return 'region';
   if (!ledger) return 'town';
   if (within(i, ledger.river)) return 'river';
+  if (ledger.bush && within(i, ledger.bush)) return 'bush';
   if (within(i, ledger.wood)) return 'wood';
   if (within(i, ledger.edge)) return 'edge';
   if (within(i, ledger.belt)) return 'belt';

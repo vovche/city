@@ -16,10 +16,10 @@ const PAVING_EDGE_M = 0.0005;
 // Distinguish road asphalt from the default grip of unclassified faces and yards.
 const ROAD_ASPHALT = SURFACE_KINDS.length;
 const ROAD_PAVING =
-  /^(?:outdoor-batch\/)?(?:\[ground:asphalt-road\]\/)?(?:region_)?road_(?:major|minor|service|concrete)(?:\/|$)/;
+  /^(?:outdoor-batch\/)?(?:\[ground:asphalt-road\]\/)?(?:region_)?road_(?:major|minor|service|concrete|sett)(?:\/|$)/;
 const MIN_PROJECTED_AREA_M2 = 1e-7;
 const EXTRA_SURFACE =
-  /(?:^|\/)(region_road_(?:major|minor|service)|rail_ballast|region_rail|road_concrete|path_river_(?:dirt|gravel)|house_path)(?:\/|$)/;
+  /(?:^|\/)(region_road_(?:major|minor|service)|rail_ballast|region_rail|road_concrete|road_sett|path_river_(?:dirt|gravel)|house_path|floor_[a-z_]+__[0-9a-f]{6})(?:\/|$)/;
 const WATER = /(^|\/)water($|\/|-)/i;
 
 export function isGroundSurface(name: string, textureLabel = '') {

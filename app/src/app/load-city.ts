@@ -21,10 +21,11 @@ import { loadCrossings, optional, startPedestrians, startTraffic } from './city-
 import type { Panels } from './panels';
 import { CITY_ROOT, type Session } from './session';
 import { startStreaming } from './streaming';
+import { TOWN } from './town';
 import { resolveWorldSource, type EarlyWorld } from './world-source';
 
 /** Where the fly page and the editor start: above the centre, looking down at it. */
-const FLY_START = { x: 580, y: 480, z: 1250, yaw: 0, pitch: -0.38 };
+const FLY_START = TOWN.flyStart;
 
 export interface LoadCityOptions {
   earlyWorld?: EarlyWorld;
@@ -156,7 +157,7 @@ export async function loadCity(s: Session, options: LoadCityOptions): Promise<vo
   optional('pedestrians', () => startPedestrians(s));
   const seated = options.seat();
   options.panels.open();
-  console.info(`world: okhtyrka ${source.hash ?? ''}`);
+  console.info(`world: ${TOWN.id} ${source.hash ?? ''}`);
 
   // WebGL compiles every material permutation in the user's driver. Do it under the overlay so
   // the first interactive seconds are already smooth instead of compiling on first draw.

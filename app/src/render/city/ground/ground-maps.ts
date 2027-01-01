@@ -7,6 +7,7 @@ import type { PageLook } from '../page-format';
 import { varyings } from '../shaders/page-vertex';
 import { FIRST_LAYER_UNIT } from '../texture-units';
 import { createEdgeMap, type CoverView } from './edge-map';
+import { deckLevelGlsl } from './high-decks';
 import { bakeNoiseMap } from './noise-map';
 import { WALK } from './ribbons';
 import { otherSurfaces } from './tones';
@@ -30,10 +31,10 @@ void main() {
   bool verge = vMore.z * 255.0 > ${(WALK.slabs + WALK.verge) / 2}.0;
   cover = vec4(0.0);
   if (kind == ${LOOK_KIND.asphalt} || kind == ${LOOK_KIND.mainRoad} || kind == ${LOOK_KIND.marking}
-      || kind == ${LOOK_KIND.raisedCrossing}) cover.r = 1.0;
+      || kind == ${LOOK_KIND.raisedCrossing} || kind == ${LOOK_KIND.cobbles}) cover.r = 1.0;
   else if (kind == ${LOOK_KIND.earth}) cover.b = 1.0;
   // A verge fades into the lawn by itself.
-  else if (kind == ${LOOK_KIND.paving} && !verge) cover.g = 1.0;
+  else if (kind == ${LOOK_KIND.paving} && !verge) cover.g = 1.0;${deckLevelGlsl()}
 }`;
 
 export interface GroundMaps {
@@ -65,7 +66,7 @@ export function createGroundMaps(
       const [x0, z0, scale, drawn] = edges.window as unknown as [number, number, number, number];
       gl.uniform4f(program.uniform('uEdgeWindow'), x0, z0, scale, drawn * edges.reachM);
       gl.uniform4fv(program.uniform('uOther'), others);
-      gl.uniform4f(program.uniform('uGroundMode'), ownKerbs, wet, 0, 0);
+      gl.uniform4f(program.uniform('uGroundMode'), ownKerbs, wet, edges.eyeM, 0);
     },
     update: edges.update,
     learn(looks) {
