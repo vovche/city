@@ -37,6 +37,8 @@ export interface Move {
   rate: number;
   /** Done with a leg. */
   kick?: boolean;
+  /** A wide wind-up needs this much room before the blow comes, m. */
+  roomM?: number;
   /** One per strike of the recording. */
   blows: Blow[];
   /** What the next button turns into, from which time of the recording. */
@@ -180,7 +182,8 @@ const MOVE_TABLE = {
     fromS: 0.1,
     toS: 1.02,
     rate: 1.05,
-    blows: [blow('mid', 10, 24, 14, 1.4), blow('high', 20, 34, 18, 3.4, 'spin')],
+    blows: [blow('high', 10, 24, 14, 1.4), blow('high', 20, 34, 18, 3.4, 'spin')],
+    roomM: 1.12,
   },
 } satisfies Record<string, Move>;
 

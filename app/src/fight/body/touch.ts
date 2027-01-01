@@ -123,12 +123,15 @@ export interface Lead {
   off: Float64Array;
   last: Float64Array;
   rest: Float64Array;
+  /** How much of it is already inside the other body before the blow lands. */
+  deep: Float64Array;
 }
 export const createLead = (): Lead => ({
   key: '',
   off: new Float64Array(3),
   last: new Float64Array(3),
   rest: new Float64Array(3),
+  deep: new Float64Array(3),
 });
 export const LIMBS = ['hand_l', 'hand_r', 'foot_l', 'foot_r'] as const;
 const REST_RATE = 15;
@@ -139,7 +142,7 @@ export function aimAt(
   by: Body,
   to: Body,
   guarded: boolean,
-  off: Float64Array,
+  { off, deep }: Lead,
   contact: Float64Array,
 ): void {
   const end = END_JOINT[strike.limb] * 3;
@@ -147,10 +150,13 @@ export function aimAt(
   const r = goal[3]! + END_M[strike.limb.slice(0, -2) as keyof typeof END_M];
   const miss = Math.hypot(strike.x - goal[0]!, strike.y - goal[1]!, strike.z - goal[2]!) - r;
   const close = 1 - ease((miss - MISS_M.from) / (MISS_M.to - MISS_M.from));
+  let inside = 0;
   for (let k = 0; k < 3; k++) {
     contact[k] = goal[k]! + strike.from[k]! * goal[3]!;
     off[k] = (goal[k]! + strike.from[k]! * r - by.place[end + k]!) * close;
+    inside += off[k]! * strike.from[k]!;
   }
+  for (let k = 0; k < 3; k++) deep[k] = Math.max(0, inside) * strike.from[k]!;
 }
 
 /**
@@ -169,12 +175,13 @@ export function leadLimb(
   if (key !== state.key) state.rest.set(state.last);
   state.key = key;
   const weight = strike?.weight ?? 0;
+  const early = strike && !strike.landed ? 1 - weight : 0;
   const fade = Math.exp(-REST_RATE * dt);
   const end = END_JOINT[limb] * 3;
   let size = 0;
   for (let k = 0; k < 3; k++) {
     state.rest[k]! *= fade;
-    state.last[k] = state.off[k]! * weight + state.rest[k]! * (1 - weight);
+    state.last[k] = state.off[k]! * weight + state.deep[k]! * early + state.rest[k]! * (1 - weight);
     size += Math.abs(state.last[k]!);
     point[k] = by.place[end + k]! + state.last[k]!;
   }

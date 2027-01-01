@@ -9,7 +9,6 @@ import {
   FRAME_S,
   NO_ORDERS,
   remember,
-  stands,
   turnTo,
   type Fighter,
   type Orders,
@@ -17,15 +16,9 @@ import {
 import { holdStep, startGrab } from './holds';
 import { MOVES, moveFor, type MoveId } from './moves';
 import { createRounds, type Rounds } from './rounds';
+import { apart, inside } from './space';
 import { HIP_M, land, strikeNow } from './strikes';
 
-/** Half the side of the ring inside the ropes, m. */
-export const RING_HALF_M = 3.3;
-/** Standing bodies never come closer than this, m. */
-export const CLOSEST_M = 0.64;
-/** A kick needs more room; the feet make it in so many steps of this length, m. */
-const KICK_ROOM_M = 0.9;
-const GIVE_WAY_M = 0.035;
 const WALK = { forward: 1.75, back: 1.35 };
 const DASH = { forward: 4.2, back: 3.9, frames: 15, restF: 7 };
 const SIDE = { speed: 2.5, frames: 17, restF: 5 };
@@ -45,8 +38,6 @@ const LAND_S = { back: 0.92, face: 0.36 };
 const BOUNCE = { from: 3, share: 0.3 };
 const DOWN_F = { least: 34, most: 70 };
 const RISE = { back: { fromS: 0.85, toS: 4.45 }, face: { fromS: 1.1, toS: 4.35 }, rate: 2.9 };
-/** Ropes give back a part of the speed. */
-const ROPES = { back: 0.35, loudFrom: 1.2, reelF: 12 };
 
 export interface Bout {
   readonly fighters: readonly [Fighter, Fighter];
@@ -229,38 +220,6 @@ export function createBout(clips: FightClips): Bout {
     fighter.yaw += Math.max(-most, Math.min(most, turn));
   };
 
-  const inside = (fighter: Fighter, corner: Corner): void => {
-    for (const axis of ['x', 'z'] as const) {
-      const over = Math.abs(fighter[axis]) - RING_HALF_M;
-      if (over <= 0) continue;
-      fighter[axis] = Math.sign(fighter[axis]) * RING_HALF_M;
-      const push = axis === 'x' ? 'pushX' : 'pushZ';
-      const speed = Math.abs(fighter[push]);
-      if (fighter[push] * fighter[axis] <= 0) continue;
-      fighter[push] *= -ROPES.back;
-      if (speed < ROPES.loudFrom) continue;
-      events.push({ type: 'ropes', who: corner, x: fighter.x, z: fighter.z, speed });
-      if (fighter.phase === 'reel') fighter.lastsF += ROPES.reelF;
-    }
-  };
-
-  const apart = ([a, b]: readonly [Fighter, Fighter]): void => {
-    if (a.phase === 'hold' || b.phase === 'hold') return;
-    const kicks = [a, b].some(f => f.move && MOVES[f.move].kick && f.spent === 0);
-    const least = !(stands(a) && stands(b)) ? 0.55 : kicks ? KICK_ROOM_M : CLOSEST_M;
-    let dx = b.x - a.x;
-    let dz = b.z - a.z;
-    let gap = Math.hypot(dx, dz);
-    if (gap >= least) return;
-    if (gap < 1e-4) [dx, dz, gap] = [...ahead(a.yaw), 1];
-    const short = least - Math.min(gap, least);
-    const give = Math.min(short, gap < CLOSEST_M ? short : GIVE_WAY_M) / 2 / gap;
-    a.x -= dx * give;
-    a.z -= dz * give;
-    b.x += dx * give;
-    b.z += dz * give;
-  };
-
   return {
     fighters,
     rounds,
@@ -279,8 +238,8 @@ export function createBout(clips: FightClips): Bout {
         carry(fighters[i]);
         face(fighters[i], fighters[i ? 0 : 1]);
       }
-      apart(fighters);
-      for (const i of [0, 1] as const) inside(fighters[i], i);
+      apart(clips, fighters);
+      for (const i of [0, 1] as const) inside(fighters[i], i, events);
       // Both are asked before either falls: two blows can land at once.
       const landings = ([0, 1] as const).map(i =>
         strikeNow(clips, fighters[i], fighters[i ? 0 : 1]),

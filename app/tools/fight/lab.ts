@@ -18,7 +18,13 @@ import { NO_ORDERS, type Orders } from '../../src/fight/fighter';
 import { createMind } from '../../src/fight/mind';
 import { HEROES, temperOf } from '../../src/fight/roster';
 import { createFighterFigure, loadFighter } from '../../src/render/fight/fighter-figure';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { ARENA_AT, FLOOR_M } from '../../src/fight/place';
+import { createArenaBuild, type ArenaBuild } from '../../src/render/arena/arena-build';
+import { createArenaFans, type ArenaFans } from '../../src/render/arena/arena-fans';
+import { parseCrowd } from '../../src/render/avatars/crowd-data';
 import { readPeopleFile } from '../../src/render/avatars/people-assets';
+import { loadClips, loadMoves } from '../../src/render/avatars/people-motion';
 
 const TILE_M = 1;
 const query = new URLSearchParams(location.search);
@@ -35,15 +41,16 @@ const sky = new HemisphericLight('sky', new Vector3(0, 1, 0), scene);
 sky.intensity = 0.75;
 sky.groundColor = new Color3(0.35, 0.33, 0.32);
 new DirectionalLight('sun', new Vector3(-0.5, -1, -0.6), scene).intensity = 0.7;
-for (let x = -4; x < 4; x++)
-  for (let z = -4; z < 4; z++) {
-    const tile = CreateBox('tile', { width: TILE_M, depth: TILE_M, height: 0.1 }, scene);
-    tile.position.set(x + 0.5, -0.05, z + 0.5);
-    const paint = new StandardMaterial('tile', scene);
-    paint.specularColor = Color3.Black();
-    paint.diffuseColor = (x + z) % 2 ? new Color3(0.55, 0.57, 0.6) : new Color3(0.47, 0.49, 0.53);
-    tile.material = paint;
-  }
+if (!query.has('arena'))
+  for (let x = -4; x < 4; x++)
+    for (let z = -4; z < 4; z++) {
+      const tile = CreateBox('tile', { width: TILE_M, depth: TILE_M, height: 0.1 }, scene);
+      tile.position.set(x + 0.5, -0.05, z + 0.5);
+      const paint = new StandardMaterial('tile', scene);
+      paint.specularColor = Color3.Black();
+      paint.diffuseColor = (x + z) % 2 ? new Color3(0.55, 0.57, 0.6) : new Color3(0.47, 0.49, 0.53);
+      tile.material = paint;
+    }
 
 const hero = (key: string, usual: number) =>
   HEROES.find(({ id }) => id === query.get(key)) ?? HEROES[usual]!;
@@ -51,6 +58,24 @@ const heroes = [hero('a', 0), hero('b', 1)] as const;
 const clips = parseFightClips(await readPeopleFile('fight.bin'));
 const files = await Promise.all(heroes.map(({ look }) => loadFighter(look.body as 'man')));
 const ring = { x: 0, y: 0, z: 0, yaw: 0 };
+// `arena`: the whole arena stands round the fighters, where it stands in the town.
+let arena: { frame(dt: number): void; build: ArenaBuild; fans: ArenaFans } | null = null;
+if (query.has('arena')) {
+  const build = createArenaBuild(scene, -FLOOR_M);
+  const clips = await loadClips();
+  await loadMoves(clips);
+  const crowd = await parseCrowd(await readPeopleFile('crowd/crowd.bin'), MeshoptDecoder);
+  const fans = createArenaFans(scene, crowd, clips, -FLOOR_M, 1);
+  Object.assign(ring, { x: ARENA_AT.x, z: ARENA_AT.z, yaw: ARENA_AT.yaw });
+  camera.target.set(ARENA_AT.x, 1, ARENA_AT.z);
+  arena = { build, fans, frame: dt => fans.frame(dt, null) };
+  const lawn = CreateBox('lawn', { width: 40, depth: 40, height: 0.1 }, scene);
+  lawn.position.set(ARENA_AT.x, -FLOOR_M - 0.05, ARENA_AT.z);
+  const green = new StandardMaterial('lawn', scene);
+  green.specularColor = Color3.Black();
+  green.diffuseColor = new Color3(0.3, 0.5, 0.2);
+  lawn.material = green;
+}
 const figures = heroes.map(({ look }, i) =>
   createFighterFigure(scene, files[i]!, look, [0xc4232b, 0x1f58b8][i]!, ring, i),
 );
@@ -68,6 +93,7 @@ const lab = {
   bout,
   bodies,
   camera,
+  arena,
   /** Lets so many sixtieths pass and draws the last one. */
   advance(frames: number) {
     for (let f = 0; f < frames; f++) {
@@ -85,7 +111,8 @@ const lab = {
       bodies.frame(bout.fighters, bout, events, 1 / 60);
     }
     const [a, b] = bout.fighters;
-    camera.target.set((a.x + b.x) / 2, 0.95, (a.z + b.z) / 2);
+    if (arena) arena.frame(frames / 60);
+    else camera.target.set((a.x + b.x) / 2, 0.95, (a.z + b.z) / 2);
     figures.forEach((figure, i) => figure.draw(bodies.bodies[i]!));
     scene.render();
   },

@@ -10,6 +10,8 @@ export interface Temper {
   lateF: number;
   /** Shares of the blows they guard, of the openings they use and of the chains they finish. */
   guards: number;
+  /** How much of the time within reach their hands are up before anything comes. */
+  covers: number;
   punishes: number;
   chains: number;
   /** How often they go forward rather than wait, 0 … 1. */
@@ -23,6 +25,7 @@ export const TEMPERS = {
   easy: {
     lateF: 26,
     guards: 0.3,
+    covers: 0.12,
     punishes: 0.25,
     chains: 0.35,
     bold: 0.35,
@@ -32,6 +35,7 @@ export const TEMPERS = {
   medium: {
     lateF: 18,
     guards: 0.55,
+    covers: 0.34,
     punishes: 0.55,
     chains: 0.6,
     bold: 0.55,
@@ -41,6 +45,7 @@ export const TEMPERS = {
   hard: {
     lateF: 12,
     guards: 0.8,
+    covers: 0.62,
     punishes: 0.85,
     chains: 0.85,
     bold: 0.75,
@@ -57,12 +62,19 @@ interface Sight {
   low: boolean;
   gap: number;
   y: number;
+  /** Its blow has passed: nothing protects it for a moment. */
+  spent: boolean;
 }
 
 /** Distances at which a punch and a kick land, m. */
 const PUNCH_M = 0.98;
 const KICK_M = 1.3;
 const HOLD_M = 0.95;
+/** Share of the openings that get an uppercut from who uses every opening. */
+const UPPERCUTS = 0.45;
+/** Hands that are up stay up for so long, frames; this share of them low. */
+const COVER_F = { least: 12, most: 34 };
+const COVERS_LOW = 0.22;
 /** Frames between decisions. */
 const THINK_F = { least: 9, most: 26 };
 /** A chosen way is walked for so long, frames. */
@@ -90,24 +102,36 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
   let way = 0;
   let lowF = 0;
   let guardF = 0;
+  /** The hands went up before any blow came. */
+  let covering = false;
   /** The blow already decided about. */
   let judged: string | null = null;
   let chained = false;
 
   const look = (other: Fighter, gap: number): Sight => {
-    seen.push({ phase: other.phase, move: other.move, low: other.low, gap, y: other.y });
+    seen.push({
+      phase: other.phase,
+      move: other.move,
+      low: other.low,
+      gap,
+      y: other.y,
+      spent: other.phase === 'attack' && other.spent > 0,
+    });
     if (seen.length > temper.lateF) seen.shift();
     return seen[0]!;
   };
 
   /** What to begin from here. */
-  const choose = (gap: number, sight: Sight): Partial<Orders> => {
+  const choose = (gap: number, sight: Sight, open: boolean): Partial<Orders> => {
     if (sight.phase === 'air') {
       if (sight.y > 1.1 || gap > KICK_M) return gap > PUNCH_M ? { forward: 1 } : {};
       return { pressed: gap > PUNCH_M ? 'lk' : rand() < 0.5 ? 'lp' : 'rp' };
     }
     if (gap < HOLD_M && rand() < temper.holds * (sight.phase === 'guarding' ? 2.5 : 1))
       return { pressed: 'hold' };
+    // An open chin is what an uppercut is for.
+    if (open && gap < PUNCH_M && rand() < temper.punishes * UPPERCUTS)
+      return { pressed: 'rp', low: true };
     const kick = gap > PUNCH_M || rand() < temper.kicks;
     const r = rand();
     if (!kick) {
@@ -117,11 +141,11 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
       if (r < 0.86) return { pressed: 'rp', low: true };
       return { pressed: 'rp', forward: 1 };
     }
-    if (r < 0.28) return { pressed: 'rk', low: true };
-    if (r < 0.38) return { pressed: 'lk', low: true };
-    if (r < 0.58) return { pressed: 'rk' };
-    if (r < 0.78) return { pressed: 'lk' };
-    if (r < 0.92) return { pressed: 'rk', forward: 1 };
+    if (r < 0.3) return { pressed: 'rk', low: true };
+    if (r < 0.41) return { pressed: 'lk', low: true };
+    if (r < 0.64) return { pressed: 'rk' };
+    if (r < 0.87) return { pressed: 'lk' };
+    if (r < 0.95) return { pressed: 'rk', forward: 1 };
     return { pressed: 'rk', forward: -1 };
   };
 
@@ -163,6 +187,7 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
       judged = threat;
       if (rand() < temper.guards) {
         guardF = 24 + Math.floor(rand() * 12);
+        covering = false;
         const { level } = MOVES[threat].blows[0]!;
         // Everybody is fooled by a low one now and then.
         lowF = level === 'low' && rand() < 0.35 + temper.guards * 0.6 ? guardF : 0;
@@ -174,7 +199,7 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
       orders.guard = true;
       orders.low = lowF > 0;
       // The other one has finished and stands open.
-      if (sight.phase === 'ready' && rand() < temper.punishes * 0.2) guardF = 0;
+      if (!covering && sight.phase === 'ready' && rand() < temper.punishes * 0.2) guardF = 0;
       else return orders;
     }
 
@@ -197,6 +222,11 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
     }
     const open = sight.phase === 'reel' || sight.phase === 'air';
     if (thinkF > 0 && !(open && rand() < temper.punishes * 0.3)) {
+      if (!open && rand() < temper.covers * 0.12) {
+        guardF = between(COVER_F);
+        covering = true;
+        lowF = rand() < COVERS_LOW ? guardF : 0;
+      }
       orders.forward = wayF > 0 && gap > PUNCH_M ? way : 0;
       return orders;
     }
@@ -209,6 +239,6 @@ export function createMind(corner: Corner, temper: Temper, seed: number): Mind {
       else if (r > 0.62) orders.dash = -1;
       return orders;
     }
-    return { ...orders, ...choose(gap, sight) };
+    return { ...orders, ...choose(gap, sight, open || sight.spent) };
   };
 }

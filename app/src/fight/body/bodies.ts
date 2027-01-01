@@ -38,7 +38,7 @@ import {
 import { headOf, createBall } from './volumes';
 
 /** How low a crouch goes, m, and how the back bends for it, rad. */
-const CROUCH = { dipM: 0.34, bend: 0.5, rate: 15 };
+const CROUCH = { dipM: 0.42, bend: 0.3, rate: 15 };
 const GUARD_RATE = 17;
 /** A hand that met a blow goes back to its guard after about this long, 1/s. */
 const MET_RATE = 7;
@@ -194,9 +194,9 @@ export function createBodies(clips: FightClips, bones: readonly [Bones, Bones]):
         rooted: phase !== 'air' && phase !== 'down' && phase !== 'out',
         vx: Math.abs(vx) < 9 ? vx : 0,
         vz: Math.abs(vz) < 9 ? vz : 0,
-        leanX: sin * me.lean,
-        leanZ: cos * me.lean,
-        dip: me.crouch * CROUCH.dipM,
+        leanX: sin * me.lean + recoil.hips[0]!,
+        leanZ: cos * me.lean + recoil.hips[2]!,
+        dip: me.crouch * CROUCH.dipM - recoil.hips[1]!,
       },
       dt,
       speed => stepped(me.corner, speed),
@@ -293,6 +293,11 @@ export function createBodies(clips: FightClips, bones: readonly [Bones, Bones]):
           : 'trunk';
     const strength = (event.heavy ? 1.25 : 0.8) * (event.counter ? 1.2 : 1) * (event.ko ? 1.3 : 1);
     to.recoil.blow(to.body, at, along, strength, event.level === 'low');
+    if (event.level === 'mid') {
+      // Held by the neck there is nowhere to fold to.
+      const room = event.limb.startsWith('calf') ? 0.4 : 1;
+      to.recoil.fold(-along[2], along[0], strength * room);
+    }
     return { event, at, along };
   };
 
@@ -349,7 +354,7 @@ export function createBodies(clips: FightClips, bones: readonly [Bones, Bones]):
           if (strike.landed) continue;
           const guarded = other.guard > 0.5 && (strike.level === 'low' ? rival.low : !rival.low);
           const at = LIMBS.indexOf(strike.limb as 'hand_l');
-          aimAt(strike, me.body, other.body, guarded, me.leads[Math.max(0, at)]!.off, me.contact);
+          aimAt(strike, me.body, other.body, guarded, me.leads[Math.max(0, at)]!, me.contact);
           break;
         }
         const lean = Math.max(
