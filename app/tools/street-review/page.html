@@ -283,6 +283,14 @@
           textContent: [`${street.length} м`, ...facts].join(' · '),
         }),
       );
+      if (!street.shots.length)
+        root.append(
+          make('p', {
+            className: 'facts',
+            textContent:
+              'Кадрів немає: пакет карти не містить цієї місцевості, тому порівняти нема чого.',
+          }),
+        );
       street.shots.forEach((shot, i) => {
         const half = (side, title) => {
           const src = `shots/${street.slug}/${i + 1}-${side}.jpg`;
@@ -355,8 +363,10 @@
     }
     function count() {
       const n = v => plan.filter(s => verdictOf(s.slug) === v).length;
+      const shot = plan.filter(s => s.shots.length);
       document.getElementById('left').textContent =
-        `прийнято ${n('ok')} · відхилено ${n('no')} · лишилось ${n('none')} · знято ${plan.filter(s => s.ready).length} з ${plan.length}`;
+        `прийнято ${n('ok')} · відхилено ${n('no')} · лишилось ${n('none')} · знято ${plan.filter(s => s.ready).length} з ${shot.length}` +
+        (shot.length < plan.length ? ` · без кадрів ${plan.length - shot.length}` : '');
     }
     function draw() {
       const rows = plan.filter(

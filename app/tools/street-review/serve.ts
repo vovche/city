@@ -19,6 +19,9 @@ const { values } = parseArgs({
     before: { type: 'string' },
     after: { type: 'string' },
     'after-street': { type: 'string' },
+    'before-street': { type: 'string' },
+    'before-town': { type: 'string', multiple: true, default: [] },
+    dist: { type: 'string', default: resolve(import.meta.dir, '../../dist') },
     town: { type: 'string', multiple: true, default: [] },
   },
 });
@@ -31,23 +34,19 @@ interface Answer {
   note: string;
   at: string;
 }
-const DIST = resolve(import.meta.dir, '../../dist');
+const DIST = resolve(values.dist);
 /** Ports of the two live towns: the ones after the page. */
 const live = (['before', 'after'] as const).flatMap((side, i) => {
   const root = values[side];
   if (!root) return [];
   const port = Number(values.port) + 1 + i;
-  const towns = values.town.map(t => t.split('=') as [string, string]);
-  const after = side === 'after';
-  const street = after && values['after-street'];
-  serveCity(
-    resolve(root),
-    DIST,
-    port,
-    true,
-    after ? Object.fromEntries(towns) : {},
-    street ? { '/assets/things/street.json': resolve(street) } : {},
-  );
+  const list = side === 'after' ? values.town : values['before-town'];
+  const towns = Object.fromEntries(list.map(t => t.split('=') as [string, string]));
+  const street = values[`${side}-street`];
+  const files: Record<string, string> = street
+    ? { '/assets/things/street.json': resolve(street) }
+    : {};
+  serveCity(resolve(root), DIST, port, true, towns, files);
   return [[side, port] as const];
 });
 
@@ -64,6 +63,7 @@ const server = Bun.serve({
       // Streets with their pictures ready come first while the others are still being taken.
       const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as PlannedStreet[];
       const ready = (s: PlannedStreet): boolean =>
+        s.shots.length > 0 &&
         s.shots.every((_, i) => ['before', 'after'].every(side => existsSync(join(dir, 'shots', s.slug, `${i + 1}-${side}.jpg`)))); // prettier-ignore
       const rows = plan.map(s => ({ ...s, ready: ready(s) }));
       return Response.json(rows.sort((a, b) => Number(b.ready) - Number(a.ready)), { headers: { 'cache-control': 'no-store' } }); // prettier-ignore
