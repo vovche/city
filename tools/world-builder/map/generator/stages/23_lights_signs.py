@@ -164,7 +164,8 @@ for sx, sz, school_name in schools:
                 place = road_furniture.first_clear(lambda more: road_furniture.before(
                     rec['pts'], (px, pz), (dx * sign, dz * sign), distance + more, sign_side(rec)), off_carriageway,
                     lambda spot: road_furniture.has_room(spot, sign_records))
-                if place is not None:
+                # Outside Okhtyrka a sign that is still on the asphalt is left out.
+                if place is not None and (city_site.OKHTYRKA or off_carriageway(*place[:2])):
                     add_sign(*place, kind, size)
             add_speed_bump(px - dx * sign * 7.0, pz - dz * sign * 7.0, dx, dz, width)
 print('school furniture signs', stats['signs'], 'bumps', stats['bumps'], flush=True)
