@@ -126,7 +126,9 @@ export function createPanels(s: Session, closeRadio: () => void): Panels {
         questPins: () => {
           const ball = s.kicks?.pin();
           const mark = ball && { ...ball, label: 'П’ять ударів', done: false, icon: '⚽' };
-          return [...(s.holiday?.pins() ?? []), ...(mark ? [mark] : [])];
+          const ring = s.arena?.pin();
+          const bouts = ring && { ...ring, label: 'Арена героїв', done: false, icon: '🥊' };
+          return [...(s.holiday?.pins() ?? []), ...(mark ? [mark] : []), ...(bouts ? [bouts] : [])];
         },
         leaving: () =>
           s.friends ? 'Вийти з кімнати?' : s.orders?.busy() ? 'Покинути замовлення?' : null,

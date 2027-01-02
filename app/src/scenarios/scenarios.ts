@@ -9,6 +9,7 @@ interface ScenarioControls {
   orders: { cancel(kind: OrderKind): void } | null;
   exam: { cancel(): void } | null;
   kicks: { cancel(): void } | null;
+  arena: { cancel(): void } | null;
   race: { cancel(): void } | null;
 }
 
@@ -112,6 +113,16 @@ export const SCENARIOS = [
     on: true,
     stop(s) {
       s.kicks?.cancel();
+    },
+  },
+  {
+    id: 'arena',
+    title: 'Арена героїв',
+    description: 'Ринг на острівці кільця в центрі. Обери бійця й виходь на бій до двох перемог.',
+    on: true,
+    town: 'okhtyrka',
+    stop(s) {
+      s.arena?.cancel();
     },
   },
   {

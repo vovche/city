@@ -22,6 +22,7 @@ package lies in `public/<id>` at build time (`src/app/town-choice.ts`). A room o
 | `src/drive/`       | driving and walking, collisions, city data (`drive.json`), places, car HUD                                                                                                       |
 | `src/game/`        | fixed-step loop and the player state                                                                                                                                             |
 | `src/site/`        | walkable places: the Vysoke school, the [cathedral](docs/cathedral.md), the [lyceum](docs/school3.md), the [police station](docs/police.md), the [cinema](docs/cinema.md)        |
+| `src/fight/`       | the fights of the [arena](docs/arena.md): moves, bout, opponents, two bodies that touch (pure)                                                                                   |
 | `src/police/`      | police and the wanted level: rules, officers, police cars ([police](docs/police.md))                                                                                             |
 | `src/scenarios/`   | the list of [scenarios](docs/scenarios.md) the player switches in the menu                                                                                                       |
 | `src/replay/`      | recorded moments: format, retention, stand-ins ([replays](docs/replays.md))                                                                                                      |

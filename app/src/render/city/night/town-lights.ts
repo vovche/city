@@ -80,6 +80,8 @@ export function lightHalos(sites: readonly LightSite[]): Float32Array {
 export interface TownLights {
   /** Lights of a tile that came; null: it went away. An empty list keeps the ones known. */
   setTile(id: string, sites: readonly LightSite[] | null): void;
+  /** These lights are gone for good. */
+  drop(id: string): void;
   /** Counts up with every change. */
   readonly revision: number;
   /** Every light once, without those that `hides` takes out. */
@@ -99,6 +101,9 @@ export function createTownLights(): TownLights {
       if (!sites.length) return;
       byTile.set(id, sites);
       revision++;
+    },
+    drop(id) {
+      if (byTile.delete(id)) revision++;
     },
     list: hides => [...byTile.values()].flatMap(sites => sites.filter(({ x, z }) => !hides(x, z))),
   };

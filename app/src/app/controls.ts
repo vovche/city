@@ -26,6 +26,7 @@ import { createOrders } from './orders';
 import { createLaw } from './law';
 import { createRescue } from './rescue';
 import { createStadiumKicks } from './stadium-kicks';
+import { createArena } from './arena';
 import { createPanels, type Panels } from './panels';
 import { createReplays } from './replays';
 import { installImpacts } from './player-impacts';
@@ -142,6 +143,7 @@ export function installControls(
     s.orders = createOrders(s);
     s.exam = createDrivingExam(s, storage);
     s.kicks = createStadiumKicks(s, storage);
+    s.arena = createArena(s, storage);
   }
   if (TOWN.id === 'kamianets' && s.params.mode !== 'build') s.race = createAirRace(s, storage);
   const driving = createDriving(s, { onCar: carRadio.setCar, storage });

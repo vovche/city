@@ -44,7 +44,7 @@ export interface NightOptions {
 }
 
 export interface Night {
-  readonly lights: Pick<TownLights, 'setTile'>;
+  readonly lights: Pick<TownLights, 'setTile' | 'drop'>;
   setLook(look: NightLook): void;
   dispose(): void;
 }

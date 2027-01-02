@@ -157,6 +157,7 @@ export function installDebugApi(s: Session, options: DebugApiOptions): BellDebug
     offend: kind => s.law?.offence(kind),
     arrest: () => s.law?.arrest() ?? false,
     rescue: () => s.rescue?.stage() ?? null,
+    arena: () => s.arena,
     order: () => s.orders?.target() ?? null,
     get castleGate() {
       return s.castleGate?.debug;

@@ -314,6 +314,24 @@ export function writeCrowdPose(
   mealContact(pose, rig.hipM, place, turn, rig.body);
   if (pose.target) handleContact(pose.target, pose.scale, place, turn);
   if (pose.secondTarget) handleContact(pose.secondTarget, pose.scale, place, turn);
+  writeBones(rig, pose, place, turn, out, at);
+}
+
+/** What of a pose is left once the joints are placed: where the body is and how big. */
+export type BodyPlace = Pick<
+  CrowdPose,
+  'root' | 'x' | 'y' | 'z' | 'scale' | 'headScale' | 'girth' | 'holds'
+>;
+
+/** Joints in body space, however they got there, as one row of the renderer. */
+export function writeBones(
+  rig: Pick<CrowdRig, 'restPlace'>,
+  pose: BodyPlace,
+  place: Float64Array,
+  turn: Float64Array,
+  out: Float32Array,
+  at: number,
+): void {
   const { root, scale } = pose;
   for (let i = 0; i < BONES; i++) {
     const o = at + i * BONE_FLOATS;

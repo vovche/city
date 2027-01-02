@@ -779,7 +779,10 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
     if (s.heliCandidate) vehicleHint(hint, s.touchControls, 'G — сісти в гелікоптер');
     else if (bungee.prompt(hint) || gliderPlay.prompt(hint)) return;
     else if (!target && castleGate.prompt(hint)) return;
-    else if (!target && (vending.prompt(hint) || pumps.prompt(hint) || s.kicks?.prompt(hint)))
+    else if (
+      !target &&
+      (vending.prompt(hint) || pumps.prompt(hint) || s.kicks?.prompt(hint) || s.arena?.prompt(hint))
+    )
       return;
     else if (!target) vehicleHint(hint, s.touchControls, climbHint.text(), false);
     else if (target.type === 'friend') s.friends!.passenger!.prompt(hint, target.friend);
@@ -869,7 +872,11 @@ export function createDriving(s: Session, options: DrivingOptions): Driving {
         if (s.onFoot() && s.heliCandidate) heliBoarding.board();
         else if (s.onFoot() && (bungee.toggle() || gliderPlay.toggle())) return;
         else if (!target && castleGate.toggle()) return;
-        else if (!target && (vending.toggle() || pumps.toggle() || s.kicks?.toggle())) return;
+        else if (
+          !target &&
+          (vending.toggle() || pumps.toggle() || s.kicks?.toggle() || s.arena?.toggle())
+        )
+          return;
         else if (!target && s.holiday?.toggle()) return;
         else if (s.onFoot() && reach !== null && (!target || reach < target.dist)) rides.mount();
         else if (target?.type === 'friend') s.friends!.passenger!.board(target.friend);

@@ -44,6 +44,7 @@ test('a new player gets the game as it was before the list', () => {
     courier: true,
     drivingSchool: true,
     stadiumKicks: true,
+    arena: true,
     airRace: true,
     hunger: true,
     stunts: false,
@@ -89,5 +90,7 @@ test('a scenario of one town is in the menu of that town only', () => {
   const ids = (town: string) => scenariosOf(town).map(item => item.id);
   expect(ids('kamianets')).toContain('airRace');
   expect(ids('okhtyrka')).not.toContain('airRace');
+  expect(ids('okhtyrka')).toContain('arena');
+  expect(ids('kamianets')).not.toContain('arena');
   expect(ids('okhtyrka')).toContain('stadiumKicks');
 });

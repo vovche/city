@@ -48,6 +48,7 @@ export function addPageNight(s: Session, city: PageCity): Night | null {
     },
     forEachCar: vehicleLights(nearbyTraffic(s)),
   });
+  s.townLights = night.lights;
   city.onTile((id, tile) => night.lights.setTile(id, tile?.lamps ?? null));
   s.onDispose(() => night.dispose());
   return night;
