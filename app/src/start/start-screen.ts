@@ -1,5 +1,5 @@
-// The page `/`: full-screen art, the game title and one link per mode. It loads without the
-// engine or the map; `/drive`, `/fly` and `/build` skip it.
+// The page `/`: full-screen art, the game title and one link per mode. The menu is usable
+// while the shared game modules download; `/drive`, `/fly` and `/build` skip it.
 import './start-screen.css';
 import type { CityMode } from '../app/params';
 import { availableTowns, pageTown, townSearch } from '../app/town-choice';

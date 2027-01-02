@@ -117,7 +117,10 @@ for (const [name, width, height, touch] of [
     const failures = watchFailures(page);
     const requests: string[] = [];
     page.on('request', r => requests.push(r.url()));
-    await page.goto(`${PREVIEW_URL}/?quality=low`);
+    await Promise.all([
+      page.waitForRequest(/\/assets\/app-[^/]+\.js$/),
+      page.goto(`${PREVIEW_URL}/?quality=low`),
+    ]);
     await page.locator('#start-screen').waitFor();
     await page.waitForFunction(() => {
       const art = document.querySelector<HTMLImageElement>('.city-art');
@@ -145,9 +148,9 @@ for (const [name, width, height, touch] of [
     expect(art).toHaveLength(1);
     expect(art[0]!.includes('portrait')).toBe(height > width);
     await shot(page, `start-${name}`);
-    // The menu itself downloads neither the map nor the engine.
-    expect(requests.filter(url => url.includes('/okhtyrka/'))).toEqual([]);
-    expect(requests.filter(url => url.includes('/assets/babylon-'))).toEqual([]);
+    // Only shared modules load behind the menu. The town and scene wait for launch.
+    expect(requests.filter(url => /\/(okhtyrka|kamianets|poltava|sumy)\//.test(url))).toEqual([]);
+    expect(await page.evaluate(() => window.__bell)).toBeUndefined();
     await page.locator('#start-settings').click();
     await page.locator('#bell-dashboard').waitFor();
     await shot(page, `start-${name}-settings`);

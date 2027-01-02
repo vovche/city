@@ -5,6 +5,18 @@ import { LOAD_FAILED_TEXT } from './ui/load-progress';
 import { isBenchmarkPage, isStartPage, parseModePath } from './app/params';
 import { STATS_URL } from './stats/address';
 
+/** Shared startup files. Map downloads begin only on the chosen city's route. */
+async function loadGameModules() {
+  // Queue HUD styles in cascade order, then fetch the engine without waiting for CSS.
+  const styles = Promise.all([
+    import('./ui/ui.css'),
+    import('./ui/hud-regions.css'),
+    import('./ui/hud-parts.css'),
+  ]);
+  const [game] = await Promise.all([import('./app/app'), styles]);
+  return game;
+}
+
 // An invitation asks for a nickname before loading the city.
 if (location.pathname === '/drive' && location.hash.startsWith('#room='))
   history.replaceState(null, '', '/' + location.search + location.hash);
@@ -28,6 +40,8 @@ if (location.pathname === '/fly' && params.has('corridor')) {
   try {
     const { showStartScreen } = await import('./start/start-screen');
     showStartScreen(art);
+    // Warm the cache behind the menu. A direct launch can retry a failed download.
+    void loadGameModules().catch(() => undefined);
   } catch (error) {
     console.error('Menu download failed', error);
     art.remove();
@@ -49,12 +63,7 @@ if (location.pathname === '/fly' && params.has('corridor')) {
     overlay.showError(LOAD_FAILED_TEXT, () => location.reload());
   };
   try {
-    // Queue HUD styles in cascade order, then fetch the engine without waiting for CSS.
-    const styles = Promise.all([
-      import('./ui/ui.css'),
-      import('./ui/hud-regions.css'),
-      import('./ui/hud-parts.css'),
-    ]);
+    const game = loadGameModules();
     // Reuse the ground loader's single in-flight request. Preview roots and invitations
     // must be resolved first; the editor reads its own mutable drive surface.
     if (earlyWorld && (location.pathname === '/drive' || location.pathname === '/fly')) {
@@ -62,7 +71,7 @@ if (location.pathname === '/fly' && params.has('corridor')) {
         .then(([{ loadDriveData }, { TOWN }]) => loadDriveData(`${TOWN.root}/drive.json`))
         .catch(() => undefined);
     }
-    const [{ startApp }] = await Promise.all([import('./app/app'), styles]);
+    const { startApp } = await game;
     // Startup can still reject before the city's own error handling is installed.
     void startApp(canvas, overlay, earlyWorld).catch(fail);
   } catch (error) {
