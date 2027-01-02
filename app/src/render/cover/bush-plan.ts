@@ -30,6 +30,18 @@ const [LILAC, CURRANT, ROSE, BOX, SHRUB] = [0, 1, 2, 3, 4] as const;
 /** Side of the square that holds one bush at most, m. */
 export const BUSH_CELL_M = 4;
 
+/** The pitch and the stands of «Нафтовик» in Okhtyrka: to the survey they are a lawn like any other.
+ *  The middle, the way along the pitch and half of each side, m. */
+const STADIUM = { x: 206, z: 1449.5, alongX: -0.4116, alongZ: 0.9114, long: 45, wide: 38 } as const;
+
+export function onStadium(x: number, z: number): boolean {
+  const [dx, dz] = [x - STADIUM.x, z - STADIUM.z];
+  return (
+    Math.abs(dx * STADIUM.alongX + dz * STADIUM.alongZ) < STADIUM.long &&
+    Math.abs(dx * STADIUM.alongZ - dz * STADIUM.alongX) < STADIUM.wide
+  );
+}
+
 /** 0..1 from a square of the world and a number of the question asked. */
 export function chanceAt(x: number, z: number, salt: number): number {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(z, 0x165667b1) ^ Math.imul(salt, 0x9e3779b1);
@@ -82,7 +94,7 @@ export function planBush(
   const x = (cx + 0.15 + 0.7 * chanceAt(cx, cz, 1)) * BUSH_CELL_M;
   const z = (cz + 0.15 + 0.7 * chanceAt(cx, cz, 2)) * BUSH_CELL_M;
   const word = wordAt(x, z);
-  if (!word) return false;
+  if (!word || onStadium(x, z)) return false;
   const rich = Math.min(1, Math.max(0, bushiness(x, z) * 1.8 - 0.5));
   const plan = wanted(word, rich);
   if (!plan || chanceAt(cx, cz, 3) >= plan[0]) return false;

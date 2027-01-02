@@ -95,3 +95,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Stadium hockey
+
+`app/public/hockey/`: the game 2024-11-15 Team D @ Team C of the
+[Big Data Cup 2025](https://github.com/bigdatacup/Big-Data-Cup-2025) by Stathletes: events, shifts and tracking
+taken from a broadcast, published without names of teams and people. Adapted by `app/tools/hockey/`: gaps are
+filled, leaps are smoothed, the officials, the height of the puck and the movements of the bodies are made up.
+
+**Open question:** the data has no standard licence. Its page says that research made with it is "free to be
+shared publicly, provided that said research is not used for profit". The game is free and noncommercial, but
+this is not an explicit permission to pass adapted data on. Before any commercial use, or if in doubt, ask
+Stathletes; without the folder the stadium stays without a match by winter and the rest of the game works.

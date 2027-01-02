@@ -10,7 +10,9 @@ export type LightKind =
   /** Smoke, dust, tyre marks and chips: lit from everywhere, without a normal. */
   | 'dust'
   /** Lamps and markers: the colour is light. */
-  | 'glow';
+  | 'glow'
+  /** Solid, and its emissive colour tells how much light it gets, or gives, by itself. */
+  | 'lit';
 
 export interface LightClass {
   readonly kind: LightKind;
@@ -21,6 +23,7 @@ export interface LightClass {
 }
 
 const solid = (rough: number, f0 = 40): LightClass => ({ kind: 'solid', rough, f0 });
+const lit = (rough: number, f0 = 40): LightClass => ({ kind: 'lit', rough, f0 });
 const NOT_OURS: LightClass = { kind: 'none', rough: 100, f0: 0 };
 
 /** First match wins. */
@@ -35,6 +38,10 @@ const RULES: readonly (readonly [RegExp, LightClass])[] = [
   [/^dynamic\/train/, solid(42)],
   [/^dynamic\/crossing/, solid(45)],
   [/^ped-crowd/, solid(82, 28)],
+  // The stadium: painted signs, the rink under its own lamps.
+  [/^rink\/ice$/, lit(20, 30)],
+  [/^rink\/glass$/, lit(12, 60)],
+  [/^(rink|stadium-sign)\//, lit(78)],
 ];
 const ORDINARY = solid(80);
 

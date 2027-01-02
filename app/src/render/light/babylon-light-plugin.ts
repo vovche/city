@@ -55,6 +55,7 @@ export class PageLightPlugin extends MaterialPluginBase {
       [PAGE_LIGHT_DEFINE]: false,
       [LIGHT_DEFINES.dust]: false,
       [LIGHT_DEFINES.glow]: false,
+      [LIGHT_DEFINES.own]: false,
       [LIGHT_DEFINES.rough]: 0,
       [LIGHT_DEFINES.f0]: 0,
       SUN_MAP: false,
@@ -79,6 +80,7 @@ export class PageLightPlugin extends MaterialPluginBase {
     defines[PAGE_LIGHT_DEFINE] = true;
     defines[LIGHT_DEFINES.dust] = kind === 'dust';
     defines[LIGHT_DEFINES.glow] = kind === 'glow';
+    defines[LIGHT_DEFINES.own] = kind === 'lit';
     defines[LIGHT_DEFINES.rough] = rough;
     defines[LIGHT_DEFINES.f0] = f0;
     defines.SUN_MAP = true;

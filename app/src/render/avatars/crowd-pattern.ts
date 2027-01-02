@@ -15,4 +15,9 @@ export const PATTERN = {
   smile: 11,
   sixSeven: 12,
   field: 13,
+  /** From 100: the number of a football shirt; from here on: of a hockey sweater, by the team. */
+  hockeyHome: 200,
+  hockeyAway: 300,
+  /** The stripes of a hockey official. */
+  official: 400,
 } as const;

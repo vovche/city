@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import manifest from '../../public/assets/plants/plants.json';
 import { bushMesh, BUSH_CARDS, BUSH_CORNER_BYTES } from '../../src/render/cover/bush-mesh';
-import { BUSHES, BUSH_CELL_M, planBush } from '../../src/render/cover/bush-plan';
+import { BUSHES, BUSH_CELL_M, onStadium, planBush } from '../../src/render/cover/bush-plan';
 import { createCellRing } from '../../src/render/cover/cell-ring';
 import { HEDGE_VERTEX_BYTES, hedgeMesh, type HedgeRow } from '../../src/render/cover/hedge-mesh';
 import { HEIGHT_FROM_M, SURVEY_CELLS } from '../../src/render/cover/ground-survey';
@@ -39,6 +39,21 @@ describe('plants', () => {
     const floats = speciesFloats(pictures);
     expect(floats.length).toBe(SPECIES_NAMES.length * SPECIES_VECTORS * 4);
     expect(floats.every(Number.isFinite)).toBe(true);
+  });
+
+  test('no bush grows on the pitch of the stadium', () => {
+    const lawn = word(GROUND_KIND.lawn, 15);
+    const out = new Float32Array(4);
+    let beside = 0;
+    for (let x = 30; x < 74; x++)
+      for (let z = 340; z < 385; z++) {
+        if (!planBush(x, z, () => lawn, out, 0)) continue;
+        expect(onStadium(out[0]!, out[2]!)).toBeFalse();
+        beside++;
+      }
+    expect(beside).toBeGreaterThan(0);
+    // Both goals of the map.
+    expect(onStadium(189.8, 1485.4) && onStadium(222.3, 1413.5)).toBeTrue();
   });
 
   test('the shader finds the mix of a ring and a habitat where the table has it', () => {

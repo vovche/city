@@ -1,12 +1,8 @@
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { StadiumBuild } from './stadium-build';
+import { paintAds, SHINE, signSheet, type Ad } from './stadium-sheet';
 import { minute, SECOND } from '../game/football';
 
-const ADS = [
+const ADS: Ad[] = [
   ['#112858', '#ffd555', 'БОРЩ   /   90 хв без підзарядки'],
   ['#ffb936', '#172134', 'ПАСУЙ, БО МАМА ДИВИТЬСЯ'],
   ['#6d35ae', '#ffffff', 'ВАР у хаті • кіт усе бачив'],
@@ -15,73 +11,9 @@ const ADS = [
   ['#1c2740', '#79e7ef', 'ПІНГ 0 мс   •   на лавці'],
 ];
 export function stadiumSigns(build: StadiumBuild) {
-  const { mesh, board, half, wide, height } = build,
-    scene = mesh.getScene();
-  function sheet(name: string, h: number) {
-    const surface = new Mesh('stadium/' + name, scene);
-    surface.parent = mesh;
-    surface.isPickable = false;
-    const texture = new DynamicTexture(name, { width: 1024, height: h }, scene, true);
-    const mat = new StandardMaterial(name, scene);
-    mat.disableLighting = true;
-    mat.backFaceCulling = false;
-    mat.emissiveTexture = texture;
-    mat.emissiveColor = Color3.Black();
-    surface.material = mat;
-    const positions: number[] = [],
-      indices: number[] = [],
-      uvs: number[] = [];
-    function quad(
-      x: number,
-      y: number,
-      z: number,
-      dx: number,
-      dz: number,
-      size: number,
-      row = 0,
-      total = 1,
-    ) {
-      const i = positions.length / 3;
-      positions.push(
-        x - dx,
-        y,
-        z - dz,
-        x + dx,
-        y,
-        z + dz,
-        x + dx,
-        y + size,
-        z + dz,
-        x - dx,
-        y + size,
-        z - dz,
-      );
-      const v = 1 - row / total;
-      uvs.push(1, v - 1 / total, 0, v - 1 / total, 0, v, 1, v);
-      indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
-    }
-    return {
-      quad,
-      ctx: texture.getContext() as CanvasRenderingContext2D,
-      texture,
-      finish() {
-        const data = new VertexData();
-        Object.assign(data, { positions, indices, uvs });
-        data.applyToMesh(surface);
-        texture.update();
-      },
-    };
-  }
-  const ads = sheet('boards', 768);
-  ADS.forEach(([bg, fg, text], i) => {
-    const c = ads.ctx;
-    c.fillStyle = bg!;
-    c.fillRect(0, i * 128, 1024, 128);
-    c.fillStyle = fg!;
-    c.font = 'bold 63px sans-serif';
-    c.textAlign = 'center';
-    c.fillText(text!, 512, i * 128 + 87, 940);
-  });
+  const { mesh, board, half, wide, height } = build;
+  const ads = signSheet(mesh, 'boards', 768, SHINE.paint);
+  paintAds(ads.ctx, ADS);
   let n = 0;
   for (const side of [-1, 1]) {
     const z = side * (wide + 2.1);
@@ -97,7 +29,7 @@ export function stadiumSigns(build: StadiumBuild) {
     }
   }
   ads.finish();
-  const screen = sheet('scoreboard', 384);
+  const screen = signSheet(mesh, 'scoreboard', 384, SHINE.screen);
   screen.quad(board - 0.02, 3.65, 0, 0, -8, 5.7);
   screen.finish();
   let previous = '';

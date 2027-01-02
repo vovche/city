@@ -430,3 +430,21 @@ test('watching football replaces navigation, leaving the field restores it', asy
   expect(await navigation.count()).toBe(3);
   await page.context().close();
 }, 120000);
+
+test('by winter the stadium plays hockey, with its goals to watch again', async () => {
+  const page = await open(
+    { ...SCREENS[0], width: 1050, height: 610 },
+    {
+      mode: 'drive',
+      query: 'quality=low&minimal=0&season=winter&freecam=208,31,1464,2.17,0',
+    },
+  );
+  const score = page.locator('.bell-match-score');
+  await score.waitFor({ timeout: 60000 });
+  expect(await score.innerText()).toContain('Хуртовина');
+  await page.getByRole('button', { name: 'Гол', exact: true }).click();
+  await score.locator('time[data-replay]').waitFor();
+  await page.keyboard.press('Escape');
+  await score.locator('time:not([data-replay])').waitFor();
+  await page.context().close();
+}, 120000);

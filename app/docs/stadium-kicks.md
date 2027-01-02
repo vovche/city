@@ -6,6 +6,7 @@ The first round of the plan «У дев’ятку» in [city-activities.uk.md](
 the pitch of the stadium «Нафтовик», ⚽ on the map. G or the button «Удари» beside it opens the rules and the
 personal record. Five balls, one goal, no keeper and no clock. A goal is 1 point, a goal in the yellow target
 2 more, 15 at most. The record is kept in `bell.stadium-kicks`; only a full round counts.
+By winter there is no ball: a rink with [hockey](hockey.md) stands on the pitch.
 
 Aim with the mouse, the arrows or a finger. Kick: hold Space, the mouse button or «Удар», and let go. The
 strength runs up and down; on the green the ball goes exactly where the player looks, a weaker kick goes

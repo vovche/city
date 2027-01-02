@@ -1,11 +1,11 @@
 import type { AudioEngine } from '../audio/engine';
-import { noiseBurst, tone } from '../audio/synth';
 import type { MatchInfo } from '../game/football';
 import { SECOND } from '../game/football';
+import { standsSound } from './stadium-crowd-sound';
 
 export function footballAudio(audio: AudioEngine, info: MatchInfo) {
-  let next = 0,
-    previous = -1,
+  const stands = standsSound(audio, 'football-stands');
+  let previous = -1,
     lastTalk = -10000,
     live = false;
   let talking: AudioBufferSourceNode | undefined;
@@ -42,33 +42,7 @@ export function footballAudio(audio: AudioEngine, info: MatchInfo) {
         live = true;
         for (let i = 0; i < 16; i++) audio.sample(path(i));
       }
-      if (now > next) {
-        next = now + 360;
-        audio.play({ sound: 'football-stands', gain: gain * (roar ? 0.58 : 0.18) }, voice => {
-          // Overlap syllables in three vocal bands; add isolated claps and whistles.
-          for (const hz of [310, 610, 1150])
-            noiseBurst(voice, {
-              filter: 'bandpass',
-              q: 2.2,
-              fromHz: hz,
-              toHz: hz * (0.85 + Math.random() * 0.4),
-              seconds: 1.9,
-              gain: 0.36,
-              at: Math.random() * 0.22,
-            });
-          for (let i = 0; i < (roar ? 14 : 2); i++)
-            noiseBurst(voice, {
-              filter: 'highpass',
-              fromHz: 1100,
-              toHz: 2200,
-              seconds: 0.08,
-              gain: 0.12,
-              at: Math.random() * 0.42,
-            });
-          if (roar && Math.random() < 0.2)
-            tone(voice, { fromHz: 1890, toHz: 1580, seconds: 0.42, gain: 0.043 });
-        });
-      }
+      stands(now, gain, roar);
       const f = Math.floor(frame);
       if (cut && (previous > f || f - previous > 25)) say(8, now, gain);
       else if (f >= previous && f - previous <= 25)

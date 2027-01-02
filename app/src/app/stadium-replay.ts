@@ -1,12 +1,19 @@
+// Shows a recorded match on the stadium while somebody is near enough to see it.
 import type { Goal } from '../game/goal-shot';
+import { seasonNow } from '../season/state';
 import type { Session } from './session';
-import type { loadMatch } from './stadium-match';
+
+interface Match {
+  frame(now: number, practice: boolean): void;
+  dispose(): void;
+}
 
 const WATCH_M = 180;
 
 export function createStadiumReplay(s: Session) {
   let pending: AbortController | null = null;
-  let match: Awaited<ReturnType<typeof loadMatch>>;
+  let match: Match | undefined;
+  let winter = false;
   function drop() {
     pending?.abort();
     pending = null;
@@ -24,11 +31,16 @@ export function createStadiumReplay(s: Session) {
       s.surfaceIndex.heightAt(goal.x, goal.z) === null
     )
       return drop();
+    // Football by summer, hockey by winter; the season may change while somebody watches.
+    if (winter !== seasonNow.winter) drop();
+    winter = seasonNow.winter;
     if (!pending) {
       pending = new AbortController();
       const { signal } = pending;
-      void import('./stadium-match')
-        .then(({ loadMatch }) => loadMatch(s, goal, signal))
+      const load: Promise<Match | undefined> = winter
+        ? import('./hockey-match').then(({ loadHockey }) => loadHockey(s, goal, signal))
+        : import('./stadium-match').then(({ loadMatch }) => loadMatch(s, goal, signal));
+      void load
         .then(result => {
           if (signal.aborted) result?.dispose();
           else match = result;
